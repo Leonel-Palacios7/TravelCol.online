@@ -1,0 +1,130 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2 } from 'lucide-react';
+import { businessCreateSchema, businessUpdateSchema, type BusinessCreateInput } from '@travelcol/contracts';
+import { api } from '@/lib/api-client';
+import { formatCOP } from '@/lib/format';
+import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
+import { Field, FormAlert } from '@/components/forms/Field';
+
+interface Props {
+  categories: BusinessCategoryRow[];
+  destinations: Array<{ id: string; name: string }>;
+  plans: PlanRow[];
+  /** Si viene, el formulario edita ese negocio (PATCH) en lugar de crear uno nuevo. */
+  business?: MyBusiness;
+  initialPlanSlug?: string;
+}
+
+const opcional = (v: string) => (v === '' ? undefined : v);
+
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug }: Props) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const editing = !!business;
+  const initialPlan = plans.find((p) => p.slug === initialPlanSlug) ?? plans.find((p) => p.isFeatured) ?? plans[0];
+  const { register, handleSubmit, formState } = useForm<BusinessCreateInput>({
+    // En edición no se pide aceptar condiciones (ya se aceptaron al registrar).
+    resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
+    defaultValues: business
+      ? {
+          name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId,
+          description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
+          phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
+        }
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id },
+  });
+  const e = formState.errors;
+  return (
+    <form
+      noValidate
+      className="card grid gap-4 p-6 sm:grid-cols-2"
+      onSubmit={handleSubmit(async (v) => {
+        setError(null);
+        setOk(false);
+        try {
+          if (editing) {
+            // El esquema de edición no incluye acceptTerms: el valor ya llega validado y sin ese campo.
+            await api(`/me/businesses/${business.id}`, { method: 'PATCH', body: v });
+            setOk(true);
+            router.refresh();
+          } else {
+            await api('/me/businesses', { body: v });
+            router.push('/cuenta/negocios?registrado=1');
+            router.refresh();
+          }
+        } catch (err) {
+          setError((err as Error).message);
+        }
+      })}
+    >
+      <Field id="name" label="Nombre del negocio" error={e.name?.message}>
+        <input id="name" className="input" autoComplete="organization" {...register('name')} />
+      </Field>
+      <Field id="categoryId" label="Categoría" error={e.categoryId?.message}>
+        <select id="categoryId" className="input" {...register('categoryId')}>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </Field>
+      <Field id="destinationId" label="Municipio" error={e.destinationId?.message}>
+        <select id="destinationId" className="input" {...register('destinationId')}>
+          {destinations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+      </Field>
+      <Field id="planId" label="Plan mensual" error={e.planId?.message} hint={editing ? 'Si cambias de plan, aplica desde la próxima cuota.' : undefined}>
+        <select id="planId" className="input" {...register('planId')}>
+          {plans.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCOP(p.priceCop)} al mes</option>)}
+        </select>
+      </Field>
+      <Field id="address" label="Dirección" error={e.address?.message}>
+        <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address')} />
+      </Field>
+      <Field id="neighborhood" label="Barrio o vereda (opcional)" error={e.neighborhood?.message}>
+        <input id="neighborhood" className="input" {...register('neighborhood', { setValueAs: opcional })} />
+      </Field>
+      <Field id="phone" label="Teléfono o celular" error={e.phone?.message}>
+        <input id="phone" className="input" inputMode="tel" autoComplete="tel" {...register('phone')} />
+      </Field>
+      <Field id="whatsapp" label="WhatsApp (opcional)" error={e.whatsapp?.message}>
+        <input id="whatsapp" className="input" inputMode="tel" {...register('whatsapp', { setValueAs: opcional })} />
+      </Field>
+      <Field id="openingHours" label="Horario (opcional)" error={e.openingHours?.message} hint="Ej.: Lunes a sábado 7 a. m. a 8 p. m.">
+        <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
+      </Field>
+      <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
+        <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
+      </Field>
+      <div className="sm:col-span-2">
+        <Field id="description" label="Describe tu negocio" error={e.description?.message} hint="Qué vendes o qué servicios ofreces, domicilios, medios de pago. Mínimo 30 caracteres.">
+          <textarea id="description" rows={5} className="input" {...register('description')} />
+        </Field>
+      </div>
+      {!editing && (
+        <>
+          <label className="flex items-start gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-naranja-600" {...register('acceptTerms')} />
+            <span>
+              Acepto la suscripción mensual: el negocio se publica cuando se pague la primera cuota y se desactiva si una cuota queda sin pagar después de 5 días de gracia.{' '}
+              <Link href="/para-negocios" target="_blank" className="font-medium text-naranja-700 underline">Ver planes y reglas</Link>
+            </span>
+          </label>
+          {e.acceptTerms && <p className="field-error sm:col-span-2">{e.acceptTerms.message}</p>}
+        </>
+      )}
+      {error && <div className="sm:col-span-2"><FormAlert>{error}</FormAlert></div>}
+      {ok && <div className="sm:col-span-2"><FormAlert kind="success">Cambios guardados.</FormAlert></div>}
+      <div className="sm:col-span-2">
+        <button type="submit" className="btn-primary" disabled={formState.isSubmitting}>
+          {formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {editing ? 'Guardar cambios' : 'Enviar a revisión'}
+        </button>
+      </div>
+    </form>
+  );
+}

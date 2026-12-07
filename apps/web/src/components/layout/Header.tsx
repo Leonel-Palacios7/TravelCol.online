@@ -7,6 +7,7 @@ import { LogoutButton } from './LogoutButton';
 const NAV = [
   { href: '/experiencias', label: 'Experiencias' },
   { href: '/destinos', label: 'Destinos' },
+  { href: '/negocios', label: 'Comercios' },
   { href: '/como-funciona', label: 'Cómo funciona' },
   { href: '/proveedores', label: 'Sé anfitrión' },
   { href: '/contacto', label: 'Contacto' },
@@ -28,18 +29,18 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
       </a>
       <div className="container-tc flex h-18 items-center justify-between gap-4 py-3">
         <Logo light={overlay} />
-        <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-0.5 xl:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${overlay ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-selva-900 hover:bg-naranja-50 hover:text-naranja-700'}`}
+              className={`rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${overlay ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-selva-900 hover:bg-naranja-50 hover:text-naranja-700'}`}
             >
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           {user && panel ? (
             <>
               <Link href={panel.href} className={overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'}>

@@ -11,10 +11,19 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGet } from '@/lib/api-server';
-import { FOTOS, FOTO_CATEGORIA } from '@/lib/fotos';
+import { FOTOS, FOTO_CATEGORIA, FOTO_NEGOCIO } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
 import type { CategoryRow, DestinationRow } from '@/lib/types';
+
+const COMERCIOS = [
+  { slug: 'tiendas-de-barrio', nombre: 'Tiendas de barrio' },
+  { slug: 'droguerias', nombre: 'Droguerías' },
+  { slug: 'panaderias', nombre: 'Panaderías' },
+  { slug: 'hoteles-y-hospedajes', nombre: 'Hoteles y hospedajes' },
+  { slug: 'supermercados', nombre: 'Supermercados' },
+  { slug: 'restaurantes', nombre: 'Restaurantes' },
+] as const;
 
 export const revalidate = 60;
 
@@ -260,6 +269,32 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
+        </section>
+
+        {/* ---------- Comercio local ---------- */}
+        <section className="container-tc pb-20" aria-labelledby="comercio">
+          <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="eyebrow">Comercio local</p>
+              <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
+              <p className="mt-2 max-w-2xl text-pizarra">Droguerías, panaderías, tiendas de barrio, hospedajes y supermercados de Villeta, Sasaima y La Vega, con horario, dirección y WhatsApp.</p>
+            </div>
+            <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          </div>
+          <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+            {COMERCIOS.map((c, i) => (
+              <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 70)}>
+                <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
+                  <Foto foto={FOTO_NEGOCIO[c.slug]} sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-selva-950/75 via-selva-950/10 to-transparent" aria-hidden />
+                  <span className="absolute inset-x-3 bottom-3 text-sm font-semibold text-white">{c.nombre}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="reveal mt-6 text-sm text-pizarra">
+            ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
+          </p>
         </section>
 
         {/* ---------- Anfitriones ---------- */}

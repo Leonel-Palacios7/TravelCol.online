@@ -11,6 +11,7 @@ export default async function CuentaLayout({ children }: { children: React.React
     { href: '/cuenta/reservas', label: 'Mis reservas', icon: 'bookings' },
     { href: '/cuenta/favoritos', label: 'Favoritos', icon: 'heart' },
     { href: '/cuenta/notificaciones', label: 'Notificaciones', icon: 'bell' },
+    { href: '/cuenta/negocios', label: 'Mis negocios', icon: 'shop' },
     { href: '/cuenta/perfil', label: 'Perfil y datos', icon: 'user' },
     { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },
   ];

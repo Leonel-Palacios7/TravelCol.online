@@ -39,6 +39,17 @@ export const FOTOS = {
   sendero: u('photo-1562593028-1fe2d15bde36', 'Caminante en un sendero entre árboles', 'Josh Hild'),
   parapente: u('photo-1471247511763-88a722fc9919', 'Parapentista volando cerca de una montaña', 'Tomas Sobek'),
   palmas: u('photo-1532185922611-3410b1898a1c', 'Palma solitaria en un potrero verde bajo el cielo nublado', 'Christian Holzinger'),
+  // Comercio local (directorio de negocios)
+  tiendaBarrio: u('photo-1659283506371-d5c45ab0f4c6', 'Estante de una tienda con verduras frescas', 'Firda Faradiba'),
+  drogueria: u('photo-1631549916768-4119b2e5f926', 'Pastillas y medicamentos sobre una mesa', 'Roberto Sorin'),
+  hotel: u('photo-1611892440504-42a792e24d32', 'Habitación de hotel con cama de madera y vista a un jardín', 'visualsofdana'),
+  licorera: u('photo-1582819509237-d5b75f20ff7a', 'Botellas de vidrio en un estante de madera', 'Edward Howell'),
+  panaderia: u('photo-1568254183919-78a4f43a2877', 'Panes recién horneados en una vitrina', 'Yeh Xintong'),
+  supermercado: u('photo-1545186182-9faaf78480b8', 'Personas comprando en la sección de frutas de un supermercado', 'Morgan Von Gunten'),
+  restaurante: u('photo-1414235077428-338989a2e8c0', 'Plato servido sobre una vajilla blanca', 'Jay Wennington'),
+  cafeteria: u('photo-1509042239860-f550ce710b93', 'Taza de café con arte latte sobre una mesa', 'Nathan Dumlao'),
+  ferreteria: u('photo-1765744893064-dce3184289ef', 'Ferretería con estantes llenos de cajas y herramientas', 'Artem Korolev'),
+  comercio: u('photo-1519520104014-df63821cb6f9', 'Productos variados en los estantes de un almacén', 'Jelleke Vanooteghem'),
 } as const satisfies Record<string, Foto>;
 
 export type FotoClave = keyof typeof FOTOS;
@@ -51,6 +62,24 @@ export const FOTO_CATEGORIA: Record<string, Foto> = {
   'fincas-y-turismo-rural': FOTOS.fincaPiscina,
   'naturaleza-y-aves': FOTOS.colibri,
 };
+
+/** Foto de respaldo por categoría de negocio del directorio. */
+export const FOTO_NEGOCIO: Record<string, Foto> = {
+  'tiendas-de-barrio': FOTOS.tiendaBarrio,
+  droguerias: FOTOS.drogueria,
+  'hoteles-y-hospedajes': FOTOS.hotel,
+  licoreras: FOTOS.licorera,
+  panaderias: FOTOS.panaderia,
+  supermercados: FOTOS.supermercado,
+  restaurantes: FOTOS.restaurante,
+  cafeterias: FOTOS.cafeteria,
+  ferreterias: FOTOS.ferreteria,
+  'otros-negocios': FOTOS.comercio,
+};
+
+export function fotoNegocio(categoria: string): Foto {
+  return FOTO_NEGOCIO[categoria] ?? FOTOS.comercio;
+}
 
 export function esFotoRemota(url: string): boolean {
   return url.startsWith(UNSPLASH);

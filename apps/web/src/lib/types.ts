@@ -35,3 +35,37 @@ export interface ProviderBookingRow {
   customerName: string; contactPhone: string; notes: string | null; subtotalCop: number; commissionCop: number; providerNetCop: number;
 }
 export interface LedgerRow { id: string; type: string; amountCop: number; description: string; createdAt: string; settlementId: string | null; booking: { code: string } | null }
+
+// ---------- Directorio de negocios ----------
+export interface BusinessCategoryRow {
+  id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean;
+  _count: { businesses: number };
+}
+export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
+export interface BusinessPublic {
+  id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
+  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
+  category: { slug: string; name: string; icon: string; adultsOnly: boolean };
+  destination: { slug: string; name: string; department: string };
+  plan: { slug: string; name: string; isFeatured: boolean };
+}
+export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
+export interface InvoiceRow {
+  id: string; code: string; periodStart: string; periodEnd: string; amountCop: number; dueAt: string; status: string;
+  paidAt: string | null; paymentMethod: string | null; paymentReference: string | null; notes: string | null;
+}
+export interface MyBusiness {
+  id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
+  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
+  categoryId: string; destinationId: string; planId: string;
+  paidThrough: string | null; reviewNotes: string | null; createdAt: string;
+  category: { name: string; slug: string }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
+  invoices: InvoiceRow[];
+}
+export interface AdminBusinessRow {
+  id: string; slug: string; name: string; status: string; paidThrough: string | null; createdAt: string; isDemo: boolean; description: string;
+  owner: { fullName: string; email: string }; category: { name: string }; plan: { name: string; priceCop: number }; _count: { invoices: number };
+}
+export interface AdminInvoiceRow extends InvoiceRow {
+  business: { id: string; name: string; slug: string; status: string }; plan: { name: string };
+}

@@ -26,6 +26,8 @@ const TONES: Record<string, string> = {
   ERROR: 'bg-red-50 text-coral-600',
   VOIDED: 'bg-red-50 text-coral-600',
   SUSPENDED: 'bg-red-50 text-coral-600',
+  OVERDUE: 'bg-red-50 text-coral-600',
+  VOID: 'bg-arena text-pizarra',
   EXPIRED: 'bg-arena text-pizarra',
   ARCHIVED: 'bg-arena text-pizarra',
   HIDDEN: 'bg-arena text-pizarra',
@@ -44,8 +46,16 @@ const EXTRA: Record<string, string> = {
   PENDING: 'Pendiente',
 };
 
-export function statusLabel(status: string) {
+/** Los negocios y sus cuotas reutilizan códigos (ACTIVE, PAID…) con otro significado: se rotulan aparte. */
+export type StatusKind = 'business' | 'invoice';
+const BY_KIND: Record<StatusKind, Record<string, string>> = {
+  business: LABELS.businessStatus,
+  invoice: LABELS.businessInvoiceStatus,
+};
+
+export function statusLabel(status: string, kind?: StatusKind) {
   return (
+    (kind ? BY_KIND[kind][status] : undefined) ??
     (LABELS.bookingStatus as Record<string, string>)[status] ??
     (LABELS.paymentStatus as Record<string, string>)[status] ??
     (LABELS.serviceStatus as Record<string, string>)[status] ??
@@ -55,10 +65,10 @@ export function statusLabel(status: string) {
   );
 }
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
+export function StatusBadge({ status, kind, className }: { status: string; kind?: StatusKind; className?: string }) {
   return (
     <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', TONES[status] ?? 'bg-arena text-pizarra', className)}>
-      {statusLabel(status)}
+      {statusLabel(status, kind)}
     </span>
   );
 }

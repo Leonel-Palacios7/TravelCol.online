@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import { describeCancellationPolicy, type BookingDto, type CheckoutDto } from '@travelcol/contracts';
 import { api, IdempotencyKey } from '@/lib/api-client';
+import { redirectToWompi } from '@/lib/wompi';
 import { formatCOP, formatDateTime } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FormAlert } from '@/components/forms/Field';
@@ -33,21 +34,6 @@ function useCountdown(until: string | null) {
 }
 
 /** Envía al navegador a Wompi con un formulario GET (Web Checkout); los parámetros vienen firmados del backend. */
-function redirectToWompi(co: CheckoutDto) {
-  const form = document.createElement('form');
-  form.method = 'GET';
-  form.action = co.checkoutUrl;
-  for (const [k, v] of Object.entries(co.params)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
-
 export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransactionId }: { initialBooking: BookingDto; returnedPaymentId: string | null; wompiTransactionId: string | null }) {
   const [booking, setBooking] = useState(initialBooking);
   const [payment, setPayment] = useState<PaymentView | null>(null);

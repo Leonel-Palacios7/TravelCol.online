@@ -11,6 +11,7 @@ const NAV: Array<PanelNavItem & { adminOnly?: boolean }> = [
   { href: '/admin/solicitudes', label: 'Solicitudes', icon: 'applications' },
   { href: '/admin/proveedores', label: 'Proveedores', icon: 'verified' },
   { href: '/admin/servicios', label: 'Experiencias', icon: 'services' },
+  { href: '/admin/negocios', label: 'Negocios', icon: 'shop' },
   { href: '/admin/reservas', label: 'Reservas', icon: 'bookings' },
   { href: '/admin/pagos', label: 'Pagos y webhooks', icon: 'payments' },
   { href: '/admin/reembolsos', label: 'Reembolsos', icon: 'refund', adminOnly: true },

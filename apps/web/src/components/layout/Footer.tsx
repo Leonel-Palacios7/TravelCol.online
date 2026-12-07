@@ -21,6 +21,7 @@ export function Footer() {
             <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/villeta">Villeta</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/sasaima">Sasaima</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/la-vega">La Vega</Link></li>
+            <li><Link className="transition-colors hover:text-naranja-200" href="/negocios">Comercio local</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/como-funciona">Cómo funciona</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/preguntas-frecuentes">Preguntas frecuentes</Link></li>
           </ul>
@@ -29,6 +30,7 @@ export function Footer() {
           <h2 className="mb-3 text-sm font-semibold text-naranja-300">Empresa</h2>
           <ul className="space-y-2 text-sm">
             <li><Link className="transition-colors hover:text-naranja-200" href="/proveedores">Sé anfitrión</Link></li>
+            <li><Link className="transition-colors hover:text-naranja-200" href="/para-negocios">Publica tu negocio</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/contacto">Contacto y PQR</Link></li>
             <li><Link className="transition-colors hover:text-naranja-200" href="/contacto?tipo=DATOS_PERSONALES">Tus datos personales</Link></li>
           </ul>
