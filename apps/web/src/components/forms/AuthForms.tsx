@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import {
   forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema,
-  type LoginInput, type RegisterInput, type SessionUserDto,
+  type LoginInput, type MfaChallengeDto, type RegisterInput, type SessionUserDto,
 } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { Field, FormAlert } from './Field';
@@ -29,7 +29,13 @@ export function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  const [mfa, setMfa] = useState(false);
   const { register, handleSubmit, formState } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+  const done = (user: SessionUserDto) => {
+    router.push(user.mfaEnrollmentRequired ? '/cuenta/seguridad?requerido=1' : safeNext(sp.get('next'), homeFor(user)));
+    router.refresh();
+  };
+  if (mfa) return <MfaLoginStep onDone={done} onRestart={() => setMfa(false)} />;
   return (
     <form
       noValidate
@@ -37,9 +43,9 @@ export function LoginForm() {
       onSubmit={handleSubmit(async (v) => {
         setError(null);
         try {
-          const user = await api<SessionUserDto>('/auth/login', { body: v });
-          router.push(safeNext(sp.get('next'), homeFor(user)));
-          router.refresh();
+          const r = await api<SessionUserDto | MfaChallengeDto>('/auth/login', { body: v });
+          if ('mfaRequired' in r) setMfa(true);
+          else done(r);
         } catch (e) {
           setError((e as Error).message);
         }
@@ -59,6 +65,41 @@ export function LoginForm() {
         <Link href="/recuperar-contrasena" className="text-tierra-600 hover:underline">¿Olvidaste tu contraseña?</Link>
         <Link href={`/registro${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="font-medium text-selva-800 hover:underline">Crear cuenta</Link>
       </div>
+    </form>
+  );
+}
+
+/** Segundo paso del ingreso: código de la app autenticadora o de recuperación. */
+function MfaLoginStep({ onDone, onRestart }: { onDone: (u: SessionUserDto) => void; onRestart: () => void }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      noValidate
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          onDone(await api<SessionUserDto>('/auth/mfa/verify', { body: { code } }));
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="text-sm text-pizarra">Tu cuenta tiene verificación en dos pasos. Escribe el código de tu app autenticadora o uno de tus códigos de recuperación.</p>
+      <Field id="mfa-login-code" label="Código de verificación">
+        <input id="mfa-login-code" autoFocus inputMode="text" autoComplete="one-time-code" className="input" value={code} onChange={(e) => setCode(e.target.value)} />
+      </Field>
+      {error && <FormAlert>{error}</FormAlert>}
+      <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Verificar
+      </button>
+      <button type="button" className="w-full text-sm text-tierra-600 hover:underline" onClick={onRestart}>Volver a ingresar con otra cuenta</button>
     </form>
   );
 }

@@ -33,6 +33,15 @@ const envSchema = z
       .regex(/^rediss?:\/\//, 'Debe empezar por redis:// o rediss://')
       .optional(),
     JOBS_ENABLED: bool.default(true),
+    /** Llave AES-256 (32 bytes en base64) para cifrar los secretos TOTP. Obligatoria en producción. */
+    MFA_ENCRYPTION_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'Debe ser de 32 bytes en base64 (openssl rand -base64 32)')
+      .optional(),
+    /** Exige segundo factor a ADMIN y SUPPORT. Solo se puede desactivar fuera de producción (pruebas E2E). */
+    MFA_REQUIRED_FOR_STAFF: bool.default(true),
+    /** Rechaza contraseñas filtradas (Have I Been Pwned, k-anonimato). */
+    PWNED_PASSWORDS_CHECK: bool.default(true),
     STORAGE_DIR: z.string().default('./storage'),
     SWAGGER_ENABLED: bool.optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -60,6 +69,12 @@ const envSchema = z
     ];
     for (const key of required) {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Obligatoria en producción' });
+    }
+    if (!env.MFA_ENCRYPTION_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['MFA_ENCRYPTION_KEY'], message: 'Obligatoria en producción' });
+    }
+    if (!env.MFA_REQUIRED_FOR_STAFF) {
+      ctx.addIssue({ code: 'custom', path: ['MFA_REQUIRED_FOR_STAFF'], message: 'No se puede desactivar en producción' });
     }
     if (!env.REDIS_URL) {
       // Con varias réplicas, un límite en memoria se multiplica por el número de instancias.

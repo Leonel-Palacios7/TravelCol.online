@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { PanelShell, type PanelNavItem } from '@/components/panel/PanelShell';
 import { requireSession } from '@/lib/session';
 
@@ -20,10 +21,13 @@ const NAV: Array<PanelNavItem & { adminOnly?: boolean }> = [
   { href: '/admin/reportes', label: 'Reportes', icon: 'chart', adminOnly: true },
   { href: '/admin/configuracion', label: 'Configuración', icon: 'settings', adminOnly: true },
   { href: '/admin/auditoria', label: 'Auditoría', icon: 'audit', adminOnly: true },
+  { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession('/admin', ['ADMIN', 'SUPPORT']);
+  // La API rechaza el panel sin segundo factor; aquí se lleva directo a activarlo.
+  if (user.mfaEnrollmentRequired) redirect('/cuenta/seguridad?requerido=1');
   const nav = NAV.filter((n) => !n.adminOnly || user.role === 'ADMIN').map((n) => ({ href: n.href, label: n.label, icon: n.icon, exact: n.exact }));
   return (
     <PanelShell title={user.fullName} subtitle={user.role === 'ADMIN' ? 'Administración' : 'Soporte'} nav={nav}>

@@ -23,7 +23,6 @@ Prioridad: **P0** bloquea el lanzamiento con dinero real, **P1** debe resolverse
 | Brecha | Qué hacer |
 |---|---|
 | Archivos en disco local | Implementar `StorageService` sobre S3 o compatible ([ADR 0008](adr/0008-archivos.md)) |
-| Sin MFA para administración | TOTP para ADMIN y SUPPORT |
 | Sin antivirus de documentos | ClamAV o servicio equivalente |
 | Imagen de la API de 773 MB | Etapa final más delgada (copiar solo `dist`, `prisma` y dependencias de producción) |
 | Aviso de Prisma «OpenSSL no detectado» | Instalar `openssl` en la imagen; aquí no fue posible porque el proxy del entorno bloqueaba `apt` |

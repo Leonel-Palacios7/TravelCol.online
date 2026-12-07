@@ -12,6 +12,7 @@ export default async function CuentaLayout({ children }: { children: React.React
     { href: '/cuenta/favoritos', label: 'Favoritos', icon: 'heart' },
     { href: '/cuenta/notificaciones', label: 'Notificaciones', icon: 'bell' },
     { href: '/cuenta/perfil', label: 'Perfil y datos', icon: 'user' },
+    { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },
   ];
   if (user.role === 'TOURIST') nav.push({ href: '/cuenta/ser-proveedor', label: 'Ser proveedor', icon: 'store' });
   return (

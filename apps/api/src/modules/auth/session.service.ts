@@ -47,6 +47,7 @@ export class SessionService {
       fullName: session.user.fullName,
       role: session.user.role,
       emailVerified: !!session.user.emailVerifiedAt,
+      mfaEnabled: !!session.user.mfaEnabledAt,
       sessionId: session.id,
     };
   }

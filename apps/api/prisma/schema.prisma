@@ -31,6 +31,8 @@ enum UserStatus {
 enum AuthTokenType {
   EMAIL_VERIFICATION
   PASSWORD_RESET
+  /// Paso intermedio del ingreso con segundo factor (5 minutos, un solo uso).
+  MFA_CHALLENGE
 }
 
 enum ProviderStatus {
@@ -169,11 +171,18 @@ model User {
   failedLoginCount  Int        @default(0) @map("failed_login_count")
   lockedUntil       DateTime?  @map("locked_until") @db.Timestamptz(3)
   lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Secreto TOTP cifrado con AES-256-GCM (MFA_ENCRYPTION_KEY). Nunca en claro.
+  mfaSecretEnc      String?    @map("mfa_secret_enc") @db.VarChar(255)
+  /// Fecha de activación del segundo factor; null = no activo (puede haber un secreto pendiente).
+  mfaEnabledAt      DateTime?  @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// Último intervalo TOTP aceptado: impide reutilizar el mismo código (repetición).
+  mfaLastStep       Int?       @map("mfa_last_step")
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   sessions             AuthSession[]
   tokens               AuthToken[]
+  mfaRecoveryCodes     MfaRecoveryCode[]
   provider             ProviderProfile?
   applications         ProviderApplication[]
   bookings             Booking[]
@@ -206,6 +215,20 @@ model AuthSession {
   @@index([userId, revokedAt])
   @@index([expiresAt])
   @@map("auth_sessions")
+}
+
+/// Códigos de recuperación del segundo factor: se guardan como hash y sirven una sola vez.
+model MfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
 }
 
 model AuthToken {

@@ -33,6 +33,15 @@
 
 Detalle en [pagos-wompi.md](pagos-wompi.md) y [flujo-reservas-y-pagos.md](flujo-reservas-y-pagos.md).
 
+## Autenticación reforzada (diciembre de 2026)
+
+- **Verificación en dos pasos (TOTP, RFC 6238)** para cualquier usuario desde *Mi cuenta → Seguridad*, y **obligatoria para ADMIN y SUPPORT**: sin ella la API responde 403 `MFA_ENROLLMENT_REQUIRED` en todo el panel y la web los lleva a activarla. El personal no puede desactivarla.
+- El ingreso con segundo factor es en dos pasos: la contraseña correcta no abre sesión, solo crea un desafío de 5 minutos en una cookie `HttpOnly`, `SameSite=Strict`, limitada a `/api/v1/auth/mfa`.
+- El secreto TOTP se guarda cifrado con AES-256-GCM (`MFA_ENCRYPTION_KEY`); un código aceptado no se puede reutilizar; 5 códigos fallidos bloquean la cuenta 15 minutos, igual que la contraseña.
+- 10 códigos de recuperación de un solo uso, guardados como SHA-256 y mostrados una sola vez. Activar el factor cierra las demás sesiones.
+- **Contraseñas filtradas**: registro y restablecimiento consultan Have I Been Pwned con k-anonimato (solo los 5 primeros caracteres del SHA-1, con relleno).
+- Pendiente: llaves de acceso (*passkeys*, WebAuthn) como alternativa sin contraseña.
+
 ## Navegador y archivos (diciembre de 2026)
 
 - **CSP estricta con nonce por petición** (`apps/web/src/proxy.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, sin `'unsafe-inline'` para scripts. Next.js aplica el nonce a sus propios scripts; por eso todas las páginas se renderizan por petición (`connection()` en el layout raíz). Los estilos conservan `'unsafe-inline'` porque React escribe atributos `style`. Las pruebas E2E verifican que el nonce cambia en cada petición, que todos los scripts lo llevan y que no hay violaciones en la consola.
@@ -62,7 +71,6 @@ Parches de dependencias transitivas vigentes (`overrides` en `pnpm-workspace.yam
 
 | Pendiente | Riesgo | Propuesta |
 |---|---|---|
-| Sin segundo factor (MFA) para administración | Una contraseña filtrada da acceso total | TOTP obligatorio para ADMIN y SUPPORT |
 | Sin escaneo antivirus de documentos | Un PDF malicioso que pase la validación | ClamAV o servicio equivalente antes de guardar |
 | Sin prueba de penetración | Fallas no cubiertas por las pruebas | Contratar revisión externa antes del lanzamiento |
 | Sin monitoreo ni alertas | Incidentes detectados tarde | Centralizar registros y alertar sobre eventos `INVALID_SIGNATURE`, `MISMATCH` y pagos pendientes antiguos |

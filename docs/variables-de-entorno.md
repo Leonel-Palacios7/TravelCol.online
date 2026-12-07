@@ -23,6 +23,9 @@ Los archivos de ejemplo son `apps/api/.env.example`, `apps/web/.env.example` y `
 | `DEFAULT_COMMISSION_BPS` | `1200` | | Comisión inicial (luego se gestiona en Administración) |
 | `JOBS_ENABLED` | `true` | | Tareas programadas en este proceso. En producción la API usa `false` y el `worker` `true`; un candado de PostgreSQL evita ejecuciones dobles |
 | `REDIS_URL` | — | **Sí** | Valkey/Redis para el limitador compartido (`redis://:clave@valkey:6379/0`). Sin ella, el límite queda en memoria (solo desarrollo) |
+| `MFA_ENCRYPTION_KEY` | — | **Sí** | Llave AES-256 (32 bytes en base64) que cifra los secretos TOTP. Si se pierde, los usuarios deben volver a activar el segundo factor |
+| `MFA_REQUIRED_FOR_STAFF` | `true` | | Exige segundo factor a ADMIN y SUPPORT. No se puede desactivar en producción (solo pruebas E2E) |
+| `PWNED_PASSWORDS_CHECK` | `true` | | Rechaza contraseñas filtradas (Have I Been Pwned, k-anonimato; falla abierta si el servicio no responde) |
 | `VALKEY_PASSWORD` | — | **Sí** (compose) | Clave del servicio `valkey`; solo hexadecimal |
 | `STORAGE_DIR` | `./storage` | | Carpeta de archivos (`/data/storage` en Docker) |
 | `SWAGGER_ENABLED` | activo fuera de producción | | Documentación interactiva |

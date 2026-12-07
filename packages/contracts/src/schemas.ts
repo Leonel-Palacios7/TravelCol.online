@@ -51,6 +51,21 @@ export type RegisterInput = z.input<typeof registerSchema>;
 export const loginSchema = z.object({ email, password: z.string().min(1).max(128) }).strict();
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Código de 6 dígitos de la app autenticadora o código de recuperación (XXXX-XXXX). */
+export const mfaCodeSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^(\d{6}|[A-Z2-9]{4}-?[A-Z2-9]{4})$/, 'Escribe el código de 6 dígitos o un código de recuperación'),
+  })
+  .strict();
+export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
+
+/** Desactivar el segundo factor exige la contraseña y un código vigente. */
+export const mfaDisableSchema = z.object({ password: z.string().min(1).max(128), code: mfaCodeSchema.shape.code }).strict();
+
 export const forgotPasswordSchema = z.object({ email }).strict();
 export const resetPasswordSchema = z
   .object({ token: z.string().min(20).max(200), password: passwordSchema })

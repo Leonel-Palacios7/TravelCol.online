@@ -11,6 +11,7 @@ const NAV: PanelNavItem[] = [
   { href: '/proveedor/finanzas', label: 'Finanzas', icon: 'money' },
   { href: '/proveedor/documentos', label: 'Documentos', icon: 'docs' },
   { href: '/proveedor/perfil', label: 'Perfil público', icon: 'store' },
+  { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },
 ];
 
 export default async function ProveedorLayout({ children }: { children: React.ReactNode }) {

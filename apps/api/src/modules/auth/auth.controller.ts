@@ -5,6 +5,8 @@ import type { Response } from 'express';
 import {
   forgotPasswordSchema,
   loginSchema,
+  mfaCodeSchema,
+  mfaDisableSchema,
   registerSchema,
   resetPasswordSchema,
   verifyEmailSchema,
@@ -12,11 +14,19 @@ import {
 import { z } from 'zod';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { AppRequest, AuthUser, CurrentUser, Public } from '../../common/auth.decorators';
-import { clearSessionCookie, setCsrfCookie, setSessionCookie } from '../../common/cookies';
+import {
+  clearMfaChallengeCookie,
+  clearSessionCookie,
+  MFA_COOKIE,
+  setCsrfCookie,
+  setMfaChallengeCookie,
+  setSessionCookie,
+} from '../../common/cookies';
 import { randomToken } from '../../common/crypto';
 import { env } from '../../config/env';
 import { AuthService } from './auth.service';
 import { SessionService } from './session.service';
+import { MfaService } from './mfa.service';
 
 const authLimit = () => ({ default: { limit: env().AUTH_THROTTLE_LIMIT, ttl: env().THROTTLE_TTL_MS } });
 
@@ -30,6 +40,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly mfa: MfaService,
   ) {}
 
   @Public()
@@ -67,10 +78,58 @@ export class AuthController {
     @Req() req: AppRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const session = await this.auth.login(body, meta(req));
-    setSessionCookie(res, session.token, session.expiresAt);
-    const resolved = await this.sessions.resolve(session.token);
+    const result = await this.auth.login(body, meta(req));
+    if (result.kind === 'mfa') {
+      setMfaChallengeCookie(res, result.challenge.token, result.challenge.expiresAt);
+      return { mfaRequired: true as const };
+    }
+    setSessionCookie(res, result.session.token, result.session.expiresAt);
+    const resolved = await this.sessions.resolve(result.session.token);
     return this.auth.me(resolved!.id);
+  }
+
+  @Public()
+  @Throttle(authLimit())
+  @Post('mfa/verify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Segundo paso del ingreso: código TOTP o de recuperación (usa la cookie tc_mfa)' })
+  @ApiZodBody(mfaCodeSchema)
+  async mfaVerify(
+    @Body(new ZodPipe(mfaCodeSchema)) body: z.output<typeof mfaCodeSchema>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const challenge: unknown = req.cookies?.[MFA_COOKIE];
+    const { userId, session } = await this.mfa.completeChallenge(typeof challenge === 'string' ? challenge : undefined, body.code, meta(req));
+    clearMfaChallengeCookie(res);
+    setSessionCookie(res, session.token, session.expiresAt);
+    return this.auth.me(userId);
+  }
+
+  @Post('mfa/setup')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Genera un secreto TOTP nuevo (QR) pendiente de confirmar' })
+  mfaSetup(@CurrentUser() user: AuthUser) {
+    return this.mfa.setup(user.id);
+  }
+
+  @Throttle(authLimit())
+  @Post('mfa/enable')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Confirma el TOTP, activa el segundo factor y devuelve 10 códigos de recuperación (una sola vez)' })
+  @ApiZodBody(mfaCodeSchema)
+  mfaEnable(@CurrentUser() user: AuthUser, @Body(new ZodPipe(mfaCodeSchema)) body: z.output<typeof mfaCodeSchema>, @Req() req: AppRequest) {
+    return this.mfa.enable(user.id, body.code, user.sessionId, meta(req));
+  }
+
+  @Throttle(authLimit())
+  @Post('mfa/disable')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Desactiva el segundo factor (no permitido para ADMIN y SUPPORT)' })
+  @ApiZodBody(mfaDisableSchema)
+  async mfaDisable(@CurrentUser() user: AuthUser, @Body(new ZodPipe(mfaDisableSchema)) body: z.output<typeof mfaDisableSchema>, @Req() req: AppRequest) {
+    await this.mfa.disable(user.id, user.role, body.password, body.code, meta(req));
+    return { ok: true };
   }
 
   @Post('logout')

@@ -8,6 +8,7 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   emailVerified: boolean;
+  mfaEnabled: boolean;
   sessionId: string;
 }
 
