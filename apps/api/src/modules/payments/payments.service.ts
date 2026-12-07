@@ -10,6 +10,7 @@ import { env } from '../../config/env';
 import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
 import { integritySignature, verifyEventChecksum, type WompiEvent } from '../../domain/wompi-signature';
 import { BookingsService } from '../bookings/bookings.service';
+import { BusinessesService } from '../businesses/businesses.service';
 import { LedgerService } from '../finance/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WompiClient, type WompiTransaction } from './wompi.client';
@@ -35,6 +36,7 @@ export class PaymentsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly wompi: WompiClient,
+    private readonly businesses: BusinessesService,
   ) {}
 
   private configured() {
@@ -187,7 +189,11 @@ export class PaymentsService {
   /** Aplica el estado de una transacción verificada, con validaciones de consistencia y transición segura. */
   private async applyTransaction(t: WompiTransaction, source: string): Promise<{ outcome: WebhookOutcome; paymentId?: string }> {
     const payment = await this.prisma.payment.findUnique({ where: { reference: t.reference } });
-    if (!payment) return { outcome: 'UNKNOWN_REFERENCE' };
+    if (!payment) {
+      // ¿Es el pago de una cuota del directorio de negocios?
+      const invoice = await this.businesses.applyWompiTransaction(t);
+      return invoice ?? { outcome: 'UNKNOWN_REFERENCE' };
+    }
     const amountOk = BigInt(t.amount_in_cents) === payment.amountInCents && t.currency === payment.currency;
     const txIdOk = !payment.providerTransactionId || payment.providerTransactionId === t.id;
     if (!amountOk || !txIdOk) {

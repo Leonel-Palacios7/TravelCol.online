@@ -933,11 +933,36 @@ model BusinessInvoice {
   notes            String?               @db.VarChar(500)
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  business Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  plan     SubscriptionPlan @relation(fields: [planId], references: [id])
+  business Business                 @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  plan     SubscriptionPlan         @relation(fields: [planId], references: [id])
+  payments BusinessInvoicePayment[]
 
   @@unique([businessId, periodStart])
   @@index([status, dueAt])
   @@index([businessId, createdAt])
   @@map("business_invoices")
+}
+
+/// Intento de pago de una cuota con el enlace de Wompi (Web Checkout). Se confirma solo por
+/// webhook firmado, igual que los pagos de reservas; una cuota pagada no se cobra dos veces.
+model BusinessInvoicePayment {
+  id                    String             @id @default(uuid()) @db.Uuid
+  invoiceId             String             @map("invoice_id") @db.Uuid
+  reference             String             @unique @db.VarChar(64)
+  environment           PaymentEnvironment
+  amountInCents         BigInt             @map("amount_in_cents")
+  currency              String             @default("COP") @db.Char(3)
+  status                PaymentStatus      @default(CREATED)
+  providerTransactionId String?            @unique @map("provider_transaction_id") @db.VarChar(64)
+  paymentMethodType     String?            @map("payment_method_type") @db.VarChar(40)
+  statusMessage         String?            @map("status_message") @db.VarChar(300)
+  createdById           String             @map("created_by_id") @db.Uuid
+  approvedAt            DateTime?          @map("approved_at") @db.Timestamptz(3)
+  lastEventAt           DateTime?          @map("last_event_at") @db.Timestamptz(3)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  invoice BusinessInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, createdAt])
+  @@map("business_invoice_payments")
 }

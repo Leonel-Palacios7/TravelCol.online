@@ -1,5 +1,5 @@
 import { BusinessesService } from '../../src/modules/businesses/businesses.service';
-import { baseCatalog, Client, createTestApp, createUser, login, TestCtx, uniq } from './helpers';
+import { baseCatalog, Client, createTestApp, createUser, login, sendWebhook, TestCtx, uniq, wompiEvent } from './helpers';
 
 let ctx: TestCtx;
 let refs: { categoryId: string; destinationId: string; planId: string };
@@ -133,5 +133,52 @@ describe('Directorio de negocios con suscripción mensual', () => {
     const inv = await ctx.prisma.businessInvoice.findFirst({ where: { status: { in: ['PENDING', 'OVERDUE'] } } });
     if (inv) expect((await sc.post(`/admin/business-invoices/${inv.id}/pay`, { method: 'OTRO', reference: 'soporte' })).status).toBe(403);
     expect((await sc.post('/admin/businesses/billing/run')).status).toBe(403);
+  });
+
+  it('paga la cuota con el link de Wompi: firma de integridad, webhook firmado y reactivación', async () => {
+    const { ownerC, adminC } = await ownerAndAdmin();
+    const created = await ownerC.post('/me/businesses', body(`Panadería Wompi ${uniq()}`));
+    const id: string = created.body.id;
+
+    expect((await adminC.post(`/admin/businesses/${id}/review`, { decision: 'APPROVE', notes: 'Datos verificados' })).status).toBe(200);
+    const inv = await ctx.prisma.businessInvoice.findFirstOrThrow({ where: { businessId: id } });
+
+    // Otro usuario no puede pagar ni ver la cuota ajena.
+    const other = await login(ctx.app, (await createUser(ctx.prisma)).email);
+    expect((await other.post(`/me/businesses/invoices/${inv.id}/checkout`)).status).toBe(404);
+
+    const co = await ownerC.post(`/me/businesses/invoices/${inv.id}/checkout`);
+    expect(co.status).toBe(200);
+    const params = co.body.params as Record<string, string> & { reference: string };
+    expect(params['amount-in-cents']).toBe(String(inv.amountCop * 100));
+    expect(params.reference.startsWith(inv.code)).toBe(true);
+    expect(params['signature:integrity']).toMatch(/^[a-f0-9]{64}$/);
+    expect(params['redirect-url']).toContain(`/cuenta/negocios?cuota=${inv.id}`);
+
+    // Importe alterado: no se acepta y la cuota sigue abierta.
+    const bad = await sendWebhook(ctx.app, wompiEvent({ id: `tx-bad-${uniq()}`, reference: params.reference, status: 'APPROVED', amount_in_cents: 100 }));
+    expect(bad.status).toBe(200);
+    expect((await ctx.prisma.businessInvoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe('PENDING');
+
+    // Firma inválida: rechazado.
+    const forged = wompiEvent({ id: `tx-f-${uniq()}`, reference: params.reference, status: 'APPROVED', amount_in_cents: inv.amountCop * 100 }, { secret: 'otro' });
+    expect((await sendWebhook(ctx.app, forged)).status).toBe(401);
+
+    // Aprobado y firmado: cuota pagada por WOMPI y negocio publicado.
+    const txId = `tx-ok-${uniq()}`;
+    const ok = await sendWebhook(ctx.app, wompiEvent({ id: txId, reference: params.reference, status: 'APPROVED', amount_in_cents: inv.amountCop * 100 }));
+    expect(ok.status).toBe(200);
+    const paid = await ctx.prisma.businessInvoice.findUniqueOrThrow({ where: { id: inv.id } });
+    expect(paid.status).toBe('PAID');
+    expect(paid.paymentMethod).toBe('WOMPI');
+    expect(paid.paymentReference).toBe(txId);
+    expect((await ctx.prisma.business.findUniqueOrThrow({ where: { id } })).status).toBe('ACTIVE');
+
+    // El mismo evento otra vez no cobra ni cambia nada.
+    await sendWebhook(ctx.app, wompiEvent({ id: txId, reference: params.reference, status: 'APPROVED', amount_in_cents: inv.amountCop * 100 }));
+    expect(await ctx.prisma.businessInvoice.count({ where: { businessId: id, status: 'PAID' } })).toBe(1);
+
+    // Cuota ya pagada: no se genera otro link.
+    expect((await ownerC.post(`/me/businesses/invoices/${inv.id}/checkout`)).status).toBe(409);
   });
 });

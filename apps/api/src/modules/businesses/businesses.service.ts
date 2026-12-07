@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { BusinessInvoiceStatus, BusinessStatus, Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
+import { toCents, type CheckoutDto } from '@travelcol/contracts';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -14,6 +15,9 @@ import {
   addMonths, coverageAfterPayment, dueDateFor, needsRenewalInvoice, shouldSuspendForDebt, statusAfterPayment,
 } from '../../domain/business-billing';
 import { NotificationsService } from '../notifications/notifications.service';
+import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
+import { integritySignature } from '../../domain/wompi-signature';
+import type { WompiTransaction } from '../payments/wompi.client';
 import type { AuthUser } from '../../common/auth.decorators';
 
 /** Máximo de negocios que una misma cuenta puede registrar (evita abuso). */
@@ -243,35 +247,130 @@ export class BusinessesService {
   /** Registra el pago de una cuota (una sola vez) y reactiva el negocio si queda al día. */
   async payInvoice(actor: Actor, id: string, input: z.output<typeof invoicePaySchema>, ip?: string) {
     return this.prisma.$transaction(async (tx) => {
-      const inv = await tx.businessInvoice.findUnique({ where: { id }, include: { business: true } });
-      if (!inv) throw new NotFoundException('Cuota no encontrada');
-      const now = new Date();
-      const res = await tx.businessInvoice.updateMany({
-        where: { id, status: { in: OPEN_INVOICE } },
-        data: { status: 'PAID', paidAt: now, paymentMethod: input.method, paymentReference: input.reference, notes: input.notes, recordedById: actor.id },
-      });
-      if (res.count === 0) throw new ConflictException('La cuota ya fue pagada o anulada');
-      const b = inv.business;
-      const coverage = coverageAfterPayment(b.paidThrough, now);
-      const otherOverdue = await tx.businessInvoice.count({ where: { businessId: b.id, status: 'OVERDUE', id: { not: id } } });
-      const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
-      await tx.business.update({
-        where: { id: b.id },
-        data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt },
-      });
-      await this.notifications.notify({
-        userId: b.ownerId, type: 'BUSINESS_INVOICE_PAID', link: '/cuenta/negocios',
-        title: `Pago recibido: cuota ${inv.code}`,
-        body: next === 'ACTIVE'
-          ? `${b.name} está publicado hasta el ${coverage.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`
-          : `Registramos tu pago. ${b.name} aún tiene cuotas vencidas por pagar.`,
-      }, tx);
-      await this.audit.log({
-        actorId: actor.id, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip,
-        metadata: { businessId: b.id, amountCop: inv.amountCop, method: input.method, reference: input.reference, status: next },
-      }, tx);
-      return { ok: true, status: next, paidThrough: coverage };
+      const r = await this.settleInvoice(tx, id, { actorId: actor.id, method: input.method, reference: input.reference, notes: input.notes, ip });
+      if (!r) throw new ConflictException('La cuota ya fue pagada o anulada');
+      return r;
     });
+  }
+
+  /**
+   * Marca una cuota abierta como pagada, extiende la cobertura y reactiva el negocio si queda al día.
+   * Devuelve null si la cuota ya no estaba abierta (pagada o anulada en paralelo).
+   */
+  private async settleInvoice(
+    tx: Tx,
+    id: string,
+    p: { actorId: string | null; method: string; reference?: string | null; notes?: string | null; ip?: string },
+  ) {
+    const inv = await tx.businessInvoice.findUnique({ where: { id }, include: { business: true } });
+    if (!inv) throw new NotFoundException('Cuota no encontrada');
+    const now = new Date();
+    const res = await tx.businessInvoice.updateMany({
+      where: { id, status: { in: OPEN_INVOICE } },
+      data: { status: 'PAID', paidAt: now, paymentMethod: p.method, paymentReference: p.reference ?? null, notes: p.notes ?? undefined, recordedById: p.actorId },
+    });
+    if (res.count === 0) return null;
+    const b = inv.business;
+    const coverage = coverageAfterPayment(b.paidThrough, now);
+    const otherOverdue = await tx.businessInvoice.count({ where: { businessId: b.id, status: 'OVERDUE', id: { not: id } } });
+    const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
+    await tx.business.update({
+      where: { id: b.id },
+      data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt },
+    });
+    await this.notifications.notify({
+      userId: b.ownerId, type: 'BUSINESS_INVOICE_PAID', link: '/cuenta/negocios',
+      title: `Pago recibido: cuota ${inv.code}`,
+      body: next === 'ACTIVE'
+        ? `${b.name} está publicado hasta el ${coverage.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`
+        : `Registramos tu pago. ${b.name} aún tiene cuotas vencidas por pagar.`,
+    }, tx);
+    await this.audit.log({
+      actorId: p.actorId, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip: p.ip,
+      metadata: { businessId: b.id, amountCop: inv.amountCop, method: p.method, reference: p.reference ?? null, status: next },
+    }, tx);
+    return { ok: true, status: next, paidThrough: coverage };
+  }
+
+  // ------------------------------------------------------------------ Pago con enlace Wompi
+  /**
+   * Prepara el pago de una cuota en Wompi Web Checkout: referencia única por intento y firma de
+   * integridad. El pago solo se da por hecho cuando llega el webhook firmado (applyWompiTransaction).
+   */
+  async invoiceCheckout(user: AuthUser, invoiceId: string): Promise<CheckoutDto> {
+    const e = env();
+    if (!(e.WOMPI_PUBLIC_KEY && e.WOMPI_INTEGRITY_SECRET && e.WOMPI_EVENTS_SECRET)) {
+      throw new ServiceUnavailableException('Los pagos no están configurados en este entorno (faltan llaves de Wompi).');
+    }
+    const inv = await this.prisma.businessInvoice.findUnique({ where: { id: invoiceId }, include: { business: { include: { owner: true } } } });
+    if (!inv || inv.business.ownerId !== user.id) throw new NotFoundException('Cuota no encontrada');
+    if (!OPEN_INVOICE.includes(inv.status)) throw new ConflictException('Esta cuota ya está pagada o anulada');
+    if (inv.business.status === 'REJECTED' || inv.business.status === 'PENDING_REVIEW') {
+      throw new ConflictException('El negocio aún no está aprobado');
+    }
+    const amountInCents = toCents(inv.amountCop);
+    const reference = `${inv.code}-${humanCode(6)}`;
+    const attempt = await this.prisma.businessInvoicePayment.create({
+      data: { invoiceId: inv.id, reference, environment: e.WOMPI_ENV, amountInCents: BigInt(amountInCents), currency: 'COP', createdById: user.id },
+    });
+    await this.audit.log({ actorId: user.id, action: 'BUSINESS_CHECKOUT_STARTED', entityType: 'BusinessInvoice', entityId: inv.id, metadata: { reference, amountInCents } });
+    return {
+      paymentId: attempt.id,
+      reference,
+      checkoutUrl: e.WOMPI_CHECKOUT_URL,
+      params: {
+        'public-key': e.WOMPI_PUBLIC_KEY,
+        currency: 'COP',
+        'amount-in-cents': String(amountInCents),
+        reference,
+        'signature:integrity': integritySignature(reference, amountInCents, 'COP', e.WOMPI_INTEGRITY_SECRET),
+        'redirect-url': `${e.WEB_URL}/cuenta/negocios?cuota=${inv.id}`,
+        'customer-data:email': inv.business.owner.email,
+        'customer-data:full-name': inv.business.owner.fullName,
+      },
+    };
+  }
+
+  /**
+   * Aplica una transacción de Wompi YA VERIFICADA (firma del webhook) a un intento de pago de cuota.
+   * Devuelve null si la referencia no es de cuotas, para que el módulo de pagos siga con las reservas.
+   */
+  async applyWompiTransaction(t: WompiTransaction): Promise<{ outcome: 'PROCESSED' | 'DUPLICATE' | 'MISMATCH' | 'STALE' } | null> {
+    const attempt = await this.prisma.businessInvoicePayment.findUnique({ where: { reference: t.reference } });
+    if (!attempt) return null;
+    const amountOk = BigInt(t.amount_in_cents) === attempt.amountInCents && t.currency === attempt.currency;
+    const txIdOk = !attempt.providerTransactionId || attempt.providerTransactionId === t.id;
+    if (!amountOk || !txIdOk) {
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Discrepancia en pago de cuota', body: `${attempt.reference}: importe, moneda o transacción no coinciden`, link: '/admin/negocios' });
+      return { outcome: 'MISMATCH' };
+    }
+    const next = mapWompiStatus(t.status);
+    if (!next) return { outcome: 'MISMATCH' };
+    if (next === attempt.status) return { outcome: 'DUPLICATE' };
+    if (!canTransitionPayment(attempt.status, next)) return { outcome: 'STALE' };
+
+    let alreadyPaid = false;
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.businessInvoicePayment.updateMany({
+        where: { id: attempt.id, status: attempt.status },
+        data: {
+          status: next, providerTransactionId: t.id, lastEventAt: new Date(),
+          paymentMethodType: t.payment_method_type?.slice(0, 40) ?? null,
+          statusMessage: t.status_message?.slice(0, 300) ?? null,
+          approvedAt: next === 'APPROVED' ? new Date() : undefined,
+        },
+      });
+      if (updated.count !== 1) return;
+      if (next === 'APPROVED') {
+        const r = await this.settleInvoice(tx, attempt.invoiceId, { actorId: null, method: 'WOMPI', reference: t.id, ip: undefined });
+        alreadyPaid = r === null;
+      }
+    });
+    if (alreadyPaid) {
+      // La cuota ya estaba pagada o anulada: cobro de más que se debe devolver en Wompi.
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Cuota pagada dos veces', body: `${attempt.reference}: la cuota ya no estaba abierta. Reembolsa en Wompi.`, link: '/admin/negocios' });
+    }
+    return { outcome: 'PROCESSED' };
   }
 
   async voidInvoice(actor: Actor, id: string, reason: string) {

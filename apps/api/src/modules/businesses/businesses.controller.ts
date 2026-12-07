@@ -64,6 +64,13 @@ export class MyBusinessesController {
     return this.businesses.create(u, b, ip);
   }
 
+  @Post('invoices/:invoiceId/checkout')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Link de pago Wompi para una cuota pendiente o vencida (el pago se confirma por webhook)' })
+  checkout(@CurrentUser() u: AuthUser, @Param('invoiceId', uuid) invoiceId: string) {
+    return this.businesses.invoiceCheckout(u, invoiceId);
+  }
+
   @Patch(':id')
   @ApiZodBody(businessUpdateSchema)
   update(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(businessUpdateSchema)) b: z.output<typeof businessUpdateSchema>) {
