@@ -152,6 +152,11 @@ jobs:
           severity-cutoff: critical
           only-fixed: true
           output-format: sarif
+      - name: Detalle de hallazgos (si el escaneo falla)
+        if: failure() && steps.escaneo.outcome == 'failure'
+        run: |
+          GRYPE="$(ls /opt/hostedtoolcache/grype/*/x64/grype | head -1)"
+          "$GRYPE" travelcol-${{ matrix.nombre }}:${{ github.sha }} --only-fixed -o table | grep -Ei 'critical|high|^NAME' || true
       - name: Publicar resultados en Code scanning
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

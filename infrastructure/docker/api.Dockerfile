@@ -24,7 +24,10 @@ FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=4000 STORAGE_DIR=/data/storage
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
-RUN mkdir -p /data/storage && chown -R node:node /data
+# La imagen final no necesita gestores de paquetes: se quitan npm, corepack y yarn (menos superficie
+# de ataque y menos vulnerabilidades heredadas de sus dependencias).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
+ && mkdir -p /data/storage && chown -R node:node /data
 USER node
 EXPOSE 4000
 VOLUME ["/data/storage"]
