@@ -73,6 +73,9 @@ const envSchema = z
     if (!env.MFA_ENCRYPTION_KEY) {
       ctx.addIssue({ code: 'custom', path: ['MFA_ENCRYPTION_KEY'], message: 'Obligatoria en producción' });
     }
+    if (env.COOKIE_SECURE === false) {
+      ctx.addIssue({ code: 'custom', path: ['COOKIE_SECURE'], message: 'Las cookies deben ser Secure en producción' });
+    }
     if (!env.MFA_REQUIRED_FOR_STAFF) {
       ctx.addIssue({ code: 'custom', path: ['MFA_REQUIRED_FOR_STAFF'], message: 'No se puede desactivar en producción' });
     }
