@@ -10,6 +10,7 @@ import '@fontsource/caveat/700.css';
 import './globals.css';
 import { Splash } from '@/components/motion/Splash';
 import { RevealObserver } from '@/components/motion/RevealObserver';
+import { BackToTop } from '@/components/motion/BackToTop';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
 
@@ -91,6 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Splash />
         <RevealObserver />
         <ViewTransition default="pagina">{children}</ViewTransition>
+        <BackToTop />
       </body>
     </html>
   );

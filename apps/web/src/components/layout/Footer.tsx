@@ -1,60 +1,176 @@
 import Link from 'next/link';
+import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, MapPin, Smartphone, Store } from 'lucide-react';
+import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
+import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
 import { TornEdge } from '../ui/TornEdge';
 
+const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
+
+const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
+  {
+    titulo: 'Explora',
+    items: [
+      ['/experiencias', 'Experiencias'],
+      ['/destinos', 'Destinos'],
+      ['/negocios', 'Comercio local'],
+      ['/como-funciona', 'Cómo funciona'],
+      ['/preguntas-frecuentes', 'Preguntas frecuentes'],
+    ],
+  },
+  {
+    titulo: 'Crece con nosotros',
+    items: [
+      ['/proveedores', 'Sé anfitrión'],
+      ['/para-negocios', 'Publica tu negocio'],
+      ['/cuenta', 'Mi cuenta'],
+      ['/contacto', 'Contacto y PQR'],
+    ],
+  },
+  {
+    titulo: 'Legal',
+    items: [
+      ['/legal/terminos', 'Términos y condiciones'],
+      ['/legal/privacidad', 'Tratamiento de datos'],
+      ['/legal/cancelaciones', 'Cancelaciones y reembolsos'],
+      ['/contacto?tipo=DATOS_PERSONALES', 'Tus datos personales'],
+      ['/creditos', 'Créditos de fotografías'],
+    ],
+  },
+];
+
+const DESTINOS: Array<{ slug: string; nombre: string; foto: FotoDatos }> = [
+  { slug: 'villeta', nombre: 'Villeta', foto: FOTOS.cascada },
+  { slug: 'sasaima', nombre: 'Sasaima', foto: FOTOS.cafe },
+  { slug: 'la-vega', nombre: 'La Vega', foto: FOTOS.fincaPiscina },
+];
+
+const PAGOS = [
+  { icon: Landmark, texto: 'PSE' },
+  { icon: Smartphone, texto: 'Nequi' },
+  { icon: CreditCard, texto: 'Tarjetas' },
+];
+
+const GARANTIAS = [
+  { icon: BadgeCheck, titulo: 'Anfitriones verificados', texto: 'Revisamos identidad y RNT' },
+  { icon: Lock, titulo: 'Pago seguro', texto: 'Procesado por Wompi' },
+  { icon: Headset, titulo: 'Te acompañamos', texto: 'Ayuda y PQR en línea' },
+];
+
 export function Footer() {
   return (
-    <footer className="relative mt-24 bg-selva-900 text-white/85">
-      <TornEdge position="top" color="#17403c" />
-      <div className="container-tc grid gap-10 pt-16 pb-10 md:grid-cols-4">
-        <div className="space-y-4">
-          <Logo light />
-          <p className="text-sm leading-relaxed text-white/70">
-            Conectamos viajeros con experiencias auténticas y a los anfitriones locales con nuevas oportunidades. Destinos: Villeta, Sasaima y La Vega, en Cundinamarca.
+    <footer className="relative mt-24 text-white/85">
+      {/* Llamado a la acción sobre foto */}
+      <div className="container-tc relative z-10 -mb-20">
+        <div className="reveal relative isolate overflow-hidden rounded-[2rem] px-6 py-10 shadow-suave sm:px-12" data-reveal="zoom">
+          <div className="absolute inset-0 -z-10">
+            <Foto foto={FOTOS.atardecerMontanas} alt="" sizes="(min-width: 1280px) 1200px, 100vw" />
+            <div className="absolute inset-0 bg-gradient-to-r from-naranja-700/90 via-naranja-600/75 to-anil-700/50" aria-hidden />
+          </div>
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a dos horas de Bogotá</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
+                Ver experiencias <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">
+                <Store className="h-4 w-4" aria-hidden /> Publica tu negocio
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative overflow-hidden bg-selva-900 pt-28">
+        <TornEdge position="top" color="#17403c" />
+        {/* Sol y montañas decorativas */}
+        <svg aria-hidden viewBox="0 0 1200 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-[0.07]">
+          <circle cx="930" cy="80" r="46" fill="#f28c38" />
+          <path d="M0 220 L180 90 L300 160 L470 40 L640 150 L760 100 L900 170 L1050 70 L1200 150 L1200 220Z" fill="#fff" />
+        </svg>
+
+        <div className="container-tc relative grid gap-12 pb-12 lg:grid-cols-[1.3fr_2fr]">
+          <div className="space-y-5">
+            <Logo light />
+            <p className="max-w-sm text-sm leading-relaxed text-white/70">
+              Experiencias auténticas con anfitriones locales y el comercio de cada pueblo en un solo lugar. Turismo que se queda en la región.
+            </p>
+            <p className="flex items-start gap-2 text-sm text-white/70">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
+              Villeta, Sasaima y La Vega · Cundinamarca, Colombia
+            </p>
+            <div>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>
+              <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
+                {PAGOS.map((p) => (
+                  <li key={p.texto} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium">
+                    <p.icon className="h-3.5 w-3.5 text-naranja-300" aria-hidden />
+                    {p.texto}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            {COLUMNAS.map((c) => (
+              <nav key={c.titulo} aria-label={c.titulo}>
+                <h2 className="mb-4 text-sm font-semibold text-naranja-300">{c.titulo}</h2>
+                <ul className="space-y-2.5 text-sm">
+                  {c.items.map(([href, texto]) => (
+                    <li key={href}><Link className={enlace} href={href}>{texto}</Link></li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+            <nav aria-label="Destinos">
+              <h2 className="mb-4 text-sm font-semibold text-naranja-300">Destinos</h2>
+              <ul className="space-y-3">
+                {DESTINOS.map((d) => (
+                  <li key={d.slug}>
+                    <Link href={`/destinos/${d.slug}`} className="group flex items-center gap-3 text-sm text-white/75 transition-colors hover:text-naranja-200">
+                      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15">
+                        <Foto foto={d.foto} alt="" sizes="44px" className="transition-transform duration-500 group-hover:scale-110" />
+                      </span>
+                      {d.nombre}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        </div>
+
+        <div className="container-tc relative">
+          <ul className="grid gap-4 border-t border-white/10 py-8 sm:grid-cols-3">
+            {GARANTIAS.map((g) => (
+              <li key={g.titulo} className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10">
+                  <g.icon className="h-5 w-5 text-naranja-300" aria-hidden />
+                </span>
+                <span className="text-sm">
+                  <span className="block font-semibold text-white">{g.titulo}</span>
+                  <span className="text-white/60">{g.texto}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="relative border-t border-white/10">
+          <p className="container-tc py-4 text-xs leading-relaxed text-white/60">
+            TravelCol rechaza la explotación y el abuso sexual de niñas, niños y adolescentes en el turismo (Ley 679 de 2001 y Ley 1336 de 2009). Si conoces un caso, denúncialo en la Línea 141 del ICBF.
           </p>
         </div>
-        <div>
-          <h2 className="mb-3 text-sm font-semibold text-naranja-300">Explora</h2>
-          <ul className="space-y-2 text-sm">
-            <li><Link className="transition-colors hover:text-naranja-200" href="/experiencias">Experiencias</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/destinos">Destinos</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/villeta">Villeta</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/sasaima">Sasaima</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/destinos/la-vega">La Vega</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/negocios">Comercio local</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/como-funciona">Cómo funciona</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/preguntas-frecuentes">Preguntas frecuentes</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="mb-3 text-sm font-semibold text-naranja-300">Empresa</h2>
-          <ul className="space-y-2 text-sm">
-            <li><Link className="transition-colors hover:text-naranja-200" href="/proveedores">Sé anfitrión</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/para-negocios">Publica tu negocio</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/contacto">Contacto y PQR</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/contacto?tipo=DATOS_PERSONALES">Tus datos personales</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="mb-3 text-sm font-semibold text-naranja-300">Legal</h2>
-          <ul className="space-y-2 text-sm">
-            <li><Link className="transition-colors hover:text-naranja-200" href="/legal/terminos">Términos y condiciones</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/legal/privacidad">Tratamiento de datos</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/legal/cancelaciones">Cancelaciones y reembolsos</Link></li>
-            <li><Link className="transition-colors hover:text-naranja-200" href="/creditos">Créditos de fotografías</Link></li>
-          </ul>
-          <p className="mt-4 text-xs text-white/50">Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.</p>
-        </div>
-      </div>
-      <div className="border-t border-white/10">
-        <p className="container-tc py-4 text-xs leading-relaxed text-white/60">
-          TravelCol rechaza la explotación y el abuso sexual de niñas, niños y adolescentes en el turismo (Ley 679 de 2001 y Ley 1336 de 2009). Si conoces un caso, denúncialo en la Línea 141 del ICBF.
-        </p>
-      </div>
-      <div className="border-t border-white/10">
-        <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-xs text-white/55 sm:flex-row">
-          <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
-          <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
+        <div className="relative border-t border-white/10">
+          <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-center text-xs text-white/55 sm:flex-row sm:text-left">
+            <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+            <p>Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.</p>
+            <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
+          </div>
         </div>
       </div>
     </footer>

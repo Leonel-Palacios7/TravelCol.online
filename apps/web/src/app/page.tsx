@@ -9,12 +9,22 @@ import { CategoryIcon } from '@/components/catalog/CategoryIcon';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Foto } from '@/components/ui/Foto';
+import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, FOTO_NEGOCIO } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
 import type { CategoryRow, DestinationRow } from '@/lib/types';
+
+const HEROE: Diapositiva[] = [
+  { foto: FOTOS.heroe, titulo: 'Valles y montañas de Cundinamarca' },
+  { foto: FOTOS.cascada, titulo: 'Cascadas y pozos de agua fresca' },
+  { foto: FOTOS.calleColonial, titulo: 'Pueblos con historia' },
+  { foto: FOTOS.canaAzucar, titulo: 'Caña y trapiches paneleros' },
+  { foto: FOTOS.fincaPiscina, titulo: 'Fincas con piscina para descansar' },
+  { foto: FOTOS.sendero, titulo: 'Senderos entre la montaña' },
+];
 
 const COMERCIOS = [
   { slug: 'tiendas-de-barrio', nombre: 'Tiendas de barrio' },
@@ -77,13 +87,10 @@ export default async function HomePage() {
     <>
       <JsonLd data={[listaJsonLd, ...destinosJsonLd]} />
       <Header overlay />
-      <main id="contenido">
+      <main id="contenido" tabIndex={-1} className="outline-none">
         {/* ---------- Héroe a pantalla completa ---------- */}
-        <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-28 pb-36 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
-          <div className="absolute inset-0 -z-10 overflow-hidden">
-            <Foto foto={FOTOS.heroe} sizes="100vw" prioridad className="animate-acercamiento" />
-            <div className="absolute inset-0 bg-gradient-to-b from-selva-950/70 via-selva-950/35 to-selva-950/80" aria-hidden />
-          </div>
+        <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-36 pb-36 sm:pt-28 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
+          <HeroCarousel slides={HEROE} />
           <div className="container-tc text-white">
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               Descubre Cundinamarca
