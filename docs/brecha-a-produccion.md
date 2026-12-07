@@ -24,8 +24,6 @@ Prioridad: **P0** bloquea el lanzamiento con dinero real, **P1** debe resolverse
 |---|---|
 | Archivos en disco local | Implementar `StorageService` sobre S3 o compatible ([ADR 0008](adr/0008-archivos.md)) |
 | Limitador en memoria y tareas en el proceso | Redis para el limitador; worker único o `pg_advisory_lock` para las tareas |
-| CSP con `'unsafe-inline'` | Nonces por petición en Next.js |
-| Fotos con metadatos EXIF | Reprocesar con `sharp` al subir |
 | Sin MFA para administración | TOTP para ADMIN y SUPPORT |
 | Sin antivirus de documentos | ClamAV o servicio equivalente |
 | Imagen de la API de 773 MB | Etapa final más delgada (copiar solo `dist`, `prisma` y dependencias de producción) |

@@ -16,6 +16,7 @@ import { validateUpload } from '../storage/file-validation';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProviderAccessService } from '../providers/provider-access.service';
 import { detailInclude, toMedia } from './catalog.mapper';
+import { sanitizeImage } from '../storage/image-sanitizer';
 
 type Upsert = z.output<typeof serviceUpsertSchema>;
 
@@ -159,14 +160,16 @@ export class ProviderServicesService {
     if (count >= MAX_MEDIA) throw new BadRequestException(`Máximo ${MAX_MEDIA} fotografías por servicio`);
     const type = validateUpload(file, 'image');
     const key = `public/services/${id}/${randomUUID()}.${type.ext}`;
-    await this.storage.put(key, file!.buffer);
+    // Re-codifica la foto: quita EXIF (ubicación GPS del proveedor) y descarta archivos corruptos.
+    const clean = await sanitizeImage(file!.buffer, type.mime);
+    await this.storage.put(key, clean);
     const media = await this.prisma.serviceMedia.create({
       data: {
         serviceId: id,
         storageKey: key,
         alt: (alt ?? '').trim().slice(0, 200) || 'Fotografía del servicio',
         mimeType: type.mime,
-        sizeBytes: file!.size,
+        sizeBytes: clean.length,
         sortOrder: count,
         credit: 'Fotografía aportada por el proveedor',
       },

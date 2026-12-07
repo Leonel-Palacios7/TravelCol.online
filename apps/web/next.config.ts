@@ -2,24 +2,8 @@ import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const API_INTERNAL_URL = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
-const WOMPI_CHECKOUT_ORIGIN = process.env.NEXT_PUBLIC_WOMPI_CHECKOUT_ORIGIN ?? 'https://checkout.wompi.co';
 
-/**
- * Política de seguridad de contenido. 'unsafe-inline' en scripts es necesario para la hidratación
- * de Next.js sin nonces; endurecer con nonces es una tarea pendiente documentada (docs/seguridad.md).
- */
-const csp = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "object-src 'none'",
-].join('; ');
+// La CSP con nonce por petición se genera en src/proxy.ts. Aquí van las cabeceras fijas.
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -37,13 +21,14 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: csp },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
           ...(process.env.NODE_ENV === 'production'
-            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
             : []),
         ],
       },

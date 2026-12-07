@@ -45,5 +45,35 @@ test.describe('Controles de acceso y errores visibles', () => {
     const res = await request.get('/');
     expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(res.headers()['x-content-type-options']).toBe('nosniff');
+    expect(res.headers()['cross-origin-opener-policy']).toBe('same-origin');
+  });
+
+  test('la CSP usa un nonce distinto por petición y no permite scripts en línea', async ({ request }) => {
+    const nonceDe = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1];
+    const a = (await request.get('/')).headers()['content-security-policy'] ?? '';
+    const b = (await request.get('/')).headers()['content-security-policy'] ?? '';
+    const scriptSrc = a.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+    expect(scriptSrc).toContain("'strict-dynamic'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(nonceDe(a)).toBeTruthy();
+    expect(nonceDe(a)).not.toBe(nonceDe(b));
+  });
+
+  test('los scripts de la página llevan el nonce y no hay violaciones de CSP', async ({ page }) => {
+    const violaciones: string[] = [];
+    page.on('console', (m) => {
+      if (/Content Security Policy|Content-Security-Policy/i.test(m.text())) violaciones.push(m.text());
+    });
+    const res = await page.goto('/experiencias');
+    const nonce = /'nonce-([^']+)'/.exec(res?.headers()['content-security-policy'] ?? '')?.[1];
+    const sinNonce = await page.evaluate(
+      (n) => [...document.querySelectorAll('script:not([type="application/ld+json"])')].filter((s) => s.nonce !== n).length,
+      nonce,
+    );
+    expect(sinNonce).toBe(0);
+    // La página hidrató: la navegación del cliente funciona.
+    await page.getByRole('link', { name: /ingresar/i }).first().click();
+    await expect(page).toHaveURL(/\/ingresar/);
+    expect(violaciones).toEqual([]);
   });
 });

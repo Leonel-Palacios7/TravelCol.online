@@ -33,6 +33,12 @@
 
 Detalle en [pagos-wompi.md](pagos-wompi.md) y [flujo-reservas-y-pagos.md](flujo-reservas-y-pagos.md).
 
+## Navegador y archivos (diciembre de 2026)
+
+- **CSP estricta con nonce por petición** (`apps/web/src/proxy.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, sin `'unsafe-inline'` para scripts. Next.js aplica el nonce a sus propios scripts; por eso todas las páginas se renderizan por petición (`connection()` en el layout raíz). Los estilos conservan `'unsafe-inline'` porque React escribe atributos `style`. Las pruebas E2E verifican que el nonce cambia en cada petición, que todos los scripts lo llevan y que no hay violaciones en la consola.
+- Cabeceras adicionales: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy` más restrictiva y HSTS de 2 años con `preload`.
+- **Fotos re-codificadas con `sharp`** (`apps/api/src/modules/storage/image-sanitizer.ts`): se eliminan EXIF, XMP e IPTC (incluida la ubicación GPS), se aplica la orientación, se limita a 2560 px y se rechazan imágenes corruptas o "bombas" de descompresión. Aplica a las fotos de servicios y a los documentos de proveedor en JPG/PNG.
+
 ## Cadena de suministro y CI
 
 Controles automáticos que corren en cada PR (y algunos cada semana aunque no haya cambios):
@@ -56,9 +62,7 @@ Parches de dependencias transitivas vigentes (`overrides` en `pnpm-workspace.yam
 
 | Pendiente | Riesgo | Propuesta |
 |---|---|---|
-| CSP con `'unsafe-inline'` en scripts | Un XSS tendría menos barreras | Nonces por petición en el middleware de Next.js |
 | Limitador en memoria | Con varias réplicas el límite se multiplica | Redis como almacenamiento del limitador |
-| Fotos sin eliminación de metadatos EXIF | Pueden filtrar ubicación GPS del proveedor | Reprocesar con `sharp` al subir (hoy se advierte al usuario) |
 | Sin segundo factor (MFA) para administración | Una contraseña filtrada da acceso total | TOTP obligatorio para ADMIN y SUPPORT |
 | Sin escaneo antivirus de documentos | Un PDF malicioso que pase la validación | ClamAV o servicio equivalente antes de guardar |
 | Sin prueba de penetración | Fallas no cubiertas por las pruebas | Contratar revisión externa antes del lanzamiento |
