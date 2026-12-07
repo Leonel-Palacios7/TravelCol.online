@@ -20,7 +20,7 @@ export default function HowItWorks() {
         <ol className="space-y-6">
           {STEPS.map(([t, d], i) => (
             <li key={t} className="card flex gap-5 p-6">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-selva-800 text-xl font-bold text-white">{i + 1}</span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-naranja-500 text-xl font-bold text-tinta">{i + 1}</span>
               <div><h2 className="text-lg font-semibold text-selva-900">{t}</h2><p className="mt-1 text-pizarra">{d}</p></div>
             </li>
           ))}

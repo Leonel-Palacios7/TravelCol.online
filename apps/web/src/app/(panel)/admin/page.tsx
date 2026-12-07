@@ -13,9 +13,9 @@ interface Dash {
 
 function Todo({ href, n, label }: { href: string; n: number; label: string }) {
   return (
-    <Link href={href} className={`card flex items-center justify-between p-4 transition-shadow hover:shadow-suave ${n ? 'ring-2 ring-sol-400' : ''}`}>
+    <Link href={href} className={`card flex items-center justify-between p-4 transition-shadow hover:shadow-suave ${n ? 'ring-2 ring-miel-400' : ''}`}>
       <span className="text-sm font-medium text-selva-900">{label}</span>
-      <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-bold ${n ? 'bg-sol-400 text-selva-950' : 'bg-arena text-pizarra'}`}>{n}</span>
+      <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-bold ${n ? 'bg-miel-400 text-selva-950' : 'bg-arena text-pizarra'}`}>{n}</span>
     </Link>
   );
 }

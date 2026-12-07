@@ -43,7 +43,7 @@ export function PanelTitle({ title, children, actions }: { title: string; childr
 export function StatCard({ label, value, hint, tone = 'selva' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'selva' | 'sol' | 'tierra' | 'neutral' }) {
   const tones = {
     selva: 'border-l-selva-600',
-    sol: 'border-l-sol-500',
+    sol: 'border-l-miel-500',
     tierra: 'border-l-tierra-500',
     neutral: 'border-l-pizarra/40',
   };

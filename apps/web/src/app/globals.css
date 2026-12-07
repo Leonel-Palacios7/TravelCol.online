@@ -2,42 +2,69 @@
 
 /*
  * Sistema de diseño TravelCol (ver docs/diseno.md).
- * Inspiración: paneles selva/sol con bordes de papel rasgado, tarjetas ovaladas y acentos
- * caligráficos, combinados con la identidad colombiana (amarillo, azul y rojo de la bandera
- * como acentos discretos; verdes andinos como color principal).
+ * Paleta "atardecer pastel": un naranja cálido como color de marca y acción, acompañado de
+ * pasteles (durazno, menta, mantequilla, lavanda y cielo) y un verde petróleo profundo para
+ * textos y el pie de página. Contrastes verificados (WCAG AA): texto oscuro sobre naranja 6,6:1;
+ * naranja-700 sobre blanco 4,5:1; tinta sobre crema 15:1.
  */
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-script: 'Caveat', 'Segoe Script', cursive;
 
-  --color-selva-950: #052b26;
-  --color-selva-900: #083a33;
-  --color-selva-800: #0b4a41;
-  --color-selva-700: #0e5c51;
-  --color-selva-600: #127065;
-  --color-selva-100: #dcefea;
-  --color-selva-50: #eef7f4;
+  /* Naranja: color principal (botones, enlaces destacados, marca). */
+  --color-naranja-50: #fff6ee;
+  --color-naranja-100: #ffe8d6;
+  --color-naranja-200: #ffd3b0;
+  --color-naranja-300: #ffb987;
+  --color-naranja-400: #f9a05a;
+  --color-naranja-500: #f28c38;
+  --color-naranja-600: #e0762a;
+  --color-naranja-700: #c2561a;
+  --color-naranja-800: #9a4316;
 
-  --color-sol-500: #f6b40e;
-  --color-sol-400: #ffc533;
-  --color-sol-300: #ffd866;
-  --color-sol-100: #fff3cc;
+  /* Selva: verde petróleo profundo para texto y fondos oscuros; 50/100 son menta pastel. */
+  --color-selva-950: #10302d;
+  --color-selva-900: #17403c;
+  --color-selva-800: #1f514c;
+  --color-selva-700: #2a645e;
+  --color-selva-600: #3a7a72;
+  --color-selva-100: #d4eee3;
+  --color-selva-50: #eaf7f1;
 
-  --color-tierra-600: #c95a22;
-  --color-tierra-500: #e2733a;
-  --color-tierra-100: #fbe6da;
+  /* Mantequilla: amarillo pastel (estrellas, resaltados). */
+  --color-miel-500: #f2b93b;
+  --color-miel-400: #ffd36b;
+  --color-miel-300: #ffe29a;
+  --color-miel-100: #fff6d6;
 
-  --color-crema: #fbf7f0;
-  --color-arena: #f3ebdd;
-  --color-tinta: #13211e;
-  --color-pizarra: #52625e;
+  /* Tierra: alias cálido del naranja para íconos y acentos (compatibilidad). */
+  --color-tierra-600: #c2561a;
+  --color-tierra-500: #e0762a;
+  --color-tierra-100: #ffe8d6;
 
-  --color-bandera-azul: #1f4e9e;
-  --color-bandera-rojo: #c8102e;
+  /* Lavanda: información y distintivos. */
+  --color-anil-700: #48439a;
+  --color-anil-600: #5f59b5;
+  --color-anil-500: #8c86d9;
+  --color-anil-100: #ecebfb;
+
+  /* Cielo pastel. */
+  --color-cielo-100: #e1f0fb;
+  --color-cielo-300: #b5daf4;
+
+  /* Coral: errores y acciones destructivas. */
+  --color-coral-600: #b9473a;
+  --color-coral-500: #d4604f;
+  --color-coral-100: #fde8e4;
+
+  --color-crema: #fffaf5;
+  --color-arena: #fbf0e4;
+  --color-tinta: #2a1e17;
+  --color-pizarra: #66574d;
 
   --radius-xl2: 1.25rem;
-  --shadow-suave: 0 10px 30px -12px rgb(8 58 51 / 0.25);
-  --shadow-tarjeta: 0 2px 4px rgb(8 58 51 / 0.04), 0 12px 32px -16px rgb(8 58 51 / 0.28);
+  --shadow-suave: 0 14px 34px -14px rgb(194 86 26 / 0.28);
+  --shadow-tarjeta: 0 2px 4px rgb(42 30 23 / 0.04), 0 12px 32px -16px rgb(42 30 23 / 0.22);
 }
 
 @layer base {
@@ -49,10 +76,10 @@
     @apply bg-crema font-sans text-tinta antialiased;
   }
   ::selection {
-    @apply bg-sol-300 text-selva-950;
+    @apply bg-naranja-200 text-tinta;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-sol-500;
+    @apply outline-3 outline-offset-2 outline-naranja-500;
   }
   h1,
   h2,
@@ -62,19 +89,19 @@
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 ease-[var(--ease-viaje)] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
 @utility btn-primary {
-    @apply btn bg-selva-800 text-white hover:bg-selva-700;
+    @apply btn bg-naranja-500 text-tinta shadow-sm hover:bg-naranja-400 hover:shadow-suave active:scale-[0.98];
   }
 
-@utility btn-sol {
-    @apply btn bg-sol-400 text-selva-950 hover:bg-sol-300;
+@utility btn-miel {
+    @apply btn bg-naranja-500 text-tinta shadow-sm hover:bg-naranja-400 hover:shadow-suave active:scale-[0.98];
   }
 
 @utility btn-tierra {
-    @apply btn bg-tierra-500 text-white hover:bg-tierra-600;
+    @apply btn bg-naranja-700 text-white hover:bg-naranja-800;
   }
 
 @utility btn-ghost {
@@ -82,7 +109,7 @@
   }
 
 @utility btn-danger {
-    @apply btn border border-bandera-rojo/30 bg-white text-bandera-rojo hover:bg-bandera-rojo/5;
+    @apply btn border border-coral-600/30 bg-white text-coral-600 hover:bg-coral-600/5;
   }
 
 @utility card {
@@ -90,7 +117,7 @@
   }
 
 @utility input {
-    @apply w-full rounded-xl border border-selva-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta placeholder:text-pizarra/60 focus:border-selva-600 focus:outline-none focus:ring-3 focus:ring-sol-300/60 aria-[invalid=true]:border-bandera-rojo;
+    @apply w-full rounded-xl border border-selva-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta placeholder:text-pizarra/60 focus:border-selva-600 focus:outline-none focus:ring-3 focus:ring-miel-300/60 aria-[invalid=true]:border-coral-600;
   }
 
 @utility label {
@@ -98,7 +125,7 @@
   }
 
 @utility field-error {
-    @apply mt-1 text-xs font-medium text-bandera-rojo;
+    @apply mt-1 text-xs font-medium text-coral-600;
   }
 
 @utility script {
@@ -106,7 +133,7 @@
   }
 
 @utility eyebrow {
-    @apply font-script text-2xl font-bold text-tierra-500;
+    @apply font-script text-2xl font-bold text-naranja-700;
   }
 
 @utility container-tc {
@@ -123,8 +150,8 @@
   }
 }
 
-@utility tricolor {
-    background: linear-gradient(90deg, #f6b40e 0 50%, #1f4e9e 50% 75%, #c8102e 75% 100%);
+@utility franja-atardecer {
+    background: linear-gradient(90deg, var(--color-selva-100), var(--color-miel-300) 30%, var(--color-naranja-400) 60%, var(--color-anil-500));
   }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,4 +176,152 @@
 }
 .animate-flotar {
   animation: flotar 6s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Movimiento: aparición al hacer scroll, transiciones entre páginas, héroe y precarga.
+ * Todo se desactiva con prefers-reduced-motion (regla de arriba) y sin JavaScript el contenido
+ * queda visible: .reveal solo se oculta cuando <html> tiene la clase js (ver Splash).
+ * ------------------------------------------------------------------------------------------- */
+:root {
+  --ease-viaje: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s var(--ease-viaje),
+    transform 0.8s var(--ease-viaje);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal[data-reveal='left'] {
+  transform: translateX(-36px);
+}
+.js .reveal[data-reveal='right'] {
+  transform: translateX(36px);
+}
+.js .reveal[data-reveal='zoom'] {
+  transform: scale(0.94);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Transición entre páginas (View Transitions API vía <ViewTransition> de React). */
+::view-transition-old(.pagina) {
+  animation: 0.22s var(--ease-viaje) both salida-pagina;
+}
+::view-transition-new(.pagina) {
+  animation: 0.45s var(--ease-viaje) both entrada-pagina;
+}
+@keyframes salida-pagina {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes entrada-pagina {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Entrada de cada página (respaldo cuando el navegador no tiene View Transitions). */
+.entrada {
+  animation: entrada-pagina 0.5s var(--ease-viaje) both;
+}
+
+/* Héroe: acercamiento lento de la foto ("Ken Burns"). */
+@keyframes acercamiento {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.animate-acercamiento {
+  animation: acercamiento 14s ease-out both;
+}
+
+/* Texto del héroe que aparece por líneas. */
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.animate-subir {
+  animation: subir 0.9s var(--ease-viaje) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Esqueletos de carga con brillo. */
+@keyframes brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+.esqueleto {
+  background: linear-gradient(90deg, var(--color-arena) 25%, #fbf3e6 50%, var(--color-arena) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s linear infinite;
+}
+
+/* Precarga: telón con el logo que se retira solo (aunque falle JavaScript). */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 50% 30%, var(--color-naranja-50), var(--color-naranja-100) 55%, var(--color-naranja-200));
+  animation: splash-salida 0.7s var(--ease-viaje) 2.2s forwards;
+}
+.sin-splash .splash {
+  display: none;
+}
+.splash[data-done='true'] {
+  animation: splash-salida 0.6s var(--ease-viaje) forwards;
+}
+@keyframes splash-salida {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    clip-path: circle(0% at 50% 45%);
+  }
+}
+.splash-sol {
+  animation: splash-sol 1.6s var(--ease-viaje) both;
+}
+@keyframes splash-sol {
+  from {
+    transform: translateY(14px) scale(0.6);
+    opacity: 0;
+  }
+}
+.splash-montana {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: trazo 1.3s var(--ease-viaje) 0.2s forwards;
+}
+@keyframes trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.splash-barra {
+  transform-origin: left;
+  animation: barra 1.9s var(--ease-viaje) forwards;
+}
+@keyframes barra {
+  from {
+    transform: scaleX(0);
+  }
+}
+.splash-texto {
+  animation: subir 0.8s var(--ease-viaje) 0.5s both;
 }

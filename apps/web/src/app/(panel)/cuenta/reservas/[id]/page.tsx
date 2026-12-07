@@ -36,7 +36,7 @@ export default async function ReservaDetalle({ params }: { params: Promise<{ id:
           <p className="mt-3 text-sm text-pizarra">Pago <span className="font-mono">{b.latestPayment.reference}</span> · <StatusBadge status={b.latestPayment.status} /></p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          {b.status === 'PENDING_PAYMENT' && <Link href={`/reservas/${b.id}/pago`} className="btn-sol">Ir a pagar</Link>}
+          {b.status === 'PENDING_PAYMENT' && <Link href={`/reservas/${b.id}/pago`} className="btn-miel">Ir a pagar</Link>}
           <Link href={`/experiencias/${b.service.slug}`} className="btn-ghost">Ver experiencia</Link>
           {cancellable && (
             <ActionDialog

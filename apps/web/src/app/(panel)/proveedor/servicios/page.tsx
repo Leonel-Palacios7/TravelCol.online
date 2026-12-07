@@ -12,7 +12,7 @@ export default async function ServiciosPage() {
   const rows = await apiGet<Row[]>('/provider/services');
   return (
     <>
-      <PanelTitle title="Experiencias" actions={<Link href="/proveedor/servicios/nueva" className="btn-sol"><Plus className="h-4 w-4" aria-hidden />Nueva experiencia</Link>}>
+      <PanelTitle title="Experiencias" actions={<Link href="/proveedor/servicios/nueva" className="btn-miel"><Plus className="h-4 w-4" aria-hidden />Nueva experiencia</Link>}>
         Crea borradores, agrega fotos y fechas, y envíalos a revisión. El equipo de TravelCol publica después de verificar.
       </PanelTitle>
       {rows.length ? (
@@ -23,7 +23,7 @@ export default async function ServiciosPage() {
               <tr key={r.id}>
                 <td>
                   <Link href={`/proveedor/servicios/${r.id}`} className="font-semibold text-selva-900 hover:underline">{r.title}</Link>
-                  {r.rejectionReason && <p className="text-xs text-bandera-rojo">Motivo de rechazo: {r.rejectionReason}</p>}
+                  {r.rejectionReason && <p className="text-xs text-coral-600">Motivo de rechazo: {r.rejectionReason}</p>}
                 </td>
                 <td><StatusBadge status={r.status} /></td>
                 <td>{formatCOP(r.priceCop)}</td>

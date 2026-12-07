@@ -50,7 +50,7 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
                 <td className="whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
                 <td>{TYPE[l.type] ?? l.type}</td>
                 <td>{l.description}{l.settlementId && <span className="ml-2 text-xs text-selva-700">(liquidado)</span>}</td>
-                <td className={`text-right font-mono ${l.amountCop < 0 ? 'text-bandera-rojo' : 'text-selva-800'}`}>{formatCOP(l.amountCop)}</td>
+                <td className={`text-right font-mono ${l.amountCop < 0 ? 'text-coral-600' : 'text-selva-800'}`}>{formatCOP(l.amountCop)}</td>
               </tr>
             ))}
             {!ledger.items.length && <tr><td colSpan={4} className="text-pizarra">Sin movimientos todavía.</td></tr>}

@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="mt-2 max-w-md text-pizarra">Puede que el enlace esté incompleto o que la experiencia ya no esté disponible.</p>
         <div className="mt-8 flex gap-3">
           <Link href="/" className="btn-ghost">Ir al inicio</Link>
-          <Link href="/experiencias" className="btn-sol">Ver experiencias</Link>
+          <Link href="/experiencias" className="btn-miel">Ver experiencias</Link>
         </div>
       </main>
       <Footer />

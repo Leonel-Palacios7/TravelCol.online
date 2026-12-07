@@ -10,6 +10,11 @@ import type { ReviewRow } from '@/lib/types';
 import { BookingWidget } from '@/components/booking/BookingWidget';
 import { FavoriteButton } from '@/components/booking/FavoriteButton';
 import { DemoBadge } from '@/components/ui/DemoBadge';
+import { Foto } from '@/components/ui/Foto';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { FOTO_CATEGORIA } from '@/lib/fotos';
+import { destinoEditorial } from '@/lib/destinos';
+import { abs, migasJsonLd } from '@/lib/seo';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,7 +30,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${s.title} en ${s.destination.name}`,
     description: s.summary,
     alternates: { canonical: `/experiencias/${s.slug}` },
-    openGraph: { title: s.title, description: s.summary, images: s.cover ? [s.cover.url] : [] },
+    openGraph: { type: 'website', title: s.title, description: s.summary, url: `/experiencias/${s.slug}`, images: s.cover && !s.cover.url.endsWith('.svg') ? [{ url: s.cover.url, alt: s.cover.alt }] : undefined },
     robots: s.isDemo ? { index: false } : undefined,
   };
 }
@@ -41,20 +46,40 @@ export default async function ServiceDetail({ params }: Params) {
   const favorites = user ? await apiGetOrNull<ServiceCardDto[]>('/users/me/favorites') : null;
   const isFav = !!favorites?.some((f) => f.id === s.id);
 
+  const propias = s.media.filter((m) => !m.url.endsWith('.svg'));
+  const extra = [FOTO_CATEGORIA[s.category.slug], ...destinoEditorial(s.destination.slug).fotos].filter((f) => !!f);
+  const galeria = [
+    ...propias.map((m) => ({ key: m.id, props: { src: m.url, alt: m.alt } })),
+    ...extra.map((f, i) => ({ key: `extra-${i}`, props: { foto: f } })),
+  ].slice(0, 3);
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'TouristTrip',
     name: s.title,
     description: s.summary,
+    url: abs(`/experiencias/${s.slug}`),
+    image: s.media.filter((m) => !m.url.endsWith('.svg')).map((m) => abs(m.url)),
     touristType: s.category.name,
+    itinerary: { '@type': 'Place', name: `${s.destination.name}, ${s.destination.department}`, address: { '@type': 'PostalAddress', addressLocality: s.destination.name, addressRegion: s.destination.department, addressCountry: 'CO' } },
     provider: { '@type': 'Organization', name: s.provider.businessName },
-    offers: { '@type': 'Offer', price: s.priceCop, priceCurrency: 'COP', availability: 'https://schema.org/InStock' },
+    offers: { '@type': 'Offer', price: s.priceCop, priceCurrency: 'COP', availability: 'https://schema.org/InStock', url: abs(`/experiencias/${s.slug}`) },
     ...(s.reviewCount > 0 && s.ratingAverage ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.ratingAverage, reviewCount: s.reviewCount } } : {}),
   };
 
   return (
     <div className="container-tc py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd
+        data={[
+          jsonLd,
+          migasJsonLd([
+            { nombre: 'Inicio', ruta: '/' },
+            { nombre: 'Experiencias', ruta: '/experiencias' },
+            { nombre: s.destination.name, ruta: `/destinos/${s.destination.slug}` },
+            { nombre: s.title, ruta: `/experiencias/${s.slug}` },
+          ]),
+        ]}
+      />
       <nav aria-label="Ruta de navegación" className="mb-4 text-sm text-pizarra">
         <Link href="/experiencias" className="hover:underline">Experiencias</Link> /{' '}
         <Link href={`/destinos/${s.destination.slug}`} className="hover:underline">{s.destination.name}</Link> /{' '}
@@ -62,23 +87,24 @@ export default async function ServiceDetail({ params }: Params) {
       </nav>
 
       {s.isDemo && (
-        <div role="note" className="mb-6 flex gap-3 rounded-2xl border border-bandera-azul/20 bg-blue-50 p-4 text-sm text-bandera-azul">
+        <div role="note" className="mb-6 flex gap-3 rounded-2xl border border-anil-600/20 bg-anil-100 p-4 text-sm text-anil-600">
           <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
           <p><strong>Experiencia de demostración.</strong> Publicada para probar la plataforma: el proveedor no es real y el precio es ilustrativo. No uses datos de pago reales.</p>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-4 sm:grid-rows-2">
-        {s.media.slice(0, 3).map((m, i) => (
-           
-          <img key={m.id} src={m.url} alt={m.alt} className={`h-full w-full rounded-3xl object-cover ${i === 0 ? 'aspect-[4/3] sm:col-span-3 sm:row-span-2' : 'hidden aspect-square sm:block'}`} />
-        ))}
-        {s.media.length === 1 && (
-          <div className="hidden flex-col justify-center rounded-3xl bg-selva-800 p-6 text-white sm:row-span-2 sm:flex">
-            <p className="script text-3xl text-sol-400">{s.destination.name}</p>
-            <p className="mt-2 text-sm text-white/80">{s.summary}</p>
+      {/* Galería: fotos del anfitrión; si tiene menos de 3, se completa con fotos del destino. */}
+      <div className="grid h-[260px] gap-3 sm:h-[420px] sm:grid-cols-4 sm:grid-rows-2">
+        {galeria.map((g, i) => (
+          <div
+            key={g.key}
+            className={`reveal relative overflow-hidden rounded-3xl bg-selva-50 ${i === 0 ? 'sm:col-span-3 sm:row-span-2' : 'hidden sm:block'}`}
+            data-reveal="zoom"
+            style={{ '--reveal-delay': `${i * 100}ms` } as React.CSSProperties}
+          >
+            <Foto {...g.props} sizes={i === 0 ? '(min-width: 640px) 75vw, 100vw' : '25vw'} prioridad={i === 0} className="transition-transform duration-700 hover:scale-105" />
           </div>
-        )}
+        ))}
       </div>
       {s.media[0]?.credit && <p className="mt-2 text-xs text-pizarra">{s.media[0].credit}</p>}
 
@@ -94,7 +120,7 @@ export default async function ServiceDetail({ params }: Params) {
             <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-tierra-500" aria-hidden />{formatDuration(s.durationMinutes)}</span>
             <span className="inline-flex items-center gap-1"><Users className="h-4 w-4 text-tierra-500" aria-hidden />Hasta {s.maxParticipantsPerBooking} por reserva</span>
             {s.reviewCount > 0 && s.ratingAverage && (
-              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-sol-500 text-sol-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} reseñas verificadas)</span>
+              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} reseñas verificadas)</span>
             )}
           </div>
           <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} /></div>
@@ -114,7 +140,7 @@ export default async function ServiceDetail({ params }: Params) {
             <div className="card p-5">
               <h2 className="font-semibold text-selva-900">No incluye</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-bandera-rojo" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
+                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
               </ul>
             </div>
           </section>
@@ -134,7 +160,7 @@ export default async function ServiceDetail({ params }: Params) {
             </div>
           </section>
 
-          <section className="mt-8 rounded-2xl bg-sol-100 p-5">
+          <section className="mt-8 rounded-2xl bg-miel-100 p-5">
             <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />Política de cancelación: {LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
             <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy)}</p>
             <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">Ver política completa</Link>
@@ -157,7 +183,7 @@ export default async function ServiceDetail({ params }: Params) {
                     <div className="flex items-center justify-between">
                       <p className="font-semibold text-selva-900">{r.authorName}</p>
                       <p className="flex" aria-label={`${r.rating} de 5 estrellas`}>
-                        {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-sol-500 text-sol-500' : 'text-selva-900/20'}`} aria-hidden />)}
+                        {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-miel-500 text-miel-500' : 'text-selva-900/20'}`} aria-hidden />)}
                       </p>
                     </div>
                     <p className="mt-2 text-sm text-pizarra">{r.comment}</p>

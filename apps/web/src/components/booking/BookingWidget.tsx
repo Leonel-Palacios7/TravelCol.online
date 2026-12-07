@@ -174,7 +174,7 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
 
       <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
 
-      {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-bandera-rojo">{serverError}</p>}
+      {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-coral-600">{serverError}</p>}
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={form.formState.isSubmitting || !slots?.length}>
         {form.formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {loggedIn ? 'Reservar y continuar al pago' : 'Inicia sesión para reservar'}

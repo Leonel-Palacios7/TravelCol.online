@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Clock, MapPin, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { TornEdge } from '@/components/ui/TornEdge';
+import { Foto } from '@/components/ui/Foto';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { destinoEditorial } from '@/lib/destinos';
+import { fotoUrl } from '@/lib/fotos';
+import { abs, migasJsonLd } from '@/lib/seo';
 
 interface Destination { slug: string; name: string; department: string; summary: string; description: string; isPilot: boolean }
 type Params = { params: Promise<{ slug: string }> };
@@ -13,45 +20,121 @@ const load = (slug: string) => (/^[a-z0-9-]{2,80}$/.test(slug) ? apiGetOrNull<De
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const d = await load((await params).slug);
-  return d ? { title: `${d.name}, ${d.department}`, description: d.summary, alternates: { canonical: `/destinos/${d.slug}` } } : { title: 'Destino no encontrado' };
+  if (!d) return { title: 'Destino no encontrado' };
+  const ed = destinoEditorial(d.slug);
+  const titulo = `Qué hacer en ${d.name}, ${d.department}: planes y tours`;
+  return {
+    title: titulo,
+    description: `${d.summary} ${ed.desdeBogota ? `Está ${ed.desdeBogota}.` : ''} Reserva experiencias con anfitriones locales.`.trim(),
+    alternates: { canonical: `/destinos/${d.slug}` },
+    openGraph: { url: `/destinos/${d.slug}`, title: titulo, description: d.summary, images: [{ url: fotoUrl(ed.fotos[0], 1200), alt: ed.fotos[0].alt }] },
+  };
 }
 
 export default async function DestinationPage({ params }: Params) {
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
+  const ed = destinoEditorial(d.slug);
   const services = await apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 });
   return (
     <>
-      <PageHeader eyebrow={d.isPilot ? 'Destino piloto' : 'Destino'} title={`${d.name}, ${d.department}`}>{d.summary}</PageHeader>
-      <section className="container-tc grid gap-10 py-12 lg:grid-cols-[1fr_1.2fr]">
-        <div>
-          <h2 className="text-2xl font-bold text-selva-900">Conoce {d.name}</h2>
-          <p className="mt-3 whitespace-pre-line text-pizarra">{d.description}</p>
-          <div className="mt-6 rounded-2xl bg-sol-100 p-5 text-sm text-selva-900">
+      <JsonLd
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'TouristDestination',
+            name: `${d.name}, ${d.department}`,
+            description: d.description,
+            url: abs(`/destinos/${d.slug}`),
+            image: ed.fotos.map((f) => fotoUrl(f, 1200)),
+            touristType: ['Ecoturismo', 'Turismo rural', 'Turismo de aventura', 'Turismo cultural'],
+            containedInPlace: { '@type': 'AdministrativeArea', name: `${d.department}, Colombia` },
+          },
+          migasJsonLd([
+            { nombre: 'Inicio', ruta: '/' },
+            { nombre: 'Destinos', ruta: '/destinos' },
+            { nombre: d.name, ruta: `/destinos/${d.slug}` },
+          ]),
+        ]}
+      />
+      {/* Héroe con foto del destino */}
+      <section className="relative isolate flex min-h-[420px] items-end overflow-hidden pt-16 pb-20 text-white sm:min-h-[520px]">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <Foto foto={ed.fotos[0]} sizes="100vw" prioridad className="animate-acercamiento" />
+          <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/30 to-selva-950/20" aria-hidden />
+        </div>
+        <div className="container-tc">
+          <nav aria-label="Ruta de navegación" className="animate-subir mb-3 text-sm text-white/80">
+            <Link href="/destinos" className="hover:underline">Destinos</Link> / <span className="text-white">{d.name}</span>
+          </nav>
+          <p className="animate-subir script text-4xl text-naranja-200" style={{ '--delay': '100ms' } as React.CSSProperties}>
+            {d.isPilot ? 'Destino TravelCol' : 'Destino'}
+          </p>
+          <h1 className="animate-subir text-4xl font-bold sm:text-6xl" style={{ '--delay': '200ms' } as React.CSSProperties}>
+            {d.name}, {d.department}
+          </h1>
+          <p className="animate-subir mt-3 flex flex-wrap gap-4 text-sm font-medium text-white/90" style={{ '--delay': '300ms' } as React.CSSProperties}>
+            {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />Clima {ed.clima.toLowerCase()}</span>}
+            {ed.desdeBogota && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" aria-hidden />{ed.desdeBogota}</span>}
+          </p>
+        </div>
+        <TornEdge position="bottom" color="#fffaf5" />
+      </section>
+
+      <section className="container-tc grid gap-10 py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+        <div className="reveal" data-reveal="left">
+          <p className="eyebrow">Conoce {d.name}</p>
+          <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{d.summary}</h2>
+          <p className="mt-4 whitespace-pre-line text-pizarra">{d.description}</p>
+          {ed.imperdibles.length > 0 && (
+            <>
+              <h3 className="mt-6 font-semibold text-selva-900">Imperdibles</h3>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {ed.imperdibles.map((t) => (
+                  <li key={t} className="flex items-center gap-2 text-sm text-tinta">
+                    <MapPin className="h-4 w-4 shrink-0 text-naranja-600" aria-hidden />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-6 rounded-2xl bg-miel-100 p-5 text-sm text-tinta">
             <p className="font-semibold">Consejos de viaje</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Clima cálido: lleva protector solar, repelente e hidratación.</li>
-              <li>Usa calzado antideslizante para senderos y cascadas.</li>
+              <li>Lleva protector solar, repelente e hidratación.</li>
+              <li>Usa calzado antideslizante para senderos, quebradas y cascadas.</li>
               <li>Las condiciones de cada experiencia aparecen en su ficha antes de pagar.</li>
             </ul>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          { }
-          <img src="/illustrations/pueblo.svg" alt="Ilustración de la plaza del pueblo" className="col-span-2 aspect-[2/1] w-full rounded-3xl object-cover" />
-          { }
-          <img src="/illustrations/cascada.svg" alt="Ilustración de una cascada" className="aspect-square w-full rounded-[999px] object-cover" />
-          { }
-          <img src="/illustrations/finca.svg" alt="Ilustración de una finca" className="aspect-square w-full rounded-3xl object-cover" />
+        <div className="grid h-[420px] grid-cols-2 grid-rows-2 gap-4">
+          {ed.fotos.map((f, i) => (
+            <div
+              key={f.id}
+              className={`reveal relative overflow-hidden shadow-tarjeta ${i === 0 ? 'col-span-2 rounded-3xl' : i === 1 ? 'rounded-[999px]' : 'rounded-3xl'}`}
+              data-reveal="zoom"
+              style={{ '--reveal-delay': `${i * 120}ms` } as React.CSSProperties}
+            >
+              <Foto foto={f} sizes={i === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'} className="transition-transform duration-700 hover:scale-105" />
+            </div>
+          ))}
         </div>
       </section>
+
       <section className="container-tc">
-        <h2 className="text-2xl font-bold text-selva-900">Experiencias en {d.name}</h2>
+        <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias en {d.name}</h2>
         {services && services.items.length ? (
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{services.items.map((s) => <ServiceCard key={s.id} service={s} />)}</div>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {services.items.map((s, i) => (
+              <div key={s.id} className="reveal" style={{ '--reveal-delay': `${(i % 3) * 120}ms` } as React.CSSProperties}>
+                <ServiceCard service={s} />
+              </div>
+            ))}
+          </div>
         ) : (
-          <div className="mt-6"><EmptyState title="Aún no hay experiencias publicadas">Estamos verificando a los primeros proveedores.</EmptyState></div>
+          <div className="mt-6"><EmptyState title="Aún no hay experiencias publicadas">Estamos verificando a los primeros anfitriones de {d.name}.</EmptyState></div>
         )}
       </section>
     </>

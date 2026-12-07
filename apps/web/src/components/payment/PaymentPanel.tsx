@@ -132,7 +132,7 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
         )}
 
         {verifying && (
-          <div className="mt-8 rounded-xl2 bg-sol-100 p-6 text-center">
+          <div className="mt-8 rounded-xl2 bg-miel-100 p-6 text-center">
             <Loader2 className="mx-auto h-10 w-10 animate-spin text-tierra-600" aria-hidden />
             <h2 className="mt-3 text-lg font-bold text-selva-900">Estamos verificando tu pago con Wompi</h2>
             <p className="mt-1 text-sm text-pizarra">La confirmación llega directamente desde Wompi a nuestro servidor. No cierres esta página.</p>
@@ -142,9 +142,9 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
         {returnedPaymentId && !verifying && booking.status === 'PENDING_PAYMENT' && (
           <div className="mt-8 rounded-xl2 bg-red-50 p-6">
             <div className="flex items-start gap-3">
-              <XCircle className="h-6 w-6 shrink-0 text-bandera-rojo" aria-hidden />
+              <XCircle className="h-6 w-6 shrink-0 text-coral-600" aria-hidden />
               <div>
-                <h2 className="font-bold text-bandera-rojo">
+                <h2 className="font-bold text-coral-600">
                   {payment && FINAL.has(payment.status) ? `El pago quedó en estado: ${payment.status === 'DECLINED' ? 'rechazado' : payment.status === 'VOIDED' ? 'anulado' : 'error'}` : 'Aún no recibimos la confirmación del pago'}
                 </h2>
                 <p className="mt-1 text-sm text-pizarra">
@@ -165,7 +165,7 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
               </span>
             </div>
             {error && <div className="mt-4"><FormAlert>{error}</FormAlert></div>}
-            <button type="button" onClick={pay} disabled={starting} className="btn-sol mt-6 w-full py-3.5 text-base">
+            <button type="button" onClick={pay} disabled={starting} className="btn-miel mt-6 w-full py-3.5 text-base">
               {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
               Pagar {formatCOP(booking.price.totalCop)} con Wompi
             </button>

@@ -16,11 +16,11 @@ export default async function ProveedorPage() {
   const [d, me] = await Promise.all([apiGet<Dashboard>('/providers/me/dashboard'), apiGet<ProviderMe>('/providers/me')]);
   return (
     <>
-      <PanelTitle title={d.provider.businessName} actions={<Link href="/proveedor/servicios/nueva" className="btn-sol"><Plus className="h-4 w-4" aria-hidden />Nueva experiencia</Link>}>
+      <PanelTitle title={d.provider.businessName} actions={<Link href="/proveedor/servicios/nueva" className="btn-miel"><Plus className="h-4 w-4" aria-hidden />Nueva experiencia</Link>}>
         Resumen de tu operación en TravelCol. Montos en pesos colombianos.
       </PanelTitle>
       {!me.rntVerified && (
-        <div className="mb-6 flex gap-3 rounded-xl2 bg-sol-100 p-4 text-sm text-[#5c4100]">
+        <div className="mb-6 flex gap-3 rounded-xl2 bg-miel-100 p-4 text-sm text-[#5c4100]">
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden />
           <p>Tu RNT aún no está verificado. Sube el certificado en <Link href="/proveedor/documentos" className="font-semibold underline">Documentos</Link>; la verificación es requisito para mantener tus experiencias publicadas.</p>
         </div>

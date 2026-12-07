@@ -18,18 +18,18 @@ export default async function ProvidersLanding() {
   return (
     <>
       <PageHeader eyebrow="Crece con nosotros" title="Publica tus experiencias en TravelCol">
-        Para operadores, guías, fincas y negocios turísticos de Villeta y sus alrededores.
+        Para operadores, guías, fincas y negocios turísticos de Villeta, Sasaima, La Vega y sus alrededores.
       </PageHeader>
       <section className="container-tc grid gap-6 py-12 sm:grid-cols-2">
         {ITEMS.map((i) => (
           <div key={i.t} className="card flex gap-4 p-6">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sol-100"><i.icon className="h-6 w-6 text-selva-800" aria-hidden /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-miel-100"><i.icon className="h-6 w-6 text-selva-800" aria-hidden /></span>
             <div><h2 className="font-semibold text-selva-900">{i.t}</h2><p className="mt-1 text-sm text-pizarra">{i.d}</p></div>
           </div>
         ))}
       </section>
       <section className="container-tc">
-        <div className="rounded-3xl bg-sol-400 p-8 sm:p-10">
+        <div className="rounded-3xl bg-miel-400 p-8 sm:p-10">
           <h2 className="text-2xl font-bold text-selva-950">Requisitos para publicar</h2>
           <ul className="mt-4 list-disc space-y-1 pl-5 text-selva-950/90">
             <li>Cuenta en TravelCol con correo verificado.</li>

@@ -13,7 +13,7 @@ export default async function ReservasPage() {
       {bookings.length ? (
         <div className="space-y-3">{bookings.map((b) => <BookingRow key={b.id} b={b} />)}</div>
       ) : (
-        <EmptyState title="Todavía no has hecho reservas" action={<Link href="/experiencias" className="btn-sol">Explorar experiencias</Link>} />
+        <EmptyState title="Todavía no has hecho reservas" action={<Link href="/experiencias" className="btn-miel">Explorar experiencias</Link>} />
       )}
     </>
   );

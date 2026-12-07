@@ -29,7 +29,7 @@ export default async function ProviderProfilePage({ params }: Params) {
       <section className="container-tc grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
         <div>
           {p.isDemo && (
-            <p role="note" className="mb-4 flex gap-2 rounded-2xl bg-blue-50 p-4 text-sm text-bandera-azul"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />Perfil de demostración: no representa a un operador real.</p>
+            <p role="note" className="mb-4 flex gap-2 rounded-2xl bg-blue-50 p-4 text-sm text-anil-600"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />Perfil de demostración: no representa a un operador real.</p>
           )}
           <h2 className="text-xl font-semibold text-selva-900">Sobre nosotros</h2>
           <p className="mt-3 whitespace-pre-line text-pizarra">{p.description}</p>

@@ -2,27 +2,48 @@ import Link from 'next/link';
 import { Clock, MapPin, ShieldCheck, Star } from 'lucide-react';
 import { LABELS, type ServiceCardDto } from '@travelcol/contracts';
 import { formatCOP, formatDuration } from '@/lib/format';
+import { FOTO_CATEGORIA } from '@/lib/fotos';
 import { DemoBadge } from '../ui/DemoBadge';
+import { Foto } from '../ui/Foto';
 
-export function ServiceCard({ service }: { service: ServiceCardDto }) {
+/**
+ * Tarjeta de experiencia al estilo de los grandes portales de viaje: foto protagonista,
+ * calificación visible, ubicación, duración y precio "desde" por persona.
+ */
+export function ServiceCard({ service, prioridad = false }: { service: ServiceCardDto; prioridad?: boolean }) {
+  const respaldo = FOTO_CATEGORIA[service.category.slug];
+  // Las ilustraciones SVG de la semilla antigua se cambian por la foto de su categoría.
+  const usarRespaldo = !service.cover || (service.cover.url.endsWith('.svg') && !!respaldo);
   return (
-    <article className="group card relative flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
       <div className="relative aspect-[4/3] overflow-hidden bg-selva-50">
-        {service.cover ? (
-           
-          <img src={service.cover.url} alt={service.cover.alt} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        ) : null}
+        <Foto
+          foto={usarRespaldo ? respaldo : undefined}
+          src={usarRespaldo ? undefined : service.cover?.url}
+          alt={usarRespaldo ? (respaldo?.alt ?? '') : service.cover?.alt}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          prioridad={prioridad}
+          className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110"
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-selva-950/55 to-transparent" aria-hidden />
         <div className="absolute top-3 left-3 flex gap-1.5">
-          <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900">{service.category.name}</span>
+          <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm backdrop-blur">{service.category.name}</span>
           {service.isDemo && <DemoBadge />}
         </div>
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="flex items-center gap-1 text-xs font-medium text-pizarra">
-          <MapPin className="h-3.5 w-3.5 text-tierra-500" aria-hidden />
+        {service.reviewCount > 0 && service.ratingAverage !== null && (
+          <p className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-selva-900 shadow-sm">
+            <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
+            {service.ratingAverage.toFixed(1)}
+            <span className="font-normal text-pizarra">({service.reviewCount} {service.reviewCount === 1 ? 'reseña' : 'reseñas'})</span>
+          </p>
+        )}
+        <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
+          <MapPin className="h-3.5 w-3.5" aria-hidden />
           {service.destination.name}, {service.destination.department}
         </p>
-        <h3 className="mt-1.5 text-lg leading-snug font-semibold text-selva-900">
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-selva-700">
           <Link href={`/experiencias/${service.slug}`} className="after:absolute after:inset-0 focus:outline-none">
             {service.title}
           </Link>
@@ -35,20 +56,13 @@ export function ServiceCard({ service }: { service: ServiceCardDto }) {
             <span className="inline-flex items-center gap-1 text-selva-700"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />RNT verificado</span>
           )}
         </div>
-        <div className="mt-auto flex items-end justify-between pt-4">
+        <div className="mt-auto flex items-end justify-between border-t border-selva-900/5 pt-4">
           <p>
             <span className="text-xs text-pizarra">Desde</span>
             <span className="block text-xl font-bold text-selva-900">{formatCOP(service.priceCop)}</span>
             <span className="text-xs text-pizarra">por persona</span>
           </p>
-          {service.reviewCount > 0 && service.ratingAverage !== null ? (
-            <p className="inline-flex items-center gap-1 rounded-full bg-sol-100 px-2.5 py-1 text-xs font-semibold text-selva-900">
-              <Star className="h-3.5 w-3.5 fill-sol-500 text-sol-500" aria-hidden />
-              {service.ratingAverage.toFixed(1)} <span className="font-normal text-pizarra">({service.reviewCount})</span>
-            </p>
-          ) : (
-            <p className="text-xs text-pizarra">Sin reseñas aún</p>
-          )}
+          {service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">Nuevo</p>}
         </div>
       </div>
     </article>

@@ -22,8 +22,8 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
   const tab = sp.tab === 'eventos' ? 'eventos' : 'pagos';
   const tabs = (
     <div className="mb-4 flex gap-2">
-      <Link href="/admin/pagos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'pagos' ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Intentos de pago</Link>
-      <Link href="/admin/pagos?tab=eventos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'eventos' ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Eventos de webhook</Link>
+      <Link href="/admin/pagos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'pagos' ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>Intentos de pago</Link>
+      <Link href="/admin/pagos?tab=eventos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'eventos' ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>Eventos de webhook</Link>
     </div>
   );
   if (tab === 'eventos') {
@@ -41,7 +41,7 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
                 <td>{e.eventType}<span className="block font-mono text-xs text-pizarra">{e.transactionId ?? '—'}</span></td>
                 <td className="font-mono text-xs">{e.reference ?? '—'}</td>
                 <td>{e.reportedStatus ? <StatusBadge status={e.reportedStatus} /> : '—'}</td>
-                <td>{e.signatureValid ? <span className="text-selva-700">Válida</span> : <span className="font-semibold text-bandera-rojo">Inválida</span>}</td>
+                <td>{e.signatureValid ? <span className="text-selva-700">Válida</span> : <span className="font-semibold text-coral-600">Inválida</span>}</td>
                 <td>{e.processingResult ? (RESULT[e.processingResult.split(':')[0] ?? ''] ?? e.processingResult) : 'Pendiente'}</td>
               </tr>
             ))}

@@ -29,10 +29,10 @@ export function MobileMenu({
         <span className="sr-only">{open ? 'Cerrar menú' : 'Abrir menú'}</span>
       </button>
       {open && (
-        <div id="menu-movil" className="absolute inset-x-3 top-18 z-40 rounded-2xl bg-white p-4 shadow-suave">
+        <div id="menu-movil" className="entrada absolute inset-x-3 top-18 z-40 rounded-2xl bg-white p-4 shadow-suave ring-1 ring-naranja-100">
           <nav aria-label="Menú móvil" className="flex flex-col">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-medium text-selva-900 hover:bg-selva-50">
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-medium text-selva-900 hover:bg-naranja-50 hover:text-naranja-700">
                 {n.label}
               </Link>
             ))}
@@ -46,7 +46,7 @@ export function MobileMenu({
                   <Link href="/ingresar" onClick={() => setOpen(false)} className="btn-ghost flex-1">
                     Ingresar
                   </Link>
-                  <Link href="/registro" onClick={() => setOpen(false)} className="btn-sol flex-1">
+                  <Link href="/registro" onClick={() => setOpen(false)} className="btn-miel flex-1">
                     Crear cuenta
                   </Link>
                 </>

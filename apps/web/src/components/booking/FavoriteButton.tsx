@@ -26,7 +26,7 @@ export function FavoriteButton({ serviceId, initial, loggedIn }: { serviceId: st
       }}
       className="btn-ghost"
     >
-      <Heart className={`h-4 w-4 ${fav ? 'fill-bandera-rojo text-bandera-rojo' : ''}`} aria-hidden />
+      <Heart className={`h-4 w-4 ${fav ? 'fill-coral-600 text-coral-600' : ''}`} aria-hidden />
       {fav ? 'Guardado' : 'Guardar'}
     </button>
   );

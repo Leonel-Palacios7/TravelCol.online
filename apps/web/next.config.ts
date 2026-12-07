@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ['@travelcol/contracts'],
+  images: {
+    // Fotos de Unsplash (ver src/lib/fotos.ts). El optimizador las sirve desde nuestro dominio.
+    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com', pathname: '/photo-*' }],
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [360, 480, 640, 768, 1024, 1280, 1536, 1920],
+    qualities: [60, 75],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   // El navegador habla con el mismo origen; Next reenvía /api/v1 a la API (cookies first-party).
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${API_INTERNAL_URL}/api/v1/:path*` }];

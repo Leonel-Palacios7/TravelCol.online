@@ -26,7 +26,7 @@ export function NavLink({ href, label, icon, exact }: { href: string; label: str
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors',
-        active ? 'bg-selva-800 text-white' : 'text-selva-900 hover:bg-selva-50',
+        active ? 'bg-naranja-500 text-tinta' : 'text-selva-900 hover:bg-selva-50',
       )}
     >
       <Icon className="h-4 w-4" aria-hidden />

@@ -44,7 +44,7 @@ export function MediaManager({ serviceId, media, editable }: { serviceId: string
               <button
                 type="button"
                 aria-label={`Eliminar imagen ${m.alt}`}
-                className="absolute top-2 right-2 rounded-full bg-white/90 p-1.5 text-bandera-rojo shadow"
+                className="absolute top-2 right-2 rounded-full bg-white/90 p-1.5 text-coral-600 shadow"
                 onClick={async () => {
                   if (!confirm('¿Eliminar esta imagen?')) return;
                   try {

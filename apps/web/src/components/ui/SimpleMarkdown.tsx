@@ -21,7 +21,7 @@ export function SimpleMarkdown({ source }: { source: string }) {
             </div>
           );
         }
-        if (b.startsWith('> ')) return <blockquote key={i} className="rounded-xl border-l-4 border-sol-500 bg-sol-100 px-4 py-3 text-selva-900">{inline(b.slice(2))}</blockquote>;
+        if (b.startsWith('> ')) return <blockquote key={i} className="rounded-xl border-l-4 border-miel-500 bg-miel-100 px-4 py-3 text-selva-900">{inline(b.slice(2))}</blockquote>;
         return <p key={i}>{inline(b)}</p>;
       })}
     </div>

@@ -141,7 +141,7 @@ export function RegisterForm() {
         <span>Quiero recibir novedades y ofertas (opcional).</span>
       </label>
       {error && <FormAlert>{error}</FormAlert>}
-      <button type="submit" className="btn-sol w-full py-3" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Crear mi cuenta</button>
+      <button type="submit" className="btn-miel w-full py-3" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Crear mi cuenta</button>
       <p className="text-center text-sm text-pizarra">¿Ya tienes cuenta? <Link className="font-medium text-selva-800 underline" href="/ingresar">Ingresa</Link></p>
     </form>
   );

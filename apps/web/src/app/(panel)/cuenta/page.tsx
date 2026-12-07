@@ -24,16 +24,16 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
         {upcoming.length ? (
           <div className="space-y-3">{upcoming.map((b) => <BookingRow key={b.id} b={b} />)}</div>
         ) : (
-          <EmptyState title="Aún no tienes experiencias próximas" action={<Link href="/experiencias" className="btn-sol">Explorar experiencias</Link>}>
-            Descubre caminatas, cascadas y fincas en Villeta.
+          <EmptyState title="Aún no tienes experiencias próximas" action={<Link href="/experiencias" className="btn-miel">Explorar experiencias</Link>}>
+            Descubre caminatas, cascadas, lagunas y fincas en Villeta, Sasaima y La Vega.
           </EmptyState>
         )}
       </Section>
       {user.role === 'TOURIST' && (
         <Section title="¿Ofreces experiencias turísticas?">
-          <div className="card flex flex-wrap items-center justify-between gap-4 bg-selva-800 p-6 text-white">
-            <p className="max-w-lg text-white/85">Si eres operador o prestador de servicios turísticos en Villeta, solicita tu habilitación como proveedor.</p>
-            <Link href="/cuenta/ser-proveedor" className="btn-sol">{user.hasPendingProviderApplication ? 'Ver mi solicitud' : 'Solicitar habilitación'}</Link>
+          <div className="card flex flex-wrap items-center justify-between gap-4 bg-naranja-50 p-6 ring-1 ring-naranja-200">
+            <p className="max-w-lg text-tinta">Si eres guía, operador o prestador de servicios turísticos en Villeta, Sasaima o La Vega, solicita tu habilitación como anfitrión.</p>
+            <Link href="/cuenta/ser-proveedor" className="btn-miel">{user.hasPendingProviderApplication ? 'Ver mi solicitud' : 'Solicitar habilitación'}</Link>
           </div>
         </Section>
       )}

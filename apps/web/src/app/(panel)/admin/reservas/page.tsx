@@ -24,17 +24,17 @@ export default async function ReservasAdmin({ searchParams }: { searchParams: Pr
     <>
       <PanelTitle title="Reservas">“Requiere atención” marca pagos aprobados que llegaron tarde o con inconsistencias; resuélvelos manualmente.</PanelTitle>
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/reservas" className={`rounded-full px-3.5 py-1.5 text-sm ${!sp.status && !sp.attention ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Todas</Link>
-        <Link href="/admin/reservas?attention=true" className={`rounded-full px-3.5 py-1.5 text-sm ${sp.attention === 'true' ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Requieren atención</Link>
+        <Link href="/admin/reservas" className={`rounded-full px-3.5 py-1.5 text-sm ${!sp.status && !sp.attention ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>Todas</Link>
+        <Link href="/admin/reservas?attention=true" className={`rounded-full px-3.5 py-1.5 text-sm ${sp.attention === 'true' ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>Requieren atención</Link>
         {BOOKING_STATUSES.map((s) => (
-          <Link key={s} href={`/admin/reservas?status=${s}`} className={`rounded-full px-3.5 py-1.5 text-sm ${sp.status === s ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>{LABELS.bookingStatus[s]}</Link>
+          <Link key={s} href={`/admin/reservas?status=${s}`} className={`rounded-full px-3.5 py-1.5 text-sm ${sp.status === s ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>{LABELS.bookingStatus[s]}</Link>
         ))}
       </div>
       <TableCard>
         <thead><tr><th>Código</th><th>Experiencia</th><th>Turista</th><th>Fecha</th><th>Total</th><th>Pago</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {data.items.map((b) => (
-            <tr key={b.id} className={b.needsAttention ? 'bg-sol-100/60' : undefined}>
+            <tr key={b.id} className={b.needsAttention ? 'bg-miel-100/60' : undefined}>
               <td className="font-mono text-xs">{b.code}{b.needsAttention && <span className="block font-sans font-semibold text-tierra-600">Requiere atención</span>}</td>
               <td>{b.serviceTitle}<span className="block text-xs text-pizarra">{b.provider.businessName}</span></td>
               <td>{b.user.fullName}<span className="block text-xs text-pizarra">{b.user.email}</span></td>

@@ -21,7 +21,7 @@ export default async function FavoritosPage() {
           ))}
         </div>
       ) : (
-        <EmptyState title="Aún no tienes favoritos" action={<Link href="/experiencias" className="btn-sol">Explorar experiencias</Link>}>
+        <EmptyState title="Aún no tienes favoritos" action={<Link href="/experiencias" className="btn-miel">Explorar experiencias</Link>}>
           Toca el corazón en una experiencia para guardarla aquí.
         </EmptyState>
       )}

@@ -76,10 +76,20 @@ interface DemoService {
   requirements: string[];
   policy: CancellationPolicy;
   minAge: number | null;
-  illustration: string;
+  /** Destino (slug); por defecto Villeta. */
+  destination?: string;
+  /** Foto de portada (Unsplash, licencia gratuita). */
+  photo: { url: string; alt: string; credit: string };
   hour: number;
   capacity: number;
 }
+
+/** Coordenadas aproximadas del parque principal de cada municipio. */
+const COORDS: Record<string, { lat: number; lng: number }> = {
+  villeta: { lat: 5.0136, lng: -74.4718 },
+  sasaima: { lat: 4.965, lng: -74.4347 },
+  'la-vega': { lat: 4.9973, lng: -74.3393 },
+};
 
 const DEMO_NOTE =
   '\n\n> Experiencia de DEMOSTRACIÓN creada para probar la plataforma. No corresponde a un proveedor real; el precio es ilustrativo y no es una tarifa de mercado.';
@@ -102,7 +112,7 @@ const demoServices: DemoService[] = [
     requirements: ['Calzado de suela antideslizante', 'Condición física básica', 'Protector solar y repelente'],
     policy: 'MODERATE',
     minAge: 8,
-    illustration: '/illustrations/cascada.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1511936606692-5e0d73f6b638?auto=format&fit=crop&w=1600&q=75', alt: 'Cascada que cae entre la vegetación de un bosque', credit: 'Foto: Nathan Ziemanski en Unsplash' },
     hour: 8,
     capacity: 12,
   },
@@ -123,7 +133,7 @@ const demoServices: DemoService[] = [
     requirements: ['Ropa cómoda'],
     policy: 'FLEXIBLE',
     minAge: null,
-    illustration: '/illustrations/trapiche.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1794391805265-6d2e7e7e4828?auto=format&fit=crop&w=1600&q=75', alt: 'Persona cosechando caña de azúcar en un campo', credit: 'Foto: proudlyswazi en Unsplash' },
     hour: 9,
     capacity: 15,
   },
@@ -144,7 +154,7 @@ const demoServices: DemoService[] = [
     requirements: ['Mayores de 14 años', 'Saber nadar', 'No apto para embarazadas'],
     policy: 'STRICT',
     minAge: 14,
-    illustration: '/illustrations/aventura.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1523952578875-e6bb18b26645?auto=format&fit=crop&w=1600&q=75', alt: 'Persona de pie sobre una roca frente a una cascada', credit: 'Foto: Oliver Sjöström en Unsplash' },
     hour: 10,
     capacity: 8,
   },
@@ -165,7 +175,7 @@ const demoServices: DemoService[] = [
     requirements: ['Traje de baño', 'Toalla'],
     policy: 'MODERATE',
     minAge: null,
-    illustration: '/illustrations/finca.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1684226910423-a4eb43a03257?auto=format&fit=crop&w=1600&q=75', alt: 'Casa de campo con piscina rodeada de vegetación', credit: 'Foto: Daniel Pelaez Duque en Unsplash' },
     hour: 9,
     capacity: 20,
   },
@@ -186,7 +196,7 @@ const demoServices: DemoService[] = [
     requirements: ['Ropa de colores neutros', 'Puntualidad: inicia 5:30 a. m.'],
     policy: 'FLEXIBLE',
     minAge: 10,
-    illustration: '/illustrations/aves.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1635604133914-e68aa11e99a5?auto=format&fit=crop&w=1600&q=75', alt: 'Colibrí suspendido en el aire junto a una flor naranja', credit: 'Foto: Dulcey Lima en Unsplash' },
     hour: 5,
     capacity: 6,
   },
@@ -207,9 +217,97 @@ const demoServices: DemoService[] = [
     requirements: ['Calzado cómodo'],
     policy: 'FLEXIBLE',
     minAge: null,
-    illustration: '/illustrations/pueblo.svg',
+    photo: { url: 'https://images.unsplash.com/photo-1780981730518-126593ec063f?auto=format&fit=crop&w=1600&q=75', alt: 'Calle empinada de un pueblo con casas blancas y tejados rojos', credit: 'Foto: Timothy Cohen en Unsplash' },
     hour: 15,
     capacity: 20,
+  },
+  {
+    slug: 'demo-laguna-el-tabacal',
+    title: 'Caminata a la Laguna El Tabacal',
+    summary: 'Sendero ecológico entre bosque y miradores hasta la laguna sagrada de los panches, a 7 km de La Vega.',
+    description:
+      'Recorrido guiado desde el casco urbano de La Vega hasta la Laguna El Tabacal, rodeada de vegetación nativa, senderos ecológicos y miradores naturales. Escucharás las leyendas del pato de oro y la isla flotante, y es un buen plan para fotografía y avistamiento de aves.' +
+      DEMO_NOTE,
+    category: 'naturaleza-y-aves',
+    priceCop: 55_000,
+    durationMinutes: 210,
+    maxPerBooking: 10,
+    meetingPoint: 'Parque principal de La Vega',
+    includes: ['Guía local', 'Hidratación', 'Entrada a la reserva'],
+    excludes: ['Transporte desde Bogotá', 'Almuerzo'],
+    requirements: ['Calzado para caminata', 'Repelente y bloqueador solar'],
+    policy: 'FLEXIBLE',
+    minAge: 6,
+    destination: 'la-vega',
+    photo: { url: 'https://images.unsplash.com/photo-1562593028-1fe2d15bde36?auto=format&fit=crop&w=1600&q=75', alt: 'Caminante en un sendero entre árboles', credit: 'Foto: Josh Hild en Unsplash' },
+    hour: 8,
+    capacity: 14,
+  },
+  {
+    slug: 'demo-cascadas-del-chupal',
+    title: 'Ruta a las Cascadas del Chupal',
+    summary: 'Caminata entre vegetación tropical hasta las cascadas del Chupal, con baño en pozos naturales.',
+    description:
+      'Una caminata de dificultad media por senderos rurales de La Vega hasta las Cascadas del Chupal. Incluye pausas para hidratarse, baño en pozos naturales cuando las condiciones lo permiten y recomendaciones para cuidar el ecosistema.' +
+      DEMO_NOTE,
+    category: 'caminatas-y-tours',
+    priceCop: 60_000,
+    durationMinutes: 240,
+    maxPerBooking: 8,
+    meetingPoint: 'Parque principal de La Vega',
+    includes: ['Guía local', 'Hidratación', 'Seguro de la actividad'],
+    excludes: ['Transporte desde Bogotá', 'Almuerzo'],
+    requirements: ['Calzado antideslizante', 'Ropa de cambio', 'Condición física básica'],
+    policy: 'MODERATE',
+    minAge: 10,
+    destination: 'la-vega',
+    photo: { url: 'https://images.unsplash.com/photo-1669694841884-95d35a6bc287?auto=format&fit=crop&w=1600&q=75', alt: 'Cascada en una zona tropical', credit: 'Foto: tatonomusic en Unsplash' },
+    hour: 8,
+    capacity: 10,
+  },
+  {
+    slug: 'demo-monolito-panche-sasaima',
+    title: 'Ruta del monolito panche y el Alto de la Cruz',
+    summary: 'Conoce uno de los petroglifos más grandes del país y sube al mirador que domina el valle de Sasaima.',
+    description:
+      'Recorrido cultural por Sasaima, la "primavera cundinamarquesa": visita al monolito panche de la vereda El Mojón, con más de 400 figuras talladas junto a la quebrada Talauta, y caminata al mirador del Alto de la Cruz. Cierre en la Laguna de los Lugo, rodeada de árboles frutales.' +
+      DEMO_NOTE,
+    category: 'cultura-y-gastronomia',
+    priceCop: 50_000,
+    durationMinutes: 240,
+    maxPerBooking: 10,
+    meetingPoint: 'Parque principal de Sasaima',
+    includes: ['Guía local', 'Refrigerio con fruta de la región'],
+    excludes: ['Transporte desde Bogotá'],
+    requirements: ['Calzado cómodo', 'Gorra y bloqueador solar'],
+    policy: 'FLEXIBLE',
+    minAge: null,
+    destination: 'sasaima',
+    photo: { url: 'https://images.unsplash.com/photo-1599651317690-b0283c307261?auto=format&fit=crop&w=1600&q=75', alt: 'Árboles y montañas al atardecer', credit: 'Foto: Niels van Altena en Unsplash' },
+    hour: 9,
+    capacity: 12,
+  },
+  {
+    slug: 'demo-cafe-y-frutales-sasaima',
+    title: 'Día de finca cafetera y frutales en Sasaima',
+    summary: 'Recorre cultivos de café y frutales, prepara tu propio café de origen y almuerza comida de campo.',
+    description:
+      'Experiencia de agroturismo en una finca de Sasaima: recorrido por los cultivos de café, caña y frutales, taller de preparación de café y almuerzo campesino. Ideal para familias que buscan descanso con clima templado.' +
+      DEMO_NOTE,
+    category: 'fincas-y-turismo-rural',
+    priceCop: 85_000,
+    durationMinutes: 360,
+    maxPerBooking: 12,
+    meetingPoint: 'Parque principal de Sasaima',
+    includes: ['Recorrido por la finca', 'Taller de café', 'Almuerzo campesino'],
+    excludes: ['Transporte a la finca'],
+    requirements: ['Ropa cómoda'],
+    policy: 'MODERATE',
+    minAge: null,
+    destination: 'sasaima',
+    photo: { url: 'https://images.unsplash.com/photo-1781900589073-d3bbf312d713?auto=format&fit=crop&w=1600&q=75', alt: 'Granos de café rojos y verdes en la rama', credit: 'Foto: Diego Castañeda en Unsplash' },
+    hour: 9,
+    capacity: 15,
   },
 ];
 
@@ -227,20 +325,42 @@ async function main() {
     });
   }
 
-  // ---- Destino piloto y categorías ----
-  const villeta = await prisma.destination.upsert({
-    where: { slug: 'villeta' },
-    create: {
+  // ---- Destinos (región del Gualivá y vecinos) y categorías ----
+  const destinations = [
+    {
       slug: 'villeta',
       name: 'Villeta',
       department: 'Cundinamarca',
       isPilot: true,
       summary: 'Clima cálido a unas dos horas de Bogotá: cascadas, trapiches paneleros y senderos rurales.',
       description:
-        'Villeta es un municipio de Cundinamarca conocido como la capital panelera del departamento. Su clima cálido, sus quebradas y cascadas, y su tradición rural lo convierten en el destino piloto de TravelCol.online.',
+        'Villeta es un municipio de Cundinamarca conocido como la capital panelera del departamento. Su clima cálido, sus quebradas y cascadas, y su tradición rural lo convierten en el destino de partida de TravelCol.online.',
     },
-    update: {},
-  });
+    {
+      slug: 'sasaima',
+      name: 'Sasaima',
+      department: 'Cundinamarca',
+      isPilot: true,
+      summary: 'La "primavera cundinamarquesa": petroglifos panches, miradores, lagunas y fincas de café y frutales.',
+      description:
+        'Sasaima, en la provincia del Gualivá, está a unos 80 km de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
+    },
+    {
+      slug: 'la-vega',
+      name: 'La Vega',
+      department: 'Cundinamarca',
+      isPilot: true,
+      summary: 'Tierra caliente a hora y media de Bogotá: Laguna El Tabacal, Cascadas del Chupal, aventura y piscinas.',
+      description:
+        'La Vega está a unos 55 km de Bogotá por la Autopista Medellín. Es famosa por la Laguna El Tabacal, sagrada para los panches, las Cascadas del Chupal, los deportes de aventura (canopy, rafting y rappel), el agroturismo con frutas tropicales y café, y sus balnearios y hoteles con piscina.',
+    },
+  ];
+  const destIds = new Map<string, string>();
+  for (const d of destinations) {
+    const row = await prisma.destination.upsert({ where: { slug: d.slug }, create: d, update: {} });
+    destIds.set(d.slug, row.id);
+  }
+  const villeta = { id: destIds.get('villeta')! };
   const catIds = new Map<string, string>();
   for (const c of categories) {
     const row = await prisma.serviceCategory.upsert({ where: { slug: c.slug }, create: c, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder } });
@@ -318,7 +438,7 @@ async function main() {
         slug: s.slug,
         providerId: provider.id,
         categoryId: catIds.get(s.category)!,
-        destinationId: villeta.id,
+        destinationId: destIds.get(s.destination ?? 'villeta')!,
         title: s.title,
         summary: s.summary,
         description: s.description,
@@ -328,8 +448,8 @@ async function main() {
         maxParticipantsPerBooking: s.maxPerBooking,
         minAge: s.minAge,
         meetingPoint: s.meetingPoint,
-        latitude: 5.0136,
-        longitude: -74.4718,
+        latitude: COORDS[s.destination ?? 'villeta']!.lat,
+        longitude: COORDS[s.destination ?? 'villeta']!.lng,
         includes: s.includes,
         excludes: s.excludes,
         requirements: s.requirements,
@@ -339,7 +459,7 @@ async function main() {
         isDemo: true,
         publishedAt: now,
         media: {
-          create: [{ storageKey: `static:${s.illustration}`, alt: `Ilustración: ${s.title}`, credit: 'Ilustración original de TravelCol (demo)', mimeType: 'image/svg+xml', sortOrder: 0 }],
+          create: [{ storageKey: `static:${s.photo.url}`, alt: s.photo.alt, credit: s.photo.credit, mimeType: 'image/jpeg', sortOrder: 0 }],
         },
       },
       update: {},
