@@ -1,22 +1,31 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
   adminBusinessListSchema, adminBusinessReviewSchema, adminBusinessStatusSchema, adminInvoiceListSchema, businessCreateSchema,
-  businessSearchSchema, businessUpdateSchema, invoicePaySchema, invoiceVoidSchema,
+  businessSearchSchema, businessUpdateSchema, invoicePaySchema, invoiceVoidSchema, businessMapSchema, businessReviewCreateSchema,
+  adminBusinessReviewListSchema, reviewModerationSchema,
 } from '@travelcol/contracts';
 import { AuthUser, ClientIp, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
+import { env } from '../../config/env';
 import { BusinessesService } from './businesses.service';
+import { BusinessDiscoveryService, MAX_REVIEW_PHOTOS } from './business-discovery.service';
 
 const uuid = new ParseUUIDPipe();
+const reviewPageSchema = z.object({ page: z.coerce.number().int().min(1).max(500).default(1), pageSize: z.coerce.number().int().min(1).max(30).default(10) }).strict();
 
 /** Directorio público: solo negocios al día con su suscripción (estado ACTIVE). */
 @ApiTags('Directorio de negocios')
 @Public()
 @Controller()
 export class BusinessesController {
-  constructor(private readonly businesses: BusinessesService) {}
+  constructor(
+    private readonly businesses: BusinessesService,
+    private readonly discovery: BusinessDiscoveryService,
+  ) {}
 
   @Get('business-categories')
   categories() {
@@ -41,9 +50,65 @@ export class BusinessesController {
     return this.businesses.sitemapEntries();
   }
 
+  @Get('businesses/map')
+  @ApiOperation({ summary: 'Ubicaciones de negocios publicados para el mapa (por municipio y categoría)' })
+  @ApiZodQuery(businessMapSchema)
+  map(@Query(new ZodPipe(businessMapSchema)) q: z.output<typeof businessMapSchema>) {
+    return this.discovery.mapPins(q);
+  }
+
   @Get('businesses/:slug')
   bySlug(@Param('slug') slug: string) {
     return this.businesses.bySlug(slug);
+  }
+
+  @Get('businesses/:slug/reviews')
+  reviews(@Param('slug') slug: string, @Query(new ZodPipe(reviewPageSchema)) q: z.output<typeof reviewPageSchema>) {
+    return this.discovery.reviews(slug, q.page, q.pageSize);
+  }
+}
+
+/** Reseñas con fotos y favoritos de negocios: requieren sesión. */
+@ApiTags('Directorio de negocios')
+@Controller()
+export class BusinessCommunityController {
+  constructor(private readonly discovery: BusinessDiscoveryService) {}
+
+  @Post('businesses/:id/reviews')
+  // Mismo límite estricto que el inicio de sesión: frena el spam de reseñas.
+  @Throttle({ default: { limit: env().AUTH_THROTTLE_LIMIT, ttl: env().THROTTLE_TTL_MS } })
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Publica una reseña (1–5 estrellas) con hasta 3 fotos JPG, PNG o WebP de máximo 5 MB' })
+  @UseInterceptors(FilesInterceptor('photos', MAX_REVIEW_PHOTOS, { limits: { fileSize: 5 * 1024 * 1024, files: MAX_REVIEW_PHOTOS } }))
+  createReview(
+    @CurrentUser() u: AuthUser,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(businessReviewCreateSchema)) b: z.output<typeof businessReviewCreateSchema>,
+    @UploadedFiles() files: Express.Multer.File[] | undefined,
+  ) {
+    return this.discovery.createReview(u, id, b, files ?? []);
+  }
+
+  /** Pública: dice si hay sesión y qué negocios guardó, sin generar un 401 en cada visita anónima. */
+  @Public()
+  @Get('business-favorites/state')
+  favoriteState(@CurrentUser() u: AuthUser | undefined) {
+    return u ? this.discovery.favoriteIds(u.id).then((ids) => ({ authenticated: true, ids })) : { authenticated: false, ids: [] };
+  }
+
+  @Get('me/business-favorites')
+  favorites(@CurrentUser() u: AuthUser) {
+    return this.discovery.favorites(u.id);
+  }
+
+  @Put('me/business-favorites/:businessId')
+  addFavorite(@CurrentUser() u: AuthUser, @Param('businessId', uuid) businessId: string) {
+    return this.discovery.addFavorite(u.id, businessId);
+  }
+
+  @Delete('me/business-favorites/:businessId')
+  removeFavorite(@CurrentUser() u: AuthUser, @Param('businessId', uuid) businessId: string) {
+    return this.discovery.removeFavorite(u.id, businessId);
   }
 }
 
@@ -83,7 +148,21 @@ export class MyBusinessesController {
 @Roles('ADMIN', 'SUPPORT')
 @Controller('admin')
 export class AdminBusinessesController {
-  constructor(private readonly businesses: BusinessesService) {}
+  constructor(
+    private readonly businesses: BusinessesService,
+    private readonly discovery: BusinessDiscoveryService,
+  ) {}
+
+  @Get('business-reviews')
+  reviews(@Query(new ZodPipe(adminBusinessReviewListSchema)) q: z.output<typeof adminBusinessReviewListSchema>) {
+    return this.discovery.adminReviews(q);
+  }
+
+  @Patch('business-reviews/:id')
+  @ApiZodBody(reviewModerationSchema)
+  moderate(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(reviewModerationSchema)) b: z.output<typeof reviewModerationSchema>) {
+    return this.discovery.moderate(u.id, id, b.status, b.reason);
+  }
 
   @Get('businesses')
   list(@Query(new ZodPipe(adminBusinessListSchema)) q: z.output<typeof adminBusinessListSchema>) {

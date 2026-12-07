@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { weeklyHoursSchema } from './hours';
 import {
   CANCELLATION_POLICIES,
   PQR_TYPES,
@@ -263,6 +264,8 @@ const optionalText = (min: number, max: number) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), trimmed(min, max).optional());
 const optionalPhone = z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), colombianPhone.optional());
 
+export const BUSINESS_SORTS = ['destacados', 'calificacion', 'nombre', 'recientes'] as const;
+
 const businessFields = {
   name: trimmed(3, 120),
   categoryId: z.uuid(),
@@ -274,6 +277,14 @@ const businessFields = {
   phone: colombianPhone,
   whatsapp: optionalPhone,
   openingHours: optionalText(3, 200),
+  /** Horario estructurado por día; null lo borra. */
+  weeklyHours: weeklyHoursSchema.nullable().optional(),
+  /** Ubicación en el mapa (dentro de Colombia); null la borra. */
+  location: z
+    .object({ lat: z.number().min(-4.3).max(13.6), lng: z.number().min(-82).max(-66) })
+    .strict()
+    .nullable()
+    .optional(),
   website: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.url({ protocol: /^https$/, message: 'Usa una dirección https:// válida' }).max(200).optional(),
@@ -297,10 +308,34 @@ export const businessSearchSchema = z
     q: z.string().trim().max(80).optional(),
     category: z.string().trim().max(80).optional(),
     destination: z.string().trim().max(80).optional(),
+    /** "1" = solo negocios abiertos en este momento (hora de Colombia). */
+    abierto: z.enum(['1']).optional(),
+    /** "1" = solo negocios con WhatsApp. */
+    whatsapp: z.enum(['1']).optional(),
+    /** Calificación mínima (promedio de reseñas publicadas). */
+    calificacion: z.coerce.number().int().min(1).max(5).optional(),
+    orden: z.enum(BUSINESS_SORTS).default('destacados'),
     page: z.coerce.number().int().min(1).max(1000).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(24),
   })
   .strict();
+
+/** Ubicaciones para el mapa de un municipio. */
+export const businessMapSchema = z
+  .object({
+    destination: z.string().trim().max(80).optional(),
+    category: z.string().trim().max(80).optional(),
+  })
+  .strict();
+
+/** Reseña de un negocio. Llega como multipart (con hasta 3 fotos), por eso la calificación se convierte. */
+export const businessReviewCreateSchema = z
+  .object({ rating: z.coerce.number().int().min(1).max(5), comment: trimmed(15, 1500) })
+  .strict();
+
+export const adminBusinessReviewListSchema = paginationSchema.extend({
+  status: z.enum(['PUBLISHED', 'HIDDEN']).optional(),
+});
 
 export const adminBusinessListSchema = paginationSchema.extend({
   status: z.enum(BUSINESS_STATUSES).optional(),

@@ -502,3 +502,46 @@
     opacity: 1;
   }
 }
+
+/* ---------- Mapa de comercios (Leaflet) ---------- */
+.pin-negocio span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, var(--color-naranja-400, #f6a45f), var(--color-naranja-600, #d9701c));
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgb(20 40 30 / 0.35);
+  transition: transform 0.25s var(--ease-viaje, ease);
+}
+.pin-negocio:hover span,
+.pin-negocio:focus span {
+  transform: rotate(-45deg) scale(1.18);
+}
+.pin-popup {
+  font-family: inherit;
+  min-width: 160px;
+}
+.pin-popup p {
+  margin: 0.15rem 0 !important;
+  font-size: 0.75rem;
+  color: var(--color-pizarra);
+}
+.pin-popup .pin-popup-cat {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-naranja-700);
+}
+.pin-popup a {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-selva-900);
+}
+.pin-popup .pin-popup-cal {
+  color: var(--color-miel-600, #b7791f);
+  font-weight: 600;
+}

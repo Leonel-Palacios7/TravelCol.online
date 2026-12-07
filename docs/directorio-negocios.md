@@ -43,3 +43,52 @@ El listado público se cachea hasta 30 s y la ficha hasta 60 s: un negocio desac
 la API de inmediato y en la web en menos de un minuto.
 
 Las licoreras se marcan como categoría para mayores de 18 años y su ficha muestra el aviso legal.
+
+## Descubrir y comparar
+
+Inspirado en los patrones de búsqueda de los grandes portales de viajes (no en su marca), para que el
+visitante compare comercios antes de salir.
+
+### Horario estructurado y "Abierto ahora"
+
+- El dueño marca cada día como cerrado, 24 horas o con hasta tres franjas (jornada partida). Un
+  cierre anterior a la apertura termina al día siguiente (por ejemplo 18:00–02:00).
+- Se guarda en `businesses.weekly_hours` (JSON) y se valida con `weeklyHoursSchema`
+  (`packages/contracts/src/hours.ts`). Colombia no tiene horario de verano: siempre UTC−5.
+- La insignia "Abierto · cierra a las…" / "Cerrado · abre…" se calcula **en el navegador** cada
+  minuto, porque las páginas se cachean; el servidor nunca muestra un estado viejo.
+- La ficha publica `openingHoursSpecification` en schema.org. El texto libre `openingHours` sigue
+  como resumen y respaldo para negocios sin horario estructurado.
+
+### Filtros del directorio
+
+`GET /businesses` acepta `abierto=1`, `whatsapp=1`, `calificacion=1..5` y
+`orden=destacados|calificacion|nombre|recientes`. "Abierto ahora" se evalúa en memoria sobre un máximo
+de 2.000 negocios por consulta (suficiente para un directorio municipal) y se pagina sobre los abiertos.
+
+### Mapa (Leaflet + OpenStreetMap)
+
+- Decisión de Leonel (7-dic-2026): Leaflet con teselas de OpenStreetMap, sin llaves ni costos.
+- `GET /businesses/map?destination=&category=` devuelve solo negocios publicados con ubicación.
+- Mapas en `/negocios?vista=mapa`, en cada municipio y en la ficha. El dueño marca su punto tocando el
+  mapa del formulario (no se usa la geolocalización del navegador: la política de permisos la bloquea).
+- La CSP permite imágenes de `https://tile.openstreetmap.org`.
+- **Antes de producción:** la política de uso de teselas de OpenStreetMap no admite tráfico alto. Con
+  muchas visitas hay que pasar a un proveedor de teselas (MapTiler, Stadia, Thunderforest) o servidor
+  propio; solo cambia la URL de teselas y la CSP.
+
+### Favoritos
+
+`PUT/DELETE /me/business-favorites/:id`, `GET /me/business-favorites` y
+`GET /business-favorites/state` (pública: dice si hay sesión, sin generar un 401 por visita anónima).
+Se ven en **Mi cuenta → Favoritos**.
+
+### Reseñas con fotos
+
+- `POST /businesses/:id/reviews` (multipart): 1–5 estrellas, comentario de 15 a 1.500 caracteres y
+  hasta 3 fotos JPG/PNG/WebP de 5 MB. Requiere correo verificado; una por persona y negocio; el dueño
+  no puede reseñar su propio negocio. Límite de peticiones igual al del inicio de sesión.
+- Las fotos se validan por firma y se re-codifican (se quita EXIF/GPS) antes de guardarse.
+- Con enlaces, la reseña queda oculta hasta moderación (`/admin/negocios/resenas`).
+- `rating_avg` y `rating_count` se recalculan al crear o moderar, para ordenar sin agregaciones.
+- El nombre público del autor se abrevia ("Ana M.").

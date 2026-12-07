@@ -1,3 +1,4 @@
+import type { WeeklyHours } from '@travelcol/contracts';
 export interface DestinationRow {
   id: string;
   slug: string;
@@ -43,9 +44,22 @@ export interface BusinessCategoryRow {
   _count: { businesses: number };
 }
 export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
+export interface GeoPoint { lat: number; lng: number }
+export interface BusinessReviewItem {
+  id: string; rating: number; comment: string; createdAt: string; author: string; photos: Array<{ id: string; url: string }>;
+}
+export interface BusinessReviewPage extends Paged<BusinessReviewItem> { distribution: Record<string, number> }
+export interface AdminBusinessReviewRow extends BusinessReviewItem {
+  status: string; moderationNote: string | null; business: { name: string; slug: string };
+}
+export interface BusinessPin {
+  slug: string; name: string; lat: number; lng: number; address: string; rating: { avg: number; count: number };
+  category: { slug: string; name: string; icon: string };
+}
 export interface BusinessPublic {
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
+  weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   category: { slug: string; name: string; icon: string; adultsOnly: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
@@ -58,6 +72,7 @@ export interface InvoiceRow {
 export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
+  weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   category: { name: string; slug: string }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };

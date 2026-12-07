@@ -5,12 +5,30 @@ import { PanelTitle } from '@/components/panel/PanelShell';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { FavoriteButton } from '@/components/booking/FavoriteButton';
+import { BusinessCard } from '@/components/negocios/BusinessCard';
+import type { BusinessPublic } from '@/lib/types';
 
 export default async function FavoritosPage() {
-  const favs = await apiGet<ServiceCardDto[]>('/users/me/favorites');
+  const [favs, negocios] = await Promise.all([
+    apiGet<ServiceCardDto[]>('/users/me/favorites'),
+    apiGet<BusinessPublic[]>('/me/business-favorites').catch(() => []),
+  ]);
   return (
     <>
-      <PanelTitle title="Favoritos">Las experiencias que guardaste para más tarde.</PanelTitle>
+      <PanelTitle title="Favoritos">Los comercios y experiencias que guardaste para tu viaje.</PanelTitle>
+      <h2 className="mb-3 text-lg font-semibold text-selva-900">Comercios</h2>
+      {negocios.length ? (
+        <div className="mb-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" data-testid="favoritos-negocios">
+          {negocios.map((b) => <BusinessCard key={b.id} business={b} />)}
+        </div>
+      ) : (
+        <div className="mb-10">
+          <EmptyState title="Aún no guardas comercios" action={<Link href="/negocios" className="btn-primary">Ver comercios</Link>}>
+            Toca el corazón en una tienda, droguería u hospedaje para tenerlo a la mano.
+          </EmptyState>
+        </div>
+      )}
+      <h2 className="mb-3 text-lg font-semibold text-selva-900">Experiencias</h2>
       {favs.length ? (
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {favs.map((s) => (

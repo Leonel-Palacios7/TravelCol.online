@@ -1,10 +1,13 @@
 import Link from 'next/link';
-import { BadgeCheck, Clock, MapPin } from 'lucide-react';
+import { BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
 import { DemoBadge } from '../ui/DemoBadge';
 import { Foto } from '../ui/Foto';
 import { BusinessIcon } from './BusinessIcon';
+import { OpenNowBadge } from './Horario';
+import { FavoritoNegocio } from './FavoritoNegocio';
+import { ResumenCalificacion } from './Estrellas';
 
 /** Tarjeta de un comercio del directorio: foto de su categoría, barrio y municipio. */
 export function BusinessCard({
@@ -28,19 +31,19 @@ export function BusinessCard({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-selva-950/55 to-transparent"
           aria-hidden
         />
-        <div className="absolute top-3 left-3 flex gap-1.5">
+        <div className="absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm">
             <BusinessIcon icon={b.category.icon} className="h-3.5 w-3.5 text-naranja-600" />
             {b.category.name}
           </span>
+          {b.plan.isFeatured && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
+              <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+              Destacado
+            </span>
+          )}
           {b.isDemo && <DemoBadge />}
         </div>
-        {b.plan.isFeatured && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
-            <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-            Destacado
-          </span>
-        )}
         <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
           {b.neighborhood ? `${b.neighborhood}, ` : ''}
@@ -56,19 +59,21 @@ export function BusinessCard({
             {b.name}
           </Link>
         </h3>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ResumenCalificacion rating={b.rating} />
+          {b.whatsapp && (
+            <span className="inline-flex items-center gap-1 text-xs text-selva-700">
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden />WhatsApp
+            </span>
+          )}
+        </div>
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
         <div className="mt-auto pt-4">
-          <p
-            className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${b.openingHours ? 'bg-selva-50 text-selva-900' : 'bg-arena text-pizarra'}`}
-          >
-            <Clock className="mt-px h-3.5 w-3.5 shrink-0 text-selva-600" aria-hidden />
-            <span>
-              <span className="font-semibold">Horario: </span>
-              {b.openingHours ?? 'Consúltalo con el negocio'}
-            </span>
-          </p>
+          <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />
         </div>
       </div>
+      {/* Encima del enlace que cubre la tarjeta. */}
+      <FavoritoNegocio businessId={b.id} nombre={b.name} className="absolute top-3 right-3 z-10" />
     </article>
   );
 }

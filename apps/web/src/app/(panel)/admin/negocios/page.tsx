@@ -29,7 +29,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
     <>
       <PanelTitle
         title="Directorio de negocios"
-        actions={<Link href="/admin/negocios/cuotas" className="btn-ghost">Cuotas y pagos</Link>}
+        actions={<><Link href="/admin/negocios/resenas" className="btn-ghost">Reseñas</Link><Link href="/admin/negocios/cuotas" className="btn-ghost">Cuotas y pagos</Link></>}
       >
         Aprueba fichas, revisa pagos y desactiva negocios. Un negocio aprobado se publica al pagar su primera cuota; si una cuota queda vencida tras los días de gracia, se desactiva solo.
       </PanelTitle>

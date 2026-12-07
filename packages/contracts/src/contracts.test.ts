@@ -73,3 +73,50 @@ test('pago de cuota: medio permitido y referencia obligatoria', () => {
   assert.equal(invoicePaySchema.safeParse({ method: 'BITCOIN', reference: 'x-1' }).success, false);
   assert.equal(invoicePaySchema.safeParse({ method: 'EFECTIVO' }).success, false);
 });
+
+// ---------- Horario estructurado ----------
+import { isOpenAt, openStatus, hoursTable, weeklyHoursSchema, type WeeklyHours } from './hours';
+
+/** Fecha en hora de Colombia (UTC−5): 2026-12-07 es lunes. */
+const co = (dia: number, hhmm: string) => new Date(`2026-12-${String(dia).padStart(2, '0')}T${hhmm}:00-05:00`);
+const lunesASabado: WeeklyHours = [1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '07:00', close: '20:00' }));
+
+test('horario: abierto dentro de la franja y cerrado fuera de ella', () => {
+  assert.equal(isOpenAt(lunesASabado, co(7, '07:00')), true);
+  assert.equal(isOpenAt(lunesASabado, co(7, '19:59')), true);
+  assert.equal(isOpenAt(lunesASabado, co(7, '20:00')), false);
+  assert.equal(isOpenAt(lunesASabado, co(6, '12:00')), false); // domingo
+});
+
+test('horario: franja que cruza la medianoche (y la del sábado al domingo)', () => {
+  const bar: WeeklyHours = [{ day: 6, open: '18:00', close: '02:00' }];
+  assert.equal(isOpenAt(bar, co(12, '23:30')), true); // sábado
+  assert.equal(isOpenAt(bar, co(13, '01:30')), true); // domingo de madrugada
+  assert.equal(isOpenAt(bar, co(13, '02:00')), false);
+});
+
+test('horario: textos de estado con la próxima apertura o cierre', () => {
+  assert.equal(openStatus(lunesASabado, co(7, '10:00'))!.label, 'Abierto · cierra a las 8:00 p. m.');
+  assert.equal(openStatus(lunesASabado, co(7, '21:00'))!.label, 'Cerrado · abre mañana a las 7:00 a. m.');
+  assert.equal(openStatus(lunesASabado, co(7, '06:00'))!.label, 'Cerrado · abre hoy a las 7:00 a. m.');
+  assert.equal(openStatus(lunesASabado, co(12, '21:00'))!.label, 'Cerrado · abre el lunes a las 7:00 a. m.');
+  assert.equal(openStatus([], co(7, '10:00')), null);
+  const siempre: WeeklyHours = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '00:00', close: '23:59' }));
+  assert.equal(openStatus(siempre, co(7, '03:00'))!.open, true);
+});
+
+test('horario: tabla de lunes a domingo y validación', () => {
+  const t = hoursTable(lunesASabado);
+  assert.equal(t[0]!.name, 'Lunes');
+  assert.equal(t[0]!.text, '7:00 a. m. – 8:00 p. m.');
+  assert.equal(t[6]!.text, 'Cerrado');
+  assert.equal(weeklyHoursSchema.safeParse([{ day: 1, open: '7:00', close: '20:00' }]).success, false);
+  assert.equal(weeklyHoursSchema.safeParse([{ day: 1, open: '08:00', close: '08:00' }]).success, false);
+});
+
+test('horario: 00:00–23:59 todos los días cuenta como 24 horas', () => {
+  const h = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '00:00', close: '23:59' }));
+  const t = new Date('2026-12-09T04:59:30Z'); // 23:59:30 del martes en Colombia
+  assert.equal(isOpenAt(h, t), true);
+  assert.equal(openStatus(h, t)?.label, 'Abierto las 24 horas');
+});

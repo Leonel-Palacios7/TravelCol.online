@@ -517,7 +517,48 @@ async function main() {
     await prisma.serviceAvailability.createMany({ data: slots, skipDuplicates: true });
   }
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
+  await seedDemoBusinessReviews();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
+}
+
+type WeeklyHours = Array<{ day: number; open: string; close: string }>;
+const dias = (ds: number[], open: string, close: string): WeeklyHours => ds.map((day) => ({ day, open, close }));
+/** Algunos negocios demo sin WhatsApp, para que el filtro "Atiende por WhatsApp" tenga efecto. */
+const sinWhatsapp = (cat: string) => cat === 'ferreterias' || cat === 'licoreras';
+const todos = (open: string, close: string) => dias([0, 1, 2, 3, 4, 5, 6], open, close);
+
+/** Reseñas de DEMOSTRACIÓN (cuentas demo; no son opiniones de clientes reales). */
+async function seedDemoBusinessReviews() {
+  const authors = await prisma.user.findMany({ where: { email: { in: ['turista.demo@travelcol.local', 'proveedor.demo@travelcol.local'] } }, select: { id: true, email: true } });
+  const turista = authors.find((a) => a.email.startsWith('turista'));
+  const proveedor = authors.find((a) => a.email.startsWith('proveedor'));
+  if (!turista || !proveedor) return;
+  const reviews: Array<{ slug: string; userId: string; rating: number; comment: string; photo?: string }> = [
+    { slug: 'demo-panaderia-el-trigal', userId: turista.id, rating: 5, comment: 'Las almojábanas salen calienticas a las 6 de la mañana. Perfecto para desayunar antes de la caminata. (Reseña de demostración)', photo: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=70' },
+    { slug: 'demo-panaderia-el-trigal', userId: proveedor.id, rating: 4, comment: 'Buen pan y atención amable. Los domingos se llena, toca llegar temprano. (Reseña de demostración)' },
+    { slug: 'demo-hotel-mirador-del-rio', userId: turista.id, rating: 5, comment: 'Piscina limpia, habitaciones frescas y el desayuno muy completo. Volveríamos con la familia. (Reseña de demostración)' },
+    { slug: 'demo-drogueria-salud-villeta', userId: turista.id, rating: 4, comment: 'Tenían el repelente y el bloqueador que necesitábamos y el domicilio llegó rápido a la finca. (Reseña de demostración)' },
+    { slug: 'demo-restaurante-el-fogon-de-la-laguna', userId: turista.id, rating: 5, comment: 'El sancocho a la leña vale la pena después de subir a la laguna. Porciones generosas. (Reseña de demostración)' },
+    { slug: 'demo-supermercado-la-economia', userId: proveedor.id, rating: 3, comment: 'Surtido completo para el asado, aunque a mediodía las filas son largas. (Reseña de demostración)' },
+  ];
+  const touched = new Set<string>();
+  for (const r of reviews) {
+    const b = await prisma.business.findUnique({ where: { slug: r.slug }, select: { id: true } });
+    if (!b) continue;
+    const exists = await prisma.businessReview.findUnique({ where: { businessId_userId: { businessId: b.id, userId: r.userId } } });
+    if (exists) continue;
+    await prisma.businessReview.create({
+      data: {
+        businessId: b.id, userId: r.userId, rating: r.rating, comment: r.comment,
+        photos: r.photo ? { create: [{ storageKey: `static:${r.photo}`, mimeType: 'image/jpeg' }] } : undefined,
+      },
+    });
+    touched.add(b.id);
+  }
+  for (const id of touched) {
+    const agg = await prisma.businessReview.aggregate({ where: { businessId: id, status: 'PUBLISHED' }, _avg: { rating: true }, _count: true });
+    await prisma.business.update({ where: { id }, data: { ratingAvg: (agg._avg.rating ?? 0).toFixed(2), ratingCount: agg._count } });
+  }
 }
 
 /** Negocios de DEMOSTRACIÓN con distintos estados de suscripción (al día, en mora, en revisión). */
@@ -530,24 +571,31 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
   const cats = new Map((await prisma.businessCategory.findMany()).map((c) => [c.slug, c.id]));
   const DAY = 86_400_000;
   const now = Date.now();
-  const demo: Array<{ slug: string; dest?: string; name: string; cat: string; plan: string; state: string; neighborhood: string; hours: string; description: string }> = [
-    { slug: 'demo-tienda-dona-rosa', name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
-    { slug: 'demo-drogueria-salud-villeta', name: 'Droguería Salud Villeta (DEMO)', cat: 'droguerias', plan: 'destacado', state: 'al-dia', neighborhood: 'Calle Real', hours: 'Todos los días, 7:00 a. m. – 10:00 p. m.', description: 'Medicamentos con y sin fórmula, productos de cuidado personal, bloqueador y repelente para tu paseo. Servicio de domicilio en el casco urbano.' },
-    { slug: 'demo-hotel-mirador-del-rio', name: 'Hotel Mirador del Río (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a Bagazal', hours: 'Recepción 24 horas', description: 'Hotel campestre con piscina, zonas verdes y habitaciones con aire acondicionado. Ideal para descansar el fin de semana a dos horas de Bogotá.' },
-    { slug: 'demo-panaderia-el-trigal', name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'basico', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
-    { slug: 'demo-licorera-la-cosecha', name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
-    { slug: 'demo-supermercado-la-economia', name: 'Supermercado La Economía (DEMO)', cat: 'supermercados', plan: 'destacado', state: 'al-dia', neighborhood: 'Carrera 4', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Mercado completo para tu estadía en finca: frutas y verduras de la región, carnes, granos, aseo y todo lo del asado.' },
-    { slug: 'demo-cafe-de-la-plaza', name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'basico', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
-    { slug: 'demo-hotel-hacienda-los-naranjos', dest: 'sasaima', name: 'Hotel Hacienda Los Naranjos (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'destacado', state: 'al-dia', neighborhood: 'Vereda rural', hours: 'Recepción 24 horas', description: 'Casa de hacienda con corredores, piscina y jardines entre cafetales y naranjos. Desayuno con productos de la finca incluido.' },
-    { slug: 'demo-tienda-el-cafetal', dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
-    { slug: 'demo-restaurante-el-fogon-de-la-laguna', dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
-    { slug: 'demo-drogueria-la-vega', dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
-    { slug: 'demo-ferreteria-el-tornillo', name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
+  const demo: Array<{ slug: string; week: WeeklyHours; dest?: string; name: string; cat: string; plan: string; state: string; neighborhood: string; hours: string; description: string }> = [
+    { slug: 'demo-tienda-dona-rosa', week: todos('06:00', '21:00'), name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
+    { slug: 'demo-drogueria-salud-villeta', week: todos('07:00', '22:00'), name: 'Droguería Salud Villeta (DEMO)', cat: 'droguerias', plan: 'destacado', state: 'al-dia', neighborhood: 'Calle Real', hours: 'Todos los días, 7:00 a. m. – 10:00 p. m.', description: 'Medicamentos con y sin fórmula, productos de cuidado personal, bloqueador y repelente para tu paseo. Servicio de domicilio en el casco urbano.' },
+    { slug: 'demo-hotel-mirador-del-rio', week: todos('00:00', '23:59'), name: 'Hotel Mirador del Río (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a Bagazal', hours: 'Recepción 24 horas', description: 'Hotel campestre con piscina, zonas verdes y habitaciones con aire acondicionado. Ideal para descansar el fin de semana a dos horas de Bogotá.' },
+    { slug: 'demo-panaderia-el-trigal', week: dias([1, 2, 3, 4, 5, 6], '05:30', '20:00'), name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'basico', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
+    { slug: 'demo-licorera-la-cosecha', week: [...dias([4, 0], '10:00', '23:00'), ...dias([5, 6], '10:00', '02:00')], name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
+    { slug: 'demo-supermercado-la-economia', week: todos('07:00', '21:00'), name: 'Supermercado La Economía (DEMO)', cat: 'supermercados', plan: 'destacado', state: 'al-dia', neighborhood: 'Carrera 4', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Mercado completo para tu estadía en finca: frutas y verduras de la región, carnes, granos, aseo y todo lo del asado.' },
+    { slug: 'demo-cafe-de-la-plaza', week: todos('07:00', '19:00'), name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'basico', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
+    { slug: 'demo-hotel-hacienda-los-naranjos', week: todos('00:00', '23:59'), dest: 'sasaima', name: 'Hotel Hacienda Los Naranjos (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'destacado', state: 'al-dia', neighborhood: 'Vereda rural', hours: 'Recepción 24 horas', description: 'Casa de hacienda con corredores, piscina y jardines entre cafetales y naranjos. Desayuno con productos de la finca incluido.' },
+    { slug: 'demo-tienda-el-cafetal', week: todos('06:00', '21:00'), dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
+    { slug: 'demo-restaurante-el-fogon-de-la-laguna', week: dias([5, 6, 0], '08:00', '18:00'), dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
+    { slug: 'demo-drogueria-la-vega', week: todos('07:00', '21:00'), dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
+    { slug: 'demo-ferreteria-el-tornillo', week: [...dias([1, 2, 3, 4, 5], '07:00', '12:30'), ...dias([1, 2, 3, 4, 5], '14:00', '18:00'), ...dias([6], '07:00', '13:00')], name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
   ];
-  for (const d of demo) {
+  for (const [i, d] of demo.entries()) {
     const plan = planIds.get(d.plan)!;
+    // Ubicación ilustrativa cerca del casco urbano del municipio (no es la dirección real de nadie).
+    const base = COORDS[d.dest ?? 'villeta']!;
+    const coords = { latitude: +(base.lat + ((i % 5) - 2) * 0.0016).toFixed(6), longitude: +(base.lng + ((i % 4) - 1.5) * 0.0019).toFixed(6) };
     const exists = await prisma.business.findUnique({ where: { slug: d.slug } });
-    if (exists) continue;
+    if (exists) {
+      // Bases sembradas antes del horario estructurado: completa horario y ubicación sin tocar lo demás.
+      if (exists.weeklyHours === null) await prisma.business.update({ where: { id: exists.id }, data: { weeklyHours: d.week, ...coords, whatsapp: sinWhatsapp(d.cat) ? null : exists.whatsapp } });
+      continue;
+    }
     const status = d.state === 'al-dia' ? 'ACTIVE' : d.state === 'en-mora' ? 'SUSPENDED' : 'PENDING_REVIEW';
     // Al día: pagó el mes que corre. En mora: su cuota venció hace 3 días sin pago.
     const periodStart = new Date(now - (d.state === 'al-dia' ? 10 : 33) * DAY);
@@ -557,7 +605,8 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
         slug: d.slug, name: d.name, ownerId: owner.id, categoryId: cats.get(d.cat)!, destinationId: destIds.get(d.dest ?? 'villeta')!, planId: plan.id,
         description: `${d.description}\n\nNegocio de DEMOSTRACIÓN para probar el directorio: no es un comercio real.`,
         address: `${d.neighborhood}, ${destNames.get(d.dest ?? 'villeta')} (dirección ilustrativa)`, neighborhood: d.neighborhood,
-        phone: '+573000000001', whatsapp: '+573000000001', openingHours: d.hours,
+        phone: '+573000000001', whatsapp: sinWhatsapp(d.cat) ? null : '+573000000001', openingHours: d.hours,
+        weeklyHours: d.week, ...coords,
         status, isDemo: true,
         paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
         suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,

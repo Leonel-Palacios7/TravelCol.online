@@ -12,6 +12,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Next.js lee el nonce de la cabecera de la petición y lo aplica a sus propios <script>. Por eso las
  * páginas se renderizan siempre en el servidor (ver `connection()` en app/layout.tsx).
  */
+const MAP_TILES_ORIGIN = 'https://tile.openstreetmap.org';
 const WOMPI_CHECKOUT_ORIGIN = process.env.NEXT_PUBLIC_WOMPI_CHECKOUT_ORIGIN ?? 'https://checkout.wompi.co';
 
 export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'development') {
@@ -19,7 +20,8 @@ export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'develo
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // Teselas del mapa de negocios (Leaflet + OpenStreetMap). Ver docs/directorio-negocios.md.
+    `img-src 'self' data: blob: ${MAP_TILES_ORIGIN}`,
     "font-src 'self'",
     "connect-src 'self'",
     `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,

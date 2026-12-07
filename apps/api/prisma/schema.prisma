@@ -209,6 +209,8 @@ model User {
   auditLogs            AuditLog[]           @relation("AuditActor")
   bookingStatusChanges BookingStatusHistory[]
   businesses           Business[]
+  businessFavorites    BusinessFavorite[]
+  businessReviews      BusinessReview[]
 
   @@index([role, status])
   @@map("users")
@@ -891,6 +893,13 @@ model Business {
   phone         String         @db.VarChar(20)
   whatsapp      String?        @db.VarChar(20)
   openingHours  String?        @map("opening_hours") @db.VarChar(200)
+  /// Horario estructurado: [{ day: 0-6, open: "HH:MM", close: "HH:MM" }] (ver weeklyHoursSchema).
+  weeklyHours   Json?          @map("weekly_hours")
+  latitude      Decimal?       @db.Decimal(9, 6)
+  longitude     Decimal?       @db.Decimal(9, 6)
+  /// Promedio y número de reseñas publicadas (se recalculan al crear o moderar una reseña).
+  ratingAvg     Decimal        @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount   Int            @default(0) @map("rating_count")
   website       String?        @db.VarChar(200)
   status        BusinessStatus @default(PENDING_REVIEW)
   paidThrough   DateTime?      @map("paid_through") @db.Timestamptz(3)
@@ -907,6 +916,8 @@ model Business {
   destination Destination       @relation(fields: [destinationId], references: [id])
   plan        SubscriptionPlan  @relation(fields: [planId], references: [id])
   invoices    BusinessInvoice[]
+  favorites   BusinessFavorite[]
+  reviews     BusinessReview[]
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
@@ -965,4 +976,55 @@ model BusinessInvoicePayment {
 
   @@index([invoiceId, createdAt])
   @@map("business_invoice_payments")
+}
+
+/// Negocio guardado en favoritos por un usuario.
+model BusinessFavorite {
+  userId     String   @map("user_id") @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([userId, businessId])
+  @@index([businessId])
+  @@map("business_favorites")
+}
+
+/// Reseña de un negocio del directorio: una por usuario y negocio, con hasta 3 fotos.
+model BusinessReview {
+  id             String       @id @default(uuid()) @db.Uuid
+  businessId     String       @map("business_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  rating         Int
+  comment        String
+  status         ReviewStatus @default(PUBLISHED)
+  moderationNote String?      @map("moderation_note") @db.VarChar(300)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  photos   BusinessReviewPhoto[]
+
+  @@unique([businessId, userId])
+  @@index([businessId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("business_reviews")
+}
+
+model BusinessReviewPhoto {
+  id         String   @id @default(uuid()) @db.Uuid
+  reviewId   String   @map("review_id") @db.Uuid
+  storageKey String   @map("storage_key")
+  mimeType   String   @map("mime_type") @db.VarChar(60)
+  sizeBytes  Int      @default(0) @map("size_bytes")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  review BusinessReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, sortOrder])
+  @@map("business_review_photos")
 }

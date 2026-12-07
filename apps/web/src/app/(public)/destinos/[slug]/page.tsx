@@ -6,8 +6,9 @@ import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
-import type { BusinessCategoryRow, BusinessPublic, Paged } from '@/lib/types';
+import type { BusinessCategoryRow, BusinessPublic, Paged, BusinessPin } from '@/lib/types';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
@@ -39,10 +40,11 @@ export default async function DestinationPage({ params }: Params) {
   const d = await load(slug);
   if (!d) notFound();
   const ed = destinoEditorial(d.slug);
-  const [services, businesses, businessCategories] = await Promise.all([
+  const [services, businesses, businessCategories, pins] = await Promise.all([
     apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 }),
     apiGetOrNull<Paged<BusinessPublic>>(`/businesses?destination=${d.slug}&pageSize=9`, { auth: false, revalidate: 60 }),
     apiGetOrNull<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }),
+    apiGetOrNull<BusinessPin[]>(`/businesses/map?destination=${d.slug}`, { auth: false, revalidate: 60 }),
   ]);
   return (
     <>
@@ -148,6 +150,9 @@ export default async function DestinationPage({ params }: Params) {
               </Link>
             ))}
           </nav>
+        )}
+        {pins && pins.length > 0 && (
+          <MapaNegocios pins={pins} className="reveal mt-6" alto="h-[360px] sm:h-[440px]" titulo={`Mapa de negocios en ${d.name}`} />
         )}
         {businesses && businesses.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

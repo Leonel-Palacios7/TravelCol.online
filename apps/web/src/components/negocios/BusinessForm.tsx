@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { businessCreateSchema, businessUpdateSchema, type BusinessCreateInput } from '@travelcol/contracts';
@@ -11,10 +11,12 @@ import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
 import { Field, FormAlert } from '@/components/forms/Field';
+import { EditorHorario } from './EditorHorario';
+import { SelectorUbicacion } from './SelectorUbicacion';
 
 interface Props {
   categories: BusinessCategoryRow[];
-  destinations: Array<{ id: string; name: string }>;
+  destinations: Array<{ id: string; name: string; slug?: string }>;
   plans: PlanRow[];
   /** Si viene, el formulario edita ese negocio (PATCH) en lugar de crear uno nuevo. */
   business?: MyBusiness;
@@ -29,7 +31,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const [ok, setOk] = useState(false);
   const editing = !!business;
   const initialPlan = plans.find((p) => p.slug === initialPlanSlug) ?? plans.find((p) => p.isFeatured) ?? plans[0];
-  const { register, handleSubmit, formState } = useForm<BusinessCreateInput>({
+  const { register, handleSubmit, formState, control } = useForm<BusinessCreateInput>({
     // En edición no se pide aceptar condiciones (ya se aceptaron al registrar).
     resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
     defaultValues: business
@@ -37,10 +39,13 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId,
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
+          weeklyHours: business.weeklyHours, location: business.location,
         }
       : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id },
   });
   const e = formState.errors;
+  const destinoId = useWatch({ control, name: 'destinationId' });
+  const municipio = destinations.find((d) => d.id === destinoId)?.slug;
   return (
     <form
       noValidate
@@ -94,7 +99,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       <Field id="whatsapp" label="WhatsApp (opcional)" error={e.whatsapp?.message}>
         <input id="whatsapp" className="input" inputMode="tel" {...register('whatsapp', { setValueAs: opcional })} />
       </Field>
-      <Field id="openingHours" label="Horario (opcional)" error={e.openingHours?.message} hint="Ej.: Lunes a sábado 7 a. m. a 8 p. m.">
+      <Field id="openingHours" label="Horario en texto (opcional)" error={e.openingHours?.message} hint="Resumen corto, ej.: Lunes a sábado 7 a. m. a 8 p. m. El detalle va abajo.">
         <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
       </Field>
       <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
@@ -105,6 +110,18 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           <textarea id="description" rows={5} className="input" {...register('description')} />
         </Field>
       </div>
+      <fieldset className="sm:col-span-2">
+        <legend className="text-base font-semibold text-selva-900">Horario por día</legend>
+        <p className="mb-3 text-sm text-pizarra">Con él mostramos &quot;Abierto ahora&quot; o &quot;Cerrado · abre a las…&quot; a los visitantes. Hora de Colombia.</p>
+        <Controller control={control} name="weeklyHours" render={({ field }) => <EditorHorario value={field.value} onChange={field.onChange} />} />
+        {e.weeklyHours && <p className="field-error mt-2">Revisa el horario: {e.weeklyHours.message ?? 'hay una franja con apertura y cierre iguales o más de tres franjas en un día'}</p>}
+      </fieldset>
+      <fieldset className="sm:col-span-2">
+        <legend className="text-base font-semibold text-selva-900">Ubicación en el mapa (opcional)</legend>
+        <p className="mb-3 text-sm text-pizarra">Los viajeros verán tu negocio en el mapa del municipio y podrán pedir cómo llegar.</p>
+        <Controller control={control} name="location" render={({ field }) => <SelectorUbicacion value={field.value} onChange={field.onChange} municipio={municipio} />} />
+        {e.location && <p className="field-error mt-2">La ubicación debe quedar dentro de Colombia.</p>}
+      </fieldset>
       {!editing && (
         <>
           <label className="flex items-start gap-3 text-sm sm:col-span-2">
