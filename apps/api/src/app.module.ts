@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { env } from './config/env';
 import { CommonModule } from './common/common.module';
+import { RateLimitModule } from './common/rate-limit.module';
 import { CsrfGuard, RolesGuard, SessionGuard } from './common/guards';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
@@ -41,7 +42,8 @@ import { JobsModule } from './modules/jobs/jobs.module';
         transport: env().NODE_ENV === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
       },
     }),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: env().THROTTLE_TTL_MS, limit: env().THROTTLE_LIMIT }]),
+    // Límite de peticiones; compartido entre instancias vía Valkey/Redis cuando REDIS_URL existe.
+    RateLimitModule,
     CommonModule,
     NotificationsModule,
     StorageModule,

@@ -27,6 +27,11 @@ const envSchema = z
     AUTH_THROTTLE_LIMIT: z.coerce.number().int().default(10),
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(120).default(20),
     DEFAULT_COMMISSION_BPS: z.coerce.number().int().min(0).max(5000).default(1200),
+    /** Valkey/Redis para el limitador de peticiones compartido (redis://usuario:clave@host:6379/0). */
+    REDIS_URL: z
+      .string()
+      .regex(/^rediss?:\/\//, 'Debe empezar por redis:// o rediss://')
+      .optional(),
     JOBS_ENABLED: bool.default(true),
     STORAGE_DIR: z.string().default('./storage'),
     SWAGGER_ENABLED: bool.optional(),
@@ -55,6 +60,10 @@ const envSchema = z
     ];
     for (const key of required) {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Obligatoria en producción' });
+    }
+    if (!env.REDIS_URL) {
+      // Con varias réplicas, un límite en memoria se multiplica por el número de instancias.
+      ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'Obligatoria en producción (limitador compartido)' });
     }
     if (env.IP_HASH_SALT.startsWith('dev-only')) {
       ctx.addIssue({ code: 'custom', path: ['IP_HASH_SALT'], message: 'Define una sal propia en producción' });

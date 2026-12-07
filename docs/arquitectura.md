@@ -82,6 +82,6 @@ Así la interfaz y el servidor no pueden divergir. La API siempre revalida.
 
 ## Límites conocidos de esta versión
 
-- **Un solo nodo de API.** El limitador de tasa vive en memoria y las tareas programadas corren dentro del proceso. Para escalar horizontalmente hace falta Redis para el limitador y una tarea líder o una cola. Ver [brecha-a-produccion.md](brecha-a-produccion.md).
+- **Varias réplicas de API.** El limitador de tasa se comparte en Valkey (`REDIS_URL`) y las tareas programadas corren en un proceso `worker` aparte (`dist/worker.js`) con un candado consultivo de PostgreSQL por tarea, así que la API puede escalar horizontalmente sin duplicar trabajos.
 - **Archivos en disco local** (volumen Docker). Para varios nodos hace falta almacenamiento de objetos.
 - **Correo:** el controlador `log` deja los mensajes en `email_outbox` sin enviarlos.

@@ -4,6 +4,26 @@
 # Ver docs/despliegue.md (incluye rollback y respaldos).
 name: travelcol
 
+# Variables comunes de la API y el worker.
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  WEB_URL: https://${DOMAIN}
+  CORS_ORIGINS: https://${DOMAIN}
+  TRUST_PROXY: "true"
+  IP_HASH_SALT: ${IP_HASH_SALT:?Define IP_HASH_SALT}
+  WOMPI_ENV: ${WOMPI_ENV:-SANDBOX}
+  WOMPI_PUBLIC_KEY: ${WOMPI_PUBLIC_KEY:?}
+  WOMPI_PRIVATE_KEY: ${WOMPI_PRIVATE_KEY:?}
+  WOMPI_INTEGRITY_SECRET: ${WOMPI_INTEGRITY_SECRET:?}
+  WOMPI_EVENTS_SECRET: ${WOMPI_EVENTS_SECRET:?}
+  WOMPI_API_URL: ${WOMPI_API_URL:-https://sandbox.wompi.co/v1}
+  WOMPI_VERIFY_WITH_API: ${WOMPI_VERIFY_WITH_API:-true}
+  DEFAULT_COMMISSION_BPS: ${DEFAULT_COMMISSION_BPS:-1200}
+  SWAGGER_ENABLED: "false"
+  REDIS_URL: redis://:${VALKEY_PASSWORD}@valkey:6379/0
+
+
 services:
   db:
     image: postgres:18-alpine
@@ -39,25 +59,46 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      WEB_URL: https://${DOMAIN}
-      CORS_ORIGINS: https://${DOMAIN}
-      TRUST_PROXY: "true"
-      IP_HASH_SALT: ${IP_HASH_SALT:?Define IP_HASH_SALT}
-      WOMPI_ENV: ${WOMPI_ENV:-SANDBOX}
-      WOMPI_PUBLIC_KEY: ${WOMPI_PUBLIC_KEY:?}
-      WOMPI_PRIVATE_KEY: ${WOMPI_PRIVATE_KEY:?}
-      WOMPI_INTEGRITY_SECRET: ${WOMPI_INTEGRITY_SECRET:?}
-      WOMPI_EVENTS_SECRET: ${WOMPI_EVENTS_SECRET:?}
-      WOMPI_API_URL: ${WOMPI_API_URL:-https://sandbox.wompi.co/v1}
-      WOMPI_VERIFY_WITH_API: ${WOMPI_VERIFY_WITH_API:-true}
-      DEFAULT_COMMISSION_BPS: ${DEFAULT_COMMISSION_BPS:-1200}
-      SWAGGER_ENABLED: "false"
+      <<: *api-env
+      # Las tareas programadas corren solo en el worker: la API puede tener varias réplicas.
+      JOBS_ENABLED: "false"
     volumes:
       - storage:/data/storage
     depends_on:
       migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    networks: [interna]
+
+  # Tareas programadas (expirar reservas, despachar correos…) en un proceso aparte, sin puerto HTTP.
+  worker:
+    image: travelcol-api:${TAG:-latest}
+    init: true
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *api-env
+      JOBS_ENABLED: "true"
+    volumes:
+      - storage:/data/storage
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    networks: [interna]
+
+  # Valkey (compatible con Redis): límite de peticiones compartido entre réplicas de la API.
+  # Solo datos efímeros: sin persistencia en disco.
+  valkey:
+    image: valkey/valkey:9-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?Define VALKEY_PASSWORD}", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-ttl"]
+    environment:
+      REDISCLI_AUTH: ${VALKEY_PASSWORD}
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
     networks: [interna]
 
   web:

@@ -9,6 +9,8 @@ Despliegue de referencia: **un servidor Linux con Docker** (un solo nodo) con `i
 | `proxy` | `caddy:2-alpine` | HTTPS automático (Let's Encrypt). `/api/v1/webhooks/*` va directo a la API; el resto va a la web | 80 y 443 |
 | `web` | `travelcol-web:${TAG}` | Next.js standalone. Reenvía `/api/v1` a la API por la red interna | No |
 | `api` | `travelcol-api:${TAG}` | NestJS. Usuario `node`, `HEALTHCHECK` en `/api/v1/health/ready` | No |
+| `worker` | `travelcol-api:${TAG}` | Tareas programadas (`node dist/worker.js`): expirar y completar reservas, despachar correos, purgar sesiones. Sin puerto | No |
+| `valkey` | `valkey/valkey:9-alpine` | Límite de peticiones compartido. Con clave (`VALKEY_PASSWORD`), sin persistencia | No |
 | `migrate` | `travelcol-api:${TAG}` | `prisma migrate deploy` (solo migraciones aditivas). Corre y termina antes de la API | No |
 | `db` | `postgres:18-alpine` | Base de datos. Volumen `pgdata` | No |
 
@@ -83,9 +85,7 @@ Reglas para que el rollback sea seguro:
 
 ## Escalar a más de un nodo
 
-Hoy la API asume una sola réplica. Antes de escalar horizontalmente:
+Ya resuelto: el limitador vive en Valkey y las tareas programadas corren en el `worker` con candado de PostgreSQL, así que se pueden levantar varias réplicas de `api` (`docker compose up -d --scale api=2`). Falta:
 
-1. Mover el limitador de peticiones a Redis (hoy está en memoria).
-2. Ejecutar las tareas programadas en un solo proceso (un worker dedicado o bloqueo con `pg_advisory_lock`).
-3. Mover los archivos a almacenamiento de objetos (S3 o compatible), ver [ADR 0008](adr/0008-archivos.md).
-4. Base de datos administrada con respaldos automáticos y PITR.
+1. Mover los archivos a almacenamiento de objetos (S3 o compatible), ver [ADR 0008](adr/0008-archivos.md).
+2. Base de datos administrada con respaldos automáticos y PITR.

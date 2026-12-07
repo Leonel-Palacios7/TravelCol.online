@@ -1,14 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { env } from '../../config/env';
+import { PrismaService } from '../../common/prisma.service';
 import { BookingsService } from '../bookings/bookings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from '../auth/session.service';
 
 /**
- * Trabajos periódicos en proceso (sin Redis ni colas: no hay necesidad medida todavía).
- * Son idempotentes y seguros si corren en varias instancias gracias a las actualizaciones
- * condicionales; aun así, en producción se recomienda una sola instancia con JOBS_ENABLED=true.
+ * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
+ * arranca con JOBS_ENABLED=false. Cada trabajo toma un candado consultivo de PostgreSQL
+ * (pg_try_advisory_xact_lock): si por error hay dos workers, solo uno ejecuta cada tarea a la vez.
+ * Además las tareas son idempotentes (actualizaciones condicionales).
  */
 @Injectable()
 export class JobsService {
@@ -19,7 +21,14 @@ export class JobsService {
     if (!env().JOBS_ENABLED || this.running.has(name)) return;
     this.running.add(name);
     try {
-      const n = await fn();
+      // El candado vive mientras dure la transacción; la tarea usa otras conexiones del pool.
+      const n = await this.prisma.$transaction(
+        async (tx) => {
+          const [lock] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext(${'travelcol:job:' + name})) AS ok`;
+          return lock?.ok ? await fn() : undefined;
+        },
+        { timeout: 10 * 60_000, maxWait: 5_000 },
+      );
       if (typeof n === 'number' && n > 0) this.logger.log(`${name}: ${n} registro(s)`);
     } catch (e) {
       this.logger.error({ err: e }, `${name} falló`);
@@ -29,6 +38,7 @@ export class JobsService {
   }
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly bookings: BookingsService,
     private readonly notifications: NotificationsService,
     private readonly sessions: SessionService,

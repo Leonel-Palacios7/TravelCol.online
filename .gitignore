@@ -20,3 +20,4 @@ backups/
 dist-seed/
 /site/
 apps/api/src/generated/
+dump.rdb

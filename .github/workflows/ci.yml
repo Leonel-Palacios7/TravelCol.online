@@ -27,7 +27,14 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U travelcol" --health-interval 5s --health-timeout 5s --health-retries 20
+      valkey:
+        image: valkey/valkey:9-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      # Valkey del job: prueba el limitador compartido entre dos instancias de la API.
+      TEST_REDIS_URL: redis://localhost:6379/0
       # Base exclusiva del job (efímera). Las pruebas de integración crean y eliminan su propia base.
       DATABASE_URL: postgresql://travelcol:travelcol_ci@localhost:5432/travelcol_ci_test
       TEST_DATABASE_SERVER_URL: postgresql://travelcol:travelcol_ci@localhost:5432/postgres

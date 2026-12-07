@@ -6,6 +6,7 @@
   "scripts": {
     "build": "prisma generate && nest build && tsc -p tsconfig.seed.json",
     "start": "node dist/main.js",
+    "start:worker": "node dist/worker.js",
     "dev": "nest start --watch",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test",
@@ -22,6 +23,7 @@
     "db:seed:prod": "node dist-seed/prisma/seed.js"
   },
   "dependencies": {
+    "@nest-lab/throttler-storage-redis": "1.2.0",
     "@nestjs/common": "11.2.8",
     "@nestjs/core": "11.2.8",
     "@nestjs/platform-express": "11.2.8",
@@ -35,6 +37,7 @@
     "cookie-parser": "1.4.7",
     "dotenv": "^16.6.1",
     "helmet": "8.3.0",
+    "ioredis": "5.11.1",
     "nestjs-pino": "5.3.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",

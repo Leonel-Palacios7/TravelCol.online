@@ -21,7 +21,7 @@
 | V15 Codificación y arquitectura segura | Sin `eval`; dependencias fijadas en `pnpm-lock.yaml` | CI |
 | V2 Validación y lógica de negocio | Precio, comisión y total calculados solo en el servidor; inventario con `UPDATE` condicional y CHECK; confirmación de pago solo por webhook firmado (nunca por la URL de retorno); máquinas de estado que no retroceden; libro contable de solo inserción por trigger | integración de reservas y pagos |
 | V5 Manejo de archivos | Tipo real por firma binaria (no por extensión ni `Content-Type`); máximo 5 MB fotos y 10 MB documentos; PDF con JavaScript o acciones rechazado; nombres aleatorios; `Content-Disposition` y `nosniff` | integración de archivos |
-| V4 API y servicios web | Limitador global (120 por minuto por IP) y estricto en autenticación (10 por minuto); tamaño de cuerpo limitado; errores sin trazas en producción; Swagger desactivado en producción | `env.ts`, verificación Docker |
+| V4 API y servicios web | Limitador global (120 por minuto por IP) y estricto en autenticación (10 por minuto), compartido entre réplicas vía Valkey (`REDIS_URL`, obligatoria en producción); tamaño de cuerpo limitado; errores sin trazas en producción; Swagger desactivado en producción | `env.ts`, verificación Docker |
 | V13 Configuración | Variables validadas al iniciar (la API no arranca sin llaves Wompi ni sal); cabeceras con Helmet en la API y CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` en la web; contenedores sin root | E2E «cabeceras de seguridad», verificación Docker |
 
 ## Pagos (resumen)
@@ -62,7 +62,6 @@ Parches de dependencias transitivas vigentes (`overrides` en `pnpm-workspace.yam
 
 | Pendiente | Riesgo | Propuesta |
 |---|---|---|
-| Limitador en memoria | Con varias réplicas el límite se multiplica | Redis como almacenamiento del limitador |
 | Sin segundo factor (MFA) para administración | Una contraseña filtrada da acceso total | TOTP obligatorio para ADMIN y SUPPORT |
 | Sin escaneo antivirus de documentos | Un PDF malicioso que pase la validación | ClamAV o servicio equivalente antes de guardar |
 | Sin prueba de penetración | Fallas no cubiertas por las pruebas | Contratar revisión externa antes del lanzamiento |
