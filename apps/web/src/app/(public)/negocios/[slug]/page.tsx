@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { ChevronRight, Clock, Globe, MapPin, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
+import { ChevronRight, Globe, MapPin, MessageCircle, Navigation, Phone, ShieldAlert } from 'lucide-react';
+import { DIAS_SEMANA, tramosDelDia, type BusinessHour } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio, fotoUrl } from '@/lib/fotos';
@@ -12,6 +13,8 @@ import { Foto } from '@/components/ui/Foto';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
+import { HoursTable, OpenBadge } from '@/components/negocios/BusinessHours';
+import { ListaNegocios, SaveButton, ShareButton, TrackView } from '@/components/negocios/ShareSave';
 
 /** Tipo schema.org más preciso por categoría, para resultados enriquecidos de negocio local. */
 const TIPO_SCHEMA: Record<string, string> = {
@@ -44,6 +47,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 const digitos = (t: string) => t.replace(/\D/g, '').replace(/^57/, '');
+const DIAS_SCHEMA = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Horario en formato schema.org (Google lo muestra en resultados de negocio local). */
+const horarioSchema = (h: BusinessHour[]) =>
+  DIAS_SEMANA.flatMap((_, d) =>
+    tramosDelDia(h, d).map((t) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: `https://schema.org/${DIAS_SCHEMA[d]}`, opens: t.abre, closes: t.cierra === '24:00' ? '23:59' : t.cierra })),
+  );
 
 export default async function NegocioPage({ params }: { params: Promise<{ slug: string }> }) {
   const b = await load((await params).slug);
@@ -52,7 +61,10 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
   const tel = `+57${digitos(b.phone)}`;
   const wa = b.whatsapp ? `https://wa.me/57${digitos(b.whatsapp)}?text=${encodeURIComponent(`Hola, los encontré en TravelCol.online. Quisiera información sobre ${b.name}.`)}` : null;
   const direccion = [b.address, b.neighborhood, `${b.destination.name}, ${b.destination.department}`].filter(Boolean).join(' · ');
-  const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name}, ${b.address}, ${b.destination.name}, ${b.destination.department}, Colombia`)}`;
+  const consulta = encodeURIComponent(`${b.name}, ${b.address}, ${b.destination.name}, ${b.destination.department}, Colombia`);
+  const mapa = `https://www.google.com/maps/search/?api=1&query=${consulta}`;
+  const comoLlegar = `https://www.google.com/maps/dir/?api=1&destination=${consulta}`;
+  const item = { slug: b.slug, nombre: b.name, categoria: b.category.name, municipio: b.destination.name };
 
   return (
     <>
@@ -74,6 +86,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               addressCountry: 'CO',
             },
             ...(b.website ? { sameAs: [b.website] } : {}),
+            ...(b.weeklyHours?.length ? { openingHoursSpecification: horarioSchema(b.weeklyHours) } : {}),
           },
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
@@ -83,6 +96,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
+      <TrackView item={item} />
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <Foto foto={foto} sizes="100vw" prioridad className="animate-acercamiento" />
@@ -100,9 +114,14 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </span>
             {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
             {b.isDemo && <DemoBadge />}
+            <OpenBadge hours={b.weeklyHours} />
           </div>
           <h1 className="mt-3 text-3xl font-bold drop-shadow sm:text-5xl">{b.name}</h1>
-          <p className="mt-2 flex items-center gap-1.5 text-white/90"><MapPin className="h-4 w-4" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}{b.destination.name}, {b.destination.department}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-white/90"><MapPin className="h-4 w-4" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}<Link href={`/destinos/${b.destination.slug}`} className="hover:underline">{b.destination.name}</Link>, {b.destination.department}</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ShareButton titulo={b.name} texto={`${b.name} en ${b.destination.name} · TravelCol.online`} />
+            <SaveButton item={item} />
+          </div>
         </div>
       </section>
 
@@ -116,6 +135,11 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).
             </p>
           )}
+          <div className="mt-8 rounded-2xl border border-selva-900/10 bg-white p-6">
+            <h2 className="text-xl font-semibold text-selva-900">Horario de atención</h2>
+            <div className="mt-3 max-w-md"><HoursTable hours={b.weeklyHours} fallback={b.openingHours} /></div>
+          </div>
+          <ListaNegocios tipo="vistos" titulo="Vistos recientemente" excluir={b.slug} />
           <p className="mt-8 text-xs text-pizarra">
             La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.
           </p>
@@ -132,11 +156,14 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
               <div className="flex gap-2">
                 <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" /></dt>
-                <dd>{direccion}<br /><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Ver en el mapa</a></dd>
+                <dd>
+                  {direccion}
+                  <span className="mt-1 flex flex-wrap gap-x-3">
+                    <a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Ver en el mapa</a>
+                    <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-naranja-700 underline"><Navigation className="h-3.5 w-3.5" aria-hidden />Cómo llegar</a>
+                  </span>
+                </dd>
               </div>
-              {b.openingHours && (
-                <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" /></dt><dd>{b.openingHours}</dd></div>
-              )}
               {b.website && (
                 <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
               )}

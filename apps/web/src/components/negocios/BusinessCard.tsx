@@ -5,6 +5,8 @@ import { fotoNegocio } from '@/lib/fotos';
 import { DemoBadge } from '../ui/DemoBadge';
 import { Foto } from '../ui/Foto';
 import { BusinessIcon } from './BusinessIcon';
+import { OpenBadge } from './BusinessHours';
+import { SaveButton } from './ShareSave';
 
 /** Tarjeta de un comercio del directorio: foto de su categoría, barrio y municipio. */
 export function BusinessCard({ business: b, prioridad = false }: { business: BusinessPublic; prioridad?: boolean }) {
@@ -21,6 +23,7 @@ export function BusinessCard({ business: b, prioridad = false }: { business: Bus
           </span>
           {b.isDemo && <DemoBadge />}
         </div>
+        <SaveButton variant="icon" className="absolute right-3 bottom-3" item={{ slug: b.slug, nombre: b.name, categoria: b.category.name, municipio: b.destination.name }} />
         {b.plan.isFeatured && (
           <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
             <BadgeCheck className="h-3.5 w-3.5" aria-hidden />Destacado
@@ -36,7 +39,9 @@ export function BusinessCard({ business: b, prioridad = false }: { business: Bus
           <Link href={`/negocios/${b.slug}`} className="after:absolute after:inset-0 focus:outline-none">{b.name}</Link>
         </h3>
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
-        {b.openingHours && <p className="mt-auto pt-3 text-xs text-pizarra">Horario: {b.openingHours}</p>}
+        <div className="mt-auto pt-3">
+          {b.weeklyHours?.length ? <OpenBadge hours={b.weeklyHours} /> : b.openingHours ? <p className="text-xs text-pizarra">Horario: {b.openingHours}</p> : null}
+        </div>
       </div>
     </article>
   );

@@ -891,6 +891,8 @@ model Business {
   phone         String         @db.VarChar(20)
   whatsapp      String?        @db.VarChar(20)
   openingHours  String?        @map("opening_hours") @db.VarChar(200)
+  /// Horario semanal estructurado: [{ d: 0-6 (lunes=0), abre: "HH:MM", cierra: "HH:MM" }]. Ver contracts/hours.ts.
+  weeklyHours   Json?          @map("weekly_hours")
   website       String?        @db.VarChar(200)
   status        BusinessStatus @default(PENDING_REVIEW)
   paidThrough   DateTime?      @map("paid_through") @db.Timestamptz(3)

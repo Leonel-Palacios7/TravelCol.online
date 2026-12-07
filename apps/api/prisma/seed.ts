@@ -544,10 +544,32 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
     { slug: 'demo-drogueria-la-vega', dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
     { slug: 'demo-ferreteria-el-tornillo', name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
   ];
+  // Horario semanal estructurado de cada negocio demo (0 = lunes … 6 = domingo), hora de Colombia.
+  const tramos = (dias: number[], abre: string, cierra: string) => dias.map((d) => ({ d, abre, cierra }));
+  const TODOS = [0, 1, 2, 3, 4, 5, 6];
+  const HORARIOS: Record<string, Array<{ d: number; abre: string; cierra: string }>> = {
+    'demo-tienda-dona-rosa': tramos(TODOS, '06:00', '21:00'),
+    'demo-drogueria-salud-villeta': tramos(TODOS, '07:00', '22:00'),
+    'demo-hotel-mirador-del-rio': tramos(TODOS, '00:00', '24:00'),
+    'demo-panaderia-el-trigal': tramos([0, 1, 2, 3, 4, 5], '05:30', '20:00'),
+    'demo-licorera-la-cosecha': tramos([3, 4, 5, 6], '10:00', '23:00'),
+    'demo-supermercado-la-economia': tramos(TODOS, '07:00', '21:00'),
+    'demo-cafe-de-la-plaza': tramos(TODOS, '07:00', '19:00'),
+    'demo-hotel-hacienda-los-naranjos': tramos(TODOS, '00:00', '24:00'),
+    'demo-tienda-el-cafetal': tramos(TODOS, '06:00', '21:00'),
+    'demo-restaurante-el-fogon-de-la-laguna': tramos([4, 5, 6], '08:00', '18:00'),
+    'demo-drogueria-la-vega': tramos(TODOS, '07:00', '21:00'),
+    // Ferretería: cierra al mediodía entre semana (dos tramos) y abre medio día el sábado.
+    'demo-ferreteria-el-tornillo': [...tramos([0, 1, 2, 3, 4], '07:00', '12:30'), ...tramos([0, 1, 2, 3, 4], '14:00', '18:00'), ...tramos([5], '07:00', '13:00')],
+  };
   for (const d of demo) {
     const plan = planIds.get(d.plan)!;
     const exists = await prisma.business.findUnique({ where: { slug: d.slug } });
-    if (exists) continue;
+    if (exists) {
+      // Bases sembradas antes de existir el horario estructurado: se completa sin tocar lo demás.
+      if (exists.weeklyHours === null && HORARIOS[d.slug]) await prisma.business.update({ where: { id: exists.id }, data: { weeklyHours: HORARIOS[d.slug] } });
+      continue;
+    }
     const status = d.state === 'al-dia' ? 'ACTIVE' : d.state === 'en-mora' ? 'SUSPENDED' : 'PENDING_REVIEW';
     // Al día: pagó el mes que corre. En mora: su cuota venció hace 3 días sin pago.
     const periodStart = new Date(now - (d.state === 'al-dia' ? 10 : 33) * DAY);
@@ -557,7 +579,7 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
         slug: d.slug, name: d.name, ownerId: owner.id, categoryId: cats.get(d.cat)!, destinationId: destIds.get(d.dest ?? 'villeta')!, planId: plan.id,
         description: `${d.description}\n\nNegocio de DEMOSTRACIÓN para probar el directorio: no es un comercio real.`,
         address: `${d.neighborhood}, ${destNames.get(d.dest ?? 'villeta')} (dirección ilustrativa)`, neighborhood: d.neighborhood,
-        phone: '+573000000001', whatsapp: '+573000000001', openingHours: d.hours,
+        phone: '+573000000001', whatsapp: '+573000000001', openingHours: d.hours, weeklyHours: HORARIOS[d.slug],
         status, isDemo: true,
         paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
         suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,

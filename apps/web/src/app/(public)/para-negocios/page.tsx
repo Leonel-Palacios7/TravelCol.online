@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const PASOS = [
   { icon: Store, titulo: 'Registra tu negocio', texto: 'Crea tu cuenta, llena la ficha con dirección, teléfono y horario, y elige tu plan.' },
   { icon: Eye, titulo: 'Lo revisamos', texto: 'Verificamos que el negocio exista y que la información sea clara antes de publicarlo.' },
-  { icon: CreditCard, titulo: 'Paga la primera cuota', texto: 'Con el enlace de pago de Wompi (PSE, Nequi o tarjeta) o en efectivo con la administración.' },
+  { icon: CreditCard, titulo: 'Paga la primera cuota', texto: 'Con el enlace de pago de Wompi (PSE, Nequi, Daviplata o tarjeta) o en efectivo con la administración.' },
   { icon: CalendarClock, titulo: 'Queda publicado', texto: 'Tu negocio aparece en el directorio y en Google. Cada mes recibes la cuota con 7 días de aviso.' },
 ];
 
@@ -125,7 +125,7 @@ export default async function ParaNegociosPage() {
             <h2 className="text-xl font-bold text-selva-900">Reglas claras de pago</h2>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-tinta/90">
               <li>La cuota se genera cada mes y te avisamos 7 días antes del vencimiento.</li>
-              <li>Pagas en línea con Wompi (PSE, Nequi, tarjeta) o en efectivo con la administración.</li>
+              <li>Pagas en línea con Wompi (PSE, Nequi, Daviplata, tarjeta) o en efectivo con la administración.</li>
               <li>Si la cuota no se paga, tienes <strong>5 días de gracia</strong>. Después, el negocio se desactiva del directorio.</li>
               <li>Al ponerte al día, el negocio se reactiva automáticamente. No pierdes tu ficha ni tu información.</li>
             </ul>

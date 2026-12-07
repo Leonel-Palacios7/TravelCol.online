@@ -1,3 +1,4 @@
+import type { BusinessHour } from '@travelcol/contracts';
 export interface DestinationRow {
   id: string;
   slug: string;
@@ -5,7 +6,7 @@ export interface DestinationRow {
   department: string;
   summary: string;
   isPilot: boolean;
-  _count: { services: number };
+  _count: { services: number; businesses?: number };
 }
 
 export interface CategoryRow {
@@ -44,7 +45,7 @@ export interface BusinessCategoryRow {
 export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
 export interface BusinessPublic {
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
-  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
+  phone: string; whatsapp: string | null; openingHours: string | null; weeklyHours: BusinessHour[] | null; website: string | null; isDemo: boolean;
   category: { slug: string; name: string; icon: string; adultsOnly: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
@@ -56,7 +57,7 @@ export interface InvoiceRow {
 }
 export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
-  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
+  phone: string; whatsapp: string | null; openingHours: string | null; weeklyHours: BusinessHour[] | null; website: string | null;
   categoryId: string; destinationId: string; planId: string;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   category: { name: string; slug: string }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };

@@ -16,15 +16,28 @@ export function RevealObserver() {
   useEffect(() => {
     const pendientes = document.querySelectorAll<HTMLElement>('.reveal:not(.is-visible)');
     if (!('IntersectionObserver' in window)) {
-      pendientes.forEach((el) => el.classList.add('is-visible'));
+      // Navegadores muy antiguos: se muestra todo sin animación (sin tocar clases de React).
+      document.documentElement.classList.remove('js');
       return;
     }
+    // React compara la clase del HTML del servidor con la del cliente al hidratar. Si marcamos
+    // `is-visible` en un elemento que React aún no hidrata (contenido que llega por streaming o
+    // Suspense), sale el error "attributes didn't match". Por eso esperamos a que React tome el
+    // nodo (le pone una propiedad `__reactFiber$…`) antes de cambiar su clase.
+    const hidratado = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
+    const marcar = (el: Element, intentos = 0) => {
+      if (hidratado(el) || intentos > 180) {
+        el.classList.add('is-visible');
+        return;
+      }
+      requestAnimationFrame(() => marcar(el, intentos + 1));
+    };
     const io = new IntersectionObserver(
       (entradas) => {
         for (const e of entradas) {
           if (e.isIntersecting) {
-            e.target.classList.add('is-visible');
             io.unobserve(e.target);
+            marcar(e.target);
           }
         }
       },

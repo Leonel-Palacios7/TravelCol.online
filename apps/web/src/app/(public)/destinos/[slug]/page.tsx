@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, MapPin, Sun } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, Store, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
+import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { BusinessIcon } from '@/components/negocios/BusinessIcon';
+import type { BusinessCategoryRow, BusinessPublic, Paged } from '@/lib/types';
+import { apiGet } from '@/lib/api-server';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
@@ -22,10 +26,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const d = await load((await params).slug);
   if (!d) return { title: 'Destino no encontrado' };
   const ed = destinoEditorial(d.slug);
-  const titulo = `Qué hacer en ${d.name}, ${d.department}: planes y tours`;
+  const titulo = `${d.name}, ${d.department}: negocios, horarios y qué hacer`;
   return {
     title: titulo,
-    description: `${d.summary} ${ed.desdeBogota ? `Está ${ed.desdeBogota}.` : ''} Reserva experiencias con anfitriones locales.`.trim(),
+    description: `${d.summary} ${ed.desdeBogota ? `Está ${ed.desdeBogota}.` : ''} Tiendas, droguerías, hoteles y más con horario, y experiencias con anfitriones locales.`.trim(),
     alternates: { canonical: `/destinos/${d.slug}` },
     openGraph: { url: `/destinos/${d.slug}`, title: titulo, description: d.summary, images: [{ url: fotoUrl(ed.fotos[0], 1200), alt: ed.fotos[0].alt }] },
   };
@@ -36,7 +40,11 @@ export default async function DestinationPage({ params }: Params) {
   const d = await load(slug);
   if (!d) notFound();
   const ed = destinoEditorial(d.slug);
-  const services = await apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 });
+  const [services, businesses, bizCategories] = await Promise.all([
+    apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 }),
+    apiGetOrNull<Paged<BusinessPublic>>(`/businesses?destination=${d.slug}&pageSize=9`, { auth: false, revalidate: 60 }),
+    apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }).catch(() => [] as BusinessCategoryRow[]),
+  ]);
   return (
     <>
       <JsonLd
@@ -53,7 +61,7 @@ export default async function DestinationPage({ params }: Params) {
           },
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
-            { nombre: 'Destinos', ruta: '/destinos' },
+            { nombre: 'Municipios', ruta: '/destinos' },
             { nombre: d.name, ruta: `/destinos/${d.slug}` },
           ]),
         ]}
@@ -66,10 +74,10 @@ export default async function DestinationPage({ params }: Params) {
         </div>
         <div className="container-tc">
           <nav aria-label="Ruta de navegación" className="animate-subir mb-3 text-sm text-white/80">
-            <Link href="/destinos" className="hover:underline">Destinos</Link> / <span className="text-white">{d.name}</span>
+            <Link href="/destinos" className="hover:underline">Municipios</Link> / <span className="text-white">{d.name}</span>
           </nav>
           <p className="animate-subir script text-4xl text-naranja-200" style={{ '--delay': '100ms' } as React.CSSProperties}>
-            {d.isPilot ? 'Destino TravelCol' : 'Destino'}
+            Municipio de Cundinamarca
           </p>
           <h1 className="animate-subir text-4xl font-bold sm:text-6xl" style={{ '--delay': '200ms' } as React.CSSProperties}>
             {d.name}, {d.department}
@@ -123,7 +131,42 @@ export default async function DestinationPage({ params }: Params) {
         </div>
       </section>
 
+      <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
+        <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="eyebrow">Comercio local</p>
+            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Negocios en {d.name}</h2>
+            <p className="mt-1 text-pizarra">Con horario de atención, teléfono, WhatsApp y cómo llegar.</p>
+          </div>
+          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name} <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+        </div>
+        <nav aria-label={`Categorías de negocios en ${d.name}`} className="reveal -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+          <Link href={`/negocios?destination=${d.slug}&open=1`} className="chip"><Clock className="h-4 w-4" aria-hidden />Abiertos ahora</Link>
+          {bizCategories.map((c) => (
+            <Link key={c.slug} href={`/negocios?destination=${d.slug}&category=${c.slug}`} className="chip">
+              <BusinessIcon icon={c.icon} className="h-4 w-4" />{c.name}
+            </Link>
+          ))}
+        </nav>
+        {businesses && businesses.items.length ? (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {businesses.items.map((b, i) => (
+              <div key={b.id} className="reveal" style={{ '--reveal-delay': `${(i % 3) * 100}ms` } as React.CSSProperties}>
+                <BusinessCard business={b} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6">
+            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary"><Store className="h-4 w-4" aria-hidden />Publica tu negocio</Link>}>
+              ¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.
+            </EmptyState>
+          </div>
+        )}
+      </section>
+
       <section className="container-tc">
+        <p className="reveal eyebrow">Además</p>
         <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias en {d.name}</h2>
         {services && services.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

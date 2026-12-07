@@ -47,7 +47,7 @@ export const BUSINESS_INVOICE_STATUSES = ['PENDING', 'PAID', 'OVERDUE', 'VOID'] 
 export type BusinessInvoiceStatus = (typeof BUSINESS_INVOICE_STATUSES)[number];
 
 /** Medios con los que la administración registra el pago de una cuota. */
-export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'WOMPI', 'OTRO'] as const;
+export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'DAVIPLATA', 'NEQUI', 'WOMPI', 'OTRO'] as const;
 export type BusinessPaymentMethod = (typeof BUSINESS_PAYMENT_METHODS)[number];
 
 export const LABELS = {
@@ -112,6 +112,8 @@ export const LABELS = {
   } satisfies Record<BusinessInvoiceStatus, string>,
   businessPaymentMethod: {
     TRANSFERENCIA: 'Transferencia bancaria',
+    DAVIPLATA: 'Daviplata',
+    NEQUI: 'Nequi',
     EFECTIVO: 'Efectivo',
     WOMPI: 'Wompi (enlace de pago)',
     OTRO: 'Otro',

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Preguntas frecuentes' };
 const FAQ: Array<[string, string]> = [
   ['¿Cuándo queda confirmada mi reserva?', 'Cuando Wompi nos notifica que el pago fue aprobado y nuestro sistema verifica la firma del evento, el valor y la referencia. Verás el estado “Confirmada” en tu cuenta.'],
   ['¿Cuánto tiempo tengo para pagar?', 'Apartamos tus cupos durante unos minutos (20 por defecto). Si el pago no se completa en ese tiempo, la reserva expira y los cupos se liberan.'],
-  ['¿Qué medios de pago aceptan?', 'Los que el comercio tenga habilitados en Wompi (por ejemplo tarjetas, PSE o Nequi). Los verás en el checkout de Wompi.'],
+  ['¿Qué medios de pago aceptan?', 'Los que el comercio tenga habilitados en Wompi (por ejemplo tarjetas, PSE, Nequi o Daviplata). Los verás en el checkout de Wompi.'],
   ['¿Puedo cancelar?', 'Sí. El reembolso depende de la política de cada experiencia (flexible, moderada o estricta), que se muestra antes de pagar. Si el proveedor cancela, recibes el 100 %.'],
   ['¿Cómo recibo el reembolso?', 'Nuestro equipo lo ejecuta por el medio de pago o por transferencia y lo registra con su referencia. Los tiempos dependen de tu entidad financiera.'],
   ['¿Los proveedores están verificados?', 'Revisamos documentos como el Registro Nacional de Turismo (RNT) antes de publicar. La ficha de cada proveedor indica si su RNT fue verificado.'],

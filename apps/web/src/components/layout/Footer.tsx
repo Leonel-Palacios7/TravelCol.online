@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, MapPin, Smartphone, Store } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, Mail, MapPin, Smartphone, Store, Wallet } from 'lucide-react';
+import { CONTACT_EMAIL } from '@/lib/seo';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
@@ -11,9 +12,10 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
   {
     titulo: 'Explora',
     items: [
+      ['/destinos', 'Municipios'],
+      ['/negocios', 'Negocios'],
+      ['/negocios?open=1', 'Abiertos ahora'],
       ['/experiencias', 'Experiencias'],
-      ['/destinos', 'Destinos'],
-      ['/negocios', 'Comercio local'],
       ['/como-funciona', 'Cómo funciona'],
       ['/preguntas-frecuentes', 'Preguntas frecuentes'],
     ],
@@ -21,8 +23,8 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
   {
     titulo: 'Crece con nosotros',
     items: [
-      ['/proveedores', 'Sé anfitrión'],
       ['/para-negocios', 'Publica tu negocio'],
+      ['/proveedores', 'Sé anfitrión'],
       ['/cuenta', 'Mi cuenta'],
       ['/contacto', 'Contacto y PQR'],
     ],
@@ -48,6 +50,7 @@ const DESTINOS: Array<{ slug: string; nombre: string; foto: FotoDatos }> = [
 const PAGOS = [
   { icon: Landmark, texto: 'PSE' },
   { icon: Smartphone, texto: 'Nequi' },
+  { icon: Wallet, texto: 'Daviplata' },
   { icon: CreditCard, texto: 'Tarjetas' },
 ];
 
@@ -70,11 +73,11 @@ export function Footer() {
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
               <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a dos horas de Bogotá</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">Recorre cada municipio y encuentra todo lo que necesitas</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
-                Ver experiencias <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link href="/destinos" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
+                Explorar municipios <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">
                 <Store className="h-4 w-4" aria-hidden /> Publica tu negocio
@@ -102,6 +105,10 @@ export function Footer() {
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
               Villeta, Sasaima y La Vega · Cundinamarca, Colombia
             </p>
+            <p className="flex items-start gap-2 text-sm text-white/70">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
+              <a href={`mailto:${CONTACT_EMAIL}`} className="transition-colors hover:text-naranja-200">{CONTACT_EMAIL}</a>
+            </p>
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>
               <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
@@ -126,8 +133,8 @@ export function Footer() {
                 </ul>
               </nav>
             ))}
-            <nav aria-label="Destinos">
-              <h2 className="mb-4 text-sm font-semibold text-naranja-300">Destinos</h2>
+            <nav aria-label="Municipios">
+              <h2 className="mb-4 text-sm font-semibold text-naranja-300">Municipios</h2>
               <ul className="space-y-3">
                 {DESTINOS.map((d) => (
                   <li key={d.slug}>

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { businessCreateSchema, businessUpdateSchema, type BusinessCreateInput } from '@travelcol/contracts';
@@ -11,6 +11,7 @@ import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
 import { Field, FormAlert } from '@/components/forms/Field';
+import { HoursEditor } from './HoursEditor';
 
 interface Props {
   categories: BusinessCategoryRow[];
@@ -29,14 +30,14 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const [ok, setOk] = useState(false);
   const editing = !!business;
   const initialPlan = plans.find((p) => p.slug === initialPlanSlug) ?? plans.find((p) => p.isFeatured) ?? plans[0];
-  const { register, handleSubmit, formState } = useForm<BusinessCreateInput>({
+  const { register, handleSubmit, formState, control } = useForm<BusinessCreateInput>({
     // En edición no se pide aceptar condiciones (ya se aceptaron al registrar).
     resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
     defaultValues: business
       ? {
           name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId,
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
-          phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
+          phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', weeklyHours: business.weeklyHours ?? undefined, website: business.website ?? '',
         }
       : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id },
   });
@@ -94,12 +95,20 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       <Field id="whatsapp" label="WhatsApp (opcional)" error={e.whatsapp?.message}>
         <input id="whatsapp" className="input" inputMode="tel" {...register('whatsapp', { setValueAs: opcional })} />
       </Field>
-      <Field id="openingHours" label="Horario (opcional)" error={e.openingHours?.message} hint="Ej.: Lunes a sábado 7 a. m. a 8 p. m.">
+      <Field id="openingHours" label="Nota sobre el horario (opcional)" error={e.openingHours?.message} hint="Ej.: Festivos de 8 a. m. a 1 p. m.">
         <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
       </Field>
       <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
         <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
       </Field>
+      <div className="sm:col-span-2">
+        <Controller
+          control={control}
+          name="weeklyHours"
+          render={({ field }) => <HoursEditor value={field.value} onChange={field.onChange} />}
+        />
+        {e.weeklyHours && <p className="field-error mt-2">{e.weeklyHours.message ?? 'Revisa el horario: hay tramos inválidos o cruzados.'}</p>}
+      </div>
       <div className="sm:col-span-2">
         <Field id="description" label="Describe tu negocio" error={e.description?.message} hint="Qué vendes o qué servicios ofreces, domicilios, medios de pago. Mínimo 30 caracteres.">
           <textarea id="description" rows={5} className="input" {...register('description')} />

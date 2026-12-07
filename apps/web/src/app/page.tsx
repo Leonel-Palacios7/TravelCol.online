@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CalendarCheck, CreditCard, HeartHandshake, Map, MapPin, ShieldCheck, Sun, Undo2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Clock, Compass, HeartHandshake, Map, MapPin, Search, ShieldCheck, Store, Sun, Undo2 } from 'lucide-react';
 import type { ServiceCardDto } from '@travelcol/contracts';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { SearchBar } from '@/components/catalog/SearchBar';
+import { BusinessCard } from '@/components/negocios/BusinessCard';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { CategoryIcon } from '@/components/catalog/CategoryIcon';
 import { TornEdge } from '@/components/ui/TornEdge';
@@ -15,12 +15,12 @@ import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, FOTO_NEGOCIO } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
-import type { CategoryRow, DestinationRow } from '@/lib/types';
+import type { BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
 
 const HEROE: Diapositiva[] = [
+  { foto: FOTOS.calleColonial, titulo: 'Pueblos con historia y comercio de barrio' },
   { foto: FOTOS.heroe, titulo: 'Valles y montañas de Cundinamarca' },
   { foto: FOTOS.cascada, titulo: 'Cascadas y pozos de agua fresca' },
-  { foto: FOTOS.calleColonial, titulo: 'Pueblos con historia' },
   { foto: FOTOS.canaAzucar, titulo: 'Caña y trapiches paneleros' },
   { foto: FOTOS.fincaPiscina, titulo: 'Fincas con piscina para descansar' },
   { foto: FOTOS.sendero, titulo: 'Senderos entre la montaña' },
@@ -34,26 +34,33 @@ const COMERCIOS = [
   { slug: 'supermercados', nombre: 'Supermercados' },
   { slug: 'restaurantes', nombre: 'Restaurantes' },
 ] as const;
+const MAS_COMERCIOS = [
+  { slug: 'licoreras', nombre: 'Licoreras' },
+  { slug: 'cafeterias', nombre: 'Cafeterías' },
+  { slug: 'ferreterias', nombre: 'Ferreterías' },
+] as const;
 
 export const revalidate = 60;
 
 async function loadHome() {
   try {
-    const [destinations, categories, featured] = await Promise.all([
+    const [destinations, categories, featured, businesses] = await Promise.all([
       apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }),
       apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
       apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }),
+      // Destacados primero (orden por defecto de la API).
+      apiGet<Paged<BusinessPublic>>('/businesses?pageSize=6', { auth: false, revalidate: 60 }).catch(() => null),
     ]);
-    return { destinations, categories, featured, error: false };
+    return { destinations, categories, featured, businesses: businesses?.items ?? [], error: false };
   } catch {
-    return { destinations: [], categories: [], featured: [], error: true };
+    return { destinations: [], categories: [], featured: [], businesses: [] as BusinessPublic[], error: true };
   }
 }
 
 const PASOS = [
-  { n: 1, icon: Map, title: 'Encuentra tu plan', text: 'Filtra por municipio, tipo de experiencia, fecha y número de viajeros. El precio total aparece desde el inicio, sin sorpresas.' },
-  { n: 2, icon: CreditCard, title: 'Reserva con pago seguro', text: 'Apartamos tu cupo mientras pagas con Wompi: tarjeta, PSE, Nequi y otros medios habilitados en Colombia.' },
-  { n: 3, icon: CalendarCheck, title: 'Vive la experiencia', text: 'Recibes la confirmación apenas se verifica el pago y tu anfitrión local ve la reserva al instante.' },
+  { n: 1, icon: Map, title: 'Elige tu municipio', text: 'Villeta, Sasaima o La Vega: mira qué ofrece cada pueblo, su clima y cómo llegar desde Bogotá.' },
+  { n: 2, icon: Clock, title: 'Encuentra el negocio', text: 'Tiendas, droguerías, panaderías, hoteles y más, con horario, “abierto ahora”, WhatsApp y cómo llegar.' },
+  { n: 3, icon: Compass, title: 'Suma una experiencia', text: 'Si quieres, reserva un tour o plan con pago seguro por Wompi: tarjeta, PSE, Nequi o Daviplata.' },
 ];
 
 const CONFIANZA = [
@@ -67,7 +74,7 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const { destinations, categories, featured, error } = await loadHome();
+  const { destinations, categories, featured, businesses, error } = await loadHome();
   const listaJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -93,13 +100,13 @@ export default async function HomePage() {
           <HeroCarousel slides={HEROE} />
           <div className="container-tc text-white">
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
-              Descubre Cundinamarca
+              Villeta · Sasaima · La Vega
             </p>
             <h1 className="animate-subir mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
-              Cascadas, trapiches y fincas con <span className="text-miel-400">anfitriones locales</span>
+              Tu pueblo y <span className="text-miel-400">todos sus negocios</span>, a un clic
             </h1>
             <p className="animate-subir mt-5 max-w-2xl text-base text-white/85 sm:text-lg" style={delay(400)}>
-              Planes de día, tours guiados y experiencias auténticas en Villeta, Sasaima y La Vega. Reserva en minutos y paga de forma segura.
+              Tiendas de barrio, droguerías, panaderías, hoteles, supermercados y más de cada municipio, con horario, teléfono y cómo llegar. Y cuando quieras, experiencias para vivir la región.
             </p>
             <ul className="animate-subir mt-6 flex flex-wrap gap-2" style={delay(550)} aria-label="Destinos">
               {destinations.map((d) => (
@@ -119,7 +126,24 @@ export default async function HomePage() {
 
         {/* ---------- Buscador superpuesto ---------- */}
         <div className="animate-subir container-tc relative z-10 -mt-28 lg:-mt-32" style={delay(650)}>
-          <SearchBar destinations={destinations} categories={categories} />
+          <form action="/negocios" role="search" aria-label="Buscar negocios" className="card grid gap-3 p-4 shadow-suave sm:grid-cols-[1.4fr_1fr_auto] sm:items-end sm:p-5">
+            <div>
+              <label htmlFor="inicio-q" className="label">¿Qué necesitas?</label>
+              <input id="inicio-q" name="q" className="input" placeholder="Droguería, pan, hotel con piscina…" maxLength={80} />
+            </div>
+            <div>
+              <label htmlFor="inicio-mun" className="label">Municipio</label>
+              <select id="inicio-mun" name="destination" className="input" defaultValue="">
+                <option value="">Todos los municipios</option>
+                {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+              </select>
+            </div>
+            <button type="submit" className="btn-primary h-11 px-6"><Search className="h-4 w-4" aria-hidden />Buscar</button>
+            <label className="flex items-center gap-2 text-sm text-pizarra sm:col-span-3">
+              <input type="checkbox" name="open" value="1" className="h-4 w-4 accent-naranja-600" /> Solo abiertos ahora
+              <span className="ml-auto hidden sm:inline">¿Buscas tours y planes? <Link href="/experiencias" className="font-semibold text-naranja-700 hover:underline">Ver experiencias</Link></span>
+            </label>
+          </form>
           {error && (
             <p role="alert" className="mt-3 rounded-xl bg-coral-100 px-4 py-2 text-sm text-coral-600">
               No pudimos cargar el catálogo en este momento. Inténtalo de nuevo en unos minutos.
@@ -131,10 +155,10 @@ export default async function HomePage() {
         <section className="container-tc py-20" aria-labelledby="destinos">
           <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="eyebrow">Escápate de la ciudad</p>
-              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Destinos a pocas horas de Bogotá</h2>
+              <p className="eyebrow">Empieza por el municipio</p>
+              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Municipios a pocas horas de Bogotá</h2>
             </div>
-            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">Ver todos los destinos</Link>
+            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">Ver todos los municipios</Link>
           </div>
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {destinations.map((d, i) => {
@@ -150,8 +174,10 @@ export default async function HomePage() {
                       </p>
                       <h3 className="mt-1 text-2xl font-bold">{d.name}</h3>
                       <p className="mt-1 line-clamp-2 text-sm text-white/80">{d.summary}</p>
-                      <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-1">
-                        {d._count.services} {d._count.services === 1 ? 'experiencia' : 'experiencias'} <ArrowRight className="h-4 w-4" aria-hidden />
+                      <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 backdrop-blur"><Store className="h-3.5 w-3.5" aria-hidden />{d._count.businesses ?? 0} {d._count.businesses === 1 ? 'negocio' : 'negocios'}</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 backdrop-blur"><Compass className="h-3.5 w-3.5" aria-hidden />{d._count.services} {d._count.services === 1 ? 'experiencia' : 'experiencias'}</span>
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
                       </span>
                     </div>
                   </Link>
@@ -161,14 +187,59 @@ export default async function HomePage() {
           </ul>
         </section>
 
+        {/* ---------- Comercio local ---------- */}
+        <section className="container-tc pb-20" aria-labelledby="comercio">
+          <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="eyebrow">Negocios de cada municipio</p>
+              <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
+              <p className="mt-2 max-w-2xl text-pizarra">Droguerías, panaderías, tiendas de barrio, hospedajes y supermercados de Villeta, Sasaima y La Vega, con horario, dirección y WhatsApp.</p>
+            </div>
+            <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          </div>
+          <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+            {COMERCIOS.map((c, i) => (
+              <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 70)}>
+                <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
+                  <Foto foto={FOTO_NEGOCIO[c.slug]} sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-selva-950/75 via-selva-950/10 to-transparent" aria-hidden />
+                  <span className="absolute inset-x-3 bottom-3 text-sm font-semibold text-white">{c.nombre}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="reveal mt-6 flex flex-wrap gap-2">
+            {MAS_COMERCIOS.map((c) => (
+              <Link key={c.slug} href={`/negocios?category=${c.slug}`} className="chip">{c.nombre}</Link>
+            ))}
+            <Link href="/negocios?open=1" className="chip"><Clock className="h-4 w-4" aria-hidden />Abiertos ahora</Link>
+          </div>
+          {businesses.length > 0 && (
+            <>
+              <h3 className="reveal mt-14 text-2xl font-bold text-selva-900">Negocios destacados</h3>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {businesses.map((b, i) => (
+                  <div key={b.id} className="reveal" style={revealDelay((i % 3) * 100)}>
+                    <BusinessCard business={b} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          <p className="reveal mt-6 text-sm text-pizarra">
+            ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
+          </p>
+        </section>
+
+        {/* ---------- Experiencias (segundo plano) ---------- */}
         {/* ---------- Categorías ---------- */}
         <section className="relative bg-arena py-20" aria-labelledby="categorias">
           <TornEdge position="top" color="#fbf0e4" />
           <div className="container-tc">
             <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">¿Qué te provoca?</p>
-                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">Elige tu estilo de viaje</h2>
+                <p className="eyebrow">Además, experiencias</p>
+                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">Planes para vivir la región</h2>
               </div>
               <Link href="/experiencias" className="btn-ghost self-start sm:self-auto">Ver todas las experiencias</Link>
             </div>
@@ -201,7 +272,7 @@ export default async function HomePage() {
         <section className="container-tc py-20" aria-labelledby="destacadas">
           <div className="reveal">
             <p className="eyebrow">Para reservar este fin de semana</p>
-            <h2 id="destacadas" className="text-3xl font-bold text-selva-900 sm:text-4xl">Experiencias para vivir la región</h2>
+            <h2 id="destacadas" className="text-3xl font-bold text-selva-900 sm:text-4xl">Experiencias destacadas</h2>
             {featured.some((s) => s.isDemo) && (
               <p className="mt-2 max-w-2xl text-sm text-pizarra">
                 Las experiencias marcadas como <strong>DEMO</strong> son datos de demostración del entorno de pruebas: no corresponden a anfitriones reales y sus precios son ilustrativos.
@@ -229,7 +300,7 @@ export default async function HomePage() {
           <div className="container-tc">
             <div className="reveal text-center">
               <p className="eyebrow">Fácil y transparente</p>
-              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Reserva tu plan en 3 pasos</h2>
+              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Así funciona en 3 pasos</h2>
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {PASOS.map((s, i) => (
@@ -276,32 +347,6 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* ---------- Comercio local ---------- */}
-        <section className="container-tc pb-20" aria-labelledby="comercio">
-          <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="eyebrow">Comercio local</p>
-              <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
-              <p className="mt-2 max-w-2xl text-pizarra">Droguerías, panaderías, tiendas de barrio, hospedajes y supermercados de Villeta, Sasaima y La Vega, con horario, dirección y WhatsApp.</p>
-            </div>
-            <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-          </div>
-          <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-            {COMERCIOS.map((c, i) => (
-              <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 70)}>
-                <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
-                  <Foto foto={FOTO_NEGOCIO[c.slug]} sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-selva-950/75 via-selva-950/10 to-transparent" aria-hidden />
-                  <span className="absolute inset-x-3 bottom-3 text-sm font-semibold text-white">{c.nombre}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="reveal mt-6 text-sm text-pizarra">
-            ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
-          </p>
         </section>
 
         {/* ---------- Anfitriones ---------- */}

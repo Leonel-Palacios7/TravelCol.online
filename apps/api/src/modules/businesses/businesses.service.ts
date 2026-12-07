@@ -1,10 +1,10 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import type { BusinessInvoiceStatus, BusinessStatus, Prisma } from '../../generated/prisma/client';
+import { Prisma, type BusinessInvoiceStatus, type BusinessStatus } from '../../generated/prisma/client';
 import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { toCents, type CheckoutDto } from '@travelcol/contracts';
+import { estadoHorario, toCents, type BusinessHour, type CheckoutDto } from '@travelcol/contracts';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -23,11 +23,20 @@ import type { AuthUser } from '../../common/auth.decorators';
 /** Máximo de negocios que una misma cuenta puede registrar (evita abuso). */
 const MAX_BUSINESSES_PER_OWNER = 10;
 const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
+/** Tope de negocios que se evalúan en memoria para el filtro "abierto ahora" (el directorio es local). */
+const OPEN_NOW_SCAN_LIMIT = 1000;
+
+/** `weeklyHours: null` borra el horario; Prisma necesita DbNull para escribir NULL en una columna JSON. */
+function jsonHours<T extends { weeklyHours?: BusinessHour[] | null }>(input: T) {
+  const { weeklyHours, ...rest } = input;
+  if (weeklyHours === undefined) return rest;
+  return { ...rest, weeklyHours: weeklyHours === null ? Prisma.DbNull : (weeklyHours as Prisma.InputJsonValue) };
+}
 
 /** Campos públicos: nunca se exponen datos del dueño, notas internas ni pagos. */
 const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
-  openingHours: true, website: true, isDemo: true,
+  openingHours: true, weeklyHours: true, website: true, isDemo: true,
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true } },
   destination: { select: { slug: true, name: true, department: true } },
   plan: { select: { slug: true, name: true, isFeatured: true } },
@@ -76,15 +85,24 @@ export class BusinessesService {
           ]
         : undefined,
     };
+    const orderBy: Prisma.BusinessOrderByWithRelationInput[] =
+      q.sort === 'nombre'
+        ? [{ name: 'asc' }]
+        : q.sort === 'recientes'
+          ? [{ createdAt: 'desc' }]
+          : // Por defecto: plan destacado primero; luego los más recientes.
+            [{ plan: { isFeatured: 'desc' } }, { createdAt: 'desc' }];
+    if (q.open) {
+      // "Abierto ahora" depende de la hora actual: se calcula en memoria sobre el horario JSON.
+      const all = await this.prisma.business.findMany({ where, orderBy, take: OPEN_NOW_SCAN_LIMIT, select: publicSelect });
+      const now = new Date();
+      const open = all.filter((b) => estadoHorario(b.weeklyHours as BusinessHour[] | null, now)?.abierto);
+      const start = (q.page - 1) * q.pageSize;
+      return { items: open.slice(start, start + q.pageSize), total: open.length, page: q.page, pageSize: q.pageSize };
+    }
     const [total, items] = await this.prisma.$transaction([
       this.prisma.business.count({ where }),
-      this.prisma.business.findMany({
-        where,
-        // Plan destacado primero; luego los más recientes.
-        orderBy: [{ plan: { isFeatured: 'desc' } }, { createdAt: 'desc' }],
-        ...pageArgs(q.page, q.pageSize),
-        select: publicSelect,
-      }),
+      this.prisma.business.findMany({ where, orderBy, ...pageArgs(q.page, q.pageSize), select: publicSelect }),
     ]);
     return { items, total, page: q.page, pageSize: q.pageSize };
   }
@@ -121,7 +139,7 @@ export class BusinessesService {
     await this.assertRefs(input.categoryId, input.destinationId, input.planId);
     const { acceptTerms: _accepted, ...data } = input;
     const business = await this.prisma.$transaction(async (tx) => {
-      const b = await tx.business.create({ data: { ...data, ownerId: user.id, slug: uniqueSlug(data.name), status: 'PENDING_REVIEW' } });
+      const b = await tx.business.create({ data: { ...jsonHours(data), ownerId: user.id, slug: uniqueSlug(data.name), status: 'PENDING_REVIEW' } });
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId } }, tx);
       await this.notifications.notifyAdmins({ type: 'BUSINESS_PENDING_REVIEW', title: 'Nuevo negocio por revisar', body: `${b.name} solicitó publicarse en el directorio.`, link: '/admin/negocios' }, tx);
       return b;
@@ -136,7 +154,7 @@ export class BusinessesService {
     if (b.status === 'REJECTED') throw new ConflictException('Este negocio no fue aprobado; registra uno nuevo con los datos corregidos');
     if (input.categoryId || input.destinationId || input.planId) await this.assertRefs(input.categoryId, input.destinationId, input.planId);
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: input });
+      await tx.business.update({ where: { id }, data: jsonHours(input) });
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
     });
     return { ok: true };

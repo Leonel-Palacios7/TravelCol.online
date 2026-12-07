@@ -73,3 +73,50 @@ test('pago de cuota: medio permitido y referencia obligatoria', () => {
   assert.equal(invoicePaySchema.safeParse({ method: 'BITCOIN', reference: 'x-1' }).success, false);
   assert.equal(invoicePaySchema.safeParse({ method: 'EFECTIVO' }).success, false);
 });
+
+// ---------- Horarios de negocios ----------
+import { estadoHorario, formatoHora, resumenHorario, weeklyHoursSchema } from './index';
+
+const semana = [0, 1, 2, 3, 4].map((d) => ({ d, abre: '07:00', cierra: '20:00' })).concat([{ d: 5, abre: '08:00', cierra: '13:00' }]);
+// 2026-12-07 es lunes. 15:00 UTC = 10:00 a. m. en Colombia.
+const lunes10am = new Date('2026-12-07T15:00:00Z');
+
+test('formatoHora usa el formato colombiano', () => {
+  assert.equal(formatoHora('07:00'), '7 a. m.');
+  assert.equal(formatoHora('13:30'), '1:30 p. m.');
+  assert.equal(formatoHora('12:00'), '12 p. m.');
+  assert.equal(formatoHora('24:00'), '12 a. m.');
+});
+
+test('estadoHorario calcula abierto/cerrado en hora de Colombia', () => {
+  assert.deepEqual(estadoHorario(semana, lunes10am), { abierto: true, cierraPronto: false, texto: 'Abierto · cierra a las 8 p. m.' });
+  // Lunes 9:30 p. m. en Colombia → abre mañana.
+  assert.equal(estadoHorario(semana, new Date('2026-12-08T02:30:00Z'))?.texto, 'Cerrado · abre mañana a las 7 a. m.');
+  // Sábado 2 p. m. → abre el lunes (domingo cerrado).
+  assert.equal(estadoHorario(semana, new Date('2026-12-12T19:00:00Z'))?.texto, 'Cerrado · abre el lunes a las 7 a. m.');
+  // Lunes 7:30 p. m. → cierra pronto.
+  assert.equal((estadoHorario(semana, new Date('2026-12-08T00:30:00Z')) as { cierraPronto: boolean }).cierraPronto, true);
+  assert.equal(estadoHorario([], lunes10am), null);
+});
+
+test('resumenHorario agrupa días seguidos', () => {
+  assert.deepEqual(resumenHorario(semana), [
+    { dias: 'Lun–Vie', texto: '7 a. m.–8 p. m.' },
+    { dias: 'Sáb', texto: '8 a. m.–1 p. m.' },
+    { dias: 'Dom', texto: 'Cerrado' },
+  ]);
+});
+
+test('weeklyHoursSchema rechaza horarios inválidos o cruzados', () => {
+  assert.equal(weeklyHoursSchema.safeParse(semana).success, true);
+  assert.equal(weeklyHoursSchema.safeParse([{ d: 0, abre: '20:00', cierra: '07:00' }]).success, false);
+  assert.equal(weeklyHoursSchema.safeParse([{ d: 0, abre: '07:00', cierra: '13:00' }, { d: 0, abre: '12:00', cierra: '18:00' }]).success, false);
+  assert.equal(weeklyHoursSchema.safeParse([{ d: 7, abre: '07:00', cierra: '13:00' }]).success, false);
+  assert.equal(weeklyHoursSchema.safeParse([{ d: 0, abre: '7:00', cierra: '13:00' }]).success, false);
+});
+
+test('horario de 24 horas', () => {
+  const siempre = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ d, abre: '00:00', cierra: '24:00' }));
+  assert.equal(estadoHorario(siempre, lunes10am)?.texto, 'Abierto las 24 horas');
+  assert.deepEqual(resumenHorario(siempre), [{ dias: 'Lun–Dom', texto: '24 horas' }]);
+});

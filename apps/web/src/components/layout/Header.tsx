@@ -5,12 +5,13 @@ import { Logo } from './Logo';
 import { MobileMenu } from './MobileMenu';
 import { LogoutButton } from './LogoutButton';
 
+// Lo principal son los municipios y sus negocios; las experiencias van después.
 const NAV = [
+  { href: '/destinos', label: 'Municipios' },
+  { href: '/negocios', label: 'Negocios' },
   { href: '/experiencias', label: 'Experiencias' },
-  { href: '/destinos', label: 'Destinos' },
-  { href: '/negocios', label: 'Comercios' },
+  { href: '/para-negocios', label: 'Publica tu negocio' },
   { href: '/como-funciona', label: 'Cómo funciona' },
-  { href: '/proveedores', label: 'Sé anfitrión' },
   { href: '/contacto', label: 'Contacto' },
 ];
 

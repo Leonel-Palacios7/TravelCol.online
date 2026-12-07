@@ -1,3 +1,4 @@
+import { weeklyHoursSchema } from './hours';
 import { z } from 'zod';
 import {
   CANCELLATION_POLICIES,
@@ -274,6 +275,8 @@ const businessFields = {
   phone: colombianPhone,
   whatsapp: optionalPhone,
   openingHours: optionalText(3, 200),
+  /** Horario semanal estructurado (ver hours.ts); null lo borra. */
+  weeklyHours: weeklyHoursSchema.nullable().optional(),
   website: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.url({ protocol: /^https$/, message: 'Usa una dirección https:// válida' }).max(200).optional(),
@@ -297,6 +300,9 @@ export const businessSearchSchema = z
     q: z.string().trim().max(80).optional(),
     category: z.string().trim().max(80).optional(),
     destination: z.string().trim().max(80).optional(),
+    /** Solo los negocios abiertos en este momento (hora de Colombia). */
+    open: z.enum(['1']).optional(),
+    sort: z.enum(['destacados', 'nombre', 'recientes']).optional(),
     page: z.coerce.number().int().min(1).max(1000).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(24),
   })

@@ -333,3 +333,99 @@
 .splash-texto {
   animation: subir 0.8s var(--ease-viaje) 0.5s both;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Botón "volver arriba" en 3D: una esfera naranja con canto, brillo especular, sombra que se
+ * proyecta en el suelo, inclinación que sigue al puntero (--rx/--ry, desde BackToTop.tsx) y un
+ * anillo de progreso que flota delante. Al pulsarlo se hunde como una tecla.
+ * ------------------------------------------------------------------------------------------- */
+.subir-3d {
+  --rx: 0deg;
+  --ry: 0deg;
+  --hundir: 0px;
+  perspective: 600px;
+  -webkit-tap-highlight-color: transparent;
+}
+.subir-3d__sombra {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 70%;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(42 30 23 / 0.35), transparent);
+  transform: translateX(-50%) scale(calc(1 - var(--hundir) / 20px));
+  filter: blur(2px);
+  transition: transform 0.4s var(--ease-viaje), opacity 0.4s;
+}
+.subir-3d__cuerpo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  transform-style: preserve-3d;
+  transform: translateY(var(--hundir)) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.35s var(--ease-viaje), box-shadow 0.35s var(--ease-viaje);
+  /* Cara superior: luz desde arriba a la izquierda. */
+  background:
+    radial-gradient(circle at 32% 26%, #fff4e6 0, #ffd3b0 14%, transparent 38%),
+    radial-gradient(circle at 50% 50%, var(--color-naranja-400), var(--color-naranja-500) 55%, var(--color-naranja-700) 100%);
+  /* Canto inferior (grosor de la "moneda") + sombra suave + borde interior. */
+  box-shadow:
+    0 calc(7px - var(--hundir)) 0 0 var(--color-naranja-800),
+    0 calc(14px - var(--hundir)) 22px -4px rgb(194 86 26 / 0.55),
+    inset 0 -6px 10px rgb(154 67 22 / 0.35),
+    inset 0 3px 6px rgb(255 255 255 / 0.55);
+}
+/* Reflejo que gira lentamente: da sensación de material brillante. */
+.subir-3d__cuerpo::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgb(255 255 255 / 0.55) 80%, transparent 90%);
+  mix-blend-mode: soft-light;
+  animation: subir-giro 5s linear infinite;
+}
+.subir-3d__flecha {
+  transform: translateZ(18px);
+  filter: drop-shadow(0 2px 1px rgb(154 67 22 / 0.5));
+  transition: transform 0.35s var(--ease-viaje);
+}
+.subir-3d:hover .subir-3d__flecha {
+  animation: subir-flecha 0.9s var(--ease-viaje) infinite;
+}
+.subir-3d__anillo {
+  position: absolute;
+  inset: -7px;
+  transform: translateZ(10px) rotate(-90deg);
+  pointer-events: none;
+}
+.subir-3d:active {
+  --hundir: 5px;
+}
+@keyframes subir-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes subir-flecha {
+  0%,
+  100% {
+    transform: translateZ(18px) translateY(0);
+  }
+  45% {
+    transform: translateZ(18px) translateY(-5px);
+  }
+}
+/* Destello al aparecer. */
+.subir-3d[data-visible='true'] .subir-3d__cuerpo {
+  animation: subir-entrada 0.7s var(--ease-viaje) both;
+}
+@keyframes subir-entrada {
+  from {
+    transform: translateY(30px) rotateX(60deg) scale(0.6);
+  }
+}

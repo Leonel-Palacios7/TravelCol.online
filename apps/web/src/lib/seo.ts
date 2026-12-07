@@ -1,6 +1,8 @@
 /** Utilidades de SEO: URL canónica del sitio y datos estructurados (schema.org) compartidos. */
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 export const SITE_NAME = 'TravelCol.online';
+/** Correo de contacto público (sección de contacto, pie de página y datos estructurados). */
+export const CONTACT_EMAIL = 'leovanx5@gmail.com';
 
 export const abs = (ruta: string) => (ruta.startsWith('http') ? ruta : `${SITE}${ruta.startsWith('/') ? '' : '/'}${ruta}`);
 
@@ -17,7 +19,9 @@ export function organizacionJsonLd() {
     address: { '@type': 'PostalAddress', addressLocality: 'Villeta', addressRegion: 'Cundinamarca', addressCountry: 'CO' },
     knowsLanguage: 'es-CO',
     currenciesAccepted: 'COP',
-    paymentAccepted: 'Tarjeta de crédito, tarjeta débito, PSE, Nequi',
+    paymentAccepted: 'Tarjeta de crédito, tarjeta débito, PSE, Nequi, Daviplata',
+    email: CONTACT_EMAIL,
+    contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['es'] },
   };
 }
 

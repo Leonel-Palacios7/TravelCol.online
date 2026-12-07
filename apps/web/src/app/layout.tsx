@@ -88,7 +88,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
         <JsonLd data={[organizacionJsonLd(), sitioJsonLd()]} nonce={nonce} />
       </head>
-      <body className="min-h-dvh">
+      {/* suppressHydrationWarning: algunas extensiones del navegador añaden atributos al <body>
+          (p. ej. location="localhost") antes de que React hidrate. Solo afecta a este nodo. */}
+      <body className="min-h-dvh" suppressHydrationWarning>
         <Splash />
         <RevealObserver />
         <ViewTransition default="pagina">{children}</ViewTransition>
