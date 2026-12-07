@@ -156,6 +156,22 @@ enum OutboxStatus {
   FAILED
 }
 
+/// Ciclo de vida de un negocio del directorio (tiendas, droguerías, hoteles, etc.).
+enum BusinessStatus {
+  PENDING_REVIEW
+  PENDING_PAYMENT
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum BusinessInvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+  VOID
+}
+
 // ============================ Identidad ============================
 
 model User {
@@ -192,6 +208,7 @@ model User {
   consents             ConsentRecord[]
   auditLogs            AuditLog[]           @relation("AuditActor")
   bookingStatusChanges BookingStatusHistory[]
+  businesses           Business[]
 
   @@index([role, status])
   @@map("users")
@@ -339,6 +356,7 @@ model Destination {
   services     TourismService[]
   providers    ProviderProfile[]
   applications ProviderApplication[]
+  businesses   Business[]
 
   @@map("destinations")
 }
@@ -815,4 +833,111 @@ model IdempotencyRecord {
   @@unique([userId, key])
   @@index([createdAt])
   @@map("idempotency_records")
+}
+
+// ============================ Directorio de negocios (suscripción mensual) ============================
+
+/// Categoría del directorio: tiendas de barrio, droguerías, hoteles, licoreras, panaderías, etc.
+model BusinessCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(80)
+  name        String   @db.VarChar(80)
+  description String   @db.VarChar(300)
+  icon        String   @db.VarChar(40)
+  /// Venta restringida a mayores de edad (p. ej. licoreras): la web muestra los avisos legales.
+  adultsOnly  Boolean  @default(false) @map("adults_only")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  businesses Business[]
+
+  @@map("business_categories")
+}
+
+/// Plan de suscripción mensual. El precio se cobra en COP enteros por cada mes de publicación.
+model SubscriptionPlan {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(60)
+  name        String   @db.VarChar(60)
+  description String   @db.VarChar(300)
+  priceCop    Int      @map("price_cop")
+  features    String[] @default([])
+  /// Los negocios con plan destacado aparecen primero en el directorio.
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  businesses Business[]
+  invoices   BusinessInvoice[]
+
+  @@map("subscription_plans")
+}
+
+/// Negocio publicado en el directorio. Solo los ACTIVE (al día con su suscripción) son públicos.
+/// paid_through = fecha hasta la que está pagada la publicación.
+model Business {
+  id            String         @id @default(uuid()) @db.Uuid
+  ownerId       String         @map("owner_id") @db.Uuid
+  slug          String         @unique @db.VarChar(140)
+  name          String         @db.VarChar(120)
+  categoryId    String         @map("category_id") @db.Uuid
+  destinationId String         @map("destination_id") @db.Uuid
+  planId        String         @map("plan_id") @db.Uuid
+  description   String
+  address       String         @db.VarChar(200)
+  neighborhood  String?        @db.VarChar(120)
+  phone         String         @db.VarChar(20)
+  whatsapp      String?        @db.VarChar(20)
+  openingHours  String?        @map("opening_hours") @db.VarChar(200)
+  website       String?        @db.VarChar(200)
+  status        BusinessStatus @default(PENDING_REVIEW)
+  paidThrough   DateTime?      @map("paid_through") @db.Timestamptz(3)
+  suspendedAt   DateTime?      @map("suspended_at") @db.Timestamptz(3)
+  reviewNotes   String?        @map("review_notes") @db.VarChar(500)
+  reviewedById  String?        @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime?      @map("reviewed_at") @db.Timestamptz(3)
+  isDemo        Boolean        @default(false) @map("is_demo")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category    BusinessCategory  @relation(fields: [categoryId], references: [id])
+  destination Destination       @relation(fields: [destinationId], references: [id])
+  plan        SubscriptionPlan  @relation(fields: [planId], references: [id])
+  invoices    BusinessInvoice[]
+
+  @@index([status, categoryId, destinationId])
+  @@index([ownerId])
+  @@index([status, paidThrough])
+  @@map("businesses")
+}
+
+/// Cuota mensual de un negocio. (business_id, period_start) es único: el trabajo de facturación
+/// es idempotente. Un pago se registra una sola vez gracias a la actualización condicional.
+model BusinessInvoice {
+  id               String                @id @default(uuid()) @db.Uuid
+  code             String                @unique @db.VarChar(16)
+  businessId       String                @map("business_id") @db.Uuid
+  planId           String                @map("plan_id") @db.Uuid
+  periodStart      DateTime              @map("period_start") @db.Timestamptz(3)
+  periodEnd        DateTime              @map("period_end") @db.Timestamptz(3)
+  amountCop        Int                   @map("amount_cop")
+  dueAt            DateTime              @map("due_at") @db.Timestamptz(3)
+  status           BusinessInvoiceStatus @default(PENDING)
+  paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
+  paymentMethod    String?               @map("payment_method") @db.VarChar(40)
+  paymentReference String?               @map("payment_reference") @db.VarChar(120)
+  recordedById     String?               @map("recorded_by_id") @db.Uuid
+  notes            String?               @db.VarChar(500)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  plan     SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@unique([businessId, periodStart])
+  @@index([status, dueAt])
+  @@index([businessId, createdAt])
+  @@map("business_invoices")
 }

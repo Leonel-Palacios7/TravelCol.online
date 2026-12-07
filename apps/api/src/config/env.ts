@@ -42,6 +42,10 @@ const envSchema = z
     MFA_REQUIRED_FOR_STAFF: bool.default(true),
     /** Rechaza contraseñas filtradas (Have I Been Pwned, k-anonimato). */
     PWNED_PASSWORDS_CHECK: bool.default(true),
+    /** Días de gracia para pagar la cuota mensual de un negocio antes de desactivarlo. */
+    BUSINESS_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(5),
+    /** Días de anticipación con los que se emite la cuota del mes siguiente. */
+    BUSINESS_RENEWAL_NOTICE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     STORAGE_DIR: z.string().default('./storage'),
     SWAGGER_ENABLED: bool.optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

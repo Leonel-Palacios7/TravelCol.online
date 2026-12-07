@@ -23,6 +23,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { SupportModule } from './modules/support/support.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { BusinessesModule } from './modules/businesses/businesses.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { JobsModule } from './modules/jobs/jobs.module';
     PaymentsModule,
     UsersModule,
     AdminModule,
+    BusinessesModule,
     SupportModule,
     HealthModule,
     JobsModule,

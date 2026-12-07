@@ -5,6 +5,7 @@ import { canTransitionPayment, mapWompiStatus } from '../../src/domain/payment-s
 import { eventChecksum, integritySignature, verifyEventChecksum } from '../../src/domain/wompi-signature';
 import { detectFileType } from '../../src/modules/storage/file-validation';
 import { bogotaDayRange, bogotaLocalToUtc } from '../../src/common/time';
+import { addMonths, coverageAfterPayment, dueDateFor, needsRenewalInvoice, shouldSuspendForDebt, statusAfterPayment } from '../../src/domain/business-billing';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -86,5 +87,47 @@ describe('Archivos y fechas', () => {
     const r = bogotaDayRange('2026-12-24');
     expect(r.from.toISOString()).toBe('2026-12-24T05:00:00.000Z');
     expect(r.to.toISOString()).toBe('2026-12-25T05:00:00.000Z');
+  });
+});
+
+describe('Suscripción mensual de negocios', () => {
+  const now = new Date('2026-12-07T15:00:00Z');
+
+  it('suma meses sin desbordar fin de mes', () => {
+    expect(addMonths(new Date('2026-01-31T05:00:00Z'), 1).toISOString()).toBe('2026-02-28T05:00:00.000Z');
+    expect(addMonths(new Date('2026-12-15T05:00:00Z'), 1).toISOString()).toBe('2027-01-15T05:00:00.000Z');
+  });
+
+  it('pago puntual extiende desde la fecha pagada; pago tardío desde hoy', () => {
+    const paidThrough = new Date('2026-12-20T05:00:00Z');
+    expect(coverageAfterPayment(paidThrough, now).toISOString()).toBe('2027-01-20T05:00:00.000Z');
+    expect(coverageAfterPayment(new Date('2026-10-01T05:00:00Z'), now).toISOString()).toBe('2027-01-07T15:00:00.000Z');
+    expect(coverageAfterPayment(null, now).toISOString()).toBe('2027-01-07T15:00:00.000Z');
+  });
+
+  it('vence la cuota tras los días de gracia', () => {
+    expect(dueDateFor(new Date('2026-12-20T05:00:00Z'), 5).toISOString()).toBe('2026-12-25T05:00:00.000Z');
+  });
+
+  it('emite la siguiente cuota solo para negocios publicados cerca del vencimiento', () => {
+    expect(needsRenewalInvoice('ACTIVE', new Date('2026-12-12T00:00:00Z'), now, 7)).toBe(true);
+    expect(needsRenewalInvoice('ACTIVE', new Date('2027-01-30T00:00:00Z'), now, 7)).toBe(false);
+    expect(needsRenewalInvoice('SUSPENDED', new Date('2026-12-08T00:00:00Z'), now, 7)).toBe(false);
+    expect(needsRenewalInvoice('ACTIVE', null, now, 7)).toBe(false);
+  });
+
+  it('reactiva al pagar solo si no quedan deudas vencidas', () => {
+    const future = new Date('2027-01-07T15:00:00Z');
+    expect(statusAfterPayment('SUSPENDED', future, now, false)).toBe('ACTIVE');
+    expect(statusAfterPayment('PENDING_PAYMENT', future, now, false)).toBe('ACTIVE');
+    expect(statusAfterPayment('SUSPENDED', future, now, true)).toBe('SUSPENDED');
+    expect(statusAfterPayment('PENDING_REVIEW', future, now, false)).toBe('PENDING_REVIEW');
+    expect(statusAfterPayment('REJECTED', future, now, false)).toBe('REJECTED');
+  });
+
+  it('desactiva por mora solo a negocios publicados', () => {
+    expect(shouldSuspendForDebt('ACTIVE', true)).toBe(true);
+    expect(shouldSuspendForDebt('ACTIVE', false)).toBe(false);
+    expect(shouldSuspendForDebt('PENDING_PAYMENT', true)).toBe(false);
   });
 });

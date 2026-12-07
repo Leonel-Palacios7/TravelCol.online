@@ -39,6 +39,17 @@ export type ProviderDocumentType = (typeof PROVIDER_DOCUMENT_TYPES)[number];
 export const PQR_TYPES = ['PETICION', 'QUEJA', 'RECLAMO', 'SUGERENCIA', 'DATOS_PERSONALES'] as const;
 export type PqrType = (typeof PQR_TYPES)[number];
 
+/** Directorio de negocios con suscripción mensual. Coinciden con los enums de Prisma. */
+export const BUSINESS_STATUSES = ['PENDING_REVIEW', 'PENDING_PAYMENT', 'ACTIVE', 'SUSPENDED', 'REJECTED'] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+
+export const BUSINESS_INVOICE_STATUSES = ['PENDING', 'PAID', 'OVERDUE', 'VOID'] as const;
+export type BusinessInvoiceStatus = (typeof BUSINESS_INVOICE_STATUSES)[number];
+
+/** Medios con los que la administración registra el pago de una cuota. */
+export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'WOMPI', 'OTRO'] as const;
+export type BusinessPaymentMethod = (typeof BUSINESS_PAYMENT_METHODS)[number];
+
 export const LABELS = {
   bookingStatus: {
     PENDING_PAYMENT: 'Pendiente de pago',
@@ -86,6 +97,25 @@ export const LABELS = {
     POLIZA: 'Póliza de responsabilidad civil',
     OTRO: 'Otro',
   } satisfies Record<ProviderDocumentType, string>,
+  businessStatus: {
+    PENDING_REVIEW: 'En revisión',
+    PENDING_PAYMENT: 'Pendiente del primer pago',
+    ACTIVE: 'Publicado',
+    SUSPENDED: 'Desactivado por pago pendiente',
+    REJECTED: 'No aprobado',
+  } satisfies Record<BusinessStatus, string>,
+  businessInvoiceStatus: {
+    PENDING: 'Por pagar',
+    PAID: 'Pagada',
+    OVERDUE: 'Vencida',
+    VOID: 'Anulada',
+  } satisfies Record<BusinessInvoiceStatus, string>,
+  businessPaymentMethod: {
+    TRANSFERENCIA: 'Transferencia bancaria',
+    EFECTIVO: 'Efectivo',
+    WOMPI: 'Wompi (enlace de pago)',
+    OTRO: 'Otro',
+  } satisfies Record<BusinessPaymentMethod, string>,
   pqrType: {
     PETICION: 'Petición',
     QUEJA: 'Queja',

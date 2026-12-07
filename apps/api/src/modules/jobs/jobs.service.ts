@@ -6,6 +6,7 @@ import { IDEMPOTENCY_TTL_MS } from '../../common/idempotency';
 import { BookingsService } from '../bookings/bookings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from '../auth/session.service';
+import { BusinessesService } from '../businesses/businesses.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -43,6 +44,7 @@ export class JobsService {
     private readonly bookings: BookingsService,
     private readonly notifications: NotificationsService,
     private readonly sessions: SessionService,
+    private readonly businesses: BusinessesService,
   ) {}
 
   @Interval(60_000)
@@ -58,6 +60,15 @@ export class JobsService {
   @Interval(30_000)
   dispatchMail() {
     return this.once('despachar-correo', () => this.notifications.dispatchPending());
+  }
+
+  /** Suscripciones del directorio: emite cuotas, marca vencidas y desactiva negocios morosos. */
+  @Interval(60 * 60_000)
+  billBusinesses() {
+    return this.once('facturar-negocios', async () => {
+      const r = await this.businesses.runBilling();
+      return r.issued + r.overdue + r.suspended;
+    });
   }
 
   @Interval(6 * 3_600_000)

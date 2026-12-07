@@ -61,6 +61,39 @@ const categories = [
   { slug: 'naturaleza-y-aves', name: 'Naturaleza y aves', description: 'Avistamiento de aves y ecoturismo.', icon: 'bird', sortOrder: 5 },
 ];
 
+/** Categorías del directorio: cualquier negocio local, sin importar su nicho. */
+const businessCategories = [
+  { slug: 'tiendas-de-barrio', name: 'Tiendas de barrio', description: 'Víveres, abarrotes y lo del día a día, a la vuelta de la esquina.', icon: 'store', sortOrder: 1 },
+  { slug: 'droguerias', name: 'Droguerías', description: 'Medicamentos, cuidado personal y domicilios.', icon: 'pill', sortOrder: 2 },
+  { slug: 'hoteles-y-hospedajes', name: 'Hoteles y hospedajes', description: 'Hoteles, hostales, fincas y glampings para descansar.', icon: 'bed', sortOrder: 3 },
+  { slug: 'licoreras', name: 'Licoreras', description: 'Vinos, licores y bebidas. Venta exclusiva a mayores de edad.', icon: 'wine', adultsOnly: true, sortOrder: 4 },
+  { slug: 'panaderias', name: 'Panaderías', description: 'Pan recién horneado, almojábanas, pandeyucas y tortas.', icon: 'croissant', sortOrder: 5 },
+  { slug: 'supermercados', name: 'Supermercados', description: 'Mercado completo, frutas, verduras y productos de aseo.', icon: 'cart', sortOrder: 6 },
+  { slug: 'restaurantes', name: 'Restaurantes', description: 'Comida típica, corrientazo, asados y cocina de autor.', icon: 'utensils', sortOrder: 7 },
+  { slug: 'cafeterias', name: 'Cafeterías', description: 'Café de origen, jugos naturales y algo para picar.', icon: 'coffee', sortOrder: 8 },
+  { slug: 'ferreterias', name: 'Ferreterías', description: 'Herramientas, materiales y repuestos para el hogar.', icon: 'wrench', sortOrder: 9 },
+  { slug: 'otros-negocios', name: 'Otros negocios', description: 'Papelerías, peluquerías, misceláneas y todo comercio local.', icon: 'shop', sortOrder: 10 },
+];
+
+/** Planes mensuales. Precios de REFERENCIA: la administración los define antes del lanzamiento. */
+const subscriptionPlans = [
+  {
+    slug: 'basico', name: 'Básico', priceCop: 39_900, sortOrder: 1, isFeatured: false,
+    description: 'Tu negocio visible en el directorio con lo esencial para que te encuentren.',
+    features: ['Ficha con dirección, horario y teléfono', 'Botón de llamada y WhatsApp', 'Aparición en búsquedas por categoría'],
+  },
+  {
+    slug: 'destacado', name: 'Destacado', priceCop: 79_900, sortOrder: 2, isFeatured: true,
+    description: 'Aparece primero en tu categoría y gana visibilidad frente a turistas y vecinos.',
+    features: ['Todo lo del plan Básico', 'Posición prioritaria en el directorio', 'Sello «Destacado» en tu ficha', 'Enlace a tu sitio web'],
+  },
+  {
+    slug: 'premium', name: 'Premium', priceCop: 149_900, sortOrder: 3, isFeatured: true,
+    description: 'Máxima exposición para hoteles, restaurantes y negocios con alta demanda turística.',
+    features: ['Todo lo del plan Destacado', 'Acompañamiento para optimizar tu ficha', 'Prioridad en campañas del destino', 'Soporte preferente'],
+  },
+];
+
 interface DemoService {
   slug: string;
   title: string;
@@ -367,6 +400,16 @@ async function main() {
     catIds.set(c.slug, row.id);
   }
 
+  for (const c of businessCategories) {
+    await prisma.businessCategory.upsert({ where: { slug: c.slug }, create: c, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder, adultsOnly: c.adultsOnly ?? false } });
+  }
+  const planIds = new Map<string, { id: string; priceCop: number }>();
+  for (const p of subscriptionPlans) {
+    // update vacío: si la administración ya ajustó los precios, la semilla no los sobrescribe.
+    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: {} });
+    planIds.set(p.slug, { id: row.id, priceCop: row.priceCop });
+  }
+
   await prisma.platformSetting.upsert({
     where: { key: 'commission_bps' },
     create: { key: 'commission_bps', value: { bps: Number(process.env.DEFAULT_COMMISSION_BPS ?? 1200) } },
@@ -473,7 +516,66 @@ async function main() {
     }
     await prisma.serviceAvailability.createMany({ data: slots, skipDuplicates: true });
   }
+  await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
+}
+
+/** Negocios de DEMOSTRACIÓN con distintos estados de suscripción (al día, en mora, en revisión). */
+async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, planIds: Map<string, { id: string; priceCop: number }>, destNames: Map<string, string>) {
+  const owner = await prisma.user.upsert({
+    where: { email: 'negocios.demo@travelcol.local' },
+    create: { email: 'negocios.demo@travelcol.local', passwordHash: demoPw, fullName: 'Comerciante Demostración', role: 'TOURIST', emailVerifiedAt: new Date(), phone: '+573000000001' },
+    update: {},
+  });
+  const cats = new Map((await prisma.businessCategory.findMany()).map((c) => [c.slug, c.id]));
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const demo: Array<{ slug: string; dest?: string; name: string; cat: string; plan: string; state: string; neighborhood: string; hours: string; description: string }> = [
+    { slug: 'demo-tienda-dona-rosa', name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
+    { slug: 'demo-drogueria-salud-villeta', name: 'Droguería Salud Villeta (DEMO)', cat: 'droguerias', plan: 'destacado', state: 'al-dia', neighborhood: 'Calle Real', hours: 'Todos los días, 7:00 a. m. – 10:00 p. m.', description: 'Medicamentos con y sin fórmula, productos de cuidado personal, bloqueador y repelente para tu paseo. Servicio de domicilio en el casco urbano.' },
+    { slug: 'demo-hotel-mirador-del-rio', name: 'Hotel Mirador del Río (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a Bagazal', hours: 'Recepción 24 horas', description: 'Hotel campestre con piscina, zonas verdes y habitaciones con aire acondicionado. Ideal para descansar el fin de semana a dos horas de Bogotá.' },
+    { slug: 'demo-panaderia-el-trigal', name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'basico', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
+    { slug: 'demo-licorera-la-cosecha', name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
+    { slug: 'demo-supermercado-la-economia', name: 'Supermercado La Economía (DEMO)', cat: 'supermercados', plan: 'destacado', state: 'al-dia', neighborhood: 'Carrera 4', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Mercado completo para tu estadía en finca: frutas y verduras de la región, carnes, granos, aseo y todo lo del asado.' },
+    { slug: 'demo-cafe-de-la-plaza', name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'basico', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
+    { slug: 'demo-hotel-hacienda-los-naranjos', dest: 'sasaima', name: 'Hotel Hacienda Los Naranjos (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'destacado', state: 'al-dia', neighborhood: 'Vereda rural', hours: 'Recepción 24 horas', description: 'Casa de hacienda con corredores, piscina y jardines entre cafetales y naranjos. Desayuno con productos de la finca incluido.' },
+    { slug: 'demo-tienda-el-cafetal', dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
+    { slug: 'demo-restaurante-el-fogon-de-la-laguna', dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
+    { slug: 'demo-drogueria-la-vega', dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
+    { slug: 'demo-ferreteria-el-tornillo', name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
+  ];
+  for (const d of demo) {
+    const plan = planIds.get(d.plan)!;
+    const exists = await prisma.business.findUnique({ where: { slug: d.slug } });
+    if (exists) continue;
+    const status = d.state === 'al-dia' ? 'ACTIVE' : d.state === 'en-mora' ? 'SUSPENDED' : 'PENDING_REVIEW';
+    // Al día: pagó el mes que corre. En mora: su cuota venció hace 3 días sin pago.
+    const periodStart = new Date(now - (d.state === 'al-dia' ? 10 : 33) * DAY);
+    const periodEnd = new Date(periodStart.getTime() + 30 * DAY);
+    const business = await prisma.business.create({
+      data: {
+        slug: d.slug, name: d.name, ownerId: owner.id, categoryId: cats.get(d.cat)!, destinationId: destIds.get(d.dest ?? 'villeta')!, planId: plan.id,
+        description: `${d.description}\n\nNegocio de DEMOSTRACIÓN para probar el directorio: no es un comercio real.`,
+        address: `${d.neighborhood}, ${destNames.get(d.dest ?? 'villeta')} (dirección ilustrativa)`, neighborhood: d.neighborhood,
+        phone: '+573000000001', whatsapp: '+573000000001', openingHours: d.hours,
+        status, isDemo: true,
+        paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
+        suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,
+      },
+    });
+    if (d.state === 'en-revision') continue;
+    await prisma.businessInvoice.create({
+      data: {
+        code: `NG-DEMO${d.slug.slice(5, 8).toUpperCase()}${String(demo.indexOf(d)).padStart(1, '0')}`,
+        businessId: business.id, planId: plan.id, amountCop: plan.priceCop,
+        periodStart, periodEnd, dueAt: new Date(periodStart.getTime() + 5 * DAY),
+        status: d.state === 'al-dia' ? 'PAID' : 'OVERDUE',
+        paidAt: d.state === 'al-dia' ? new Date(periodStart.getTime() + DAY) : null,
+        paymentMethod: d.state === 'al-dia' ? 'TRANSFERENCIA' : null,
+        paymentReference: d.state === 'al-dia' ? 'DEMO-TRANSFERENCIA' : null,
+      },
+    });
+  }
 }
 
 main()
