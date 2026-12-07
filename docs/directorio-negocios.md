@@ -92,3 +92,53 @@ Se ven en **Mi cuenta → Favoritos**.
 - Con enlaces, la reseña queda oculta hasta moderación (`/admin/negocios/resenas`).
 - `rating_avg` y `rating_count` se recalculan al crear o moderar, para ordenar sin agregaciones.
 - El nombre público del autor se abrevia ("Ana M.").
+
+## Reservar hospedaje
+
+Los negocios de la categoría **Hoteles y hospedajes** (`business_categories.supports_lodging`) pueden
+publicar habitaciones y recibir reservas por noche pagadas con Wompi.
+
+### Modelo
+
+- `lodging_rooms`: tipo de habitación (camas, huéspedes máximos, cuántas idénticas hay, precio base
+  por noche y servicios).
+- `lodging_nights`: una fila por habitación y noche solo cuando hay algo especial: precio de temporada,
+  cierre o unidades reservadas. Sin fila = abierta al precio base.
+- `lodging_bookings` + `lodging_payments`: reserva con instantánea del precio de cada noche e intentos
+  de pago de Wompi.
+
+### Reglas
+
+- Fechas como días calendario de Colombia (`AAAA-MM-DD`); la noche D es entrada D, salida D+1.
+  Máximo 30 noches y hasta un año adelante.
+- **Sin sobreventa:** al apartar, la API bloquea la habitación (`FOR UPDATE`) y suma una unidad por
+  noche solo si queda cupo y la noche no está cerrada; si una noche falla, se revierte todo.
+- El apartado dura `BOOKING_HOLD_MINUTES`. El trabajo `expirar-hospedaje` libera las noches de las
+  reservas sin pagar, salvo que haya un pago en curso en Wompi (PSE/Nequi) de la última hora.
+- La reserva se confirma **solo** con el webhook firmado de Wompi (importe, moneda y transacción
+  verificados). Si el pago llega después de vencer el apartado, se avisa a la administración para
+  revisar disponibilidad o reembolsar.
+- El dueño no puede reservar en su propio hotel. El hotel ve nombre y celular del huésped, nunca su correo.
+
+### Dinero: sin comisión
+
+Decisión de Leonel (7-dic-2026): TravelCol cobra con Wompi y **transfiere al hotel el total menos el
+costo real que cobró Wompi** (sin comisión propia, coherente con "sin comisiones por venta" de los
+planes). En **Administración → Pagos a hoteles** se registra la transferencia con el costo de Wompi
+(tomado del panel de Wompi por la referencia) y la referencia bancaria; la base exige
+`payout_cop = total_cop − payout_fee_cop`.
+
+### Pantallas
+
+- Ficha del hotel: "Habitaciones desde…", búsqueda por fechas y huéspedes, cotización por noche y
+  reserva → Wompi.
+- **Mi cuenta → Mis hospedajes:** estado, pagar o cancelar mientras está apartada.
+- **Mis negocios → Habitaciones y reservas:** tipos de habitación, calendario mensual (precio especial,
+  cerrar/reabrir por rango) y reservas recibidas con lo transferido.
+
+### Pendiente antes de producción
+
+- Política de cancelación y reembolso de reservas ya pagadas (hoy solo se cancelan las no pagadas).
+- Revisión jurídica y tributaria de recaudar dinero de terceros (mandato/recaudo, facturación del
+  hotel al huésped, retenciones). No es asesoría legal: requiere contador/abogado.
+- Filtro "disponible en estas fechas" en el directorio.

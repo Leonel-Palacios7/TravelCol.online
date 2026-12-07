@@ -120,3 +120,17 @@ test('horario: 00:00–23:59 todos los días cuenta como 24 horas', () => {
   assert.equal(isOpenAt(h, t), true);
   assert.equal(openStatus(h, t)?.label, 'Abierto las 24 horas');
 });
+
+import { stayNights, staySearchSchema, todayInBogota, calendarUpdateSchema, addDays } from './lodging';
+test('hospedaje: noches de una estadía, límites y día de hoy en Colombia', () => {
+  assert.deepEqual(stayNights('2026-12-30', '2027-01-02'), ['2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.equal(addDays('2028-02-28', 1), '2028-02-29');
+  assert.equal(staySearchSchema.safeParse({ checkIn: '2026-12-10', checkOut: '2026-12-10', guests: 2 }).success, false);
+  assert.equal(staySearchSchema.safeParse({ checkIn: '2026-12-10', checkOut: '2027-01-20', guests: 2 }).success, false);
+  assert.equal(staySearchSchema.safeParse({ checkIn: '2026-02-30', checkOut: '2026-03-02', guests: 2 }).success, false);
+  assert.equal(staySearchSchema.safeParse({ checkIn: '2026-12-10', checkOut: '2026-12-12', guests: '2' }).success, true);
+  // 11:30 p. m. del 7-dic en Colombia = 04:30 UTC del 8-dic.
+  assert.equal(todayInBogota(new Date('2026-12-08T04:30:00Z')), '2026-12-07');
+  assert.equal(calendarUpdateSchema.safeParse({ from: '2026-12-10', to: '2026-12-12' }).success, false);
+  assert.equal(calendarUpdateSchema.safeParse({ from: '2026-12-10', to: '2026-12-12', closed: true }).success, true);
+});

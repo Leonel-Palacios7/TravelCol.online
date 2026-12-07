@@ -401,7 +401,8 @@ async function main() {
   }
 
   for (const c of businessCategories) {
-    await prisma.businessCategory.upsert({ where: { slug: c.slug }, create: c, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder, adultsOnly: c.adultsOnly ?? false } });
+    const supportsLodging = c.slug === 'hoteles-y-hospedajes';
+    await prisma.businessCategory.upsert({ where: { slug: c.slug }, create: { ...c, supportsLodging }, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder, adultsOnly: c.adultsOnly ?? false, supportsLodging } });
   }
   const planIds = new Map<string, { id: string; priceCop: number }>();
   for (const p of subscriptionPlans) {
@@ -518,6 +519,7 @@ async function main() {
   }
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
   await seedDemoBusinessReviews();
+  await seedDemoRooms();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
 }
 
@@ -526,6 +528,24 @@ const dias = (ds: number[], open: string, close: string): WeeklyHours => ds.map(
 /** Algunos negocios demo sin WhatsApp, para que el filtro "Atiende por WhatsApp" tenga efecto. */
 const sinWhatsapp = (cat: string) => cat === 'ferreterias' || cat === 'licoreras';
 const todos = (open: string, close: string) => dias([0, 1, 2, 3, 4, 5, 6], open, close);
+
+/** Habitaciones de DEMOSTRACIÓN para los hoteles demo (precios ilustrativos). */
+async function seedDemoRooms() {
+  const rooms: Record<string, Array<{ name: string; description: string; maxGuests: number; beds: string; units: number; basePriceCop: number; amenities: string[] }>> = {
+    'demo-hotel-mirador-del-rio': [
+      { name: 'Doble estándar', description: 'Habitación con vista al jardín, aire acondicionado y baño privado con agua caliente.', maxGuests: 2, beds: '1 cama doble', units: 4, basePriceCop: 180_000, amenities: ['wifi', 'aire', 'tv', 'bano-privado', 'agua-caliente', 'desayuno', 'piscina', 'parqueadero'] },
+      { name: 'Familiar con balcón', description: 'Amplia, con balcón hacia el río y espacio para toda la familia. Ideal para puentes festivos.', maxGuests: 5, beds: '1 cama doble y 3 sencillas', units: 2, basePriceCop: 320_000, amenities: ['wifi', 'aire', 'tv', 'bano-privado', 'agua-caliente', 'desayuno', 'piscina', 'parqueadero', 'balcon'] },
+    ],
+    'demo-hotel-hacienda-los-naranjos': [
+      { name: 'Habitación de la casona', description: 'En la casa principal de la hacienda, con techos altos, ventilador y corredor con hamacas.', maxGuests: 3, beds: '1 cama doble y 1 sencilla', units: 5, basePriceCop: 210_000, amenities: ['wifi', 'ventilador', 'bano-privado', 'agua-caliente', 'desayuno', 'piscina', 'parqueadero', 'mascotas'] },
+    ],
+  };
+  for (const [slug, list] of Object.entries(rooms)) {
+    const b = await prisma.business.findUnique({ where: { slug }, select: { id: true, _count: { select: { rooms: true } } } });
+    if (!b || b._count.rooms > 0) continue;
+    await prisma.lodgingRoom.createMany({ data: list.map((r, i) => ({ ...r, businessId: b.id, sortOrder: i })) });
+  }
+}
 
 /** Reseñas de DEMOSTRACIÓN (cuentas demo; no son opiniones de clientes reales). */
 async function seedDemoBusinessReviews() {

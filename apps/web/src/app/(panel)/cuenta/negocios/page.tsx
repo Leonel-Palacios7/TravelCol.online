@@ -61,6 +61,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                   <div className="flex gap-2 text-sm">
                     {b.status === 'ACTIVE' && <Link href={`/negocios/${b.slug}`} className="text-naranja-700 hover:underline">Ver ficha</Link>}
                     <Link href={`/cuenta/negocios/${b.id}`} className="text-naranja-700 hover:underline">Editar</Link>
+                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/hospedaje`} className="font-semibold text-naranja-700 hover:underline">Habitaciones y reservas</Link>}
                   </div>
                 </div>
               </div>

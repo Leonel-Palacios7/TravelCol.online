@@ -175,26 +175,26 @@ enum BusinessInvoiceStatus {
 // ============================ Identidad ============================
 
 model User {
-  id                String     @id @default(uuid()) @db.Uuid
-  email             String     @unique @db.VarChar(254)
-  passwordHash      String     @map("password_hash")
-  fullName          String     @map("full_name") @db.VarChar(120)
-  phone             String?    @db.VarChar(20)
-  role              UserRole   @default(TOURIST)
-  status            UserStatus @default(ACTIVE)
-  emailVerifiedAt   DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  marketingOptIn    Boolean    @default(false) @map("marketing_opt_in")
-  failedLoginCount  Int        @default(0) @map("failed_login_count")
-  lockedUntil       DateTime?  @map("locked_until") @db.Timestamptz(3)
-  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String     @unique @db.VarChar(254)
+  passwordHash     String     @map("password_hash")
+  fullName         String     @map("full_name") @db.VarChar(120)
+  phone            String?    @db.VarChar(20)
+  role             UserRole   @default(TOURIST)
+  status           UserStatus @default(ACTIVE)
+  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  marketingOptIn   Boolean    @default(false) @map("marketing_opt_in")
+  failedLoginCount Int        @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)
   /// Secreto TOTP cifrado con AES-256-GCM (MFA_ENCRYPTION_KEY). Nunca en claro.
-  mfaSecretEnc      String?    @map("mfa_secret_enc") @db.VarChar(255)
+  mfaSecretEnc     String?    @map("mfa_secret_enc") @db.VarChar(255)
   /// Fecha de activación del segundo factor; null = no activo (puede haber un secreto pendiente).
-  mfaEnabledAt      DateTime?  @map("mfa_enabled_at") @db.Timestamptz(3)
+  mfaEnabledAt     DateTime?  @map("mfa_enabled_at") @db.Timestamptz(3)
   /// Último intervalo TOTP aceptado: impide reutilizar el mismo código (repetición).
-  mfaLastStep       Int?       @map("mfa_last_step")
-  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mfaLastStep      Int?       @map("mfa_last_step")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   sessions             AuthSession[]
   tokens               AuthToken[]
@@ -206,11 +206,12 @@ model User {
   reviews              Review[]
   notifications        Notification[]
   consents             ConsentRecord[]
-  auditLogs            AuditLog[]           @relation("AuditActor")
+  auditLogs            AuditLog[]             @relation("AuditActor")
   bookingStatusChanges BookingStatusHistory[]
   businesses           Business[]
   businessFavorites    BusinessFavorite[]
   businessReviews      BusinessReview[]
+  lodgingBookings      LodgingBooking[]
 
   @@index([role, status])
   @@map("users")
@@ -268,20 +269,20 @@ model AuthToken {
 // ============================ Proveedores ============================
 
 model ProviderApplication {
-  id              String            @id @default(uuid()) @db.Uuid
-  userId          String            @map("user_id") @db.Uuid
-  businessName    String            @map("business_name") @db.VarChar(120)
-  legalName       String            @map("legal_name") @db.VarChar(160)
-  taxId           String            @map("tax_id") @db.VarChar(20)
-  rntNumber       String?           @map("rnt_number") @db.VarChar(10)
-  contactPhone    String            @map("contact_phone") @db.VarChar(20)
-  description     String
-  destinationId   String            @map("destination_id") @db.Uuid
-  status          ApplicationStatus @default(PENDING)
-  reviewNotes     String?           @map("review_notes")
-  reviewedById    String?           @map("reviewed_by_id") @db.Uuid
-  reviewedAt      DateTime?         @map("reviewed_at") @db.Timestamptz(3)
-  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  businessName  String            @map("business_name") @db.VarChar(120)
+  legalName     String            @map("legal_name") @db.VarChar(160)
+  taxId         String            @map("tax_id") @db.VarChar(20)
+  rntNumber     String?           @map("rnt_number") @db.VarChar(10)
+  contactPhone  String            @map("contact_phone") @db.VarChar(20)
+  description   String
+  destinationId String            @map("destination_id") @db.Uuid
+  status        ApplicationStatus @default(PENDING)
+  reviewNotes   String?           @map("review_notes")
+  reviewedById  String?           @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime?         @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   destination Destination @relation(fields: [destinationId], references: [id])
@@ -682,16 +683,16 @@ model PlatformSetting {
 // ============================ Comunidad ============================
 
 model Review {
-  id           String       @id @default(uuid()) @db.Uuid
-  bookingId    String       @unique @map("booking_id") @db.Uuid
-  userId       String       @map("user_id") @db.Uuid
-  serviceId    String       @map("service_id") @db.Uuid
-  rating       Int
-  comment      String
-  status       ReviewStatus @default(PUBLISHED)
-  moderationNote String?    @map("moderation_note") @db.VarChar(300)
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String       @id @default(uuid()) @db.Uuid
+  bookingId      String       @unique @map("booking_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  serviceId      String       @map("service_id") @db.Uuid
+  rating         Int
+  comment        String
+  status         ReviewStatus @default(PUBLISHED)
+  moderationNote String?      @map("moderation_note") @db.VarChar(300)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   user    User           @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -767,13 +768,13 @@ model LegalDocumentVersion {
 }
 
 model ConsentRecord {
-  id                String   @id @default(uuid()) @db.Uuid
-  userId            String   @map("user_id") @db.Uuid
-  legalDocumentId   String   @map("legal_document_id") @db.Uuid
-  purpose           String   @db.VarChar(60)
-  granted           Boolean
-  ipHash            String?  @map("ip_hash") @db.Char(64)
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  legalDocumentId String   @map("legal_document_id") @db.Uuid
+  purpose         String   @db.VarChar(60)
+  granted         Boolean
+  ipHash          String?  @map("ip_hash") @db.Char(64)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   legalDocument LegalDocumentVersion @relation(fields: [legalDocumentId], references: [id])
@@ -784,18 +785,18 @@ model ConsentRecord {
 
 /// PQR (peticiones, quejas, reclamos) y solicitudes de titulares de datos.
 model SupportTicket {
-  id         String    @id @default(uuid()) @db.Uuid
-  radicado   String    @unique @db.VarChar(20)
-  userId     String?   @map("user_id") @db.Uuid
-  fullName   String    @map("full_name") @db.VarChar(120)
-  email      String    @db.VarChar(254)
-  type       PqrType
-  subject    String    @db.VarChar(160)
-  message    String
-  status     PqrStatus @default(OPEN)
-  response   String?
-  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String    @id @default(uuid()) @db.Uuid
+  radicado  String    @unique @db.VarChar(20)
+  userId    String?   @map("user_id") @db.Uuid
+  fullName  String    @map("full_name") @db.VarChar(120)
+  email     String    @db.VarChar(254)
+  type      PqrType
+  subject   String    @db.VarChar(160)
+  message   String
+  status    PqrStatus @default(OPEN)
+  response  String?
+  closedAt  DateTime? @map("closed_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([status, createdAt])
   @@map("support_tickets")
@@ -841,16 +842,18 @@ model IdempotencyRecord {
 
 /// Categoría del directorio: tiendas de barrio, droguerías, hoteles, licoreras, panaderías, etc.
 model BusinessCategory {
-  id          String   @id @default(uuid()) @db.Uuid
-  slug        String   @unique @db.VarChar(80)
-  name        String   @db.VarChar(80)
-  description String   @db.VarChar(300)
-  icon        String   @db.VarChar(40)
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique @db.VarChar(80)
+  name            String   @db.VarChar(80)
+  description     String   @db.VarChar(300)
+  icon            String   @db.VarChar(40)
   /// Venta restringida a mayores de edad (p. ej. licoreras): la web muestra los avisos legales.
-  adultsOnly  Boolean  @default(false) @map("adults_only")
-  sortOrder   Int      @default(0) @map("sort_order")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  adultsOnly      Boolean  @default(false) @map("adults_only")
+  /// Los negocios de esta categoría pueden publicar habitaciones y recibir reservas por noche.
+  supportsLodging Boolean  @default(false) @map("supports_lodging")
+  sortOrder       Int      @default(0) @map("sort_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   businesses Business[]
 
@@ -911,13 +914,15 @@ model Business {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  category    BusinessCategory  @relation(fields: [categoryId], references: [id])
-  destination Destination       @relation(fields: [destinationId], references: [id])
-  plan        SubscriptionPlan  @relation(fields: [planId], references: [id])
-  invoices    BusinessInvoice[]
-  favorites   BusinessFavorite[]
-  reviews     BusinessReview[]
+  owner           User               @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category        BusinessCategory   @relation(fields: [categoryId], references: [id])
+  destination     Destination        @relation(fields: [destinationId], references: [id])
+  plan            SubscriptionPlan   @relation(fields: [planId], references: [id])
+  invoices        BusinessInvoice[]
+  favorites       BusinessFavorite[]
+  reviews         BusinessReview[]
+  rooms           LodgingRoom[]
+  lodgingBookings LodgingBooking[]
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
@@ -1004,8 +1009,8 @@ model BusinessReview {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  business Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user     User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  business Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   photos   BusinessReviewPhoto[]
 
   @@unique([businessId, userId])
@@ -1027,4 +1032,121 @@ model BusinessReviewPhoto {
 
   @@index([reviewId, sortOrder])
   @@map("business_review_photos")
+}
+
+// ============================ Hospedaje ============================
+
+/// Tipo de habitación de un hotel u hospedaje del directorio. `units` = cuántas habitaciones
+/// idénticas de este tipo hay (p. ej. 4 dobles estándar).
+model LodgingRoom {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
+  name         String   @db.VarChar(100)
+  description  String   @db.VarChar(1000)
+  maxGuests    Int      @map("max_guests")
+  beds         String   @db.VarChar(120)
+  units        Int
+  basePriceCop Int      @map("base_price_cop")
+  amenities    String[] @default([])
+  isActive     Boolean  @default(true) @map("is_active")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  nights   LodgingNight[]
+  bookings LodgingBooking[]
+
+  @@index([businessId, isActive, sortOrder])
+  @@map("lodging_rooms")
+}
+
+/// Noche de una habitación: precio especial, cierre y unidades reservadas. Si una noche no tiene
+/// fila, está abierta al precio base y sin reservas. (room_id, date) es único.
+model LodgingNight {
+  roomId        String   @map("room_id") @db.Uuid
+  date          DateTime @db.Date
+  priceCop      Int?     @map("price_cop")
+  closed        Boolean  @default(false)
+  reservedUnits Int      @default(0) @map("reserved_units")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  room LodgingRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, date])
+  @@index([date])
+  @@map("lodging_nights")
+}
+
+/// Reserva de hospedaje. Guarda una instantánea del precio por noche (no depende de cambios posteriores).
+model LodgingBooking {
+  id              String              @id @default(uuid()) @db.Uuid
+  code            String              @unique @db.VarChar(16)
+  userId          String              @map("user_id") @db.Uuid
+  businessId      String              @map("business_id") @db.Uuid
+  roomId          String              @map("room_id") @db.Uuid
+  status          BookingStatus       @default(PENDING_PAYMENT)
+  checkIn         DateTime            @map("check_in") @db.Date
+  checkOut        DateTime            @map("check_out") @db.Date
+  nights          Int
+  guests          Int
+  roomName        String              @map("room_name") @db.VarChar(100)
+  businessName    String              @map("business_name") @db.VarChar(120)
+  /// [{ date: "AAAA-MM-DD", priceCop }]
+  nightlyPrices   Json                @map("nightly_prices")
+  totalCop        Int                 @map("total_cop")
+  contactPhone    String              @map("contact_phone") @db.VarChar(20)
+  notes           String?             @db.VarChar(500)
+  holdExpiresAt   DateTime?           @map("hold_expires_at") @db.Timestamptz(3)
+  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?             @map("cancel_reason") @db.VarChar(500)
+  /// Liquidación al hotel: sin comisión; se transfiere el total menos el costo real de Wompi.
+  payoutStatus    LodgingPayoutStatus @default(NOT_DUE) @map("payout_status")
+  payoutFeeCop    Int?                @map("payout_fee_cop")
+  payoutCop       Int?                @map("payout_cop")
+  payoutReference String?             @map("payout_reference") @db.VarChar(120)
+  payoutPaidAt    DateTime?           @map("payout_paid_at") @db.Timestamptz(3)
+  payoutById      String?             @map("payout_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  room     LodgingRoom      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  payments LodgingPayment[]
+
+  @@index([userId, createdAt])
+  @@index([businessId, checkIn])
+  @@index([status, holdExpiresAt])
+  @@index([payoutStatus, checkIn])
+  @@map("lodging_bookings")
+}
+
+enum LodgingPayoutStatus {
+  NOT_DUE
+  PENDING
+  PAID
+}
+
+/// Intento de pago de una reserva de hospedaje con Wompi Web Checkout; se confirma solo por webhook firmado.
+model LodgingPayment {
+  id                    String             @id @default(uuid()) @db.Uuid
+  bookingId             String             @map("booking_id") @db.Uuid
+  reference             String             @unique @db.VarChar(64)
+  environment           PaymentEnvironment
+  amountInCents         BigInt             @map("amount_in_cents")
+  currency              String             @default("COP") @db.Char(3)
+  status                PaymentStatus      @default(CREATED)
+  providerTransactionId String?            @unique @map("provider_transaction_id") @db.VarChar(64)
+  paymentMethodType     String?            @map("payment_method_type") @db.VarChar(40)
+  statusMessage         String?            @map("status_message") @db.VarChar(300)
+  approvedAt            DateTime?          @map("approved_at") @db.Timestamptz(3)
+  lastEventAt           DateTime?          @map("last_event_at") @db.Timestamptz(3)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking LodgingBooking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, createdAt])
+  @@map("lodging_payments")
 }

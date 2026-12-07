@@ -1,0 +1,78 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { apiGet } from '@/lib/api-server';
+import { requireSession } from '@/lib/session';
+import { formatCOP, formatPhone } from '@/lib/format';
+import type { LodgingBookingRow, LodgingRoomOwner, MyBusiness } from '@/lib/types';
+import { PanelTitle } from '@/components/panel/PanelShell';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { HabitacionesPanel } from '@/components/hospedaje/HabitacionesPanel';
+import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHospedaje';
+
+/** Panel del hotel: tipos de habitación, calendario por noche y reservas recibidas. */
+export default async function HospedajeDuenioPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await requireSession(`/cuenta/negocios/${id}/hospedaje`);
+  const negocios = await apiGet<MyBusiness[]>('/me/businesses');
+  const b = negocios.find((n) => n.id === id);
+  if (!b || !b.category.supportsLodging) notFound();
+  const [rooms, bookings] = await Promise.all([
+    apiGet<LodgingRoomOwner[]>(`/me/businesses/${id}/rooms`),
+    apiGet<LodgingBookingRow[]>(`/me/businesses/${id}/lodging-bookings`),
+  ]);
+  const proximas = bookings.filter((r) => r.status === 'CONFIRMED');
+
+  return (
+    <>
+      <PanelTitle title={`Hospedaje · ${b.name}`} actions={<Link href="/cuenta/negocios" className="btn-ghost">Volver a mis negocios</Link>}>
+        Publica tus habitaciones, ajusta precios por temporada y recibe reservas pagadas. TravelCol no cobra comisión: te transferimos el total menos el costo de Wompi.
+      </PanelTitle>
+      {b.status !== 'ACTIVE' && (
+        <p className="mb-4 rounded-xl bg-miel-100 p-3 text-sm">Tu negocio aún no está publicado: las habitaciones se mostrarán cuando esté al día con su mensualidad.</p>
+      )}
+
+      <section aria-labelledby="hab-titulo" className="mb-10">
+        <h2 id="hab-titulo" className="mb-3 text-lg font-semibold text-selva-900">Habitaciones</h2>
+        <HabitacionesPanel businessId={id} rooms={rooms} />
+      </section>
+
+      <section aria-labelledby="res-titulo">
+        <h2 id="res-titulo" className="mb-3 text-lg font-semibold text-selva-900">Reservas {proximas.length > 0 && <span className="text-sm font-normal text-pizarra">({proximas.length} confirmadas por llegar)</span>}</h2>
+        {bookings.length ? (
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[760px] text-sm">
+              <thead className="bg-arena/60 text-left text-xs text-pizarra">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Reserva</th><th className="px-2 font-medium">Huésped</th><th className="px-2 font-medium">Fechas</th>
+                  <th className="px-2 font-medium">Total</th><th className="px-2 font-medium">Estado</th><th className="px-4 font-medium">Te transferimos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bookings.map((r) => (
+                  <tr key={r.id} className="border-t border-selva-900/5 align-top" data-testid="reserva-hotel">
+                    <td className="px-4 py-3"><p className="font-mono text-xs">{r.code}</p><p>{r.roomName}</p></td>
+                    <td className="px-2 py-3">
+                      <p className="font-medium">{r.guest?.fullName}</p>
+                      <p className="text-xs text-pizarra"><a href={`tel:+57${r.contactPhone.replace(/\D/g, '').replace(/^57/, '')}`} className="underline">{formatPhone(r.contactPhone)}</a> · {r.guests} huésped(es)</p>
+                      {r.notes && <p className="text-xs text-pizarra">“{r.notes}”</p>}
+                    </td>
+                    <td className="px-2 py-3">{fechaCorta(r.checkIn)} → {fechaCorta(r.checkOut)}<p className="text-xs text-pizarra">{r.nights} noche(s)</p></td>
+                    <td className="px-2 py-3 font-semibold">{formatCOP(r.totalCop)}</td>
+                    <td className="px-2 py-3"><EstadoHospedaje status={r.status} /></td>
+                    <td className="px-4 py-3 text-xs">
+                      {r.payout?.status === 'PAID' ? (
+                        <><p className="font-semibold text-selva-900">{formatCOP(r.payout.payoutCop ?? 0)}</p><p className="text-pizarra">Ref. {r.payout.reference}</p></>
+                      ) : r.payout?.status === 'PENDING' ? 'Pendiente' : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState title="Aún no tienes reservas">Cuando un viajero pague una reserva te llegará una notificación.</EmptyState>
+        )}
+      </section>
+    </>
+  );
+}

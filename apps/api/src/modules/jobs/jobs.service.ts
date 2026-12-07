@@ -7,6 +7,7 @@ import { BookingsService } from '../bookings/bookings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from '../auth/session.service';
 import { BusinessesService } from '../businesses/businesses.service';
+import { LodgingService } from '../businesses/lodging.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -45,6 +46,7 @@ export class JobsService {
     private readonly notifications: NotificationsService,
     private readonly sessions: SessionService,
     private readonly businesses: BusinessesService,
+    private readonly lodging: LodgingService,
   ) {}
 
   @Interval(60_000)
@@ -52,9 +54,19 @@ export class JobsService {
     return this.once('expirar-reservas', () => this.bookings.expireHolds());
   }
 
+  /** Libera las habitaciones apartadas cuyo pago no llegó a tiempo. */
+  @Interval(60_000)
+  expireLodgingHolds() {
+    return this.once('expirar-hospedaje', () => this.lodging.expireHolds());
+  }
+
   @Interval(10 * 60_000)
   completePast() {
-    return this.once('completar-reservas', () => this.bookings.completePast());
+    return this.once('completar-reservas', async () => {
+      const a = await this.bookings.completePast();
+      const b = await this.lodging.completePast();
+      return (typeof a === 'number' ? a : 0) + b;
+    });
   }
 
   @Interval(30_000)

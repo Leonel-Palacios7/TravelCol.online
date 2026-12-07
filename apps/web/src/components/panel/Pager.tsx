@@ -22,7 +22,7 @@ export function Pager({ page, pageSize, total, basePath, params = {} }: { page: 
 }
 
 /** Filtro de estado como pestañas (enlaces). */
-export function StatusTabs({ basePath, current, options }: { basePath: string; current?: string; options: Array<{ value?: string; label: string }> }) {
+export function StatusTabs({ basePath, current, options, param = 'status' }: { basePath: string; current?: string; options: Array<{ value?: string; label: string }>; param?: string }) {
   return (
     <div className="mb-4 flex flex-wrap gap-2" role="tablist">
       {options.map((o) => {
@@ -32,7 +32,7 @@ export function StatusTabs({ basePath, current, options }: { basePath: string; c
             key={o.label}
             role="tab"
             aria-selected={active}
-            href={o.value ? `${basePath}?status=${o.value}` : basePath}
+            href={o.value ? `${basePath}?${param}=${o.value}` : basePath}
             className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? 'bg-naranja-500 text-tinta' : 'bg-white text-selva-900 shadow-tarjeta hover:bg-selva-50'}`}
           >
             {o.label}

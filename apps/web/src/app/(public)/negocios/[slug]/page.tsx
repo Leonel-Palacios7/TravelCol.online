@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ChevronRight, Clock, Globe, MapPin, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
 import { apiGetOrNull } from '@/lib/api-server';
-import type { BusinessPublic, BusinessReviewPage } from '@/lib/types';
+import type { BusinessPublic, BusinessReviewPage, LodgingRoomPublic } from '@/lib/types';
+import { ReservaHospedaje } from '@/components/hospedaje/ReservaHospedaje';
 import { hoursJsonLd } from '@travelcol/contracts';
 import { getSession } from '@/lib/session';
 import { HoursWeek, OpenNowBadge } from '@/components/negocios/Horario';
@@ -14,7 +15,7 @@ import { ResenaForm } from '@/components/negocios/ResenaForm';
 import { Resenas } from '@/components/negocios/Resenas';
 import { ResumenCalificacion } from '@/components/negocios/Estrellas';
 import { fotoNegocio, fotoUrl } from '@/lib/fotos';
-import { formatPhone } from '@/lib/format';
+import { formatCOP, formatPhone } from '@/lib/format';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { Foto } from '@/components/ui/Foto';
 import { DemoBadge } from '@/components/ui/DemoBadge';
@@ -56,9 +57,12 @@ const digitos = (t: string) => t.replace(/\D/g, '').replace(/^57/, '');
 export default async function NegocioPage({ params }: { params: Promise<{ slug: string }> }) {
   const b = await load((await params).slug);
   if (!b) notFound();
-  const [user, resenas] = await Promise.all([
+  const [user, resenas, hospedaje] = await Promise.all([
     getSession(),
     apiGetOrNull<BusinessReviewPage>(`/businesses/${encodeURIComponent(b.slug)}/reviews?pageSize=20`, { auth: false }),
+    b.category.supportsLodging
+      ? apiGetOrNull<{ rooms: LodgingRoomPublic[] }>(`/businesses/${encodeURIComponent(b.slug)}/rooms`, { auth: false, revalidate: 60 })
+      : Promise.resolve(null),
   ]);
   const foto = fotoNegocio(b.category.slug);
   const tel = `+57${digitos(b.phone)}`;
@@ -88,6 +92,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               addressCountry: 'CO',
             },
             ...(b.website ? { sameAs: [b.website] } : {}),
+            ...(b.lodgingFromCop ? { priceRange: `Desde ${formatCOP(b.lodgingFromCop)} por noche` } : {}),
             ...(b.location ? { geo: { '@type': 'GeoCoordinates', latitude: b.location.lat, longitude: b.location.lng } } : {}),
             ...(b.weeklyHours?.length ? { openingHoursSpecification: hoursJsonLd(b.weeklyHours) } : {}),
             ...(b.rating.count && !b.isDemo ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: b.rating.avg.toFixed(1), reviewCount: b.rating.count, bestRating: 5, worstRating: 1 } } : {}),
@@ -137,6 +142,10 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).
             </p>
           )}
+          {hospedaje && hospedaje.rooms.length > 0 && (
+            <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} />
+          )}
+
           {b.weeklyHours?.length ? (
             <section className="mt-10" aria-labelledby="horario-titulo">
               <h2 id="horario-titulo" className="text-xl font-semibold text-selva-900">Horario de atención</h2>
@@ -173,6 +182,14 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
         <aside className="reveal" data-reveal="right">
           <div className="card space-y-4 p-6 lg:sticky lg:top-24">
             <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />
+            {b.lodgingFromCop && (
+              <a href="#hospedaje" className="block rounded-xl bg-naranja-50 p-3 text-center ring-1 ring-naranja-200 transition hover:bg-naranja-100">
+                <span className="block text-xs text-pizarra">Habitaciones desde</span>
+                <span className="text-xl font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span>
+                <span className="text-xs text-pizarra"> / noche</span>
+                <span className="mt-1 block text-sm font-semibold text-naranja-700">Ver disponibilidad y reservar</span>
+              </a>
+            )}
             <a href={`tel:${tel}`} className="btn-primary w-full"><Phone className="h-4 w-4" aria-hidden />Llamar {formatPhone(b.phone)}</a>
             {wa && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn w-full bg-selva-100 text-selva-900 hover:bg-selva-50">

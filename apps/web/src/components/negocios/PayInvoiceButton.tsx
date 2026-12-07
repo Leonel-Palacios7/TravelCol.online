@@ -7,7 +7,7 @@ import { api } from '@/lib/api-client';
 import { redirectToWompi } from '@/lib/wompi';
 
 /** Genera el enlace de pago de la cuota y lleva al checkout de Wompi (PSE, Nequi, Daviplata o tarjeta). */
-export function PayInvoiceButton({ invoiceId, small = false }: { invoiceId: string; small?: boolean }) {
+export function PayInvoiceButton({ invoiceId, small = false, endpoint, label = 'Pagar con Wompi' }: { invoiceId?: string; small?: boolean; endpoint?: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -20,7 +20,7 @@ export function PayInvoiceButton({ invoiceId, small = false }: { invoiceId: stri
           setError(null);
           setBusy(true);
           try {
-            redirectToWompi(await api<CheckoutDto>(`/me/businesses/invoices/${invoiceId}/checkout`, { method: 'POST' }));
+            redirectToWompi(await api<CheckoutDto>(endpoint ?? `/me/businesses/invoices/${invoiceId}/checkout`, { method: 'POST' }));
           } catch (e) {
             setError((e as Error).message);
             setBusy(false);
@@ -28,7 +28,7 @@ export function PayInvoiceButton({ invoiceId, small = false }: { invoiceId: stri
         }}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CreditCard className="h-4 w-4" aria-hidden />}
-        Pagar con Wompi
+        {label}
       </button>
       {error && <p role="alert" className="field-error">{error}</p>}
     </div>

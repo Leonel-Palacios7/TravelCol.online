@@ -28,9 +28,11 @@ const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
 export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
-  category: { select: { slug: true, name: true, icon: true, adultsOnly: true } },
+  category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
   plan: { select: { slug: true, name: true, isFeatured: true } },
+  // Tarifa más baja de sus habitaciones activas ("desde $X la noche").
+  rooms: { where: { isActive: true }, orderBy: { basePriceCop: 'asc' }, take: 1, select: { basePriceCop: true } },
 } satisfies Prisma.BusinessSelect;
 
 type Actor = Pick<AuthUser, 'id' | 'role'>;
@@ -39,9 +41,10 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, ...rest } = b;
   return {
     ...rest,
+    lodgingFromCop: rooms[0]?.basePriceCop ?? null,
     weeklyHours: hours.success ? hours.data : null,
     location: latitude != null && longitude != null ? { lat: Number(latitude), lng: Number(longitude) } : null,
     rating: { avg: Number(ratingAvg), count: b.ratingCount },
@@ -145,7 +148,7 @@ export class BusinessesService {
       where: { ownerId },
       orderBy: { createdAt: 'desc' },
       include: {
-        category: { select: { name: true, slug: true } },
+        category: { select: { name: true, slug: true, supportsLodging: true } },
         destination: { select: { name: true } },
         plan: { select: { id: true, name: true, priceCop: true } },
         invoices: { orderBy: { periodStart: 'desc' }, take: 12, omit: { recordedById: true } },

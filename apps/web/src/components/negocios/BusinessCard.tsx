@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
+import { formatCOP } from '@/lib/format';
 import { DemoBadge } from '../ui/DemoBadge';
 import { Foto } from '../ui/Foto';
 import { BusinessIcon } from './BusinessIcon';
@@ -68,6 +69,11 @@ export function BusinessCard({
           )}
         </div>
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
+        {b.lodgingFromCop && (
+          <p className="mt-2 text-sm text-pizarra">
+            Desde <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> la noche
+          </p>
+        )}
         <div className="mt-auto pt-4">
           <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />
         </div>

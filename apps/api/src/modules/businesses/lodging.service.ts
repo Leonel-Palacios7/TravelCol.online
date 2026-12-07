@@ -1,0 +1,395 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import type { z } from 'zod';
+import {
+  addDays, daysBetween, LODGING_HORIZON_DAYS, stayNights, toCents, todayInBogota, type CheckoutDto,
+  type calendarQuerySchema, type calendarUpdateSchema, type lodgingBookingCreateSchema, type roomCreateSchema, type roomUpdateSchema,
+} from '@travelcol/contracts';
+import type { Prisma } from '../../generated/prisma/client';
+import { PrismaService, type Tx } from '../../common/prisma.service';
+import { AuditService } from '../../common/audit.service';
+import { humanCode } from '../../common/crypto';
+import { env } from '../../config/env';
+import { NotificationsService } from '../notifications/notifications.service';
+import type { AuthUser } from '../../common/auth.decorators';
+import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
+import { integritySignature } from '../../domain/wompi-signature';
+import type { WompiTransaction } from '../payments/wompi.client';
+
+/** Un pago PSE o Nequi puede tardar: mientras haya un intento en curso reciente, no se libera el cupo. */
+const PAYMENT_IN_FLIGHT_MS = 60 * 60_000;
+
+const MAX_ROOM_TYPES = 30;
+
+/** Fecha "AAAA-MM-DD" ↔ columna DATE (Prisma la representa como medianoche UTC). */
+export const toDbDate = (d: string) => new Date(`${d}T00:00:00Z`);
+export const fromDbDate = (d: Date) => d.toISOString().slice(0, 10);
+
+const roomPublicSelect = {
+  id: true, name: true, description: true, maxGuests: true, beds: true, units: true, basePriceCop: true, amenities: true,
+} satisfies Prisma.LodgingRoomSelect;
+
+type NightRow = { date: Date; priceCop: number | null; closed: boolean; reservedUnits: number };
+
+/** Precio y disponibilidad de una habitación para cada noche de la estadía. */
+export function quoteStay(room: { units: number; basePriceCop: number }, nights: string[], rows: NightRow[]) {
+  const byDate = new Map(rows.map((r) => [fromDbDate(r.date), r]));
+  const detail = nights.map((date) => {
+    const r = byDate.get(date);
+    const available = r?.closed ? 0 : room.units - (r?.reservedUnits ?? 0);
+    return { date, priceCop: r?.priceCop ?? room.basePriceCop, available: Math.max(0, available) };
+  });
+  const available = detail.length ? Math.min(...detail.map((d) => d.available)) : 0;
+  const totalCop = detail.reduce((s, d) => s + d.priceCop, 0);
+  return { nights: detail, available, totalCop };
+}
+
+/** Hospedaje: habitaciones, calendario por noche y reservas de hoteles del directorio. */
+@Injectable()
+export class LodgingService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  // ------------------------------------------------------------------ Dueño
+  private async ownedLodging(userId: string, businessId: string) {
+    const b = await this.prisma.business.findUnique({ where: { id: businessId }, include: { category: { select: { supportsLodging: true } } } });
+    if (!b || b.ownerId !== userId) throw new NotFoundException('Negocio no encontrado');
+    if (!b.category.supportsLodging) throw new ConflictException('Solo los hoteles y hospedajes pueden publicar habitaciones');
+    return b;
+  }
+
+  private async ownedRoom(userId: string, businessId: string, roomId: string) {
+    await this.ownedLodging(userId, businessId);
+    const room = await this.prisma.lodgingRoom.findFirst({ where: { id: roomId, businessId } });
+    if (!room) throw new NotFoundException('Habitación no encontrada');
+    return room;
+  }
+
+  async ownerRooms(userId: string, businessId: string) {
+    await this.ownedLodging(userId, businessId);
+    return this.prisma.lodgingRoom.findMany({ where: { businessId }, orderBy: [{ isActive: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] });
+  }
+
+  async createRoom(userId: string, businessId: string, input: z.output<typeof roomCreateSchema>) {
+    await this.ownedLodging(userId, businessId);
+    const count = await this.prisma.lodgingRoom.count({ where: { businessId } });
+    if (count >= MAX_ROOM_TYPES) throw new ConflictException(`Máximo ${MAX_ROOM_TYPES} tipos de habitación`);
+    const room = await this.prisma.lodgingRoom.create({ data: { ...input, businessId, sortOrder: count } });
+    await this.audit.log({ actorId: userId, action: 'LODGING_ROOM_CREATED', entityType: 'LodgingRoom', entityId: room.id, metadata: { businessId } });
+    return room;
+  }
+
+  async updateRoom(userId: string, businessId: string, roomId: string, input: z.output<typeof roomUpdateSchema>) {
+    await this.ownedRoom(userId, businessId, roomId);
+    const room = await this.prisma.lodgingRoom.update({ where: { id: roomId }, data: input });
+    await this.audit.log({ actorId: userId, action: 'LODGING_ROOM_UPDATED', entityType: 'LodgingRoom', entityId: roomId, metadata: { fields: Object.keys(input) } });
+    return room;
+  }
+
+  async calendar(userId: string, businessId: string, roomId: string, q: z.output<typeof calendarQuerySchema>) {
+    const room = await this.ownedRoom(userId, businessId, roomId);
+    const rows = await this.prisma.lodgingNight.findMany({ where: { roomId, date: { gte: toDbDate(q.from), lte: toDbDate(q.to) } } });
+    const byDate = new Map(rows.map((r) => [fromDbDate(r.date), r]));
+    const days = Array.from({ length: daysBetween(q.from, q.to) + 1 }, (_, i) => addDays(q.from, i));
+    return {
+      room: { id: room.id, name: room.name, units: room.units, basePriceCop: room.basePriceCop },
+      days: days.map((date) => {
+        const r = byDate.get(date);
+        return { date, priceCop: r?.priceCop ?? null, closed: r?.closed ?? false, reserved: r?.reservedUnits ?? 0 };
+      }),
+    };
+  }
+
+  async updateCalendar(userId: string, businessId: string, roomId: string, input: z.output<typeof calendarUpdateSchema>) {
+    await this.ownedRoom(userId, businessId, roomId);
+    const today = todayInBogota();
+    if (daysBetween(today, input.from) < 0) throw new BadRequestException('No puedes cambiar noches pasadas');
+    if (daysBetween(today, input.to) > LODGING_HORIZON_DAYS) throw new BadRequestException('Solo puedes ajustar hasta un año adelante');
+    const days = Array.from({ length: daysBetween(input.from, input.to) + 1 }, (_, i) => toDbDate(addDays(input.from, i)));
+    const data: Prisma.LodgingNightUpdateManyMutationInput = {};
+    if (input.priceCop !== undefined) data.priceCop = input.priceCop;
+    if (input.closed !== undefined) data.closed = input.closed;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.lodgingNight.createMany({ data: days.map((date) => ({ roomId, date })), skipDuplicates: true });
+      await tx.lodgingNight.updateMany({ where: { roomId, date: { gte: days[0], lte: days[days.length - 1] } }, data });
+    });
+    return { ok: true, days: days.length };
+  }
+
+  async ownerBookings(userId: string, businessId: string) {
+    await this.ownedLodging(userId, businessId);
+    const rows = await this.prisma.lodgingBooking.findMany({
+      where: { businessId, status: { in: ['PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] } },
+      orderBy: { checkIn: 'desc' },
+      take: 200,
+      include: { user: { select: { fullName: true } } },
+    });
+    return rows.map((r) => ({ ...toBookingDto(r), payout: { status: r.payoutStatus, payoutCop: r.payoutCop, reference: r.payoutReference, paidAt: r.payoutPaidAt?.toISOString() ?? null } }));
+  }
+
+  // ------------------------------------------------------------------ Público
+  /** Habitaciones activas de un hotel publicado; con fechas, cotiza y calcula disponibilidad. */
+  async publicRooms(slug: string, stay?: { checkIn: string; checkOut: string; guests: number }) {
+    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', category: { supportsLodging: true } }, select: { id: true } });
+    if (!b) throw new NotFoundException('Hospedaje no encontrado o no disponible');
+    const rooms = await this.prisma.lodgingRoom.findMany({ where: { businessId: b.id, isActive: true }, orderBy: { sortOrder: 'asc' }, select: roomPublicSelect });
+    if (!stay) return { rooms: rooms.map((r) => ({ ...r, quote: null })) };
+    this.assertBookableDates(stay.checkIn, stay.checkOut);
+    const nights = stayNights(stay.checkIn, stay.checkOut);
+    const rows = await this.prisma.lodgingNight.findMany({
+      where: { roomId: { in: rooms.map((r) => r.id) }, date: { gte: toDbDate(nights[0]!), lte: toDbDate(nights[nights.length - 1]!) } },
+    });
+    return {
+      stay: { ...stay, nights: nights.length },
+      rooms: rooms.map((r) => {
+        const q = quoteStay(r, nights, rows.filter((n) => n.roomId === r.id));
+        return { ...r, quote: { ...q, fitsGuests: stay.guests <= r.maxGuests, bookable: q.available > 0 && stay.guests <= r.maxGuests } };
+      }),
+    };
+  }
+
+  private assertBookableDates(checkIn: string, checkOut: string) {
+    const today = todayInBogota();
+    if (daysBetween(today, checkIn) < 0) throw new BadRequestException('La fecha de entrada ya pasó');
+    if (daysBetween(today, checkOut) > LODGING_HORIZON_DAYS) throw new BadRequestException('Solo se puede reservar hasta un año adelante');
+  }
+
+  // ------------------------------------------------------------------ Reservas
+  /**
+   * Aparta la habitación mientras el visitante paga (BOOKING_HOLD_MINUTES). Concurrencia: bloquea la
+   * habitación (FOR UPDATE) y suma una unidad reservada por noche solo si queda cupo y no está cerrada;
+   * si alguna noche falla, la transacción entera se revierte.
+   */
+  async createBooking(user: Pick<AuthUser, 'id' | 'emailVerified'>, input: z.output<typeof lodgingBookingCreateSchema>) {
+    if (!user.emailVerified) throw new ForbiddenException('Verifica tu correo para reservar');
+    this.assertBookableDates(input.checkIn, input.checkOut);
+    const nights = stayNights(input.checkIn, input.checkOut);
+    const booking = await this.prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM lodging_rooms WHERE id = ${input.roomId}::uuid AND is_active FOR UPDATE`;
+      if (!locked) throw new NotFoundException('Habitación no disponible');
+      const room = await tx.lodgingRoom.findUniqueOrThrow({
+        where: { id: input.roomId },
+        include: { business: { select: { id: true, name: true, status: true, ownerId: true, category: { select: { supportsLodging: true } } } } },
+      });
+      if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging) throw new NotFoundException('Hospedaje no disponible');
+      if (room.business.ownerId === user.id) throw new ForbiddenException('No puedes reservar en tu propio hospedaje');
+      if (input.guests > room.maxGuests) throw new BadRequestException(`Esta habitación admite hasta ${room.maxGuests} huéspedes`);
+
+      const dates = nights.map(toDbDate);
+      await tx.lodgingNight.createMany({ data: dates.map((date) => ({ roomId: room.id, date })), skipDuplicates: true });
+      for (const date of dates) {
+        const r = await tx.lodgingNight.updateMany({
+          where: { roomId: room.id, date, closed: false, reservedUnits: { lt: room.units } },
+          data: { reservedUnits: { increment: 1 } },
+        });
+        if (r.count !== 1) throw new ConflictException(`No hay disponibilidad la noche del ${fromDbDate(date)}`);
+      }
+      const rows = await tx.lodgingNight.findMany({ where: { roomId: room.id, date: { in: dates } } });
+      const q = quoteStay(room, nights, rows.map((r) => ({ ...r, reservedUnits: 0 })));
+      const created = await tx.lodgingBooking.create({
+        data: {
+          code: `HS-${humanCode(8)}`,
+          userId: user.id, businessId: room.businessId, roomId: room.id,
+          checkIn: toDbDate(input.checkIn), checkOut: toDbDate(input.checkOut), nights: nights.length, guests: input.guests,
+          roomName: room.name, businessName: room.business.name,
+          nightlyPrices: q.nights.map(({ date, priceCop }) => ({ date, priceCop })), totalCop: q.totalCop,
+          contactPhone: input.contactPhone, notes: input.notes,
+          holdExpiresAt: new Date(Date.now() + env().BOOKING_HOLD_MINUTES * 60_000),
+        },
+      });
+      await this.audit.log({ actorId: user.id, action: 'LODGING_BOOKING_CREATED', entityType: 'LodgingBooking', entityId: created.id, metadata: { roomId: room.id, nights: nights.length, totalCop: q.totalCop } }, tx);
+      return created;
+    });
+    return toBookingDto(booking);
+  }
+
+  async myBookings(userId: string) {
+    const rows = await this.prisma.lodgingBooking.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100, include: { business: { select: { slug: true } } } });
+    return rows.map((r) => ({ ...toBookingDto(r), businessSlug: r.business.slug }));
+  }
+
+  async cancelMine(userId: string, id: string, reason = 'Cancelada por el huésped') {
+    const b = await this.prisma.lodgingBooking.findUnique({ where: { id } });
+    if (!b || b.userId !== userId) throw new NotFoundException('Reserva no encontrada');
+    // Con pago confirmado, la cancelación sigue la política de reembolsos (pendiente de definir).
+    if (b.status !== 'PENDING_PAYMENT') throw new ConflictException('Solo puedes cancelar aquí reservas sin pagar');
+    await this.prisma.$transaction(async (tx) => {
+      const ok = await tx.lodgingBooking.updateMany({ where: { id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, holdExpiresAt: null } });
+      if (ok.count === 1) await this.release(tx, b);
+    });
+    return { ok: true };
+  }
+
+  /** Libera el cupo de las reservas sin pagar cuyo apartado venció. */
+  async expireHolds(now = new Date()) {
+    const due = await this.prisma.lodgingBooking.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        holdExpiresAt: { lt: now },
+        payments: { none: { status: 'PENDING', createdAt: { gt: new Date(now.getTime() - PAYMENT_IN_FLIGHT_MS) } } },
+      },
+      take: 500,
+    });
+    let n = 0;
+    for (const b of due) {
+      await this.prisma.$transaction(async (tx) => {
+        const ok = await tx.lodgingBooking.updateMany({ where: { id: b.id, status: 'PENDING_PAYMENT' }, data: { status: 'EXPIRED', holdExpiresAt: null } });
+        if (ok.count === 1) {
+          await this.release(tx, b);
+          n++;
+        }
+      });
+    }
+    return n;
+  }
+
+
+  // ------------------------------------------------------------------ Pago con Wompi
+  /** Prepara el Web Checkout de Wompi. La reserva solo se confirma con el webhook firmado. */
+  async checkout(user: Pick<AuthUser, 'id' | 'email' | 'fullName'>, bookingId: string): Promise<CheckoutDto> {
+    const e = env();
+    if (!(e.WOMPI_PUBLIC_KEY && e.WOMPI_INTEGRITY_SECRET && e.WOMPI_EVENTS_SECRET)) {
+      throw new ServiceUnavailableException('Los pagos no están configurados en este entorno (faltan llaves de Wompi).');
+    }
+    const b = await this.prisma.lodgingBooking.findUnique({ where: { id: bookingId } });
+    if (!b || b.userId !== user.id) throw new NotFoundException('Reserva no encontrada');
+    if (b.status !== 'PENDING_PAYMENT' || !b.holdExpiresAt || b.holdExpiresAt < new Date()) {
+      throw new ConflictException('El tiempo para pagar esta reserva terminó. Vuelve a buscar disponibilidad.');
+    }
+    const amountInCents = toCents(b.totalCop);
+    const reference = `${b.code}-${humanCode(6)}`;
+    const attempt = await this.prisma.lodgingPayment.create({
+      data: { bookingId: b.id, reference, environment: e.WOMPI_ENV, amountInCents: BigInt(amountInCents), currency: 'COP' },
+    });
+    await this.audit.log({ actorId: user.id, action: 'LODGING_CHECKOUT_STARTED', entityType: 'LodgingBooking', entityId: b.id, metadata: { reference, amountInCents } });
+    return {
+      paymentId: attempt.id,
+      reference,
+      checkoutUrl: e.WOMPI_CHECKOUT_URL,
+      params: {
+        'public-key': e.WOMPI_PUBLIC_KEY,
+        currency: 'COP',
+        'amount-in-cents': String(amountInCents),
+        reference,
+        'signature:integrity': integritySignature(reference, amountInCents, 'COP', e.WOMPI_INTEGRITY_SECRET),
+        'redirect-url': `${e.WEB_URL}/cuenta/hospedajes?reserva=${b.id}`,
+        'customer-data:email': user.email,
+        'customer-data:full-name': user.fullName,
+      },
+    };
+  }
+
+  /**
+   * Aplica una transacción de Wompi YA VERIFICADA. Devuelve null si la referencia no es de hospedaje.
+   * Aprobada: confirma la reserva y deja la liquidación al hotel pendiente (sin comisión).
+   */
+  async applyWompiTransaction(t: WompiTransaction): Promise<{ outcome: 'PROCESSED' | 'DUPLICATE' | 'MISMATCH' | 'STALE' } | null> {
+    const attempt = await this.prisma.lodgingPayment.findUnique({ where: { reference: t.reference } });
+    if (!attempt) return null;
+    const amountOk = BigInt(t.amount_in_cents) === attempt.amountInCents && t.currency === attempt.currency;
+    const txIdOk = !attempt.providerTransactionId || attempt.providerTransactionId === t.id;
+    if (!amountOk || !txIdOk) {
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Discrepancia en pago de hospedaje', body: `${attempt.reference}: importe, moneda o transacción no coinciden`, link: '/admin/hospedaje' });
+      return { outcome: 'MISMATCH' };
+    }
+    const next = mapWompiStatus(t.status);
+    if (!next) return { outcome: 'MISMATCH' };
+    if (next === attempt.status) return { outcome: 'DUPLICATE' };
+    if (!canTransitionPayment(attempt.status, next)) return { outcome: 'STALE' };
+
+    let lapsed = false;
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.lodgingPayment.updateMany({
+        where: { id: attempt.id, status: attempt.status },
+        data: {
+          status: next, providerTransactionId: t.id, lastEventAt: new Date(),
+          paymentMethodType: t.payment_method_type?.slice(0, 40) ?? null,
+          statusMessage: t.status_message?.slice(0, 300) ?? null,
+          approvedAt: next === 'APPROVED' ? new Date() : undefined,
+        },
+      });
+      if (updated.count !== 1 || next !== 'APPROVED') return;
+      const ok = await tx.lodgingBooking.updateMany({
+        where: { id: attempt.bookingId, status: 'PENDING_PAYMENT' },
+        data: { status: 'CONFIRMED', confirmedAt: new Date(), holdExpiresAt: null, payoutStatus: 'PENDING' },
+      });
+      if (ok.count !== 1) {
+        lapsed = true;
+        return;
+      }
+      const b = await tx.lodgingBooking.findUniqueOrThrow({ where: { id: attempt.bookingId }, include: { business: { select: { ownerId: true } } } });
+      const fechas = `${fromDbDate(b.checkIn)} a ${fromDbDate(b.checkOut)}`;
+      await this.notifications.notify({ userId: b.userId, type: 'LODGING_CONFIRMED', title: 'Reserva de hospedaje confirmada', body: `${b.businessName} · ${b.roomName} · ${fechas} (${b.code})`, link: '/cuenta/hospedajes' }, tx);
+      await this.notifications.notify({ userId: b.business.ownerId, type: 'LODGING_BOOKED', title: 'Nueva reserva pagada', body: `${b.roomName} · ${fechas} · ${b.guests} huésped(es) (${b.code})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
+      await this.audit.log({ actorId: null, action: 'LODGING_BOOKING_CONFIRMED', entityType: 'LodgingBooking', entityId: b.id, metadata: { reference: attempt.reference, transactionId: t.id } }, tx);
+    });
+    if (lapsed) {
+      // La reserva ya había vencido o se canceló: el cupo pudo tomarlo otra persona. Se reembolsa en Wompi.
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Pago de hospedaje tras vencer el apartado', body: `${attempt.reference}: la reserva ya no estaba pendiente. Revisa disponibilidad o reembolsa en Wompi.`, link: '/admin/hospedaje' });
+    }
+    return { outcome: 'PROCESSED' };
+  }
+
+  // ------------------------------------------------------------------ Administración
+  async adminBookings(payout?: 'PENDING' | 'PAID') {
+    const rows = await this.prisma.lodgingBooking.findMany({
+      where: payout ? { payoutStatus: payout } : { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      orderBy: [{ checkIn: 'asc' }],
+      take: 300,
+      include: { business: { select: { name: true, slug: true, phone: true } }, payments: { where: { status: 'APPROVED' }, select: { reference: true, providerTransactionId: true, paymentMethodType: true } } },
+    });
+    return rows.map((r) => ({
+      ...toBookingDto(r),
+      business: r.business,
+      payout: { status: r.payoutStatus, feeCop: r.payoutFeeCop, payoutCop: r.payoutCop, reference: r.payoutReference, paidAt: r.payoutPaidAt?.toISOString() ?? null },
+      payment: r.payments[0] ?? null,
+    }));
+  }
+
+  /** Registra la transferencia al hotel: total menos el costo real que cobró Wompi (sin comisión de TravelCol). */
+  async registerPayout(actorId: string, id: string, input: { feeCop: number; reference: string }) {
+    return this.prisma.$transaction(async (tx) => {
+      const b = await tx.lodgingBooking.findUnique({ where: { id } });
+      if (!b) throw new NotFoundException('Reserva no encontrada');
+      if (input.feeCop > b.totalCop) throw new BadRequestException('El costo de Wompi no puede superar el total');
+      const payoutCop = b.totalCop - input.feeCop;
+      const ok = await tx.lodgingBooking.updateMany({
+        where: { id, payoutStatus: 'PENDING', status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        data: { payoutStatus: 'PAID', payoutFeeCop: input.feeCop, payoutCop, payoutReference: input.reference, payoutPaidAt: new Date(), payoutById: actorId },
+      });
+      if (ok.count !== 1) throw new ConflictException('Esta reserva no tiene una liquidación pendiente');
+      await this.audit.log({ actorId, action: 'LODGING_PAYOUT_REGISTERED', entityType: 'LodgingBooking', entityId: id, metadata: { feeCop: input.feeCop, payoutCop, reference: input.reference } }, tx);
+      const owner = await tx.business.findUniqueOrThrow({ where: { id: b.businessId }, select: { ownerId: true } });
+      await this.notifications.notify({ userId: owner.ownerId, type: 'LODGING_PAYOUT', title: 'Te transferimos una reserva', body: `${b.code}: $${payoutCop.toLocaleString('es-CO')} (ref. ${input.reference})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
+      return { ok: true, payoutCop };
+    });
+  }
+
+  /** Marca como completadas las reservas confirmadas cuya salida ya pasó. */
+  async completePast() {
+    const r = await this.prisma.lodgingBooking.updateMany({ where: { status: 'CONFIRMED', checkOut: { lte: toDbDate(todayInBogota()) } }, data: { status: 'COMPLETED' } });
+    return r.count;
+  }
+
+  private async release(tx: Tx, b: { roomId: string; checkIn: Date; checkOut: Date }) {
+    await tx.lodgingNight.updateMany({
+      where: { roomId: b.roomId, date: { gte: b.checkIn, lt: b.checkOut }, reservedUnits: { gt: 0 } },
+      data: { reservedUnits: { decrement: 1 } },
+    });
+  }
+}
+
+function toBookingDto(b: Prisma.LodgingBookingGetPayload<object> & { user?: { fullName: string } }) {
+  return {
+    id: b.id, code: b.code, status: b.status, roomId: b.roomId, roomName: b.roomName, businessName: b.businessName,
+    checkIn: fromDbDate(b.checkIn), checkOut: fromDbDate(b.checkOut), nights: b.nights, guests: b.guests,
+    nightlyPrices: b.nightlyPrices as Array<{ date: string; priceCop: number }>, totalCop: b.totalCop,
+    contactPhone: b.contactPhone, notes: b.notes,
+    holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null, confirmedAt: b.confirmedAt?.toISOString() ?? null,
+    cancelledAt: b.cancelledAt?.toISOString() ?? null, createdAt: b.createdAt.toISOString(),
+    // El hotel ve nombre y celular de contacto; nunca el correo del huésped.
+    ...(b.user ? { guest: { fullName: b.user.fullName } } : {}),
+  };
+}

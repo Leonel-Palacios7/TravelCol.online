@@ -60,7 +60,8 @@ export interface BusinessPublic {
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
-  category: { slug: string; name: string; icon: string; adultsOnly: boolean };
+  lodgingFromCop: number | null;
+  category: { slug: string; name: string; icon: string; adultsOnly: boolean; supportsLodging: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
 }
@@ -75,7 +76,7 @@ export interface MyBusiness {
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
-  category: { name: string; slug: string }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
+  category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
   invoices: InvoiceRow[];
 }
 export interface AdminBusinessRow {
@@ -84,4 +85,19 @@ export interface AdminBusinessRow {
 }
 export interface AdminInvoiceRow extends InvoiceRow {
   business: { id: string; name: string; slug: string; status: string }; plan: { name: string };
+}
+
+export interface LodgingRoomPublic {
+  id: string; name: string; description: string; maxGuests: number; beds: string; units: number; basePriceCop: number; amenities: string[];
+  quote: { nights: Array<{ date: string; priceCop: number; available: number }>; available: number; totalCop: number; fitsGuests: boolean; bookable: boolean } | null;
+}
+export interface LodgingRoomOwner extends Omit<LodgingRoomPublic, 'quote'> { isActive: boolean; sortOrder: number }
+export interface LodgingBookingRow {
+  id: string; code: string; status: string; roomId: string; roomName: string; businessName: string; businessSlug?: string;
+  checkIn: string; checkOut: string; nights: number; guests: number; nightlyPrices: Array<{ date: string; priceCop: number }>;
+  totalCop: number; contactPhone: string; notes: string | null; holdExpiresAt: string | null; confirmedAt: string | null; createdAt: string;
+  guest?: { fullName: string };
+  payout?: { status: string; payoutCop: number | null; feeCop?: number | null; reference: string | null; paidAt: string | null };
+  business?: { name: string; slug: string; phone: string };
+  payment?: { reference: string; providerTransactionId: string | null; paymentMethodType: string | null } | null;
 }
