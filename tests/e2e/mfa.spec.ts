@@ -8,7 +8,8 @@ const codigo = (secret: string, offset = 0) =>
 test.describe('Verificación en dos pasos', () => {
   test('un turista la activa desde Seguridad y luego ingresa con el código', async ({ page, context }) => {
     const email = `mfa-${randomUUID().slice(0, 8)}@prueba.test`;
-    const password = 'Clave-Segura-E2E-2026';
+    // Clave generada en cada ejecución (no es un secreto real).
+    const password = `Clave-${randomUUID().slice(0, 8)}-E2e9`;
     await page.goto('/registro');
     await page.getByLabel('Nombre completo').fill('Turista MFA');
     await page.getByLabel('Correo electrónico').fill(email);
