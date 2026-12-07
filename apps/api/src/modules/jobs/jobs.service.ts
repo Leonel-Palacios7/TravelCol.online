@@ -8,6 +8,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from '../auth/session.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
+import { TrustService } from '../businesses/trust.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -47,6 +48,7 @@ export class JobsService {
     private readonly sessions: SessionService,
     private readonly businesses: BusinessesService,
     private readonly lodging: LodgingService,
+    private readonly trust: TrustService,
   ) {}
 
   @Interval(60_000)
@@ -81,6 +83,12 @@ export class JobsService {
       const r = await this.businesses.runBilling();
       return r.issued + r.overdue + r.suspended;
     });
+  }
+
+  /** Tiempo y tasa de respuesta de los negocios: las conversaciones sin respuesta envejecen y cuentan. */
+  @Interval(6 * 3_600_000)
+  responseMetrics() {
+    return this.once('tiempo-respuesta', () => this.trust.recalcAllResponses());
   }
 
   @Interval(6 * 3_600_000)

@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { formatCOP, formatPhone } from '@/lib/format';
-import type { LodgingBookingRow, LodgingRoomOwner, MyBusiness } from '@/lib/types';
+import type { LodgingBookingRow, LodgingCancellation, LodgingRoomOwner, MyBusiness } from '@/lib/types';
 import { PanelTitle } from '@/components/panel/PanelShell';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HabitacionesPanel } from '@/components/hospedaje/HabitacionesPanel';
+import { PoliticaCancelacion } from '@/components/hospedaje/PoliticaCancelacion';
 import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHospedaje';
 
 /** Panel del hotel: tipos de habitación, calendario por noche y reservas recibidas. */
@@ -16,9 +17,10 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
   const negocios = await apiGet<MyBusiness[]>('/me/businesses');
   const b = negocios.find((n) => n.id === id);
   if (!b || !b.category.supportsLodging) notFound();
-  const [rooms, bookings] = await Promise.all([
+  const [rooms, bookings, politica] = await Promise.all([
     apiGet<LodgingRoomOwner[]>(`/me/businesses/${id}/rooms`),
     apiGet<LodgingBookingRow[]>(`/me/businesses/${id}/lodging-bookings`),
+    apiGet<LodgingCancellation>(`/me/businesses/${id}/lodging-policy`),
   ]);
   const proximas = bookings.filter((r) => r.status === 'CONFIRMED');
 
@@ -34,6 +36,11 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
       <section aria-labelledby="hab-titulo" className="mb-10">
         <h2 id="hab-titulo" className="mb-3 text-lg font-semibold text-selva-900">Habitaciones</h2>
         <HabitacionesPanel businessId={id} rooms={rooms} />
+      </section>
+
+      <section aria-labelledby="pol-titulo" className="mb-10">
+        <h2 id="pol-titulo" className="mb-3 text-lg font-semibold text-selva-900">Cancelaciones</h2>
+        <PoliticaCancelacion businessId={id} actual={politica.policy} />
       </section>
 
       <section aria-labelledby="res-titulo">
@@ -58,7 +65,10 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
                     </td>
                     <td className="px-2 py-3">{fechaCorta(r.checkIn)} → {fechaCorta(r.checkOut)}<p className="text-xs text-pizarra">{r.nights} noche(s)</p></td>
                     <td className="px-2 py-3 font-semibold">{formatCOP(r.totalCop)}</td>
-                    <td className="px-2 py-3"><EstadoHospedaje status={r.status} /></td>
+                    <td className="px-2 py-3">
+                      <EstadoHospedaje status={r.status} />
+                      {r.refund && <p className="mt-1 text-xs text-pizarra">Devolución al huésped: {formatCOP(r.refund.cop)} ({r.refund.percent} %)</p>}
+                    </td>
                     <td className="px-4 py-3 text-xs">
                       {r.payout?.status === 'PAID' ? (
                         <><p className="font-semibold text-selva-900">{formatCOP(r.payout.payoutCop ?? 0)}</p><p className="text-pizarra">Ref. {r.payout.reference}</p></>

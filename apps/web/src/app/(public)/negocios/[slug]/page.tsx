@@ -4,13 +4,16 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ChevronRight, Clock, Globe, MapPin, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
 import { apiGetOrNull } from '@/lib/api-server';
-import type { BusinessPublic, BusinessReviewPage, LodgingRoomPublic } from '@/lib/types';
+import type { BusinessPublic, BusinessReviewPage, LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { ReservaHospedaje } from '@/components/hospedaje/ReservaHospedaje';
 import { hoursJsonLd } from '@travelcol/contracts';
 import { getSession } from '@/lib/session';
 import { HoursWeek, OpenNowBadge } from '@/components/negocios/Horario';
 import { FavoritoNegocio } from '@/components/negocios/FavoritoNegocio';
 import { CompartirNegocio } from '@/components/negocios/CompartirNegocio';
+import { EscribirNegocio } from '@/components/confianza/EscribirNegocio';
+import { ReportarNegocio } from '@/components/confianza/ReportarNegocio';
+import { SelloVerificado } from '@/components/confianza/SelloVerificado';
 import { RegistrarVisto, VistosRecientes } from '@/components/negocios/VistosRecientes';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { ResenaForm } from '@/components/negocios/ResenaForm';
@@ -63,7 +66,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
     getSession(),
     apiGetOrNull<BusinessReviewPage>(`/businesses/${encodeURIComponent(b.slug)}/reviews?pageSize=20`, { auth: false }),
     b.category.supportsLodging
-      ? apiGetOrNull<{ rooms: LodgingRoomPublic[] }>(`/businesses/${encodeURIComponent(b.slug)}/rooms`, { auth: false, revalidate: 60 })
+      ? apiGetOrNull<{ rooms: LodgingRoomPublic[]; cancellation: LodgingCancellation }>(`/businesses/${encodeURIComponent(b.slug)}/rooms`, { auth: false, revalidate: 60 })
       : Promise.resolve(null),
   ]);
   const foto = fotoNegocio(b.category.slug);
@@ -123,6 +126,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-selva-900">
               <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
             </span>
+            {b.verified && <SelloVerificado className="bg-white/95 px-3 py-1" />}
             {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
             {b.isDemo && <DemoBadge />}
           </div>
@@ -147,7 +151,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </p>
           )}
           {hospedaje && hospedaje.rooms.length > 0 && (
-            <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} />
+            <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
           )}
 
           {b.weeklyHours?.length ? (
@@ -180,7 +184,9 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
           <p className="mt-8 text-xs text-pizarra">
             La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.
+            {b.verified ? ' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).' : ''}
           </p>
+          <div className="mt-3"><ReportarNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} /></div>
         </div>
 
         <aside className="reveal" data-reveal="right">
@@ -200,6 +206,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 <MessageCircle className="h-4 w-4" aria-hidden />Escribir por WhatsApp
               </a>
             )}
+            <EscribirNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} responseMinutes={b.responseMinutes} responseRate={b.responseRate} />
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
               <div className="flex gap-2">
                 <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" /></dt>

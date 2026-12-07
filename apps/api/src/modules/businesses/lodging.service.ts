@@ -1,10 +1,10 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { z } from 'zod';
 import {
-  addDays, daysBetween, LODGING_HORIZON_DAYS, stayNights, toCents, todayInBogota, type CheckoutDto,
+  addDays, checkInInstant, describeCancellationPolicy, refundPercentFor, daysBetween, LODGING_HORIZON_DAYS, stayNights, toCents, todayInBogota, type CheckoutDto,
   type calendarQuerySchema, type calendarUpdateSchema, type lodgingBookingCreateSchema, type roomCreateSchema, type roomUpdateSchema,
 } from '@travelcol/contracts';
-import type { Prisma } from '../../generated/prisma/client';
+import type { CancellationPolicy, Prisma } from '../../generated/prisma/client';
 import { PrismaService, type Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { humanCode } from '../../common/crypto';
@@ -132,16 +132,18 @@ export class LodgingService {
   // ------------------------------------------------------------------ Público
   /** Habitaciones activas de un hotel publicado; con fechas, cotiza y calcula disponibilidad. */
   async publicRooms(slug: string, stay?: { checkIn: string; checkOut: string; guests: number }) {
-    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', category: { supportsLodging: true } }, select: { id: true } });
+    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', category: { supportsLodging: true } }, select: { id: true, lodgingCancellationPolicy: true } });
     if (!b) throw new NotFoundException('Hospedaje no encontrado o no disponible');
     const rooms = await this.prisma.lodgingRoom.findMany({ where: { businessId: b.id, isActive: true }, orderBy: { sortOrder: 'asc' }, select: roomPublicSelect });
-    if (!stay) return { rooms: rooms.map((r) => ({ ...r, quote: null })) };
+    const cancellation = { policy: b.lodgingCancellationPolicy, description: describeCancellationPolicy(b.lodgingCancellationPolicy) };
+    if (!stay) return { cancellation, rooms: rooms.map((r) => ({ ...r, quote: null })) };
     this.assertBookableDates(stay.checkIn, stay.checkOut);
     const nights = stayNights(stay.checkIn, stay.checkOut);
     const rows = await this.prisma.lodgingNight.findMany({
       where: { roomId: { in: rooms.map((r) => r.id) }, date: { gte: toDbDate(nights[0]!), lte: toDbDate(nights[nights.length - 1]!) } },
     });
     return {
+      cancellation,
       stay: { ...stay, nights: nights.length },
       rooms: rooms.map((r) => {
         const q = quoteStay(r, nights, rows.filter((n) => n.roomId === r.id));
@@ -171,7 +173,7 @@ export class LodgingService {
       if (!locked) throw new NotFoundException('Habitación no disponible');
       const room = await tx.lodgingRoom.findUniqueOrThrow({
         where: { id: input.roomId },
-        include: { business: { select: { id: true, name: true, status: true, ownerId: true, category: { select: { supportsLodging: true } } } } },
+        include: { business: { select: { id: true, name: true, status: true, ownerId: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
       });
       if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging) throw new NotFoundException('Hospedaje no disponible');
       if (room.business.ownerId === user.id) throw new ForbiddenException('No puedes reservar en tu propio hospedaje');
@@ -196,6 +198,7 @@ export class LodgingService {
           roomName: room.name, businessName: room.business.name,
           nightlyPrices: q.nights.map(({ date, priceCop }) => ({ date, priceCop })), totalCop: q.totalCop,
           contactPhone: input.contactPhone, notes: input.notes,
+          cancellationPolicy: room.business.lodgingCancellationPolicy,
           holdExpiresAt: new Date(Date.now() + env().BOOKING_HOLD_MINUTES * 60_000),
         },
       });
@@ -207,19 +210,82 @@ export class LodgingService {
 
   async myBookings(userId: string) {
     const rows = await this.prisma.lodgingBooking.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100, include: { business: { select: { slug: true } } } });
-    return rows.map((r) => ({ ...toBookingDto(r), businessSlug: r.business.slug }));
+    const now = new Date();
+    return rows.map((r) => ({
+      ...toBookingDto(r),
+      businessSlug: r.business.slug,
+      // Lo que se devolvería si cancela ahora (solo reservas pagadas que aún no empiezan).
+      cancelQuote: r.status === 'CONFIRMED' && r.payoutStatus !== 'PAID' && !cancellationQuote(r, now).started
+        ? (({ refundPercent, refundCop }) => ({ refundPercent, refundCop }))(cancellationQuote(r, now))
+        : null,
+    }));
   }
 
-  async cancelMine(userId: string, id: string, reason = 'Cancelada por el huésped') {
-    const b = await this.prisma.lodgingBooking.findUnique({ where: { id } });
+  /**
+   * Cancelación por el huésped.
+   * - Sin pagar: libera el cupo.
+   * - Pagada: aplica la política que tenía el hotel al reservar (Flexible, Moderada o Estricta) contando
+   *   las horas hasta la llegada (15:00, hora de Colombia). Libera el cupo, deja el reembolso por ejecutar
+   *   en Wompi y el resto queda como liquidación al hotel.
+   */
+  async cancelMine(userId: string, id: string, reason?: string, now = new Date()) {
+    const b = await this.prisma.lodgingBooking.findUnique({ where: { id }, include: { business: { select: { ownerId: true } } } });
     if (!b || b.userId !== userId) throw new NotFoundException('Reserva no encontrada');
-    // Con pago confirmado, la cancelación sigue la política de reembolsos (pendiente de definir).
-    if (b.status !== 'PENDING_PAYMENT') throw new ConflictException('Solo puedes cancelar aquí reservas sin pagar');
+    if (b.status === 'PENDING_PAYMENT') {
+      await this.prisma.$transaction(async (tx) => {
+        const ok = await tx.lodgingBooking.updateMany({ where: { id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason || 'Cancelada por el huésped', holdExpiresAt: null } });
+        if (ok.count === 1) await this.release(tx, b);
+      });
+      return { ok: true, refundCop: 0, refundPercent: 0 };
+    }
+    if (b.status !== 'CONFIRMED') throw new ConflictException('Esta reserva ya no se puede cancelar');
+    if (b.payoutStatus === 'PAID') throw new ConflictException('Esta reserva ya se liquidó al hotel. Escríbenos desde Contacto para revisarla.');
+    const q = cancellationQuote(b, now);
+    if (q.started) throw new ConflictException('La estadía ya empezó; habla directamente con el hotel.');
     await this.prisma.$transaction(async (tx) => {
-      const ok = await tx.lodgingBooking.updateMany({ where: { id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, holdExpiresAt: null } });
-      if (ok.count === 1) await this.release(tx, b);
+      const ok = await tx.lodgingBooking.updateMany({
+        where: { id, status: 'CONFIRMED', payoutStatus: { not: 'PAID' } },
+        data: {
+          status: 'CANCELLED', cancelledAt: now, cancelReason: reason || 'Cancelada por el huésped',
+          refundPercent: q.refundPercent, refundCop: q.refundCop, refundStatus: q.refundCop > 0 ? 'REQUESTED' : null,
+          // Lo que no se devuelve sigue siendo del hotel.
+          payoutStatus: b.totalCop - q.refundCop > 0 ? 'PENDING' : 'NOT_DUE',
+        },
+      });
+      if (ok.count !== 1) throw new ConflictException('La reserva cambió mientras cancelabas. Vuelve a intentarlo.');
+      await this.release(tx, b);
+      await this.audit.log({ actorId: userId, action: 'LODGING_BOOKING_CANCELLED', entityType: 'LodgingBooking', entityId: id, metadata: { policy: b.cancellationPolicy, hoursBefore: Math.floor(q.hoursBefore), refundPercent: q.refundPercent, refundCop: q.refundCop } }, tx);
+      await this.notifications.notify({ userId: b.business.ownerId, type: 'LODGING_CANCELLED', title: 'Un huésped canceló su reserva', body: `${b.code} · ${fromDbDate(b.checkIn)} a ${fromDbDate(b.checkOut)}. Las noches volvieron a quedar libres.`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
+      if (q.refundCop > 0) await this.notifications.notifyAdmins({ type: 'LODGING_REFUND', title: 'Reembolso de hospedaje por hacer', body: `${b.code}: devolver $${q.refundCop.toLocaleString('es-CO')} (${q.refundPercent} %) en Wompi`, link: '/admin/hospedaje?refund=REQUESTED' }, tx);
     });
-    return { ok: true };
+    return { ok: true, refundCop: q.refundCop, refundPercent: q.refundPercent };
+  }
+
+  /** El dueño elige la política de cancelación; aplica a las reservas nuevas. */
+  async setPolicy(userId: string, businessId: string, policy: CancellationPolicy) {
+    const b = await this.prisma.business.findFirst({ where: { id: businessId, ownerId: userId, category: { supportsLodging: true } }, select: { id: true } });
+    if (!b) throw new NotFoundException('Hospedaje no encontrado');
+    await this.prisma.business.update({ where: { id: businessId }, data: { lodgingCancellationPolicy: policy } });
+    await this.audit.log({ actorId: userId, action: 'LODGING_POLICY_CHANGED', entityType: 'Business', entityId: businessId, metadata: { policy } });
+    return { policy, description: describeCancellationPolicy(policy) };
+  }
+
+  async ownerPolicy(userId: string, businessId: string) {
+    const b = await this.prisma.business.findFirst({ where: { id: businessId, ownerId: userId }, select: { lodgingCancellationPolicy: true } });
+    if (!b) throw new NotFoundException('Hospedaje no encontrado');
+    return { policy: b.lodgingCancellationPolicy, description: describeCancellationPolicy(b.lodgingCancellationPolicy) };
+  }
+
+  /** Registra que el reembolso ya se hizo en Wompi (referencia de la devolución). */
+  async registerRefund(actorId: string, id: string, reference: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const ok = await tx.lodgingBooking.updateMany({ where: { id, refundStatus: 'REQUESTED' }, data: { refundStatus: 'EXECUTED', refundReference: reference, refundedAt: new Date() } });
+      if (ok.count !== 1) throw new ConflictException('Esta reserva no tiene un reembolso pendiente');
+      const b = await tx.lodgingBooking.findUniqueOrThrow({ where: { id } });
+      await this.audit.log({ actorId, action: 'LODGING_REFUND_EXECUTED', entityType: 'LodgingBooking', entityId: id, metadata: { refundCop: b.refundCop, reference } }, tx);
+      await this.notifications.notify({ userId: b.userId, type: 'LODGING_REFUND', title: 'Te devolvimos el dinero de tu reserva', body: `${b.code}: $${(b.refundCop ?? 0).toLocaleString('es-CO')}. Según tu medio de pago, puede tardar unos días en verse.`, link: '/cuenta/hospedajes' }, tx);
+      return { ok: true };
+    });
   }
 
   /** Libera el cupo de las reservas sin pagar cuyo apartado venció. */
@@ -333,9 +399,9 @@ export class LodgingService {
   }
 
   // ------------------------------------------------------------------ Administración
-  async adminBookings(payout?: 'PENDING' | 'PAID') {
+  async adminBookings(payout?: 'PENDING' | 'PAID', refund?: 'REQUESTED' | 'EXECUTED') {
     const rows = await this.prisma.lodgingBooking.findMany({
-      where: payout ? { payoutStatus: payout } : { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      where: refund ? { refundStatus: refund } : payout ? { payoutStatus: payout } : { status: { in: ['CONFIRMED', 'COMPLETED', 'CANCELLED'] }, payoutStatus: { not: 'NOT_DUE' } },
       orderBy: [{ checkIn: 'asc' }],
       take: 300,
       include: { business: { select: { name: true, slug: true, phone: true } }, payments: { where: { status: 'APPROVED' }, select: { reference: true, providerTransactionId: true, paymentMethodType: true } } },
@@ -353,10 +419,12 @@ export class LodgingService {
     return this.prisma.$transaction(async (tx) => {
       const b = await tx.lodgingBooking.findUnique({ where: { id } });
       if (!b) throw new NotFoundException('Reserva no encontrada');
-      if (input.feeCop > b.totalCop) throw new BadRequestException('El costo de Wompi no puede superar el total');
-      const payoutCop = b.totalCop - input.feeCop;
+      // Si el huésped canceló, al hotel le corresponde lo que no se devolvió.
+      const retained = b.totalCop - (b.refundCop ?? 0);
+      if (input.feeCop > retained) throw new BadRequestException('El costo de Wompi no puede superar lo que corresponde al hotel');
+      const payoutCop = retained - input.feeCop;
       const ok = await tx.lodgingBooking.updateMany({
-        where: { id, payoutStatus: 'PENDING', status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        where: { id, payoutStatus: 'PENDING', status: { in: ['CONFIRMED', 'COMPLETED', 'CANCELLED'] } },
         data: { payoutStatus: 'PAID', payoutFeeCop: input.feeCop, payoutCop, payoutReference: input.reference, payoutPaidAt: new Date(), payoutById: actorId },
       });
       if (ok.count !== 1) throw new ConflictException('Esta reserva no tiene una liquidación pendiente');
@@ -389,7 +457,16 @@ function toBookingDto(b: Prisma.LodgingBookingGetPayload<object> & { user?: { fu
     contactPhone: b.contactPhone, notes: b.notes,
     holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null, confirmedAt: b.confirmedAt?.toISOString() ?? null,
     cancelledAt: b.cancelledAt?.toISOString() ?? null, createdAt: b.createdAt.toISOString(),
+    cancellationPolicy: b.cancellationPolicy,
+    refund: b.refundCop != null ? { percent: b.refundPercent, cop: b.refundCop, status: b.refundStatus, reference: b.refundReference, refundedAt: b.refundedAt?.toISOString() ?? null } : null,
     // El hotel ve nombre y celular de contacto; nunca el correo del huésped.
     ...(b.user ? { guest: { fullName: b.user.fullName } } : {}),
   };
+}
+
+/** Reembolso según la política copiada en la reserva y las horas que faltan para la llegada. */
+export function cancellationQuote(b: { checkIn: Date; totalCop: number; cancellationPolicy: CancellationPolicy }, now = new Date()) {
+  const hoursBefore = (checkInInstant(fromDbDate(b.checkIn)).getTime() - now.getTime()) / 3_600_000;
+  const refundPercent = hoursBefore < 0 ? 0 : refundPercentFor(b.cancellationPolicy, hoursBefore);
+  return { hoursBefore, started: hoursBefore < 0, refundPercent, refundCop: Math.round((b.totalCop * refundPercent) / 100) };
 }

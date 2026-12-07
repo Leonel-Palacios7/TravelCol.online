@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { BadgeCheck, MapPin, MessageCircle } from 'lucide-react';
+import { MapPin, MessageCircle, Sparkles } from 'lucide-react';
+import { SelloVerificado } from '../confianza/SelloVerificado';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
 import { formatCOP } from '@/lib/format';
@@ -39,7 +40,7 @@ export function BusinessCard({
           </span>
           {b.plan.isFeatured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
-              <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+              <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Destacado
             </span>
           )}
@@ -61,6 +62,7 @@ export function BusinessCard({
           </Link>
         </h3>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {b.verified && <SelloVerificado />}
           <ResumenCalificacion rating={b.rating} />
           {b.whatsapp && (
             <span className="inline-flex items-center gap-1 text-xs text-selva-700">

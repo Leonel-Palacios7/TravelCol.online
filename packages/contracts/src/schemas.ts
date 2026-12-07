@@ -314,11 +314,23 @@ export const businessSearchSchema = z
     whatsapp: z.enum(['1']).optional(),
     /** Calificación mínima (promedio de reseñas publicadas). */
     calificacion: z.coerce.number().int().min(1).max(5).optional(),
+    /** "1" = solo negocios verificados por la administración. */
+    verificado: z.enum(['1']).optional(),
+    /** Hospedaje con cupo para estas fechas (AAAA-MM-DD; noches de llegada a salida − 1). */
+    llegada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida').optional(),
+    salida: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida').optional(),
+    huespedes: z.coerce.number().int().min(1).max(30).optional(),
     orden: z.enum(BUSINESS_SORTS).default('destacados'),
     page: z.coerce.number().int().min(1).max(1000).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(24),
   })
-  .strict();
+  .strict()
+  .refine((v) => !v.llegada === !v.salida, { message: 'Indica llegada y salida', path: ['salida'] })
+  .refine((v) => {
+    if (!v.llegada || !v.salida) return true;
+    const noches = (Date.parse(`${v.salida}T00:00:00Z`) - Date.parse(`${v.llegada}T00:00:00Z`)) / 86_400_000;
+    return Number.isInteger(noches) && noches >= 1 && noches <= 30;
+  }, { message: 'Entre 1 y 30 noches', path: ['salida'] });
 
 /** Ubicaciones para el mapa de un municipio. */
 export const businessMapSchema = z

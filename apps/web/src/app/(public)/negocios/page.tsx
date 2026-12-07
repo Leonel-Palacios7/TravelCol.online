@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { todayInBogota } from '@travelcol/contracts';
 import Link from 'next/link';
 import { List, Map as MapIcon, Store } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
@@ -40,8 +41,15 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const whatsapp = str(sp.whatsapp) === '1' ? '1' : '';
   const calificacion = ['3', '4', '5'].includes(str(sp.calificacion)) ? str(sp.calificacion) : '';
   const orden = ORDENES.some((o) => o.v === str(sp.orden)) ? str(sp.orden) : '';
+  const verificado = str(sp.verificado) === '1' ? '1' : '';
+  const fecha = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+  let llegada = fecha(str(sp.llegada));
+  let salida = fecha(str(sp.salida));
+  if (!llegada || !salida || salida <= llegada) { llegada = ''; salida = ''; }
+  const huespedes = /^([1-9]|[12]\d|30)$/.test(str(sp.huespedes)) ? str(sp.huespedes) : '';
+  const hoy = todayInBogota();
   const vista = str(sp.vista) === 'mapa' ? 'mapa' : '';
-  const filtrosActivos = [abierto, whatsapp, calificacion, orden].filter(Boolean).length;
+  const filtrosActivos = [abierto, whatsapp, calificacion, orden, verificado, llegada].filter(Boolean).length;
 
   const params = new URLSearchParams({ page: String(page), pageSize: '12' });
   if (q) params.set('q', q);
@@ -51,6 +59,8 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   if (whatsapp) params.set('whatsapp', '1');
   if (calificacion) params.set('calificacion', calificacion);
   if (orden) params.set('orden', orden);
+  if (verificado) params.set('verificado', '1');
+  if (llegada) { params.set('llegada', llegada); params.set('salida', salida); if (huespedes) params.set('huespedes', huespedes); }
   const mapaParams = new URLSearchParams();
   if (category) mapaParams.set('category', category);
   if (destination) mapaParams.set('destination', destination);
@@ -64,7 +74,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const pages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
   const link = (o: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, calificacion, orden, vista };
+    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, calificacion, orden, vista, verificado, llegada, salida, huespedes };
     for (const [k, v] of Object.entries({ ...base, ...o })) if (v) p.set(k, v);
     return `/negocios${p.size ? `?${p}` : ''}`;
   };
@@ -116,6 +126,10 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
                 <input type="checkbox" name="whatsapp" value="1" defaultChecked={!!whatsapp} className="h-4 w-4 accent-naranja-600" />
                 Atiende por WhatsApp
               </label>
+              <label className="flex items-center gap-2 rounded-xl bg-selva-50 px-3 py-2.5 text-sm font-medium text-selva-900">
+                <input type="checkbox" name="verificado" value="1" defaultChecked={!!verificado} className="h-4 w-4 accent-naranja-600" />
+                Solo verificados
+              </label>
               <div>
                 <label htmlFor="calificacion" className="sr-only">Calificación mínima</label>
                 <select id="calificacion" name="calificacion" defaultValue={calificacion} className="input">
@@ -132,6 +146,21 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
                 </select>
               </div>
             </div>
+            <fieldset className="mt-3 grid gap-3 rounded-xl bg-naranja-50/60 p-3 ring-1 ring-naranja-200 sm:grid-cols-[1fr_1fr_8rem]">
+              <legend className="px-1 text-sm font-semibold text-selva-900">Hospedaje con cupo en tus fechas</legend>
+              <div>
+                <label htmlFor="llegada" className="label">Llegada</label>
+                <input id="llegada" name="llegada" type="date" min={hoy} defaultValue={llegada} className="input" />
+              </div>
+              <div>
+                <label htmlFor="salida" className="label">Salida</label>
+                <input id="salida" name="salida" type="date" min={hoy} defaultValue={salida} className="input" />
+              </div>
+              <div>
+                <label htmlFor="huespedes" className="label">Huéspedes</label>
+                <input id="huespedes" name="huespedes" type="number" min={1} max={30} defaultValue={huespedes || ''} placeholder="2" className="input" />
+              </div>
+            </fieldset>
           </details>
         </form>
       </div>

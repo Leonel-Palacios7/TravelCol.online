@@ -142,3 +142,49 @@ planes). En **Administración → Pagos a hoteles** se registra la transferencia
 - Revisión jurídica y tributaria de recaudar dinero de terceros (mandato/recaudo, facturación del
   hotel al huésped, retenciones). No es asesoría legal: requiere contador/abogado.
 - Filtro "disponible en estas fechas" en el directorio.
+
+## Mensajes y confianza
+
+### Mensajes entre viajeros y negocios
+
+- En la ficha, **Enviar mensaje** abre (o continúa) una conversación por viajero y negocio. Se exige sesión con correo verificado; el dueño no puede escribirse a sí mismo.
+- Bandeja en **Mi cuenta → Mensajes**, con pestaña *Mis negocios* para dueños y contador de no leídos en el menú (se actualiza cada minuto; el hilo abierto, cada 10 s).
+- Avisos: una notificación y un correo por *tanda* (solo si el destinatario ya había leído todo), no uno por mensaje.
+- Anti-abuso: 30 mensajes por minuto por usuario, máximo 15 conversaciones nuevas por día, mensajes de hasta 2.000 caracteres. Los mensajes con enlaces muestran una advertencia de seguridad. El dueño puede **bloquear** al viajero de una conversación.
+- Privacidad: el negocio ve el nombre corto del viajero («Ana M.»), nunca su correo. Si el viajero tiene reservas de hospedaje con el negocio, el dueño ve sus códigos y fechas.
+- **Tiempo y tasa de respuesta** (últimos 90 días, desde 3 conversaciones): mediana de minutos hasta la primera respuesta y % respondido en 24 h. Se recalcula al responder y cada 6 horas en el worker. La ficha muestra «Suele responder en…».
+
+### Negocio verificado
+
+- El dueño sube **RUT**, **certificado de Cámara de Comercio** o **RNT** (PDF, JPG o PNG, máx. 10 MB) en *Mis negocios → Verificar negocio*. El archivo es privado (`private/business-verification/…`); a las imágenes se les quita EXIF y los PDF con JavaScript se rechazan.
+- Soporte o administración lo revisa en **/admin/negocios/verificacion** (cada descarga queda en la auditoría). Al aprobar, la ficha y las tarjetas muestran el sello **Verificado** y el directorio permite filtrar «Solo verificados». Solo ADMIN puede quitar el sello.
+
+### Reportes de negocios
+
+- Cualquier usuario verificado puede **reportar** un negocio (datos equivocados, cerrado, estafa, cobros abusivos, trato inapropiado, actividad ilegal u otro). Un solo reporte abierto por persona y negocio.
+- Cola en **/admin/negocios/reportes** con el número de reportes abiertos por negocio. Al resolver o descartar, el usuario recibe la respuesta en sus notificaciones.
+
+### Reseñas «Se hospedó aquí»
+
+Las reseñas de quien tuvo una estadía confirmada (reservada por TravelCol y ya iniciada) muestran el sello **Se hospedó aquí**.
+
+### Filtro por fechas
+
+En *Más filtros* del directorio: **llegada, salida y huéspedes** muestran solo hospedajes con al menos un tipo de habitación libre todas las noches y con capacidad suficiente.
+
+### Cancelación de hospedaje
+
+Decisión de Leonel (7-dic-2026): **cada hotel elige** su política entre Flexible, Moderada o Estricta (las mismas reglas de las experiencias, `packages/contracts/src/policies.ts`).
+
+| Política | Reembolso |
+|---|---|
+| Flexible | 100 % con 24 h o más de anticipación |
+| Moderada (por defecto) | 100 % con 72 h o más; 50 % entre 72 y 24 h |
+| Estricta | 50 % con 7 días o más |
+
+- La anticipación se cuenta hasta las **3:00 p. m. (hora de Colombia) del día de llegada**. La política se copia en la reserva: si el hotel la cambia, no afecta reservas hechas.
+- El viajero ve la política antes de pagar y, en *Mis hospedajes*, cuánto le devolverían si cancela hoy.
+- Al cancelar una reserva pagada: se liberan las noches, el reembolso queda **por hacer** y lo que no se devuelve sigue siendo del hotel. La administración hace la devolución en el panel de Wompi y registra su referencia en *Pagos a hoteles → Reembolsos por hacer*; el huésped recibe un aviso.
+- Liquidación al hotel = cobrado − devuelto − costo de Wompi (restricción en la base de datos). Si la reserva ya se liquidó al hotel, el huésped no puede cancelar desde la app (debe escribir a Contacto): por eso se recomienda liquidar después de la llegada.
+
+**Pendiente antes de producción:** revisión jurídica de las políticas frente al Estatuto del Consumidor (Ley 1480 de 2011, derecho de retracto) y automatizar el reembolso con la API de Wompi.

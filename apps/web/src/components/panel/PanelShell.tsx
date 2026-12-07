@@ -6,6 +6,7 @@ export interface PanelNavItem {
   label: string;
   icon: IconName;
   exact?: boolean;
+  badge?: 'mensajes';
 }
 
 /** Estructura común de los paneles: navegación lateral (horizontal en móvil) y contenido. */

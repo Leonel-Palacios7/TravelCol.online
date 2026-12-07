@@ -161,10 +161,9 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     const paid = await ctx.prisma.lodgingBooking.findUniqueOrThrow({ where: { id: bk.id } });
     expect(paid).toMatchObject({ status: 'CONFIRMED', payoutStatus: 'PENDING', holdExpiresAt: null });
     expect(await ctx.prisma.notification.count({ where: { userId: b.ownerId, type: 'LODGING_BOOKED' } })).toBe(1);
-    // Confirmada ya no vence ni se cancela desde la cuenta.
+    // Confirmada ya no vence (la cancelación con reembolso se prueba en trust.spec).
     await ctx.app.get(LodgingService).expireHolds(new Date(Date.now() + 86_400_000));
     expect((await ctx.prisma.lodgingBooking.findUniqueOrThrow({ where: { id: bk.id } })).status).toBe('CONFIRMED');
-    expect((await c.post(`/me/lodging-bookings/${bk.id}/cancel`)).status).toBe(409);
 
     // Liquidación: soporte consulta pero no registra; el admin registra total − costo Wompi.
     const sup = await createUser(ctx.prisma, 'SUPPORT');

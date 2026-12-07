@@ -28,6 +28,7 @@ const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
 export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
+  verifiedAt: true, responseRate: true, responseMinutes: true,
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
   plan: { select: { slug: true, name: true, isFeatured: true } },
@@ -41,13 +42,14 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, ...rest } = b;
   return {
     ...rest,
     lodgingFromCop: rooms[0]?.basePriceCop ?? null,
     weeklyHours: hours.success ? hours.data : null,
     location: latitude != null && longitude != null ? { lat: Number(latitude), lng: Number(longitude) } : null,
     rating: { avg: Number(ratingAvg), count: b.ratingCount },
+    verified: verifiedAt != null,
   };
 }
 
@@ -92,9 +94,26 @@ export class BusinessesService {
     });
   }
 
+  /** Hoteles con al menos un tipo de habitación libre todas las noches del rango y cupo para los huéspedes. */
+  private async lodgingAvailableIds(llegada: string, salida: string, huespedes: number) {
+    const rows = await this.prisma.$queryRaw<Array<{ business_id: string }>>`
+      SELECT DISTINCT r.business_id
+      FROM lodging_rooms r
+      WHERE r.is_active AND r.max_guests >= ${huespedes}
+        AND NOT EXISTS (
+          SELECT 1 FROM lodging_nights n
+          WHERE n.room_id = r.id AND n.date >= ${llegada}::date AND n.date < ${salida}::date
+            AND (n.closed OR n.reserved_units >= r.units)
+        )`;
+    return rows.map((r) => r.business_id);
+  }
+
   async search(q: z.output<typeof businessSearchSchema>, now = new Date()) {
+    const disponibles = q.llegada && q.salida ? await this.lodgingAvailableIds(q.llegada, q.salida, q.huespedes ?? 1) : undefined;
     const where: Prisma.BusinessWhereInput = {
       status: 'ACTIVE',
+      id: disponibles ? { in: disponibles } : undefined,
+      verifiedAt: q.verificado ? { not: null } : undefined,
       category: q.category ? { slug: q.category } : undefined,
       destination: q.destination ? { slug: q.destination } : undefined,
       whatsapp: q.whatsapp ? { not: null } : undefined,

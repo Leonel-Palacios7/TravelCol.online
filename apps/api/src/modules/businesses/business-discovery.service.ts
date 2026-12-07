@@ -18,7 +18,7 @@ export const MAX_REVIEW_PHOTOS = 3;
 const URL_RE = /(https?:\/\/|www\.)/i;
 
 const reviewSelect = {
-  id: true, rating: true, comment: true, createdAt: true,
+  id: true, rating: true, comment: true, createdAt: true, userId: true,
   user: { select: { fullName: true } },
   photos: { orderBy: { sortOrder: 'asc' }, select: { id: true, storageKey: true } },
 } satisfies Prisma.BusinessReviewSelect;
@@ -31,8 +31,10 @@ export function nombrePublico(fullName: string) {
   return apellido ? `${nombre} ${apellido[0]!.toUpperCase()}.` : (nombre ?? 'Usuario');
 }
 
-const toReview = (r: ReviewRow) => ({
+const toReview = (r: ReviewRow, stayed = false) => ({
   id: r.id,
+  /** El autor tuvo una estadía confirmada en este hospedaje (reservada por TravelCol). */
+  stayed,
   rating: r.rating,
   comment: r.comment,
   createdAt: r.createdAt.toISOString(),
@@ -85,7 +87,15 @@ export class BusinessDiscoveryService {
       this.prisma.businessReview.groupBy({ by: ['rating'], where, orderBy: { rating: 'desc' }, _count: true }),
     ]);
     const distribution = Object.fromEntries([5, 4, 3, 2, 1].map((n) => [n, dist.find((d) => d.rating === n)?._count ?? 0]));
-    return { items: rows.map(toReview), total, page, pageSize, distribution };
+    // Sello "Se hospedó aquí": estadía confirmada reservada por TravelCol que ya empezó.
+    const stays = rows.length
+      ? await this.prisma.lodgingBooking.findMany({
+          where: { businessId: b.id, userId: { in: rows.map((r) => r.userId) }, status: { in: ['CONFIRMED', 'COMPLETED'] }, checkIn: { lte: new Date() } },
+          distinct: ['userId'], select: { userId: true },
+        })
+      : [];
+    const stayed = new Set(stays.map((s) => s.userId));
+    return { items: rows.map((r) => toReview(r, stayed.has(r.userId))), total, page, pageSize, distribution };
   }
 
   async createReview(

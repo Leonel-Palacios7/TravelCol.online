@@ -47,6 +47,8 @@ export interface PlanRow { id: string; slug: string; name: string; description: 
 export interface GeoPoint { lat: number; lng: number }
 export interface BusinessReviewItem {
   id: string; rating: number; comment: string; createdAt: string; author: string; photos: Array<{ id: string; url: string }>;
+  /** El autor tuvo una estadía confirmada reservada por TravelCol. */
+  stayed?: boolean;
 }
 export interface BusinessReviewPage extends Paged<BusinessReviewItem> { distribution: Record<string, number> }
 export interface AdminBusinessReviewRow extends BusinessReviewItem {
@@ -61,6 +63,7 @@ export interface BusinessPublic {
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   lodgingFromCop: number | null;
+  verified: boolean; responseRate: number | null; responseMinutes: number | null;
   category: { slug: string; name: string; icon: string; adultsOnly: boolean; supportsLodging: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
@@ -76,6 +79,7 @@ export interface MyBusiness {
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
+  verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
   invoices: InvoiceRow[];
 }
@@ -100,4 +104,34 @@ export interface LodgingBookingRow {
   payout?: { status: string; payoutCop: number | null; feeCop?: number | null; reference: string | null; paidAt: string | null };
   business?: { name: string; slug: string; phone: string };
   payment?: { reference: string; providerTransactionId: string | null; paymentMethodType: string | null } | null;
+  cancellationPolicy?: 'FLEXIBLE' | 'MODERATE' | 'STRICT';
+  cancelledAt?: string | null;
+  refund?: { percent: number | null; cop: number; status: string | null; reference: string | null; refundedAt: string | null } | null;
+  /** Lo que se devolvería si el huésped cancela ahora (reservas pagadas que no han empezado). */
+  cancelQuote?: { refundPercent: number; refundCop: number } | null;
+}
+export interface LodgingCancellation { policy: 'FLEXIBLE' | 'MODERATE' | 'STRICT'; description: string }
+
+// ---------------------------------------------------------------- Mensajes y confianza
+export interface ConversationRow {
+  id: string; title: string; subtitle: string; preview: string; lastMessageAt: string; unread: boolean; blocked: boolean;
+  business: { name: string; slug: string; categorySlug: string };
+}
+export interface ChatMessage { id: string; body: string; hasLink: boolean; createdAt: string; mine: boolean }
+export interface ConversationDetail {
+  id: string; role: 'viajero' | 'negocio'; blocked: boolean; counterpart: string;
+  business: { name: string; slug: string; categoryName: string; categorySlug: string; verified: boolean; responseMinutes: number | null };
+  stays: Array<{ code: string; checkIn: string; checkOut: string; status: string }>;
+  messages: ChatMessage[];
+}
+export interface VerificationDoc { id: string; type: 'RUT' | 'CAMARA_COMERCIO' | 'RNT'; originalName: string; status: string; reviewNotes: string | null; createdAt: string }
+export interface MyVerification { verified: boolean; verifiedAt: string | null; docs: VerificationDoc[] }
+export interface AdminVerificationRow extends VerificationDoc {
+  mimeType: string; sizeBytes: number; reviewedAt: string | null;
+  business: { id: string; name: string; slug: string; address: string; phone: string; verifiedAt: string | null; owner: { fullName: string }; destination: { name: string } };
+}
+export interface AdminReportRow {
+  id: string; reason: string; details: string; status: string; resolutionNote: string | null; createdAt: string; resolvedAt: string | null;
+  business: { id: string; name: string; slug: string; status: string; verified: boolean; openReports: number };
+  reporter: { fullName: string; email: string };
 }

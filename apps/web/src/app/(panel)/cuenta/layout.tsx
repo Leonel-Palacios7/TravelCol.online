@@ -9,6 +9,7 @@ export default async function CuentaLayout({ children }: { children: React.React
   const nav: PanelNavItem[] = [
     { href: '/cuenta', label: 'Resumen', icon: 'dashboard', exact: true },
     { href: '/cuenta/reservas', label: 'Mis reservas', icon: 'bookings' },
+    { href: '/cuenta/mensajes', label: 'Mensajes', icon: 'chat', badge: 'mensajes' },
     { href: '/cuenta/hospedajes', label: 'Mis hospedajes', icon: 'bed' },
     { href: '/cuenta/favoritos', label: 'Favoritos', icon: 'heart' },
     { href: '/cuenta/notificaciones', label: 'Notificaciones', icon: 'bell' },

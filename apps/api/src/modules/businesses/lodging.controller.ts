@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import {
-  calendarQuerySchema, calendarUpdateSchema, lodgingBookingCreateSchema, lodgingPayoutSchema, roomCreateSchema, roomUpdateSchema, staySearchSchema,
+  calendarQuerySchema, calendarUpdateSchema, lodgingBookingCreateSchema, lodgingCancelSchema, lodgingPayoutSchema, lodgingPolicySchema, lodgingRefundSchema, roomCreateSchema, roomUpdateSchema, staySearchSchema,
 } from '@travelcol/contracts';
 import { AuthUser, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
@@ -47,8 +47,21 @@ export class LodgingController {
 
   @Post('me/lodging-bookings/:id/cancel')
   @HttpCode(200)
-  cancel(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
-    return this.lodging.cancelMine(u.id, id);
+  @ApiOperation({ summary: 'Cancela una reserva propia; si está pagada aplica la política del hotel' })
+  @ApiZodBody(lodgingCancelSchema)
+  cancel(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(lodgingCancelSchema)) b: z.output<typeof lodgingCancelSchema>) {
+    return this.lodging.cancelMine(u.id, id, b.reason);
+  }
+
+  @Get('me/businesses/:id/lodging-policy')
+  policy(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.lodging.ownerPolicy(u.id, id);
+  }
+
+  @Put('me/businesses/:id/lodging-policy')
+  @ApiZodBody(lodgingPolicySchema)
+  setPolicy(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(lodgingPolicySchema)) b: z.output<typeof lodgingPolicySchema>) {
+    return this.lodging.setPolicy(u.id, id, b.policy);
   }
 
   // ---------------------------------------------------------------- Dueño del hospedaje
@@ -96,8 +109,20 @@ export class AdminLodgingController {
   constructor(private readonly lodging: LodgingService) {}
 
   @Get()
-  list(@Query('payout') payout?: string) {
-    return this.lodging.adminBookings(payout === 'PENDING' || payout === 'PAID' ? payout : undefined);
+  list(@Query('payout') payout?: string, @Query('refund') refund?: string) {
+    return this.lodging.adminBookings(
+      payout === 'PENDING' || payout === 'PAID' ? payout : undefined,
+      refund === 'REQUESTED' || refund === 'EXECUTED' ? refund : undefined,
+    );
+  }
+
+  @Roles('ADMIN')
+  @Post(':id/refund')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Registra el reembolso hecho en Wompi al huésped que canceló' })
+  @ApiZodBody(lodgingRefundSchema)
+  refund(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(lodgingRefundSchema)) b: z.output<typeof lodgingRefundSchema>) {
+    return this.lodging.registerRefund(u.id, id, b.reference);
   }
 
   @Roles('ADMIN')

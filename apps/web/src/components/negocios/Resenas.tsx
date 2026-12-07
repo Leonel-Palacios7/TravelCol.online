@@ -1,3 +1,4 @@
+import { BedDouble } from 'lucide-react';
 import type { BusinessReviewPage } from '@/lib/types';
 import { formatDate } from '@/lib/format';
 import { Foto } from '../ui/Foto';
@@ -40,7 +41,10 @@ export function Resenas({ data, rating }: { data: BusinessReviewPage; rating: { 
                   {r.author[0]}
                 </span>
                 <div>
-                  <p className="font-semibold text-selva-900">{r.author}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 font-semibold text-selva-900">
+                    {r.author}
+                    {r.stayed && <span className="inline-flex items-center gap-1 rounded-full bg-selva-50 px-2 py-0.5 text-[11px] font-semibold text-selva-900 ring-1 ring-selva-900/10"><BedDouble className="h-3 w-3" aria-hidden />Se hospedó aquí</span>}
+                  </p>
                   <p className="text-xs text-pizarra">{formatDate(r.createdAt)}</p>
                 </div>
                 <Estrellas valor={r.rating} className="ml-auto" />

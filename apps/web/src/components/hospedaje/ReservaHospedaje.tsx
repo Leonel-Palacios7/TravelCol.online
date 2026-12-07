@@ -7,7 +7,7 @@ import { addDays, AMENITY_LABELS, MAX_NIGHTS, todayInBogota, type CheckoutDto } 
 import { api, ClientApiError } from '@/lib/api-client';
 import { redirectToWompi } from '@/lib/wompi';
 import { formatCOP } from '@/lib/format';
-import type { LodgingRoomPublic } from '@/lib/types';
+import type { LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { cn } from '@/lib/cn';
 
 interface Props {
@@ -16,7 +16,11 @@ interface Props {
   loggedIn: boolean;
   /** Habitaciones sin fechas (para mostrarlas antes de buscar). */
   rooms: LodgingRoomPublic[];
+  /** Política de cancelación que eligió el hotel (se muestra antes de pagar). */
+  cancelacion?: LodgingCancellation;
 }
+
+const NOMBRE_POLITICA = { FLEXIBLE: 'Flexible', MODERATE: 'Moderada', STRICT: 'Estricta' } as const;
 
 const fecha = (d: string) => new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 
@@ -24,7 +28,7 @@ const fecha = (d: string) => new Intl.DateTimeFormat('es-CO', { weekday: 'short'
  * Busca disponibilidad por fechas, cotiza cada habitación y aparta la elegida. El pago va por
  * Wompi (PSE, Nequi, Daviplata o tarjeta) y la reserva se confirma cuando Wompi avisa.
  */
-export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales }: Props) {
+export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, cancelacion }: Props) {
   const router = useRouter();
   const hoy = todayInBogota();
   const [checkIn, setCheckIn] = useState(addDays(hoy, 1));
@@ -76,7 +80,10 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales }: P
   return (
     <section id="hospedaje" className="mt-10 scroll-mt-28" aria-labelledby="hospedaje-titulo">
       <h2 id="hospedaje-titulo" className="text-xl font-semibold text-selva-900">Habitaciones y disponibilidad</h2>
-      <p className="mt-1 text-sm text-pizarra">Elige tus fechas, compara habitaciones y reserva con pago seguro por Wompi.</p>
+      <p className="mt-1 text-sm text-pizarra">
+        Elige tus fechas, compara habitaciones y reserva con pago seguro por Wompi.
+        {cancelacion ? ` Cancelación ${NOMBRE_POLITICA[cancelacion.policy].toLowerCase()}.` : ''}
+      </p>
 
       <form
         className="mt-4 grid gap-3 rounded-xl2 bg-white p-4 shadow-tarjeta ring-1 ring-selva-900/5 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end"
@@ -168,6 +175,11 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales }: P
                         <label htmlFor="notas-hospedaje" className="label">Notas para el hotel (opcional)</label>
                         <input id="notas-hospedaje" className="input" maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Hora de llegada, cama extra…" />
                       </div>
+                      {cancelacion && (
+                        <p className="rounded-xl bg-arena p-3 text-xs text-tinta/90 sm:col-span-2" data-testid="politica-cancelacion">
+                          <strong className="text-selva-900">Cancelación {NOMBRE_POLITICA[cancelacion.policy]}:</strong> {cancelacion.description} Se cuenta hasta las 3:00 p. m. del día de llegada.
+                        </p>
+                      )}
                       <p className="text-xs text-pizarra sm:col-span-2">
                         Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando Wompi apruebe el pago (PSE, Nequi, Daviplata o tarjeta).
                       </p>

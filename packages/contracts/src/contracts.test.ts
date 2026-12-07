@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyBps, refundPercentFor, registerSchema, colombianPhone, toCents, businessCreateSchema, businessUpdateSchema, invoicePaySchema } from './index';
+import { applyBps, refundPercentFor, registerSchema, colombianPhone, toCents, businessCreateSchema, businessUpdateSchema, invoicePaySchema , responseTimeLabel, reportCreateSchema, verificationReviewSchema } from './index';
 
 test('applyBps redondea a peso entero sin flotantes', () => {
   assert.equal(applyBps(150_000, 1200), 18_000);
@@ -133,4 +133,18 @@ test('hospedaje: noches de una estadía, límites y día de hoy en Colombia', ()
   assert.equal(todayInBogota(new Date('2026-12-08T04:30:00Z')), '2026-12-07');
   assert.equal(calendarUpdateSchema.safeParse({ from: '2026-12-10', to: '2026-12-12' }).success, false);
   assert.equal(calendarUpdateSchema.safeParse({ from: '2026-12-10', to: '2026-12-12', closed: true }).success, true);
+});
+
+test('etiqueta de tiempo de respuesta', () => {
+  assert.equal(responseTimeLabel(null), null);
+  assert.equal(responseTimeLabel(30), 'Suele responder en menos de una hora');
+  assert.equal(responseTimeLabel(180), 'Suele responder en pocas horas');
+  assert.equal(responseTimeLabel(600), 'Suele responder en el día');
+  assert.equal(responseTimeLabel(3000), 'Puede tardar más de un día en responder');
+});
+
+test('reporte exige detalle y motivo válido', () => {
+  assert.equal(reportCreateSchema.safeParse({ reason: 'FRAUD', details: 'corto' }).success, false);
+  assert.equal(reportCreateSchema.safeParse({ reason: 'FRAUD', details: 'Pidió pago por adelantado a otra cuenta' }).success, true);
+  assert.equal(verificationReviewSchema.safeParse({ decision: 'REJECTED' }).success, false);
 });

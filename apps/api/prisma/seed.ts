@@ -520,6 +520,7 @@ async function main() {
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
   await seedDemoBusinessReviews();
   await seedDemoRooms();
+  await seedDemoTrust();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
 }
 
@@ -545,6 +546,32 @@ async function seedDemoRooms() {
     if (!b || b._count.rooms > 0) continue;
     await prisma.lodgingRoom.createMany({ data: list.map((r, i) => ({ ...r, businessId: b.id, sortOrder: i })) });
   }
+}
+
+/** Confianza de DEMOSTRACIÓN: negocios verificados, política de cancelación y una conversación de ejemplo. */
+async function seedDemoTrust() {
+  const verificados = ['demo-hotel-mirador-del-rio', 'demo-panaderia-el-trigal', 'demo-drogueria-salud-villeta'];
+  await prisma.business.updateMany({ where: { slug: { in: verificados }, verifiedAt: null }, data: { verifiedAt: new Date() } });
+  await prisma.business.updateMany({ where: { slug: 'demo-hotel-hacienda-los-naranjos' }, data: { lodgingCancellationPolicy: 'FLEXIBLE' } });
+  const turista = await prisma.user.findUnique({ where: { email: 'turista.demo@travelcol.local' }, select: { id: true } });
+  const b = await prisma.business.findUnique({ where: { slug: 'demo-panaderia-el-trigal' }, select: { id: true, ownerId: true } });
+  if (!turista || !b || b.ownerId === turista.id) return;
+  const existe = await prisma.businessConversation.findUnique({ where: { businessId_travelerId: { businessId: b.id, travelerId: turista.id } } });
+  if (existe) return;
+  const t0 = new Date(Date.now() - 26 * 3_600_000);
+  const t1 = new Date(t0.getTime() + 35 * 60_000);
+  const conv = await prisma.businessConversation.create({
+    data: {
+      businessId: b.id, travelerId: turista.id, createdAt: t0, firstTravelerMessageAt: t0, firstOwnerReplyAt: t1,
+      lastMessageAt: t1, lastMessagePreview: 'Sí señor, a las 6:00 a. m. ya hay almojábanas calientes.', travelerReadAt: t0, ownerReadAt: t1,
+    },
+  });
+  await prisma.businessMessage.createMany({
+    data: [
+      { conversationId: conv.id, senderId: turista.id, fromOwner: false, body: 'Buenas, ¿a qué hora salen las almojábanas el domingo? (Mensaje de demostración)', createdAt: t0 },
+      { conversationId: conv.id, senderId: b.ownerId, fromOwner: true, body: 'Sí señor, a las 6:00 a. m. ya hay almojábanas calientes.', createdAt: t1 },
+    ],
+  });
 }
 
 /** Reseñas de DEMOSTRACIÓN (cuentas demo; no son opiniones de clientes reales). */

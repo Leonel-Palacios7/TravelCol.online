@@ -106,3 +106,12 @@ export const lodgingPayoutSchema = z
     reference: z.string().trim().min(3).max(120),
   })
   .strict();
+
+/** Hora de llegada de referencia (hora de Colombia) para contar la anticipación de una cancelación. */
+export const LODGING_CHECKIN_HOUR = 15;
+/** Instante de llegada (UTC) de una fecha AAAA-MM-DD: 15:00 en Bogotá = 20:00 UTC. */
+export const checkInInstant = (d: string) => new Date(`${d}T${String(LODGING_CHECKIN_HOUR + 5).padStart(2, '0')}:00:00Z`);
+
+export const lodgingPolicySchema = z.object({ policy: z.enum(['FLEXIBLE', 'MODERATE', 'STRICT']) }).strict();
+export const lodgingRefundSchema = z.object({ reference: z.string().trim().min(3).max(120) }).strict();
+export const lodgingCancelSchema = z.object({ reason: z.string().trim().max(500).optional() }).strict();

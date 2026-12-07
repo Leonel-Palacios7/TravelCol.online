@@ -12,6 +12,8 @@ import { PayInvoiceButton } from '@/components/negocios/PayInvoiceButton';
 import { AutoRefresh } from '@/components/negocios/AutoRefresh';
 import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHospedaje';
 
+const POLITICA = { FLEXIBLE: 'flexible', MODERATE: 'moderada', STRICT: 'estricta' } as const;
+
 export default async function MisHospedajesPage({ searchParams }: { searchParams: Promise<{ reserva?: string }> }) {
   await requireSession('/cuenta/hospedajes');
   const sp = await searchParams;
@@ -61,6 +63,31 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
                   <ActionDialog label="Cancelar" variant="ghost" title={`Cancelar ${r.code}`} description="Liberamos la habitación para otras personas. No se ha hecho ningún cobro." endpoint={`/me/lodging-bookings/${r.id}/cancel`} submitLabel="Cancelar reserva" />
                   <PayInvoiceButton endpoint={`/me/lodging-bookings/${r.id}/checkout`} label="Pagar ahora" small />
                 </div>
+              )}
+              {r.cancelQuote && (
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-selva-900/10 pt-4">
+                  <p className="mr-auto text-xs text-pizarra">
+                    Política {POLITICA[r.cancellationPolicy ?? 'MODERATE']}. Si cancelas hoy te devolvemos {r.cancelQuote.refundCop > 0 ? <strong className="text-selva-900">{formatCOP(r.cancelQuote.refundCop)} ({r.cancelQuote.refundPercent} %)</strong> : <strong className="text-coral-600">$0 (sin reembolso)</strong>}.
+                  </p>
+                  <ActionDialog
+                    label="Cancelar reserva"
+                    variant="danger"
+                    title={`Cancelar ${r.code}`}
+                    description={`Según la política del hotel te devolvemos ${formatCOP(r.cancelQuote.refundCop)} (${r.cancelQuote.refundPercent} %) al mismo medio de pago. Esta acción no se puede deshacer.`}
+                    endpoint={`/me/lodging-bookings/${r.id}/cancel`}
+                    fields={[{ name: 'reason', label: 'Motivo (opcional)', type: 'textarea' }]}
+                    submitLabel="Sí, cancelar"
+                  />
+                </div>
+              )}
+              {r.refund && (
+                <p className="mt-4 rounded-xl bg-arena p-3 text-sm" data-testid="reembolso">
+                  {r.refund.status === 'EXECUTED'
+                    ? <>Te devolvimos {formatCOP(r.refund.cop)} (ref. {r.refund.reference}). Según tu banco o medio de pago, puede tardar unos días en verse.</>
+                    : r.refund.cop > 0
+                      ? <>Reembolso de {formatCOP(r.refund.cop)} ({r.refund.percent} %) en trámite. Te avisaremos cuando se haga.</>
+                      : <>Cancelada sin reembolso según la política del hotel.</>}
+                </p>
               )}
             </li>
           ))}
