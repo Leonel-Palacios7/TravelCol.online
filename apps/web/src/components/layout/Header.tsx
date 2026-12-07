@@ -6,11 +6,10 @@ import { MobileMenu } from './MobileMenu';
 import { LogoutButton } from './LogoutButton';
 
 const NAV = [
-  { href: '/experiencias', label: 'Experiencias' },
-  { href: '/destinos', label: 'Destinos' },
+  { href: '/destinos', label: 'Municipios' },
   { href: '/negocios', label: 'Comercios' },
-  { href: '/como-funciona', label: 'Cómo funciona' },
-  { href: '/proveedores', label: 'Sé anfitrión' },
+  { href: '/experiencias', label: 'Experiencias' },
+  { href: '/para-negocios', label: 'Publica tu negocio' },
   { href: '/contacto', label: 'Contacto' },
 ];
 
@@ -30,7 +29,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
       </a>
       <div className="container-tc flex h-18 items-center justify-between gap-4 py-3">
         <Logo light={overlay} />
-        <nav aria-label="Principal" className="hidden items-center gap-0.5 xl:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-0.5 lg:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -41,7 +40,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 xl:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           {user && panel ? (
             <>
               <Link href={panel.href} className={overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'}>

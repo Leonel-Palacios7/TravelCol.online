@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CalendarCheck, CreditCard, HeartHandshake, Map, MapPin, ShieldCheck, Sun, Undo2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Clock, CreditCard, HeartHandshake, Map, MapPin, ShieldCheck, Sun, Undo2 } from 'lucide-react';
 import type { ServiceCardDto } from '@travelcol/contracts';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { SearchBar } from '@/components/catalog/SearchBar';
+import { HomeSearch } from '@/components/negocios/HomeSearch';
+import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { CategoryIcon } from '@/components/catalog/CategoryIcon';
 import { TornEdge } from '@/components/ui/TornEdge';
@@ -12,10 +14,10 @@ import { Foto } from '@/components/ui/Foto';
 import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGet } from '@/lib/api-server';
-import { FOTOS, FOTO_CATEGORIA, FOTO_NEGOCIO } from '@/lib/fotos';
+import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
-import type { CategoryRow, DestinationRow } from '@/lib/types';
+import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
 
 const HEROE: Diapositiva[] = [
   { foto: FOTOS.heroe, titulo: 'Valles y montañas de Cundinamarca' },
@@ -26,34 +28,31 @@ const HEROE: Diapositiva[] = [
   { foto: FOTOS.sendero, titulo: 'Senderos entre la montaña' },
 ];
 
-const COMERCIOS = [
-  { slug: 'tiendas-de-barrio', nombre: 'Tiendas de barrio' },
-  { slug: 'droguerias', nombre: 'Droguerías' },
-  { slug: 'panaderias', nombre: 'Panaderías' },
-  { slug: 'hoteles-y-hospedajes', nombre: 'Hoteles y hospedajes' },
-  { slug: 'supermercados', nombre: 'Supermercados' },
-  { slug: 'restaurantes', nombre: 'Restaurantes' },
-] as const;
-
 export const revalidate = 60;
 
 async function loadHome() {
+  // Los negocios no deben tumbar el inicio si su endpoint falla.
+  const [businessCategories, businessPage] = await Promise.all([
+    apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }).catch(() => []),
+    apiGet<Paged<BusinessPublic>>('/businesses?pageSize=6', { auth: false, revalidate: 60 }).catch(() => null),
+  ]);
+  const businesses = businessPage?.items ?? [];
   try {
     const [destinations, categories, featured] = await Promise.all([
       apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }),
       apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
       apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }),
     ]);
-    return { destinations, categories, featured, error: false };
+    return { destinations, categories, featured, businessCategories, businesses, error: false };
   } catch {
-    return { destinations: [], categories: [], featured: [], error: true };
+    return { destinations: [], categories: [], featured: [], businessCategories, businesses, error: true };
   }
 }
 
 const PASOS = [
-  { n: 1, icon: Map, title: 'Encuentra tu plan', text: 'Filtra por municipio, tipo de experiencia, fecha y número de viajeros. El precio total aparece desde el inicio, sin sorpresas.' },
-  { n: 2, icon: CreditCard, title: 'Reserva con pago seguro', text: 'Apartamos tu cupo mientras pagas con Wompi: tarjeta, PSE, Nequi y otros medios habilitados en Colombia.' },
-  { n: 3, icon: CalendarCheck, title: 'Vive la experiencia', text: 'Recibes la confirmación apenas se verifica el pago y tu anfitrión local ve la reserva al instante.' },
+  { n: 1, icon: Map, title: 'Elige tu municipio', text: 'Villeta, Sasaima o La Vega: mira qué negocios y experiencias tiene cada uno antes de salir.' },
+  { n: 2, icon: Clock, title: 'Encuentra lo que necesitas', text: 'Droguería, pan, mercado u hospedaje: revisa su horario, dirección y escríbeles por WhatsApp.' },
+  { n: 3, icon: CreditCard, title: 'Reserva con pago seguro', text: 'Las experiencias se pagan con Wompi: tarjeta, PSE, Nequi o Daviplata, y la confirmación llega al instante.' },
 ];
 
 const CONFIANZA = [
@@ -67,7 +66,7 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const { destinations, categories, featured, error } = await loadHome();
+  const { destinations, categories, featured, businessCategories, businesses, error } = await loadHome();
   const listaJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -93,15 +92,15 @@ export default async function HomePage() {
           <HeroCarousel slides={HEROE} />
           <div className="container-tc text-white">
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
-              Descubre Cundinamarca
+              Villeta · Sasaima · La Vega
             </p>
             <h1 className="animate-subir mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
-              Cascadas, trapiches y fincas con <span className="text-miel-400">anfitriones locales</span>
+              Todo lo que ofrece cada municipio, <span className="text-miel-400">en un solo lugar</span>
             </h1>
             <p className="animate-subir mt-5 max-w-2xl text-base text-white/85 sm:text-lg" style={delay(400)}>
-              Planes de día, tours guiados y experiencias auténticas en Villeta, Sasaima y La Vega. Reserva en minutos y paga de forma segura.
+              Droguerías, panaderías, hospedajes, tiendas y restaurantes con su horario y WhatsApp, y experiencias con anfitriones locales para vivir la región.
             </p>
-            <ul className="animate-subir mt-6 flex flex-wrap gap-2" style={delay(550)} aria-label="Destinos">
+            <ul className="animate-subir mt-6 flex flex-wrap gap-2" style={delay(550)} aria-label="Municipios">
               {destinations.map((d) => (
                 <li key={d.slug}>
                   <Link
@@ -117,9 +116,9 @@ export default async function HomePage() {
           <TornEdge position="bottom" color="#fffaf5" />
         </section>
 
-        {/* ---------- Buscador superpuesto ---------- */}
+        {/* ---------- Buscador superpuesto (negocios primero) ---------- */}
         <div className="animate-subir container-tc relative z-10 -mt-28 lg:-mt-32" style={delay(650)}>
-          <SearchBar destinations={destinations} categories={categories} />
+          <HomeSearch destinations={destinations} businessCategories={businessCategories} experienceCategories={categories} />
           {error && (
             <p role="alert" className="mt-3 rounded-xl bg-coral-100 px-4 py-2 text-sm text-coral-600">
               No pudimos cargar el catálogo en este momento. Inténtalo de nuevo en unos minutos.
@@ -127,14 +126,14 @@ export default async function HomePage() {
           )}
         </div>
 
-        {/* ---------- Destinos ---------- */}
+        {/* ---------- Municipios (lo principal) ---------- */}
         <section className="container-tc py-20" aria-labelledby="destinos">
           <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="eyebrow">Escápate de la ciudad</p>
-              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Destinos a pocas horas de Bogotá</h2>
+              <p className="eyebrow">Lo principal: tu municipio</p>
+              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Elige tu municipio</h2>
             </div>
-            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">Ver todos los destinos</Link>
+            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">Ver municipios</Link>
           </div>
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {destinations.map((d, i) => {
@@ -151,7 +150,7 @@ export default async function HomePage() {
                       <h3 className="mt-1 text-2xl font-bold">{d.name}</h3>
                       <p className="mt-1 line-clamp-2 text-sm text-white/80">{d.summary}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-1">
-                        {d._count.services} {d._count.services === 1 ? 'experiencia' : 'experiencias'} <ArrowRight className="h-4 w-4" aria-hidden />
+                        {d._count.businesses ?? 0} {d._count.businesses === 1 ? 'negocio' : 'negocios'} · {d._count.services} {d._count.services === 1 ? 'experiencia' : 'experiencias'} <ArrowRight className="h-4 w-4" aria-hidden />
                       </span>
                     </div>
                   </Link>
@@ -161,14 +160,62 @@ export default async function HomePage() {
           </ul>
         </section>
 
-        {/* ---------- Categorías ---------- */}
-        <section className="relative bg-arena py-20" aria-labelledby="categorias">
+        {/* ---------- Comercio local por categoría ---------- */}
+        <section className="relative bg-arena py-20" aria-labelledby="comercio">
           <TornEdge position="top" color="#fbf0e4" />
+          <div className="container-tc">
+            <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="eyebrow">Comercio local</p>
+                <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
+                <p className="mt-2 max-w-2xl text-pizarra">Cada negocio muestra su horario, dirección, teléfono y WhatsApp para que llegues sin perder tiempo.</p>
+              </div>
+              <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            </div>
+            <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {businessCategories.map((c, i) => (
+                <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay((i % 5) * 70)}>
+                  <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
+                    <Foto foto={fotoNegocio(c.slug)} alt="" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-selva-950/80 via-selva-950/10 to-transparent" aria-hidden />
+                    <span className="absolute top-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-naranja-600 shadow-sm transition-transform duration-300 group-hover:rotate-6">
+                      <BusinessIcon icon={c.icon} className="h-4 w-4" />
+                    </span>
+                    <span className="absolute inset-x-3 bottom-3 text-white">
+                      <span className="block text-sm font-semibold">{c.name}</span>
+                      <span className="text-xs text-white/80">{c._count.businesses} {c._count.businesses === 1 ? 'negocio' : 'negocios'}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {businesses.length > 0 && (
+              <>
+                <h3 className="reveal mt-16 text-2xl font-bold text-selva-900">Negocios destacados</h3>
+                <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {businesses.map((b, i) => (
+                    <div key={b.id} className="reveal" style={revealDelay((i % 3) * 100)}>
+                      <BusinessCard business={b} />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="reveal mt-8 text-sm text-pizarra">
+              ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
+            </p>
+          </div>
+          <TornEdge position="bottom" color="#fffaf5" />
+        </section>
+
+        {/* ---------- Experiencias (segundo plano): categorías ---------- */}
+        <section className="py-20" aria-labelledby="categorias">
           <div className="container-tc">
             <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">¿Qué te provoca?</p>
-                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">Elige tu estilo de viaje</h2>
+                <p className="eyebrow">Además, vive la región</p>
+                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">Experiencias con anfitriones locales</h2>
               </div>
               <Link href="/experiencias" className="btn-ghost self-start sm:self-auto">Ver todas las experiencias</Link>
             </div>
@@ -198,10 +245,10 @@ export default async function HomePage() {
         </section>
 
         {/* ---------- Destacadas ---------- */}
-        <section className="container-tc py-20" aria-labelledby="destacadas">
+        <section className="container-tc pb-20" aria-labelledby="destacadas">
           <div className="reveal">
             <p className="eyebrow">Para reservar este fin de semana</p>
-            <h2 id="destacadas" className="text-3xl font-bold text-selva-900 sm:text-4xl">Experiencias para vivir la región</h2>
+            <h2 id="destacadas" className="text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias destacadas</h2>
             {featured.some((s) => s.isDemo) && (
               <p className="mt-2 max-w-2xl text-sm text-pizarra">
                 Las experiencias marcadas como <strong>DEMO</strong> son datos de demostración del entorno de pruebas: no corresponden a anfitriones reales y sus precios son ilustrativos.
@@ -229,7 +276,7 @@ export default async function HomePage() {
           <div className="container-tc">
             <div className="reveal text-center">
               <p className="eyebrow">Fácil y transparente</p>
-              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Reserva tu plan en 3 pasos</h2>
+              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Así de fácil</h2>
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {PASOS.map((s, i) => (
@@ -276,32 +323,6 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* ---------- Comercio local ---------- */}
-        <section className="container-tc pb-20" aria-labelledby="comercio">
-          <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="eyebrow">Comercio local</p>
-              <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
-              <p className="mt-2 max-w-2xl text-pizarra">Droguerías, panaderías, tiendas de barrio, hospedajes y supermercados de Villeta, Sasaima y La Vega, con horario, dirección y WhatsApp.</p>
-            </div>
-            <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-          </div>
-          <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-            {COMERCIOS.map((c, i) => (
-              <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 70)}>
-                <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
-                  <Foto foto={FOTO_NEGOCIO[c.slug]} sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-selva-950/75 via-selva-950/10 to-transparent" aria-hidden />
-                  <span className="absolute inset-x-3 bottom-3 text-sm font-semibold text-white">{c.nombre}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="reveal mt-6 text-sm text-pizarra">
-            ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
-          </p>
         </section>
 
         {/* ---------- Anfitriones ---------- */}

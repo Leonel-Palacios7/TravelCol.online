@@ -5,7 +5,8 @@ export interface DestinationRow {
   department: string;
   summary: string;
   isPilot: boolean;
-  _count: { services: number };
+  /** `businesses` (comercios publicados) solo viene en el listado de destinos. */
+  _count: { services: number; businesses?: number };
 }
 
 export interface CategoryRow {

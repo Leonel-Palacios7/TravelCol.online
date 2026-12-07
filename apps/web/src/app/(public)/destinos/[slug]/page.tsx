@@ -5,6 +5,9 @@ import { Clock, MapPin, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
+import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { BusinessIcon } from '@/components/negocios/BusinessIcon';
+import type { BusinessCategoryRow, BusinessPublic, Paged } from '@/lib/types';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
@@ -36,7 +39,11 @@ export default async function DestinationPage({ params }: Params) {
   const d = await load(slug);
   if (!d) notFound();
   const ed = destinoEditorial(d.slug);
-  const services = await apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 });
+  const [services, businesses, businessCategories] = await Promise.all([
+    apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 }),
+    apiGetOrNull<Paged<BusinessPublic>>(`/businesses?destination=${d.slug}&pageSize=9`, { auth: false, revalidate: 60 }),
+    apiGetOrNull<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }),
+  ]);
   return (
     <>
       <JsonLd
@@ -53,7 +60,7 @@ export default async function DestinationPage({ params }: Params) {
           },
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
-            { nombre: 'Destinos', ruta: '/destinos' },
+            { nombre: 'Municipios', ruta: '/destinos' },
             { nombre: d.name, ruta: `/destinos/${d.slug}` },
           ]),
         ]}
@@ -121,6 +128,42 @@ export default async function DestinationPage({ params }: Params) {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
+        <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="eyebrow">Comercio local</p>
+            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Negocios en {d.name}</h2>
+            <p className="mt-1 text-pizarra">Con horario, dirección y WhatsApp para que llegues sin perder tiempo.</p>
+          </div>
+          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name}</Link>
+        </div>
+        {businessCategories && businessCategories.length > 0 && (
+          <nav aria-label={`Tipos de negocio en ${d.name}`} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+            {businessCategories.map((c) => (
+              <Link key={c.slug} href={`/negocios?destination=${d.slug}&category=${c.slug}`} className="chip">
+                <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" />
+                {c.name}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {businesses && businesses.items.length ? (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {businesses.items.map((b, i) => (
+              <div key={b.id} className="reveal" style={{ '--reveal-delay': `${(i % 3) * 120}ms` } as React.CSSProperties}>
+                <BusinessCard business={b} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6">
+            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary">Publica tu negocio</Link>}>
+              ¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.
+            </EmptyState>
+          </div>
+        )}
       </section>
 
       <section className="container-tc">

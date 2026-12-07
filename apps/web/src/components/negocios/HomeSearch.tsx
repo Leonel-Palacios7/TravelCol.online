@@ -1,0 +1,84 @@
+'use client';
+
+import { useState } from 'react';
+import { Compass, MapPin, Search, Store } from 'lucide-react';
+import { SearchBar } from '@/components/catalog/SearchBar';
+import { cn } from '@/lib/cn';
+
+interface Option {
+  slug: string;
+  name: string;
+}
+
+/**
+ * Buscador del inicio con pestañas (como Booking): primero los negocios de cada municipio y,
+ * en segundo plano, las experiencias turísticas.
+ */
+export function HomeSearch({ destinations, businessCategories, experienceCategories }: { destinations: Option[]; businessCategories: Option[]; experienceCategories: Option[] }) {
+  const [tab, setTab] = useState<'negocios' | 'experiencias'>('negocios');
+  const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-naranja-50 focus-within:bg-naranja-50';
+  const control = 'w-full bg-transparent text-sm font-medium text-selva-900 focus:outline-none';
+  const pestana = (id: typeof tab, label: string, Icon: typeof Store) => (
+    <button
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      aria-selected={tab === id}
+      aria-controls={`panel-${id}`}
+      onClick={() => setTab(id)}
+      className={cn(
+        'inline-flex items-center gap-2 rounded-t-2xl px-5 py-2.5 text-sm font-semibold transition-colors',
+        tab === id ? 'bg-white text-selva-900' : 'bg-white/20 text-white backdrop-blur hover:bg-white/35',
+      )}
+    >
+      <Icon className="h-4 w-4" aria-hidden />
+      {label}
+    </button>
+  );
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Qué quieres buscar" className="flex gap-1 pl-4">
+        {pestana('negocios', 'Negocios y servicios', Store)}
+        {pestana('experiencias', 'Experiencias', Compass)}
+      </div>
+      <div id="panel-negocios" role="tabpanel" aria-labelledby="tab-negocios" hidden={tab !== 'negocios'}>
+        <form action="/negocios" role="search" aria-label="Buscar negocios" className="grid gap-1 rounded-3xl bg-white p-2 shadow-suave sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:p-3">
+          <label className={field}>
+            <Search className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-xs text-pizarra">¿Qué necesitas?</span>
+              <input name="q" maxLength={80} placeholder="Droguería, pan, hotel con piscina…" className={control} />
+            </span>
+          </label>
+          <label className={field}>
+            <MapPin className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-xs text-pizarra">Municipio</span>
+              <select name="destination" defaultValue="" className={control}>
+                <option value="">Todos</option>
+                {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+              </select>
+            </span>
+          </label>
+          <label className={field}>
+            <Store className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-xs text-pizarra">Tipo de negocio</span>
+              <select name="category" defaultValue="" className={control}>
+                <option value="">Todos</option>
+                {businessCategories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </span>
+          </label>
+          <button type="submit" className="btn-primary h-full min-h-12 px-7 sm:col-span-2 lg:col-span-1">
+            <Search className="h-4 w-4" aria-hidden /> Buscar
+          </button>
+        </form>
+      </div>
+      <div id="panel-experiencias" role="tabpanel" aria-labelledby="tab-experiencias" hidden={tab !== 'experiencias'}>
+        <SearchBar destinations={destinations} categories={experienceCategories} />
+      </div>
+    </div>
+  );
+}

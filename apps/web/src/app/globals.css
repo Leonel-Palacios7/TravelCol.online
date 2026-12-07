@@ -333,3 +333,172 @@
 .splash-texto {
   animation: subir 0.8s var(--ease-viaje) 0.5s both;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Botón 3D "volver arriba": esfera con brillo especular, canto que se hunde al presionar,
+ * inclinación con el puntero (--rx/--ry desde BackToTop) y anillo cónico con el progreso.
+ * ------------------------------------------------------------------------------------------- */
+.boton-3d-escena {
+  perspective: 600px;
+  transition:
+    opacity 0.5s var(--ease-viaje),
+    transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.boton-3d-escena.is-off {
+  opacity: 0;
+  transform: translateY(40px) scale(0.6);
+  pointer-events: none;
+}
+.boton-3d-escena.is-on {
+  opacity: 1;
+  transform: none;
+}
+.boton-3d-sombra {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 46px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(42 30 23 / 0.35), transparent);
+  filter: blur(2px);
+  transition: scale 0.3s var(--ease-viaje);
+}
+.boton-3d-escena:hover .boton-3d-sombra {
+  scale: 0.8;
+}
+.boton-3d {
+  --rx: 0deg;
+  --ry: 0deg;
+  --progreso: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 9999px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition:
+    transform 0.25s var(--ease-viaje),
+    translate 0.35s var(--ease-viaje);
+  cursor: pointer;
+}
+.boton-3d:hover {
+  translate: 0 -4px;
+}
+.boton-3d:focus-visible {
+  outline: 3px solid #ffd36b;
+  outline-offset: 4px;
+}
+/* Anillo de progreso: degradado cónico recortado como aro. */
+.boton-3d-anillo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    conic-gradient(from -90deg, #5f59b5 0turn, #f28c38 calc(var(--progreso) * 1turn), rgb(255 255 255 / 0.55) 0),
+    #fff;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  box-shadow: 0 10px 24px -8px rgb(42 30 23 / 0.45);
+}
+/* Cara de la esfera: brillo especular que sigue al puntero y canto inferior (profundidad). */
+.boton-3d-cara {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 9999px;
+  color: #2a1e17;
+  background:
+    radial-gradient(circle at var(--lx, 32%) var(--ly, 26%), rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 42%),
+    radial-gradient(circle at 50% 120%, #c2611b, transparent 60%),
+    linear-gradient(160deg, #ffb878, #f28c38 55%, #d9711f);
+  box-shadow:
+    inset 0 -6px 10px rgb(122 54 8 / 0.45),
+    inset 0 4px 8px rgb(255 255 255 / 0.5),
+    0 5px 0 #b85a14,
+    0 9px 14px rgb(42 30 23 / 0.35);
+  transform: translateZ(14px);
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.boton-3d:active .boton-3d-cara {
+  transform: translateZ(6px) translateY(4px);
+  box-shadow:
+    inset 0 -4px 8px rgb(122 54 8 / 0.45),
+    inset 0 3px 6px rgb(255 255 255 / 0.45),
+    0 1px 0 #b85a14,
+    0 3px 6px rgb(42 30 23 / 0.3);
+}
+.boton-3d-flecha {
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6));
+  animation: flecha-flota 1.8s ease-in-out infinite;
+}
+.boton-3d.despega .boton-3d-flecha {
+  animation: flecha-despega 0.7s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes flecha-flota {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes flecha-despega {
+  40% {
+    transform: translateY(4px) scaleY(0.85);
+  }
+  100% {
+    transform: translateY(-46px);
+    opacity: 0;
+  }
+}
+/* Porcentaje leído: aparece como etiqueta al pasar el mouse. */
+.boton-3d-texto {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  translate: 6px -50%;
+  border-radius: 9999px;
+  background: #2a1e17;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    translate 0.25s var(--ease-viaje);
+  pointer-events: none;
+}
+.boton-3d:hover .boton-3d-texto,
+.boton-3d:focus-visible .boton-3d-texto {
+  opacity: 1;
+  translate: 0 -50%;
+}
+
+/* Fotos del acceso: fundido cruzado en bucle de 18 s (3 fotos × 6 s). */
+.auth-fundido {
+  opacity: 0;
+  animation: auth-fundido 18s infinite;
+}
+.auth-fundido:first-child {
+  opacity: 1;
+}
+@keyframes auth-fundido {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  40%,
+  93% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}

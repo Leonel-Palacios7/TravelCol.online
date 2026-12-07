@@ -26,7 +26,7 @@ export default async function DestinosPage() {
         data={[
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
-            { nombre: 'Destinos', ruta: '/destinos' },
+            { nombre: 'Municipios', ruta: '/destinos' },
           ]),
           {
             '@context': 'https://schema.org',
@@ -35,7 +35,7 @@ export default async function DestinosPage() {
           },
         ]}
       />
-      <PageHeader eyebrow="Escápate de la ciudad" title="Destinos a pocas horas de Bogotá">
+      <PageHeader eyebrow="Lo principal" title="Municipios a pocas horas de Bogotá">
         Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.
       </PageHeader>
       <section className="container-tc overflow-x-clip py-12">

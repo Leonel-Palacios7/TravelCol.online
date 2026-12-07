@@ -6,7 +6,7 @@ import type { CheckoutDto } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { redirectToWompi } from '@/lib/wompi';
 
-/** Genera el enlace de pago de la cuota y lleva al checkout de Wompi (PSE, Nequi o tarjeta). */
+/** Genera el enlace de pago de la cuota y lleva al checkout de Wompi (PSE, Nequi, Daviplata o tarjeta). */
 export function PayInvoiceButton({ invoiceId, small = false }: { invoiceId: string; small?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

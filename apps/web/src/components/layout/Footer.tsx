@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, MapPin, Smartphone, Store } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, Mail, MapPin, Smartphone, Store, Wallet } from 'lucide-react';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
@@ -48,6 +48,7 @@ const DESTINOS: Array<{ slug: string; nombre: string; foto: FotoDatos }> = [
 const PAGOS = [
   { icon: Landmark, texto: 'PSE' },
   { icon: Smartphone, texto: 'Nequi' },
+  { icon: Wallet, texto: 'Daviplata' },
   { icon: CreditCard, texto: 'Tarjetas' },
 ];
 
@@ -101,6 +102,10 @@ export function Footer() {
             <p className="flex items-start gap-2 text-sm text-white/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
               Villeta, Sasaima y La Vega · Cundinamarca, Colombia
+            </p>
+            <p className="flex items-center gap-2 text-sm">
+              <Mail className="h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
+              <a href="mailto:leovanx5@gmail.com" className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">leovanx5@gmail.com</a>
             </p>
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>

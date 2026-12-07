@@ -15,14 +15,19 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
 
 const DESCRIPCION =
-  'Planes, tours y experiencias turísticas en Colombia con anfitriones locales verificados y pago seguro. Cascadas, trapiches, fincas, avistamiento de aves y aventura en Villeta, Sasaima y La Vega (Cundinamarca).';
+  'Villeta, Sasaima y La Vega (Cundinamarca) en un solo lugar: droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes con horario y WhatsApp, más experiencias con anfitriones locales y pago seguro.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `${SITE_NAME} · Tours, planes y experiencias en Colombia`, template: `%s · ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} · Negocios y experiencias en Villeta, Sasaima y La Vega`, template: `%s · ${SITE_NAME}` },
   description: DESCRIPCION,
   applicationName: SITE_NAME,
   keywords: [
+    'negocios en Villeta',
+    'droguerías en Villeta',
+    'hoteles en Sasaima',
+    'comercio en La Vega Cundinamarca',
+    'directorio de negocios Cundinamarca',
     'turismo en Colombia',
     'planes en Villeta',
     'tours Cundinamarca',
@@ -48,10 +53,10 @@ export const metadata: Metadata = {
     locale: 'es_CO',
     url: '/',
     siteName: SITE_NAME,
-    title: `${SITE_NAME} · Tours, planes y experiencias en Colombia`,
+    title: `${SITE_NAME} · Negocios y experiencias en Villeta, Sasaima y La Vega`,
     description: DESCRIPCION,
   },
-  twitter: { card: 'summary_large_image', title: `${SITE_NAME} · Experiencias en Colombia`, description: DESCRIPCION },
+  twitter: { card: 'summary_large_image', title: `${SITE_NAME} · Villeta, Sasaima y La Vega`, description: DESCRIPCION },
   robots: {
     index: true,
     follow: true,
@@ -88,7 +93,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
         <JsonLd data={[organizacionJsonLd(), sitioJsonLd()]} nonce={nonce} />
       </head>
-      <body className="min-h-dvh">
+      {/* Algunas extensiones del navegador agregan atributos al body antes de hidratar. */}
+      <body className="min-h-dvh" suppressHydrationWarning>
         <Splash />
         <RevealObserver />
         <ViewTransition default="pagina">{children}</ViewTransition>

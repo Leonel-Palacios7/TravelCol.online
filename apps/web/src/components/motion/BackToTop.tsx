@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
-const R = 20;
-const C = 2 * Math.PI * R;
-
-/** Botón "volver arriba": aparece al bajar y su anillo muestra cuánto se ha recorrido de la página. */
+/**
+ * Botón "volver arriba" en 3D: esfera naranja con brillo, canto inferior que se hunde al
+ * presionar, inclinación que sigue al puntero y anillo de progreso de lectura. Aparece al bajar
+ * más de 600 px. Respeta "reducir movimiento" (sin inclinación ni desplazamiento suave).
+ */
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
   const [progreso, setProgreso] = useState(0);
+  const [despegando, setDespegando] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let frame = 0;
@@ -33,28 +36,53 @@ export function BackToTop() {
     };
   }, []);
 
+  const inclinar = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const el = boton.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty('--rx', `${(-y * 28).toFixed(1)}deg`);
+    el.style.setProperty('--ry', `${(x * 28).toFixed(1)}deg`);
+    el.style.setProperty('--lx', `${(x + 0.5) * 100}%`);
+    el.style.setProperty('--ly', `${(y + 0.5) * 100}%`);
+  };
+  const soltar = () => {
+    const el = boton.current;
+    if (!el) return;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    el.style.removeProperty('--lx');
+    el.style.removeProperty('--ly');
+  };
+
   return (
-    <button
-      type="button"
-      aria-label="Volver arriba"
-      title="Volver arriba"
-      tabIndex={visible ? 0 : -1}
-      aria-hidden={!visible}
-      onClick={() => {
-        const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({ top: 0, behavior: reducir ? 'auto' : 'smooth' });
-        document.getElementById('contenido')?.focus({ preventScroll: true });
-      }}
-      className={cn(
-        'group fixed right-4 bottom-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-naranja-500 text-tinta shadow-suave transition-all duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1 hover:bg-naranja-400 focus-visible:ring-4 focus-visible:ring-miel-300 focus-visible:outline-none sm:right-6 sm:bottom-6',
-        visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0',
-      )}
-    >
-      <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
-        <circle cx="24" cy="24" r={R} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="3" />
-        <circle cx="24" cy="24" r={R} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progreso)} />
-      </svg>
-      <ArrowUp className="h-5 w-5 transition-transform group-hover:-translate-y-0.5" aria-hidden />
-    </button>
+    <div className={cn('boton-3d-escena fixed right-4 bottom-5 z-40 sm:right-7 sm:bottom-7', visible ? 'is-on' : 'is-off')} aria-hidden={!visible}>
+      <span className="boton-3d-sombra" aria-hidden />
+      <button
+        ref={boton}
+        type="button"
+        aria-label="Volver arriba"
+        title="Volver arriba"
+        tabIndex={visible ? 0 : -1}
+        onPointerMove={inclinar}
+        onPointerLeave={soltar}
+        onClick={() => {
+          const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          setDespegando(true);
+          window.setTimeout(() => setDespegando(false), 700);
+          window.scrollTo({ top: 0, behavior: reducir ? 'auto' : 'smooth' });
+          document.getElementById('contenido')?.focus({ preventScroll: true });
+        }}
+        className={cn('boton-3d group', despegando && 'despega')}
+        style={{ '--progreso': progreso } as React.CSSProperties}
+      >
+        <span className="boton-3d-anillo" aria-hidden />
+        <span className="boton-3d-cara" aria-hidden>
+          <ArrowUp className="boton-3d-flecha h-6 w-6" strokeWidth={2.6} />
+        </span>
+        <span className="boton-3d-texto" aria-hidden>{Math.round(progreso * 100)}%</span>
+      </button>
+    </div>
   );
 }

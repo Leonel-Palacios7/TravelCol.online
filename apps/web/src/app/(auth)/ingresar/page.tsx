@@ -9,7 +9,7 @@ export default function Page() {
     <>
       <p className="eyebrow">¡Hola de nuevo!</p>
       <h1 className="mt-1 text-3xl font-bold text-selva-900">Ingresar</h1>
-      <p className="mt-2 mb-8 text-pizarra">Accede a tus reservas, favoritos y panel.</p>
+      <p className="mt-2 mb-6 text-pizarra">Entra para ver tus negocios, reservas y favoritos.</p>
       <Suspense>
         <LoginForm />
       </Suspense>

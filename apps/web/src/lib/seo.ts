@@ -12,12 +12,13 @@ export function organizacionJsonLd() {
     name: SITE_NAME,
     url: SITE,
     logo: abs('/icon'),
-    description: 'Marketplace de experiencias turísticas en Colombia con anfitriones locales verificados. Destino piloto: Villeta, Cundinamarca.',
+    description: 'Directorio de negocios y experiencias turísticas de Villeta, Sasaima y La Vega (Cundinamarca), con comercios locales y anfitriones verificados.',
     areaServed: { '@type': 'Country', name: 'Colombia' },
     address: { '@type': 'PostalAddress', addressLocality: 'Villeta', addressRegion: 'Cundinamarca', addressCountry: 'CO' },
     knowsLanguage: 'es-CO',
     currenciesAccepted: 'COP',
-    paymentAccepted: 'Tarjeta de crédito, tarjeta débito, PSE, Nequi',
+    paymentAccepted: 'Tarjeta de crédito, tarjeta débito, PSE, Nequi, Daviplata',
+    email: 'leovanx5@gmail.com',
   };
 }
 

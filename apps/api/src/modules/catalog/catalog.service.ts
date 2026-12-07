@@ -17,7 +17,7 @@ export class CatalogService {
       orderBy: [{ isPilot: 'desc' }, { name: 'asc' }],
       select: {
         id: true, slug: true, name: true, department: true, summary: true, isPilot: true,
-        _count: { select: { services: { where: publicServiceWhere } } },
+        _count: { select: { services: { where: publicServiceWhere }, businesses: { where: { status: 'ACTIVE' } } } },
       },
     });
   }

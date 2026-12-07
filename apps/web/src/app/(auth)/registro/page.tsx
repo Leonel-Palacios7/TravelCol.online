@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: 'Crear cuenta', robots: { index: fals
 export default function Page() {
   return (
     <>
-      <p className="eyebrow">Bienvenido</p>
+      <p className="eyebrow">Te damos la bienvenida</p>
       <h1 className="mt-1 text-3xl font-bold text-selva-900">Crear cuenta</h1>
-      <p className="mt-2 mb-8 text-pizarra">Regístrate como turista. Si ofreces experiencias, luego podrás solicitar ser proveedor.</p>
+      <p className="mt-2 mb-6 text-pizarra">Es gratis. Cuéntanos qué quieres hacer y te llevamos directo allí al terminar.</p>
       <Suspense>
         <RegisterForm />
       </Suspense>
