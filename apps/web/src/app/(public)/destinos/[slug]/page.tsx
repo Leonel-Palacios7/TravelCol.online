@@ -82,7 +82,7 @@ export default async function DestinationPage({ params }: Params) {
         <TornEdge position="bottom" color="#fffaf5" />
       </section>
 
-      <section className="container-tc grid gap-10 py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+      <section className="container-tc grid gap-10 overflow-x-clip py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="reveal" data-reveal="left">
           <p className="eyebrow">Conoce {d.name}</p>
           <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{d.summary}</h2>

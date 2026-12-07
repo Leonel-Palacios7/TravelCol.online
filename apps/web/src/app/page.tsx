@@ -234,7 +234,7 @@ export default async function HomePage() {
         </section>
 
         {/* ---------- Confianza ---------- */}
-        <section className="container-tc py-20" aria-labelledby="confianza">
+        <section className="container-tc overflow-x-clip py-20" aria-labelledby="confianza">
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div className="reveal" data-reveal="left">
               <p className="eyebrow">¿Por qué TravelCol?</p>

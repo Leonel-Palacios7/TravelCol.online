@@ -38,7 +38,7 @@ export default async function DestinosPage() {
       <PageHeader eyebrow="Escápate de la ciudad" title="Destinos a pocas horas de Bogotá">
         Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.
       </PageHeader>
-      <section className="container-tc py-12">
+      <section className="container-tc overflow-x-clip py-12">
         {destinos.length === 0 ? (
           <EmptyState title="No pudimos cargar los destinos">Inténtalo de nuevo en unos minutos.</EmptyState>
         ) : (

@@ -16,7 +16,7 @@ Prioridad: **P0** bloquea el lanzamiento con dinero real, **P1** debe resolverse
 | 6 | Sin revisión de seguridad externa | Solo hay autoevaluación y pruebas automatizadas ([seguridad.md](seguridad.md)) | Prueba de penetración enfocada en autenticación, permisos, pagos y archivos; `pnpm audit` sin vulnerabilidades altas | Seguridad |
 | 7 | Despliegue completo no ensayado | Las imágenes de API y web se probaron por separado; el `docker compose` con PostgreSQL y Caddy no se ejecutó completo en este entorno (límite de descargas de Docker Hub) | Ensayo en un servidor de pruebas con dominio real: despliegue, actualización, rollback y restauración de respaldo | Operaciones |
 | 8 | Sin monitoreo ni alertas | Un webhook rechazado o un pago atascado pasaría inadvertido | Registros centralizados, monitor de `/health/ready` y alertas por `INVALID_SIGNATURE`, `MISMATCH` y `stalePendingPayments > 0` | Operaciones |
-| 9 | Proveedores reales sin incorporar | El catálogo actual es **DEMO** | Incorporar operadores de Villeta con RNT verificado, fotos propias y precios reales; cargar con `SEED_DEMO=false` | Negocio |
+| 9 | Proveedores reales sin incorporar | El catálogo actual es **DEMO** | Incorporar operadores de Villeta, Sasaima y La Vega con RNT verificado, fotos propias y precios reales; cargar con `SEED_DEMO=false` | Negocio |
 
 ## P1: antes de crecer
 
@@ -36,7 +36,7 @@ Prioridad: **P0** bloquea el lanzamiento con dinero real, **P1** debe resolverse
 - Promociones y cupones.
 - Reembolsos automáticos por la API de Wompi.
 - Pagos automáticos a proveedores.
-- Más destinos además de Villeta.
+- Más destinos además de Villeta, Sasaima y La Vega.
 - Aplicación móvil.
 
 ## Lo que sí está cerrado
