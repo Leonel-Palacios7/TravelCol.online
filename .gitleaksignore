@@ -1,0 +1,4 @@
+# Falsos positivos revisados: contraseñas de prueba literales (no son secretos reales) en el commit
+# que introdujo las pruebas de segundo factor. Desde el commit siguiente se generan en cada ejecución.
+e8d63ee029090558d73d5632241a78e5994ac685:tests/e2e/mfa.spec.ts:generic-api-key:11
+e8d63ee029090558d73d5632241a78e5994ac685:apps/api/test/integration/mfa.spec.ts:generic-api-key:107
