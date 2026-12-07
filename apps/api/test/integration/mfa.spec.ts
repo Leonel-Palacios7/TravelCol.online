@@ -104,7 +104,7 @@ describe('Segundo factor (TOTP)', () => {
     const user = await createUser(ctx.prisma, 'TOURIST');
     const c = await login(ctx.app, user.email);
     const { secret } = await enrolar(c);
-    expect((await c.post('/auth/mfa/disable', { password: 'otra-Clave-123', code: code(secret, 1) })).status).toBe(401);
+    expect((await c.post('/auth/mfa/disable', { password: `${PASSWORD}-incorrecta`, code: code(secret, 1) })).status).toBe(401);
     expect((await c.post('/auth/mfa/disable', { password: PASSWORD, code: code(secret, 1) })).status).toBe(200);
     const stored = await ctx.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(stored.mfaSecretEnc).toBeNull();
