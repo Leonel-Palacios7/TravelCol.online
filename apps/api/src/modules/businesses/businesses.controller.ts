@@ -86,7 +86,7 @@ export class BusinessCommunityController {
     @Body(new ZodPipe(businessReviewCreateSchema)) b: z.output<typeof businessReviewCreateSchema>,
     @UploadedFiles() files: Express.Multer.File[] | undefined,
   ) {
-    return this.discovery.createReview(u, id, b, files ?? []);
+    return this.discovery.createReview(u, id, b, Array.isArray(files) ? files : []);
   }
 
   /** Pública: dice si hay sesión y qué negocios guardó, sin generar un 401 en cada visita anónima. */

@@ -92,8 +92,11 @@ export class BusinessDiscoveryService {
     user: Pick<AuthUser, 'id' | 'emailVerified'>,
     businessId: string,
     input: z.output<typeof businessReviewCreateSchema>,
-    files: Express.Multer.File[] = [],
+    uploaded: unknown = [],
   ) {
+    // Solo se aceptan archivos de Multer en un arreglo; cualquier otra forma se rechaza.
+    if (!Array.isArray(uploaded)) throw new BadRequestException('Fotos no válidas');
+    const files = uploaded as Express.Multer.File[];
     const b = await this.prisma.business.findFirst({ where: { id: businessId, status: 'ACTIVE' }, select: { id: true, ownerId: true, name: true, slug: true } });
     if (!b) throw new NotFoundException('Negocio no encontrado o no disponible');
     if (!user.emailVerified) throw new ForbiddenException('Verifica tu correo para publicar reseñas');
