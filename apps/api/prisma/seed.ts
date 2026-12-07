@@ -376,7 +376,7 @@ async function main() {
       isPilot: true,
       summary: 'La "primavera cundinamarquesa": petroglifos panches, miradores, lagunas y fincas de café y frutales.',
       description:
-        'Sasaima, en la provincia del Gualivá, está a unos 80 km de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
+        'Sasaima, en la provincia del Gualivá, está a unos 70 km de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
     },
     {
       slug: 'la-vega',

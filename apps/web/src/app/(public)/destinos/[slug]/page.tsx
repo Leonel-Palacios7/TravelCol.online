@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { destinoEditorial } from '@/lib/destinos';
+import { destinoEditorial, NOTA_TIEMPO } from '@/lib/destinos';
 import { fotoUrl } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 
@@ -85,7 +85,7 @@ export default async function DestinationPage({ params }: Params) {
           </h1>
           <p className="animate-subir mt-3 flex flex-wrap gap-4 text-sm font-medium text-white/90" style={{ '--delay': '300ms' } as React.CSSProperties}>
             {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />Clima {ed.clima.toLowerCase()}</span>}
-            {ed.desdeBogota && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" aria-hidden />{ed.desdeBogota}</span>}
+            {ed.desdeBogota && <span className="inline-flex items-center gap-1" title={NOTA_TIEMPO}><Clock className="h-4 w-4" aria-hidden />{ed.desdeBogota}</span>}
           </p>
         </div>
         <TornEdge position="bottom" color="#fffaf5" />

@@ -71,7 +71,7 @@ export function Footer() {
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
               <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a dos horas de Bogotá</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a hora y media de Bogotá</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
