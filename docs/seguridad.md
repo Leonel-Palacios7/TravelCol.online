@@ -33,6 +33,25 @@
 
 Detalle en [pagos-wompi.md](pagos-wompi.md) y [flujo-reservas-y-pagos.md](flujo-reservas-y-pagos.md).
 
+## Cadena de suministro y CI
+
+Controles automáticos que corren en cada PR (y algunos cada semana aunque no haya cambios):
+
+| Control | Herramienta | Dónde | Qué detiene |
+|---|---|---|---|
+| Análisis estático (SAST) de TypeScript y de los workflows | CodeQL, consultas `security-extended` | `seguridad.yml` | Alertas en *Code scanning* |
+| Secretos filtrados en todo el historial | gitleaks | `seguridad.yml` | Falla el PR |
+| Dependencias nuevas con vulnerabilidades altas o licencias GPL/AGPL/SSPL | Dependency Review | `seguridad.yml` | Falla el PR |
+| Vulnerabilidades altas o críticas en dependencias de producción | `pnpm audit --prod --audit-level high` | `ci.yml` | Falla el PR |
+| Inventario de componentes de cada imagen (SBOM CycloneDX) | Syft | `ci.yml` | Se guarda como artefacto |
+| Vulnerabilidades críticas con parche en las imágenes Docker | Grype | `ci.yml` | Falla el PR y publica SARIF |
+| Prácticas del repositorio (ramas protegidas, permisos, acciones fijadas) | OpenSSF Scorecard | `scorecard.yml` | Alertas en *Code scanning* |
+| Actualizaciones | Dependabot (npm semanal, acciones y Docker mensual) | `dependabot.yml` | PRs automáticos |
+
+Reglas de los workflows: todas las acciones están fijadas por SHA de commit (con la versión en comentario, que Dependabot mantiene), permisos mínimos por job (`contents: read` por defecto) y `persist-credentials: false` en los checkouts.
+
+Parches de dependencias transitivas vigentes (`overrides` en `pnpm-workspace.yaml`): multer, js-yaml, deepmerge-ts, cross-spawn (vía argon2 → cross-env) y effect (vía prisma). Se retiran cuando el paquete padre incluya la versión corregida.
+
 ## Pendientes conocidos
 
 | Pendiente | Riesgo | Propuesta |
@@ -42,7 +61,6 @@ Detalle en [pagos-wompi.md](pagos-wompi.md) y [flujo-reservas-y-pagos.md](flujo-
 | Fotos sin eliminación de metadatos EXIF | Pueden filtrar ubicación GPS del proveedor | Reprocesar con `sharp` al subir (hoy se advierte al usuario) |
 | Sin segundo factor (MFA) para administración | Una contraseña filtrada da acceso total | TOTP obligatorio para ADMIN y SUPPORT |
 | Sin escaneo antivirus de documentos | Un PDF malicioso que pase la validación | ClamAV o servicio equivalente antes de guardar |
-| Auditoría de dependencias solo informativa | Una vulnerabilidad nueva no detiene el CI | Dependabot semanal ya activo y `pnpm audit --prod` sin hallazgos (28-oct-2026, con `overrides` para multer, js-yaml y deepmerge-ts); falta volver bloqueante el paso de auditoría |
 | Sin prueba de penetración | Fallas no cubiertas por las pruebas | Contratar revisión externa antes del lanzamiento |
 | Sin monitoreo ni alertas | Incidentes detectados tarde | Centralizar registros y alertar sobre eventos `INVALID_SIGNATURE`, `MISMATCH` y pagos pendientes antiguos |
 
