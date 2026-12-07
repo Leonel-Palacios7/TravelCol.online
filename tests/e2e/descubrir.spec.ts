@@ -98,4 +98,23 @@ test.describe.serial('Favoritos y reseñas de un visitante', () => {
     await page.reload();
     await expect(page.getByTestId('resena').filter({ hasText: String(stamp) })).toBeVisible();
   });
+  test('vistos recientemente, compartir y "no encontrado" con un solo menú', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/negocios/demo-panaderia-el-trigal');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => { (navigator as { share?: unknown }).share = undefined; });
+    await page.getByRole('button', { name: 'Compartir' }).click();
+    await expect(page.getByText('Enlace copiado')).toBeVisible();
+    await page.goto('/negocios');
+    const vistos = page.getByRole('region', { name: 'Vistos recientemente' });
+    await expect(vistos.getByRole('link', { name: /El Trigal/ })).toBeVisible();
+    await vistos.getByRole('button', { name: 'Borrar historial' }).click();
+    await expect(vistos).toHaveCount(0);
+
+    await page.goto('/negocios/no-existe-este-negocio');
+    await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+    await expect(page.locator('header')).toHaveCount(1);
+    await expect(page.locator('footer')).toHaveCount(1);
+    await expect(page.locator('main')).toHaveCount(1);
+  });
 });

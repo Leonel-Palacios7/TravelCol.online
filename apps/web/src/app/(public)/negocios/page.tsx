@@ -7,6 +7,7 @@ import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { VistosRecientes } from '@/components/negocios/VistosRecientes';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { abs, migasJsonLd } from '@/lib/seo';
@@ -136,6 +137,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
       </div>
 
       <section className="container-tc py-10">
+        <VistosRecientes className="mb-8" />
         <nav aria-label="Categorías de comercio" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
           <Link href={link({ category: null, page: null })} className={cn('chip', !category && 'chip-activo')}>
             <Store className="h-4 w-4" aria-hidden />Todos

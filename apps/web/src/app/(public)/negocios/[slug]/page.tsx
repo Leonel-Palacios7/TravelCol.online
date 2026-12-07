@@ -10,6 +10,8 @@ import { hoursJsonLd } from '@travelcol/contracts';
 import { getSession } from '@/lib/session';
 import { HoursWeek, OpenNowBadge } from '@/components/negocios/Horario';
 import { FavoritoNegocio } from '@/components/negocios/FavoritoNegocio';
+import { CompartirNegocio } from '@/components/negocios/CompartirNegocio';
+import { RegistrarVisto, VistosRecientes } from '@/components/negocios/VistosRecientes';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { ResenaForm } from '@/components/negocios/ResenaForm';
 import { Resenas } from '@/components/negocios/Resenas';
@@ -105,6 +107,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
+      <RegistrarVisto slug={b.slug} nombre={b.name} categoria={b.category.name} categoriaSlug={b.category.slug} municipio={b.destination.name} />
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <Foto foto={foto} sizes="100vw" prioridad className="animate-acercamiento" />
@@ -128,6 +131,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <ResumenCalificacion rating={b.rating} className="rounded-full bg-white/95 px-3 py-1" />
             <FavoritoNegocio businessId={b.id} nombre={b.name} />
+            <CompartirNegocio nombre={b.name} />
           </div>
         </div>
       </section>
@@ -211,6 +215,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           </div>
         </aside>
       </section>
+      <VistosRecientes excluir={b.slug} className="container-tc pb-12" />
     </>
   );
 }

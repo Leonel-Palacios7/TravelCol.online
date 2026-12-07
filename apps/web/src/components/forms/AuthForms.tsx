@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Compass, Eye, EyeOff, Loader2, Lock, Mail, Phone, Store, User, Users } from 'lucide-react';
+import { ArrowBigUp, Compass, Eye, EyeOff, Loader2, Lock, Mail, Phone, Store, User, Users } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { z } from 'zod';
 import {
@@ -39,10 +39,24 @@ function ConIcono({ icon: Icon, children }: { icon: typeof Mail; children: React
 /** Contraseña con botón para ver u ocultar lo escrito. */
 function ClaveInput({ id, autoComplete, invalid, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   const [ver, setVer] = useState(false);
+  const [mayus, setMayus] = useState(false);
+  const revisarMayus = (e: React.KeyboardEvent<HTMLInputElement>) => setMayus(e.getModifierState?.('CapsLock') ?? false);
   return (
+    <>
     <div className="relative">
       <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-pizarra/70" aria-hidden />
-      <input id={id} type={ver ? 'text' : 'password'} autoComplete={autoComplete} className="input pr-11 pl-10" aria-invalid={invalid} {...rest} />
+      <input
+        id={id}
+        type={ver ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        className="input pr-11 pl-10"
+        aria-invalid={invalid}
+        aria-describedby={mayus ? `${id}-mayus` : undefined}
+        {...rest}
+        onKeyDown={revisarMayus}
+        onKeyUp={revisarMayus}
+        onBlur={(e) => { setMayus(false); rest.onBlur?.(e); }}
+      />
       <button
         type="button"
         onClick={() => setVer((v) => !v)}
@@ -54,6 +68,12 @@ function ClaveInput({ id, autoComplete, invalid, ...rest }: React.InputHTMLAttri
         <span className="sr-only">{ver ? 'Ocultar lo escrito' : 'Ver lo escrito'}</span>
       </button>
     </div>
+    {mayus && (
+      <p id={`${id}-mayus`} role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-tierra-600">
+        <ArrowBigUp className="h-4 w-4" aria-hidden />Bloq Mayús está activado
+      </p>
+    )}
+    </>
   );
 }
 
@@ -270,8 +290,8 @@ export function ResetPasswordForm() {
         setMsg({ kind: 'error', text: (e as Error).message });
       }
     })}>
-      <Field id="password" label="Nueva contraseña" error={formState.errors.password?.message}><input id="password" type="password" autoComplete="new-password" className="input" {...register('password')} /></Field>
-      <Field id="confirm" label="Confirmar contraseña" error={formState.errors.confirm?.message}><input id="confirm" type="password" autoComplete="new-password" className="input" {...register('confirm')} /></Field>
+      <Field id="password" label="Nueva contraseña" error={formState.errors.password?.message}><ClaveInput id="password" autoComplete="new-password" invalid={!!formState.errors.password} {...register('password')} /></Field>
+      <Field id="confirm" label="Confirmar contraseña" error={formState.errors.confirm?.message}><ClaveInput id="confirm" autoComplete="new-password" invalid={!!formState.errors.confirm} {...register('confirm')} /></Field>
       {msg && <FormAlert>{msg.text}</FormAlert>}
       <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>Guardar contraseña</button>
     </form>
