@@ -25,7 +25,7 @@ export default async function ReembolsosPage({ searchParams }: { searchParams: P
           {rows.map((r) => (
             <article key={r.id} className="card flex flex-wrap items-start justify-between gap-4 p-5">
               <div>
-                <p className="font-semibold text-selva-900">{formatCOP(r.amountCop)} <span className="text-sm font-normal text-pizarra">({r.refundPercent} %)</span></p>
+                <p className="font-semibold text-ciruela-900">{formatCOP(r.amountCop)} <span className="text-sm font-normal text-pizarra">({r.refundPercent} %)</span></p>
                 <p className="text-sm text-pizarra">Reserva <span className="font-mono">{r.booking.code}</span> · {r.booking.serviceTitle} · {r.booking.user.email}</p>
                 <p className="text-sm text-pizarra">Pago <span className="font-mono">{r.payment.reference}</span> · Transacción Wompi <span className="font-mono">{r.payment.providerTransactionId ?? '—'}</span></p>
                 <p className="mt-1 text-sm">Motivo: {r.reason}</p>

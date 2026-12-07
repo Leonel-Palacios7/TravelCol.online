@@ -56,8 +56,8 @@ export function LoginForm() {
         {formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Ingresar
       </button>
       <div className="flex justify-between text-sm">
-        <Link href="/recuperar-contrasena" className="text-tierra-600 hover:underline">¿Olvidaste tu contraseña?</Link>
-        <Link href={`/registro${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="font-medium text-selva-800 hover:underline">Crear cuenta</Link>
+        <Link href="/recuperar-contrasena" className="text-menta-600 hover:underline">¿Olvidaste tu contraseña?</Link>
+        <Link href={`/registro${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="font-medium text-ciruela-800 hover:underline">Crear cuenta</Link>
       </div>
     </form>
   );
@@ -100,8 +100,8 @@ export function RegisterForm() {
         <span>Quiero recibir novedades y ofertas (opcional).</span>
       </label>
       {error && <FormAlert>{error}</FormAlert>}
-      <button type="submit" className="btn-sol w-full py-3" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Crear mi cuenta</button>
-      <p className="text-center text-sm text-pizarra">¿Ya tienes cuenta? <Link className="font-medium text-selva-800 underline" href="/ingresar">Ingresa</Link></p>
+      <button type="submit" className="btn-primary w-full py-3" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Crear mi cuenta</button>
+      <p className="text-center text-sm text-pizarra">¿Ya tienes cuenta? <Link className="font-medium text-ciruela-800 underline" href="/ingresar">Ingresa</Link></p>
     </form>
   );
 }

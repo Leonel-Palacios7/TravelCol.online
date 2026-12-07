@@ -22,8 +22,8 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
   const tab = sp.tab === 'eventos' ? 'eventos' : 'pagos';
   const tabs = (
     <div className="mb-4 flex gap-2">
-      <Link href="/admin/pagos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'pagos' ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Intentos de pago</Link>
-      <Link href="/admin/pagos?tab=eventos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'eventos' ? 'bg-selva-800 text-white' : 'bg-white shadow-tarjeta'}`}>Eventos de webhook</Link>
+      <Link href="/admin/pagos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'pagos' ? 'bg-ciruela-800 text-white' : 'bg-white shadow-tarjeta'}`}>Intentos de pago</Link>
+      <Link href="/admin/pagos?tab=eventos" className={`rounded-full px-3.5 py-1.5 text-sm ${tab === 'eventos' ? 'bg-ciruela-800 text-white' : 'bg-white shadow-tarjeta'}`}>Eventos de webhook</Link>
     </div>
   );
   if (tab === 'eventos') {
@@ -41,7 +41,7 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
                 <td>{e.eventType}<span className="block font-mono text-xs text-pizarra">{e.transactionId ?? '—'}</span></td>
                 <td className="font-mono text-xs">{e.reference ?? '—'}</td>
                 <td>{e.reportedStatus ? <StatusBadge status={e.reportedStatus} /> : '—'}</td>
-                <td>{e.signatureValid ? <span className="text-selva-700">Válida</span> : <span className="font-semibold text-bandera-rojo">Inválida</span>}</td>
+                <td>{e.signatureValid ? <span className="text-ciruela-700">Válida</span> : <span className="font-semibold text-alerta">Inválida</span>}</td>
                 <td>{e.processingResult ? (RESULT[e.processingResult.split(':')[0] ?? ''] ?? e.processingResult) : 'Pendiente'}</td>
               </tr>
             ))}
@@ -59,8 +59,8 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
       <PanelTitle title="Pagos y webhooks">El estado de un pago solo cambia por un webhook con firma válida o por consulta del backend a Wompi.</PanelTitle>
       {tabs}
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/pagos" className={`rounded-full px-3 py-1 text-xs ${!status ? 'bg-selva-100 font-semibold' : 'bg-white shadow-tarjeta'}`}>Todos</Link>
-        {PAYMENT_STATUSES.map((s) => <Link key={s} href={`/admin/pagos?status=${s}`} className={`rounded-full px-3 py-1 text-xs ${status === s ? 'bg-selva-100 font-semibold' : 'bg-white shadow-tarjeta'}`}>{LABELS.paymentStatus[s]}</Link>)}
+        <Link href="/admin/pagos" className={`rounded-full px-3 py-1 text-xs ${!status ? 'bg-ciruela-100 font-semibold' : 'bg-white shadow-tarjeta'}`}>Todos</Link>
+        {PAYMENT_STATUSES.map((s) => <Link key={s} href={`/admin/pagos?status=${s}`} className={`rounded-full px-3 py-1 text-xs ${status === s ? 'bg-ciruela-100 font-semibold' : 'bg-white shadow-tarjeta'}`}>{LABELS.paymentStatus[s]}</Link>)}
       </div>
       <TableCard>
         <thead><tr><th>Referencia</th><th>Reserva</th><th>Monto</th><th>Medio</th><th>Ambiente</th><th>Eventos</th><th>Estado</th></tr></thead>
@@ -68,7 +68,7 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
           {data.items.map((p) => (
             <tr key={p.id}>
               <td className="font-mono text-xs">{p.reference}<span className="block text-pizarra">{formatDateTime(p.createdAt)}</span></td>
-              <td className="font-mono text-xs">{p.booking.code}{p.booking.needsAttention && <span className="block font-sans font-semibold text-tierra-600">Requiere atención</span>}</td>
+              <td className="font-mono text-xs">{p.booking.code}{p.booking.needsAttention && <span className="block font-sans font-semibold text-menta-600">Requiere atención</span>}</td>
               <td>{formatCOP(p.amountCop)}</td>
               <td>{p.paymentMethodType ?? '—'}</td>
               <td>{p.environment === 'SANDBOX' ? 'Sandbox' : 'Producción'}</td>

@@ -23,13 +23,13 @@ export default async function NotificacionesPage({ searchParams }: { searchParam
         <ul className="space-y-2">
           {data.items.map((n) => (
             <li key={n.id} className={`card flex gap-3 p-4 ${n.readAt ? 'opacity-75' : ''}`}>
-              <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${n.readAt ? 'bg-pizarra/30' : 'bg-tierra-500'}`} aria-label={n.readAt ? 'Leída' : 'Sin leer'} />
+              <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${n.readAt ? 'bg-pizarra/30' : 'bg-menta-500'}`} aria-label={n.readAt ? 'Leída' : 'Sin leer'} />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-selva-900">{n.title}</p>
+                <p className="font-semibold text-ciruela-900">{n.title}</p>
                 <p className="text-sm text-pizarra">{n.body}</p>
                 <p className="mt-1 text-xs text-pizarra">{formatDateTime(n.createdAt)}</p>
               </div>
-              {n.link && n.link.startsWith('/') && <Link href={n.link} className="self-center text-sm font-medium text-tierra-600 hover:underline">Ver</Link>}
+              {n.link && n.link.startsWith('/') && <Link href={n.link} className="self-center text-sm font-medium text-menta-600 hover:underline">Ver</Link>}
             </li>
           ))}
         </ul>

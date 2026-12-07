@@ -16,12 +16,12 @@ export function SimpleMarkdown({ source }: { source: string }) {
           const [title, ...rest] = b.split('\n');
           return (
             <div key={i}>
-              <h2 className="mt-6 text-xl font-semibold text-selva-900">{title!.slice(3)}</h2>
+              <h2 className="mt-6 text-xl font-semibold text-ciruela-900">{title!.slice(3)}</h2>
               {rest.length > 0 && <p className="mt-2">{inline(rest.join(' '))}</p>}
             </div>
           );
         }
-        if (b.startsWith('> ')) return <blockquote key={i} className="rounded-xl border-l-4 border-sol-500 bg-sol-100 px-4 py-3 text-selva-900">{inline(b.slice(2))}</blockquote>;
+        if (b.startsWith('> ')) return <blockquote key={i} className="rounded-xl border-l-4 border-naranja-500 bg-naranja-100 px-4 py-3 text-ciruela-900">{inline(b.slice(2))}</blockquote>;
         return <p key={i}>{inline(b)}</p>;
       })}
     </div>

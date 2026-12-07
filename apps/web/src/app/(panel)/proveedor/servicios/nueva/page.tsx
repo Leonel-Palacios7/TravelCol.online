@@ -11,7 +11,7 @@ export default async function NuevaPage() {
   ]);
   return (
     <>
-      <Link href="/proveedor/servicios" className="text-sm text-tierra-600 hover:underline">← Experiencias</Link>
+      <Link href="/proveedor/servicios" className="text-sm text-menta-600 hover:underline">← Experiencias</Link>
       <PanelTitle title="Nueva experiencia">Se guarda como borrador. Luego podrás subir fotos, agregar fechas y enviarla a revisión.</PanelTitle>
       <ServiceForm categories={categories} destinations={destinations} />
     </>

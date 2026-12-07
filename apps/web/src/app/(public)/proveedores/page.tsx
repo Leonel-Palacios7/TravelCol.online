@@ -23,15 +23,15 @@ export default async function ProvidersLanding() {
       <section className="container-tc grid gap-6 py-12 sm:grid-cols-2">
         {ITEMS.map((i) => (
           <div key={i.t} className="card flex gap-4 p-6">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sol-100"><i.icon className="h-6 w-6 text-selva-800" aria-hidden /></span>
-            <div><h2 className="font-semibold text-selva-900">{i.t}</h2><p className="mt-1 text-sm text-pizarra">{i.d}</p></div>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-naranja-100"><i.icon className="h-6 w-6 text-ciruela-800" aria-hidden /></span>
+            <div><h2 className="font-semibold text-ciruela-900">{i.t}</h2><p className="mt-1 text-sm text-pizarra">{i.d}</p></div>
           </div>
         ))}
       </section>
       <section className="container-tc">
-        <div className="rounded-3xl bg-sol-400 p-8 sm:p-10">
-          <h2 className="text-2xl font-bold text-selva-950">Requisitos para publicar</h2>
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-selva-950/90">
+        <div className="rounded-3xl bg-naranja-400 p-8 sm:p-10">
+          <h2 className="text-2xl font-bold text-ciruela-950">Requisitos para publicar</h2>
+          <ul className="mt-4 list-disc space-y-1 pl-5 text-ciruela-950/90">
             <li>Cuenta en TravelCol con correo verificado.</li>
             <li>NIT o cédula, y Registro Nacional de Turismo (RNT) vigente cuando aplique a tu actividad.</li>
             <li>Documentos de soporte (RUT, cámara de comercio, pólizas si aplican).</li>

@@ -114,9 +114,9 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
         <legend className="label">Política de cancelación</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {CANCELLATION_POLICIES.map((p) => (
-            <label key={p} className={`cursor-pointer rounded-xl border p-3 text-sm ${policy === p ? 'border-selva-600 bg-selva-50' : 'border-selva-900/15 bg-white'}`}>
+            <label key={p} className={`cursor-pointer rounded-xl border p-3 text-sm ${policy === p ? 'border-ciruela-600 bg-ciruela-50' : 'border-ciruela-900/15 bg-white'}`}>
               <input type="radio" name="cancellationPolicy" value={p} checked={policy === p} onChange={() => setPolicy(p)} className="sr-only" />
-              <span className="block font-semibold text-selva-900">{LABELS.cancellationPolicy[p]}</span>
+              <span className="block font-semibold text-ciruela-900">{LABELS.cancellationPolicy[p]}</span>
               <span className="text-xs text-pizarra">{describeCancellationPolicy(p)}</span>
             </label>
           ))}

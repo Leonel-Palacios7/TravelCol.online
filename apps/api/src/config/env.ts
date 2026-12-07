@@ -28,6 +28,10 @@ const envSchema = z
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(120).default(20),
     DEFAULT_COMMISSION_BPS: z.coerce.number().int().min(0).max(5000).default(1200),
     JOBS_ENABLED: bool.default(true),
+    /** Días de gracia para pagar la cuota mensual de un negocio antes de desactivarlo. */
+    BUSINESS_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(5),
+    /** Días de anticipación con los que se emite la cuota del mes siguiente. */
+    BUSINESS_RENEWAL_NOTICE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     STORAGE_DIR: z.string().default('./storage'),
     SWAGGER_ENABLED: bool.optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

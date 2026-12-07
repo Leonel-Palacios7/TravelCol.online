@@ -26,9 +26,9 @@ export default async function DestinationPage({ params }: Params) {
       <PageHeader eyebrow={d.isPilot ? 'Destino piloto' : 'Destino'} title={`${d.name}, ${d.department}`}>{d.summary}</PageHeader>
       <section className="container-tc grid gap-10 py-12 lg:grid-cols-[1fr_1.2fr]">
         <div>
-          <h2 className="text-2xl font-bold text-selva-900">Conoce {d.name}</h2>
+          <h2 className="text-2xl font-bold text-ciruela-900">Conoce {d.name}</h2>
           <p className="mt-3 whitespace-pre-line text-pizarra">{d.description}</p>
-          <div className="mt-6 rounded-2xl bg-sol-100 p-5 text-sm text-selva-900">
+          <div className="mt-6 rounded-2xl bg-naranja-100 p-5 text-sm text-ciruela-900">
             <p className="font-semibold">Consejos de viaje</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Clima cálido: lleva protector solar, repelente e hidratación.</li>
@@ -47,7 +47,7 @@ export default async function DestinationPage({ params }: Params) {
         </div>
       </section>
       <section className="container-tc">
-        <h2 className="text-2xl font-bold text-selva-900">Experiencias en {d.name}</h2>
+        <h2 className="text-2xl font-bold text-ciruela-900">Experiencias en {d.name}</h2>
         {services && services.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{services.items.map((s) => <ServiceCard key={s.id} service={s} />)}</div>
         ) : (

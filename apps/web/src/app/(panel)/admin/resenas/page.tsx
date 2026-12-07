@@ -20,7 +20,7 @@ export default async function ResenasPage({ searchParams }: { searchParams: Prom
           {rows.map((r) => (
             <article key={r.id} className="card flex flex-wrap items-start justify-between gap-4 p-5">
               <div className="max-w-2xl">
-                <p className="text-sol-500" aria-label={`${r.rating} de 5`}>{'★'.repeat(r.rating)}<span className="text-arena">{'★'.repeat(5 - r.rating)}</span></p>
+                <p className="text-naranja-500" aria-label={`${r.rating} de 5`}>{'★'.repeat(r.rating)}<span className="text-arena">{'★'.repeat(5 - r.rating)}</span></p>
                 <p className="text-sm">{r.comment}</p>
                 <p className="mt-1 text-xs text-pizarra">{r.user.fullName} · {r.service.title} · {formatDate(r.createdAt)}</p>
                 {r.moderationNote && <p className="text-xs text-pizarra">Moderación: {r.moderationNote}</p>}

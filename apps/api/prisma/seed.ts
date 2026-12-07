@@ -1,8 +1,9 @@
 /**
  * Datos iniciales.
- *  - Catálogo base (destino piloto Villeta, categorías) y documentos legales (BORRADORES).
+ *  - Catálogo base (destinos Villeta, Sasaima y La Vega; categorías) y documentos legales (BORRADORES).
  *  - Cuenta administradora inicial (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD).
- *  - Datos de DEMOSTRACIÓN (SEED_DEMO=true): proveedor, turista y experiencias marcadas isDemo.
+ *  - Directorio de negocios: categorías y planes de suscripción mensual (precios de REFERENCIA).
+ *  - Datos de DEMOSTRACIÓN (SEED_DEMO=true): proveedor, turista, experiencias y negocios marcados isDemo.
  *    No representan proveedores, precios ni reseñas reales. Nunca usar SEED_DEMO en producción.
  * Es idempotente: puede ejecutarse varias veces.
  */
@@ -60,8 +61,43 @@ const categories = [
   { slug: 'naturaleza-y-aves', name: 'Naturaleza y aves', description: 'Avistamiento de aves y ecoturismo.', icon: 'bird', sortOrder: 5 },
 ];
 
+/** Categorías del directorio: cualquier negocio local, sin importar su nicho. */
+const businessCategories = [
+  { slug: 'tiendas-de-barrio', name: 'Tiendas de barrio', description: 'Víveres, abarrotes y lo del día a día, a la vuelta de la esquina.', icon: 'store', sortOrder: 1 },
+  { slug: 'droguerias', name: 'Droguerías', description: 'Medicamentos, cuidado personal y domicilios.', icon: 'pill', sortOrder: 2 },
+  { slug: 'hoteles-y-hospedajes', name: 'Hoteles y hospedajes', description: 'Hoteles, hostales, fincas y glampings para descansar.', icon: 'bed', sortOrder: 3 },
+  { slug: 'licoreras', name: 'Licoreras', description: 'Vinos, licores y bebidas. Venta exclusiva a mayores de edad.', icon: 'wine', adultsOnly: true, sortOrder: 4 },
+  { slug: 'panaderias', name: 'Panaderías', description: 'Pan recién horneado, almojábanas, pandeyucas y tortas.', icon: 'croissant', sortOrder: 5 },
+  { slug: 'supermercados', name: 'Supermercados', description: 'Mercado completo, frutas, verduras y productos de aseo.', icon: 'cart', sortOrder: 6 },
+  { slug: 'restaurantes', name: 'Restaurantes', description: 'Comida típica, corrientazo, asados y cocina de autor.', icon: 'utensils', sortOrder: 7 },
+  { slug: 'cafeterias', name: 'Cafeterías', description: 'Café de origen, jugos naturales y algo para picar.', icon: 'coffee', sortOrder: 8 },
+  { slug: 'ferreterias', name: 'Ferreterías', description: 'Herramientas, materiales y repuestos para el hogar.', icon: 'wrench', sortOrder: 9 },
+  { slug: 'otros-negocios', name: 'Otros negocios', description: 'Papelerías, peluquerías, misceláneas y todo comercio local.', icon: 'shop', sortOrder: 10 },
+];
+
+/** Planes mensuales. Precios de REFERENCIA: la administración los define antes del lanzamiento. */
+const subscriptionPlans = [
+  {
+    slug: 'basico', name: 'Básico', priceCop: 39_900, sortOrder: 1, isFeatured: false,
+    description: 'Tu negocio visible en el directorio con lo esencial para que te encuentren.',
+    features: ['Ficha con dirección, horario y teléfono', 'Botón de llamada y WhatsApp', 'Aparición en búsquedas por categoría'],
+  },
+  {
+    slug: 'destacado', name: 'Destacado', priceCop: 79_900, sortOrder: 2, isFeatured: true,
+    description: 'Aparece primero en tu categoría y gana visibilidad frente a turistas y vecinos.',
+    features: ['Todo lo del plan Básico', 'Posición prioritaria en el directorio', 'Sello «Destacado» en tu ficha', 'Enlace a tu sitio web'],
+  },
+  {
+    slug: 'premium', name: 'Premium', priceCop: 149_900, sortOrder: 3, isFeatured: true,
+    description: 'Máxima exposición para hoteles, restaurantes y negocios con alta demanda turística.',
+    features: ['Todo lo del plan Destacado', 'Acompañamiento para optimizar tu ficha', 'Prioridad en campañas del destino', 'Soporte preferente'],
+  },
+];
+
 interface DemoService {
   slug: string;
+  /** Destino del catálogo (por defecto, Villeta). */
+  destination?: 'villeta' | 'sasaima' | 'la-vega';
   title: string;
   summary: string;
   description: string;
@@ -75,13 +111,36 @@ interface DemoService {
   requirements: string[];
   policy: CancellationPolicy;
   minAge: number | null;
-  illustration: string;
+  /** Foto libre de derechos (Unsplash/Pexels) alojada en apps/web/public/fotos. */
+  photo: { src: string; credit: string };
   hour: number;
   capacity: number;
 }
 
 const DEMO_NOTE =
   '\n\n> Experiencia de DEMOSTRACIÓN creada para probar la plataforma. No corresponde a un proveedor real; el precio es ilustrativo y no es una tarifa de mercado.';
+
+/** Destinos de la provincia del Gualivá (Cundinamarca) con los que arranca la plataforma. */
+const destinations = [
+  {
+    slug: 'villeta', name: 'Villeta', department: 'Cundinamarca', isPilot: true, lat: 5.0136, lng: -74.4718,
+    summary: 'Clima cálido a unas dos horas de Bogotá: cascadas, trapiches paneleros y senderos rurales.',
+    description:
+      'Villeta es un municipio de la provincia del Gualivá conocido como la capital panelera de Cundinamarca. Su clima cálido, sus quebradas y cascadas, su tradición en trapiches y la historia del Camino Real lo convierten en uno de los destinos de descanso favoritos cerca de Bogotá.',
+  },
+  {
+    slug: 'sasaima', name: 'Sasaima', department: 'Cundinamarca', isPilot: true, lat: 4.9658, lng: -74.4347,
+    summary: 'Clima templado, fincas cafeteras y frutales, aves y caminos rurales entre montañas verdes.',
+    description:
+      'Sasaima es un municipio del Gualivá de clima templado, rodeado de montañas verdes, quebradas y fincas donde se cultivan café, cítricos y frutas. Es ideal para el agroturismo, el avistamiento de aves, las caminatas tranquilas y los fines de semana en finca.',
+  },
+  {
+    slug: 'la-vega', name: 'La Vega', department: 'Cundinamarca', isPilot: true, lat: 4.9989, lng: -74.3384,
+    summary: 'A unos 54 km de Bogotá: la Laguna del Tabacal, vuelos en parapente y fincas de recreo.',
+    description:
+      'La Vega es un municipio del Gualivá de clima templado y uno de los destinos de fin de semana más cercanos a Bogotá. Es conocido por la Laguna del Tabacal, los vuelos en parapente sobre el valle, sus fincas de recreo con piscina y una oferta creciente de restaurantes y hospedajes.',
+  },
+] as const;
 
 const demoServices: DemoService[] = [
   {
@@ -101,7 +160,7 @@ const demoServices: DemoService[] = [
     requirements: ['Calzado de suela antideslizante', 'Condición física básica', 'Protector solar y repelente'],
     policy: 'MODERATE',
     minAge: 8,
-    illustration: '/illustrations/cascada.svg',
+    photo: { src: '/fotos/cascada.jpg', credit: 'Foto: Nicole Arango Lang · Unsplash' },
     hour: 8,
     capacity: 12,
   },
@@ -122,7 +181,7 @@ const demoServices: DemoService[] = [
     requirements: ['Ropa cómoda'],
     policy: 'FLEXIBLE',
     minAge: null,
-    illustration: '/illustrations/trapiche.svg',
+    photo: { src: '/fotos/trapiche.jpg', credit: 'Foto: Jefferson Lucena · Pexels' },
     hour: 9,
     capacity: 15,
   },
@@ -143,7 +202,7 @@ const demoServices: DemoService[] = [
     requirements: ['Mayores de 14 años', 'Saber nadar', 'No apto para embarazadas'],
     policy: 'STRICT',
     minAge: 14,
-    illustration: '/illustrations/aventura.svg',
+    photo: { src: '/fotos/cascada-puente.jpg', credit: 'Foto: Julian · Unsplash' },
     hour: 10,
     capacity: 8,
   },
@@ -164,7 +223,7 @@ const demoServices: DemoService[] = [
     requirements: ['Traje de baño', 'Toalla'],
     policy: 'MODERATE',
     minAge: null,
-    illustration: '/illustrations/finca.svg',
+    photo: { src: '/fotos/finca.jpg', credit: 'Foto: Daniel Pelaez Duque · Unsplash' },
     hour: 9,
     capacity: 20,
   },
@@ -185,7 +244,7 @@ const demoServices: DemoService[] = [
     requirements: ['Ropa de colores neutros', 'Puntualidad: inicia 5:30 a. m.'],
     policy: 'FLEXIBLE',
     minAge: 10,
-    illustration: '/illustrations/aves.svg',
+    photo: { src: '/fotos/aves.jpg', credit: 'Foto: Hugo Herrera · Unsplash' },
     hour: 5,
     capacity: 6,
   },
@@ -206,9 +265,97 @@ const demoServices: DemoService[] = [
     requirements: ['Calzado cómodo'],
     policy: 'FLEXIBLE',
     minAge: null,
-    illustration: '/illustrations/pueblo.svg',
+    photo: { src: '/fotos/candelaria.jpg', credit: 'Foto: Maria Pinto · Pexels' },
     hour: 15,
     capacity: 20,
+  },
+  {
+    slug: 'demo-parapente-la-vega',
+    destination: 'la-vega',
+    title: 'Vuelo en parapente sobre La Vega',
+    summary: 'Vuelo biplaza con piloto certificado y vista panorámica del valle y las montañas del Gualivá.',
+    description:
+      'Vuelo en parapente biplaza (tándem) con piloto experimentado. Antes del despegue recibirás una charla de seguridad y el equipo completo. La duración en el aire depende de las condiciones del viento; si el clima no lo permite, se reprograma sin costo.' +
+      DEMO_NOTE,
+    category: 'aventura',
+    priceCop: 190_000,
+    durationMinutes: 90,
+    maxPerBooking: 4,
+    meetingPoint: 'Despegue en la vía a La Vega (se envía ubicación al confirmar)',
+    includes: ['Piloto biplaza', 'Equipo de vuelo y casco', 'Charla de seguridad'],
+    excludes: ['Fotos y video del vuelo', 'Transporte'],
+    requirements: ['Peso máximo según el operador', 'Calzado cerrado', 'No volar en estado de embarazo'],
+    policy: 'MODERATE',
+    minAge: 12,
+    photo: { src: '/fotos/parapente.jpg', credit: 'Foto: Ikshit Chaudhari · Unsplash' },
+    hour: 10,
+    capacity: 6,
+  },
+  {
+    slug: 'demo-caminata-laguna-del-tabacal',
+    destination: 'la-vega',
+    title: 'Caminata a la Laguna del Tabacal',
+    summary: 'Sendero entre bosque andino hasta la laguna más conocida de La Vega, con guía local.',
+    description:
+      'Recorrido guiado por senderos rurales hasta la Laguna del Tabacal, rodeada de bosque. En el camino el guía comparte historias y leyendas de la región, y hay tiempo para descansar y tomar fotos en la orilla.' +
+      DEMO_NOTE,
+    category: 'caminatas-y-tours',
+    priceCop: 55_000,
+    durationMinutes: 210,
+    maxPerBooking: 8,
+    meetingPoint: 'Parque principal de La Vega',
+    includes: ['Guía local', 'Hidratación', 'Snack de media mañana'],
+    excludes: ['Almuerzo', 'Transporte desde Bogotá'],
+    requirements: ['Calzado de suela antideslizante', 'Impermeable ligero', 'Protector solar y repelente'],
+    policy: 'FLEXIBLE',
+    minAge: 7,
+    photo: { src: '/fotos/montana.jpg', credit: 'Foto: Jan Kronies · Unsplash' },
+    hour: 8,
+    capacity: 12,
+  },
+  {
+    slug: 'demo-ruta-cafe-y-frutales-sasaima',
+    destination: 'sasaima',
+    title: 'Ruta del café y los frutales en Sasaima',
+    summary: 'Visita a una finca de Sasaima: del grano a la taza, con degustación de café y frutas de temporada.',
+    description:
+      'Recorrido por una finca de Sasaima para conocer el cultivo del café y de los frutales de la zona. Verás el proceso de beneficio del grano, prepararás tu propia taza y probarás frutas recién cosechadas.' +
+      DEMO_NOTE,
+    category: 'fincas-y-turismo-rural',
+    priceCop: 70_000,
+    durationMinutes: 240,
+    maxPerBooking: 10,
+    meetingPoint: 'Parque principal de Sasaima',
+    includes: ['Recorrido guiado por la finca', 'Degustación de café', 'Fruta de temporada'],
+    excludes: ['Almuerzo', 'Transporte a la finca'],
+    requirements: ['Ropa cómoda', 'Gorra o sombrero'],
+    policy: 'FLEXIBLE',
+    minAge: null,
+    photo: { src: '/fotos/cafe-grano.jpg', credit: 'Foto: Diego Castañeda · Unsplash' },
+    hour: 9,
+    capacity: 15,
+  },
+  {
+    slug: 'demo-avistamiento-aves-sasaima',
+    destination: 'sasaima',
+    title: 'Avistamiento de aves al amanecer en Sasaima',
+    summary: 'Salida temprana con guía para observar aves de bosque y montaña en caminos rurales.',
+    description:
+      'Caminata suave al amanecer por caminos veredales de Sasaima, la mejor hora para ver y escuchar aves. El guía lleva binoculares de apoyo y una guía de campo para identificar las especies.' +
+      DEMO_NOTE,
+    category: 'naturaleza-y-aves',
+    priceCop: 80_000,
+    durationMinutes: 180,
+    maxPerBooking: 6,
+    meetingPoint: 'Parque principal de Sasaima',
+    includes: ['Guía de aves', 'Binoculares de apoyo', 'Café y refrigerio'],
+    excludes: ['Transporte'],
+    requirements: ['Ropa de colores neutros', 'Puntualidad: salida a las 5:30 a. m.'],
+    policy: 'MODERATE',
+    minAge: 10,
+    photo: { src: '/fotos/aves.jpg', credit: 'Foto: Hugo Herrera · Unsplash' },
+    hour: 5,
+    capacity: 8,
   },
 ];
 
@@ -227,23 +374,26 @@ async function main() {
   }
 
   // ---- Destino piloto y categorías ----
-  const villeta = await prisma.destination.upsert({
-    where: { slug: 'villeta' },
-    create: {
-      slug: 'villeta',
-      name: 'Villeta',
-      department: 'Cundinamarca',
-      isPilot: true,
-      summary: 'Clima cálido a unas dos horas de Bogotá: cascadas, trapiches paneleros y senderos rurales.',
-      description:
-        'Villeta es un municipio de Cundinamarca conocido como la capital panelera del departamento. Su clima cálido, sus quebradas y cascadas, y su tradición rural lo convierten en el destino piloto de TravelCol.online.',
-    },
-    update: {},
-  });
+  const destIds = new Map<string, string>();
+  for (const { lat: _lat, lng: _lng, ...d } of destinations) {
+    const row = await prisma.destination.upsert({ where: { slug: d.slug }, create: d, update: {} });
+    destIds.set(d.slug, row.id);
+  }
+  const villeta = { id: destIds.get('villeta')! };
   const catIds = new Map<string, string>();
   for (const c of categories) {
     const row = await prisma.serviceCategory.upsert({ where: { slug: c.slug }, create: c, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder } });
     catIds.set(c.slug, row.id);
+  }
+
+  for (const c of businessCategories) {
+    await prisma.businessCategory.upsert({ where: { slug: c.slug }, create: c, update: { name: c.name, description: c.description, icon: c.icon, sortOrder: c.sortOrder, adultsOnly: c.adultsOnly ?? false } });
+  }
+  const planIds = new Map<string, { id: string; priceCop: number }>();
+  for (const p of subscriptionPlans) {
+    // update vacío: si la administración ya ajustó los precios, la semilla no los sobrescribe.
+    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: {} });
+    planIds.set(p.slug, { id: row.id, priceCop: row.priceCop });
   }
 
   await prisma.platformSetting.upsert({
@@ -317,7 +467,7 @@ async function main() {
         slug: s.slug,
         providerId: provider.id,
         categoryId: catIds.get(s.category)!,
-        destinationId: villeta.id,
+        destinationId: destIds.get(s.destination ?? 'villeta')!,
         title: s.title,
         summary: s.summary,
         description: s.description,
@@ -327,8 +477,8 @@ async function main() {
         maxParticipantsPerBooking: s.maxPerBooking,
         minAge: s.minAge,
         meetingPoint: s.meetingPoint,
-        latitude: 5.0136,
-        longitude: -74.4718,
+        latitude: destinations.find((d) => d.slug === (s.destination ?? 'villeta'))!.lat,
+        longitude: destinations.find((d) => d.slug === (s.destination ?? 'villeta'))!.lng,
         includes: s.includes,
         excludes: s.excludes,
         requirements: s.requirements,
@@ -338,10 +488,15 @@ async function main() {
         isDemo: true,
         publishedAt: now,
         media: {
-          create: [{ storageKey: `static:${s.illustration}`, alt: `Ilustración: ${s.title}`, credit: 'Ilustración original de TravelCol (demo)', mimeType: 'image/svg+xml', sortOrder: 0 }],
+          create: [{ storageKey: `static:${s.photo.src}`, alt: `Foto de referencia: ${s.title}`, credit: s.photo.credit, mimeType: 'image/jpeg', sortOrder: 0 }],
         },
       },
       update: {},
+    });
+    // Bases sembradas antes del rediseño: cambia las ilustraciones de demo por fotografías.
+    await prisma.serviceMedia.updateMany({
+      where: { serviceId: service.id, storageKey: { startsWith: 'static:/illustrations/' } },
+      data: { storageKey: `static:${s.photo.src}`, alt: `Foto de referencia: ${s.title}`, credit: s.photo.credit, mimeType: 'image/jpeg' },
     });
     // Cupos para los próximos 45 días (hora de Colombia, UTC-5).
     const slots = [];
@@ -352,7 +507,66 @@ async function main() {
     }
     await prisma.serviceAvailability.createMany({ data: slots, skipDuplicates: true });
   }
+  await seedDemoBusinesses(demoPw, destIds, planIds);
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
+}
+
+/** Negocios de DEMOSTRACIÓN con distintos estados de suscripción (al día, en mora, en revisión). */
+async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, planIds: Map<string, { id: string; priceCop: number }>) {
+  const owner = await prisma.user.upsert({
+    where: { email: 'negocios.demo@travelcol.local' },
+    create: { email: 'negocios.demo@travelcol.local', passwordHash: demoPw, fullName: 'Comerciante Demostración', role: 'TOURIST', emailVerifiedAt: new Date(), phone: '+573000000001' },
+    update: {},
+  });
+  const cats = new Map((await prisma.businessCategory.findMany()).map((c) => [c.slug, c.id]));
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const demo: Array<{ slug: string; dest?: string; name: string; cat: string; plan: string; state: string; neighborhood: string; hours: string; description: string }> = [
+    { slug: 'demo-tienda-dona-rosa', name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
+    { slug: 'demo-drogueria-salud-villeta', name: 'Droguería Salud Villeta (DEMO)', cat: 'droguerias', plan: 'destacado', state: 'al-dia', neighborhood: 'Calle Real', hours: 'Todos los días, 7:00 a. m. – 10:00 p. m.', description: 'Medicamentos con y sin fórmula, productos de cuidado personal, bloqueador y repelente para tu paseo. Servicio de domicilio en el casco urbano.' },
+    { slug: 'demo-hotel-mirador-del-rio', name: 'Hotel Mirador del Río (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a Bagazal', hours: 'Recepción 24 horas', description: 'Hotel campestre con piscina, zonas verdes y habitaciones con aire acondicionado. Ideal para descansar el fin de semana a dos horas de Bogotá.' },
+    { slug: 'demo-panaderia-el-trigal', name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'basico', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
+    { slug: 'demo-licorera-la-cosecha', name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
+    { slug: 'demo-supermercado-la-economia', name: 'Supermercado La Economía (DEMO)', cat: 'supermercados', plan: 'destacado', state: 'al-dia', neighborhood: 'Carrera 4', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Mercado completo para tu estadía en finca: frutas y verduras de la región, carnes, granos, aseo y todo lo del asado.' },
+    { slug: 'demo-cafe-de-la-plaza', name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'basico', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
+    { slug: 'demo-hotel-hacienda-los-naranjos', dest: 'sasaima', name: 'Hotel Hacienda Los Naranjos (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'destacado', state: 'al-dia', neighborhood: 'Vereda rural', hours: 'Recepción 24 horas', description: 'Casa de hacienda con corredores, piscina y jardines entre cafetales y naranjos. Desayuno con productos de la finca incluido.' },
+    { slug: 'demo-tienda-el-cafetal', dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
+    { slug: 'demo-restaurante-el-fogon-de-la-laguna', dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
+    { slug: 'demo-drogueria-la-vega', dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
+    { slug: 'demo-ferreteria-el-tornillo', name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
+  ];
+  for (const d of demo) {
+    const plan = planIds.get(d.plan)!;
+    const exists = await prisma.business.findUnique({ where: { slug: d.slug } });
+    if (exists) continue;
+    const status = d.state === 'al-dia' ? 'ACTIVE' : d.state === 'en-mora' ? 'SUSPENDED' : 'PENDING_REVIEW';
+    // Al día: pagó el mes que corre. En mora: su cuota venció hace 3 días sin pago.
+    const periodStart = new Date(now - (d.state === 'al-dia' ? 10 : 33) * DAY);
+    const periodEnd = new Date(periodStart.getTime() + 30 * DAY);
+    const business = await prisma.business.create({
+      data: {
+        slug: d.slug, name: d.name, ownerId: owner.id, categoryId: cats.get(d.cat)!, destinationId: destIds.get(d.dest ?? 'villeta')!, planId: plan.id,
+        description: `${d.description}\n\nNegocio de DEMOSTRACIÓN para probar el directorio: no es un comercio real.`,
+        address: `${d.neighborhood}, ${destinations.find((x) => x.slug === (d.dest ?? 'villeta'))!.name} (dirección ilustrativa)`, neighborhood: d.neighborhood,
+        phone: '+573000000001', whatsapp: '+573000000001', openingHours: d.hours,
+        status, isDemo: true,
+        paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
+        suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,
+      },
+    });
+    if (d.state === 'en-revision') continue;
+    await prisma.businessInvoice.create({
+      data: {
+        code: `NG-DEMO${d.slug.slice(5, 8).toUpperCase()}${String(demo.indexOf(d)).padStart(1, '0')}`,
+        businessId: business.id, planId: plan.id, amountCop: plan.priceCop,
+        periodStart, periodEnd, dueAt: new Date(periodStart.getTime() + 5 * DAY),
+        status: d.state === 'al-dia' ? 'PAID' : 'OVERDUE',
+        paidAt: d.state === 'al-dia' ? new Date(periodStart.getTime() + DAY) : null,
+        paymentMethod: d.state === 'al-dia' ? 'TRANSFERENCIA' : null,
+        paymentReference: d.state === 'al-dia' ? 'DEMO-TRANSFERENCIA' : null,
+      },
+    });
+  }
 }
 
 main()

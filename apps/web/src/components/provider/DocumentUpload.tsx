@@ -41,7 +41,7 @@ export function DocumentUpload() {
       </div>
       <div>
         <label htmlFor="doc-file" className="label">Archivo (PDF, JPG o PNG · máx. 10 MB)</label>
-        <input id="doc-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" className="input file:mr-3 file:rounded-full file:border-0 file:bg-selva-50 file:px-3 file:py-1 file:text-selva-800" />
+        <input id="doc-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" className="input file:mr-3 file:rounded-full file:border-0 file:bg-ciruela-50 file:px-3 file:py-1 file:text-ciruela-800" />
       </div>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}Subir</button>
       {msg && <div className="sm:col-span-3"><FormAlert kind={msg.kind}>{msg.text}</FormAlert></div>}

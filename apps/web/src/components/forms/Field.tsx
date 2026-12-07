@@ -13,7 +13,7 @@ export function Field({ id, label, error, hint, children }: { id: string; label:
 
 export function FormAlert({ kind = 'error', children }: { kind?: 'error' | 'success'; children: ReactNode }) {
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 text-sm ${kind === 'error' ? 'bg-red-50 text-bandera-rojo' : 'bg-selva-100 text-selva-800'}`}>
+    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 text-sm ${kind === 'error' ? 'bg-red-50 text-alerta' : 'bg-ciruela-100 text-ciruela-800'}`}>
       {children}
     </div>
   );

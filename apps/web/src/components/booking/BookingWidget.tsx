@@ -86,12 +86,12 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
     <form onSubmit={form.handleSubmit(onSubmit)} className="card space-y-5 p-6" noValidate aria-labelledby="reserva-titulo">
       <div>
         <p className="text-sm text-pizarra">Precio por persona</p>
-        <p className="text-3xl font-bold text-selva-900">{formatCOP(priceCop)}</p>
+        <p className="text-3xl font-bold text-ciruela-900">{formatCOP(priceCop)}</p>
       </div>
       <h2 id="reserva-titulo" className="sr-only">Reservar</h2>
 
       <fieldset>
-        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-tierra-500" aria-hidden />Fecha</legend>
+        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-menta-500" aria-hidden />Fecha</legend>
         {loadError && <p role="alert" className="field-error">{loadError}</p>}
         {!slots && !loadError && (
           <p className="flex items-center gap-2 text-sm text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Consultando disponibilidad…</p>
@@ -119,9 +119,9 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
           <legend className="label">Horario</legend>
           <div className="grid grid-cols-2 gap-2">
             {days.get(day)!.map((s) => (
-              <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm has-[:checked]:border-selva-700 has-[:checked]:bg-selva-50 ${s.remaining < count ? 'opacity-50' : ''}`}>
+              <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm has-[:checked]:border-ciruela-700 has-[:checked]:bg-ciruela-50 ${s.remaining < count ? 'opacity-50' : ''}`}>
                 <input type="radio" value={s.id} className="sr-only" disabled={s.remaining < count} {...form.register('availabilityId')} />
-                <span className="block font-semibold text-selva-900">{formatTime(s.startsAt)}</span>
+                <span className="block font-semibold text-ciruela-900">{formatTime(s.startsAt)}</span>
                 <span className="text-xs text-pizarra">{s.remaining} {s.remaining === 1 ? 'cupo' : 'cupos'}</span>
               </label>
             ))}
@@ -163,13 +163,13 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
       <dl className="space-y-1 rounded-xl bg-crema p-4 text-sm">
         <div className="flex justify-between"><dt>{formatCOP(priceCop)} × {count}</dt><dd>{formatCOP(estimated)}</dd></div>
         <div className="flex justify-between text-pizarra"><dt>Cargos adicionales</dt><dd>{formatCOP(0)}</dd></div>
-        <div className="flex justify-between border-t border-selva-900/10 pt-2 text-base font-bold text-selva-900"><dt>Total</dt><dd>{formatCOP(estimated)}</dd></div>
+        <div className="flex justify-between border-t border-ciruela-900/10 pt-2 text-base font-bold text-ciruela-900"><dt>Total</dt><dd>{formatCOP(estimated)}</dd></div>
         <p className="pt-1 text-xs text-pizarra">El total definitivo lo calcula nuestro sistema al crear la reserva.</p>
       </dl>
 
-      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
+      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-ciruela-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
 
-      {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-bandera-rojo">{serverError}</p>}
+      {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-alerta">{serverError}</p>}
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={form.formState.isSubmitting || !slots?.length}>
         {form.formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {loggedIn ? 'Reservar y continuar al pago' : 'Inicia sesión para reservar'}

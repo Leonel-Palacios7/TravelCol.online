@@ -2,142 +2,200 @@
 
 /*
  * Sistema de diseño TravelCol (ver docs/diseno.md).
- * Inspiración: paneles selva/sol con bordes de papel rasgado, tarjetas ovaladas y acentos
- * caligráficos, combinados con la identidad colombiana (amarillo, azul y rojo de la bandera
- * como acentos discretos; verdes andinos como color principal).
+ * Paleta "Durazno pastel": naranja mandarina amable como color principal, acompañado de
+ * pasteles (durazno, lavanda, menta, cielo y limón) y un ciruela profundo para textos con buen
+ * contraste. Paneles con borde de papel rasgado, tarjetas ovaladas y acentos caligráficos.
  */
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-script: 'Caveat', 'Segoe Script', cursive;
 
-  --color-selva-950: #052b26;
-  --color-selva-900: #083a33;
-  --color-selva-800: #0b4a41;
-  --color-selva-700: #0e5c51;
-  --color-selva-600: #127065;
-  --color-selva-100: #dcefea;
-  --color-selva-50: #eef7f4;
+  --color-ciruela-950: #1f1626;
+  --color-ciruela-900: #2d2236;
+  --color-ciruela-800: #3d2f48;
+  --color-ciruela-700: #53425f;
+  --color-ciruela-600: #6b5a7a;
+  --color-ciruela-500: #8a7a98;
+  --color-ciruela-400: #a99bb6;
+  --color-ciruela-300: #c8bdd4;
+  --color-ciruela-200: #ddd3e8;
+  --color-ciruela-100: #efe9f4;
+  --color-ciruela-50: #f8f5fb;
 
-  --color-sol-500: #f6b40e;
-  --color-sol-400: #ffc533;
-  --color-sol-300: #ffd866;
-  --color-sol-100: #fff3cc;
+  --color-naranja-800: #8f3d17;
+  --color-naranja-700: #b4501c;
+  --color-naranja-600: #e0692b;
+  --color-naranja-500: #f4803f;
+  --color-naranja-400: #f89a5f;
+  --color-naranja-300: #fbbd92;
+  --color-naranja-200: #fdd5bb;
+  --color-naranja-100: #ffe9da;
+  --color-naranja-50: #fff5ee;
 
-  --color-tierra-600: #c95a22;
-  --color-tierra-500: #e2733a;
-  --color-tierra-100: #fbe6da;
+  --color-menta-700: #1c6a4f;
+  --color-menta-600: #23805f;
+  --color-menta-500: #4cb592;
+  --color-menta-300: #9fdcc4;
+  --color-menta-200: #c2ead9;
+  --color-menta-100: #d8f2e7;
+  --color-menta-50: #eefaf5;
 
-  --color-crema: #fbf7f0;
-  --color-arena: #f3ebdd;
-  --color-tinta: #13211e;
-  --color-pizarra: #52625e;
+  --color-cielo-100: #dcefff;
+  --color-cielo-300: #a9d4f5;
+  --color-limon-100: #fff4c7;
+  --color-limon-300: #fde28a;
 
-  --color-bandera-azul: #1f4e9e;
-  --color-bandera-rojo: #c8102e;
+  --color-crema: #fffaf5;
+  --color-arena: #fdeee2;
+  --color-tinta: #2a1f2e;
+  --color-pizarra: #6a5f6e;
+  --color-alerta: #b42318;
 
   --radius-xl2: 1.25rem;
-  --shadow-suave: 0 10px 30px -12px rgb(8 58 51 / 0.25);
-  --shadow-tarjeta: 0 2px 4px rgb(8 58 51 / 0.04), 0 12px 32px -16px rgb(8 58 51 / 0.28);
+  --shadow-suave: 0 10px 30px -12px rgb(45 34 54 / 0.28);
+  --shadow-tarjeta: 0 2px 4px rgb(45 34 54 / 0.04), 0 12px 32px -16px rgb(45 34 54 / 0.3);
+  --shadow-elevada: 0 24px 48px -20px rgb(45 34 54 / 0.45);
+
+  --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-flotar: flotar 6s ease-in-out infinite;
+  --animate-aparecer: aparecer 0.7s var(--ease-salida) both;
+  --animate-subir: subir 0.8s var(--ease-salida) both;
+  --animate-brillo: brillo 1.6s linear infinite;
+  --animate-ken-burns: ken-burns 18s ease-out both;
+  --animate-girar-lento: girar 24s linear infinite;
 }
 
 @layer base {
   html {
     color-scheme: light;
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-crema font-sans text-tinta antialiased;
+    text-rendering: optimizeLegibility;
   }
   ::selection {
-    @apply bg-sol-300 text-selva-950;
+    @apply bg-naranja-300 text-ciruela-950;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-sol-500;
+    @apply outline-3 outline-offset-2 outline-naranja-500;
   }
   h1,
   h2,
   h3 {
     @apply tracking-tight text-balance;
   }
+  p {
+    text-wrap: pretty;
+  }
+  img {
+    @apply select-none;
+  }
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
-  }
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 ease-(--ease-salida) active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
+}
 
+/* Principal: naranja con texto ciruela (contraste > 7:1; el blanco sobre naranja no alcanza AA). */
 @utility btn-primary {
-    @apply btn bg-selva-800 text-white hover:bg-selva-700;
-  }
+  @apply btn bg-naranja-500 text-ciruela-950 hover:-translate-y-0.5 hover:bg-naranja-400 hover:shadow-suave;
+}
 
-@utility btn-sol {
-    @apply btn bg-sol-400 text-selva-950 hover:bg-sol-300;
-  }
+@utility btn-oscuro {
+  @apply btn bg-ciruela-800 text-white hover:-translate-y-0.5 hover:bg-ciruela-700 hover:shadow-suave;
+}
 
-@utility btn-tierra {
-    @apply btn bg-tierra-500 text-white hover:bg-tierra-600;
-  }
+@utility btn-suave {
+  @apply btn bg-naranja-100 text-naranja-800 hover:-translate-y-0.5 hover:bg-naranja-200;
+}
+
+@utility btn-menta {
+  @apply btn bg-menta-600 text-white hover:-translate-y-0.5 hover:bg-menta-500 hover:shadow-suave;
+}
 
 @utility btn-ghost {
-    @apply btn border border-selva-800/20 bg-white text-selva-900 hover:border-selva-800/50;
-  }
+  @apply btn border border-ciruela-800/20 bg-white text-ciruela-900 hover:border-ciruela-800/50 hover:shadow-tarjeta;
+}
 
 @utility btn-danger {
-    @apply btn border border-bandera-rojo/30 bg-white text-bandera-rojo hover:bg-bandera-rojo/5;
-  }
+  @apply btn border border-alerta/30 bg-white text-alerta hover:bg-alerta/5;
+}
 
 @utility card {
-    @apply rounded-xl2 bg-white shadow-tarjeta;
+  @apply rounded-xl2 bg-white shadow-tarjeta;
+}
+
+/* Tarjeta con elevación suave al pasar el cursor (solo con puntero fino). */
+@utility card-interactiva {
+  @apply card transition-[transform,box-shadow] duration-500 ease-(--ease-salida);
+  @media (hover: hover) {
+    &:hover {
+      @apply -translate-y-1.5 shadow-elevada;
+    }
   }
+}
 
 @utility input {
-    @apply w-full rounded-xl border border-selva-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta placeholder:text-pizarra/60 focus:border-selva-600 focus:outline-none focus:ring-3 focus:ring-sol-300/60 aria-[invalid=true]:border-bandera-rojo;
-  }
+  @apply w-full rounded-xl border border-ciruela-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta transition-shadow placeholder:text-pizarra/60 focus:border-ciruela-600 focus:ring-3 focus:ring-naranja-300/60 focus:outline-none aria-[invalid=true]:border-alerta;
+}
 
 @utility label {
-    @apply mb-1.5 block text-sm font-medium text-selva-900;
-  }
+  @apply mb-1.5 block text-sm font-medium text-ciruela-900;
+}
 
 @utility field-error {
-    @apply mt-1 text-xs font-medium text-bandera-rojo;
-  }
+  @apply mt-1 text-xs font-medium text-alerta;
+}
 
 @utility script {
-    @apply font-script font-bold;
-  }
+  @apply font-script font-bold;
+}
 
 @utility eyebrow {
-    @apply font-script text-2xl font-bold text-tierra-500;
-  }
+  @apply font-script text-2xl font-bold text-menta-600;
+}
 
 @utility container-tc {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
-  }
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
 
 @utility table-tc {
-    @apply w-full text-left text-sm;
+  @apply w-full text-left text-sm;
   & th {
-    @apply border-b border-selva-900/10 px-3 py-2 text-xs font-semibold tracking-wide text-pizarra uppercase;
+    @apply border-b border-ciruela-900/10 px-3 py-2 text-xs font-semibold tracking-wide text-pizarra uppercase;
   }
   & td {
-    @apply border-b border-selva-900/5 px-3 py-2.5 align-top;
+    @apply border-b border-ciruela-900/5 px-3 py-2.5 align-top;
   }
 }
 
-@utility tricolor {
-    background: linear-gradient(90deg, #f6b40e 0 50%, #1f4e9e 50% 75%, #c8102e 75% 100%);
-  }
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* Franja decorativa pastel (naranja → durazno → lavanda → menta). */
+@utility franja-atardecer {
+  background: linear-gradient(90deg, var(--color-naranja-500), var(--color-naranja-300), var(--color-ciruela-300), var(--color-menta-300));
 }
 
+/* Texto con degradado cálido. */
+@utility texto-atardecer {
+  background: linear-gradient(100deg, var(--color-naranja-300), var(--color-naranja-200) 45%, var(--color-limon-300));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Bloque de carga con brillo (esqueletos). */
+@utility esqueleto {
+  @apply rounded-xl bg-ciruela-900/8;
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  background-size: 200% 100%;
+  animation: var(--animate-brillo);
+}
+
+/* ---------------------------------------------------------------------------
+ * Animaciones
+ * ------------------------------------------------------------------------- */
 @keyframes flotar {
   0%,
   100% {
@@ -147,6 +205,179 @@
     transform: translateY(-8px);
   }
 }
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .animate-flotar {
-  animation: flotar 6s ease-in-out infinite;
+  animation: var(--animate-flotar);
+}
+
+/* Entrada escalonada para elementos del héroe. */
+.entrada {
+  animation: var(--animate-subir);
+  animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+}
+
+/*
+ * Revelado al hacer scroll. <Revelar /> añade .por-revelar solo a lo que observa fuera de
+ * pantalla y la quita al entrar en vista: sin JS, el contenido siempre es visible.
+ */
+[data-revelar].por-revelar {
+  opacity: 0;
+  transform: translateY(28px);
+}
+[data-revelar='izquierda'].por-revelar {
+  transform: translateX(-32px);
+}
+[data-revelar='derecha'].por-revelar {
+  transform: translateX(32px);
+}
+[data-revelar='zoom'].por-revelar {
+  transform: scale(0.94);
+}
+[data-revelar] {
+  transition:
+    opacity 0.8s var(--ease-salida),
+    transform 0.8s var(--ease-salida);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+
+/* Transición suave entre páginas (template.tsx). */
+.pagina-entrada {
+  animation: var(--animate-aparecer);
+}
+
+/* Barra de progreso de navegación. */
+@keyframes progreso {
+  0% {
+    transform: scaleX(0);
+  }
+  60% {
+    transform: scaleX(0.7);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Pantalla de bienvenida (preloader). Solo CSS: no bloquea el HTML ni el SEO.
+ * Se oculta sola; un script mínimo la omite en visitas siguientes de la misma sesión.
+ * ------------------------------------------------------------------------- */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(55% 55% at 50% 38%, var(--color-naranja-200), transparent 70%),
+    radial-gradient(40% 40% at 80% 85%, var(--color-ciruela-100), transparent 70%),
+    var(--color-naranja-50);
+  animation: splash-salida 0.6s var(--ease-salida) 1.35s forwards;
+}
+.splash-off .splash {
+  display: none;
+}
+@keyframes splash-salida {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.04);
+  }
+}
+.splash-sol {
+  transform-origin: center;
+  animation: splash-sol 1.1s var(--ease-salida) 0.1s both;
+}
+@keyframes splash-sol {
+  from {
+    transform: translateY(22px) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.splash-montana {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: splash-trazo 1s var(--ease-salida) 0.25s forwards;
+}
+@keyframes splash-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.splash-relleno {
+  animation: aparecer 0.6s ease 0.75s both;
+}
+.splash-texto {
+  animation: subir 0.7s var(--ease-salida) 0.55s both;
+}
+.splash-barra {
+  transform-origin: left;
+  animation: splash-barra 1.25s var(--ease-salida) 0.2s both;
+}
+@keyframes splash-barra {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .splash {
+    display: none;
+  }
 }

@@ -12,8 +12,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         Recibirás un número de radicado para hacer seguimiento a tu solicitud.
       </PageHeader>
       <section className="container-tc grid gap-10 py-10 lg:grid-cols-[1fr_1.3fr]">
-        <div className="relative overflow-hidden rounded-3xl bg-selva-800 p-8 text-white">
-          <p className="script text-3xl text-sol-400">¡Hola!</p>
+        <div className="relative overflow-hidden rounded-3xl bg-ciruela-800 p-8 text-white">
+          <p className="script text-3xl text-naranja-400">¡Hola!</p>
           <p className="mt-1 text-2xl font-bold">¿En qué podemos ayudarte hoy?</p>
           <p className="mt-4 text-white/80">Peticiones, quejas, reclamos, sugerencias y solicitudes de titulares de datos personales (Ley 1581 de 2012).</p>
           { }

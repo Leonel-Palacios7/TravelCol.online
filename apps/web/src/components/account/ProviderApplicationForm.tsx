@@ -58,9 +58,9 @@ export function ProviderApplicationForm({ destinations }: { destinations: Array<
         </Field>
       </div>
       <label className="flex items-start gap-3 text-sm sm:col-span-2">
-        <input type="checkbox" className="mt-1 h-4 w-4 accent-selva-700" {...register('acceptProviderTerms')} />
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-ciruela-700" {...register('acceptProviderTerms')} />
         <span>
-          Acepto las <Link href="/legal/proveedores" target="_blank" className="font-medium text-tierra-600 underline">condiciones para proveedores</Link>, incluida la comisión de la plataforma y la obligación de mantener vigente el RNT.
+          Acepto las <Link href="/legal/proveedores" target="_blank" className="font-medium text-menta-600 underline">condiciones para proveedores</Link>, incluida la comisión de la plataforma y la obligación de mantener vigente el RNT.
         </span>
       </label>
       {e.acceptProviderTerms && <p className="field-error sm:col-span-2">{e.acceptProviderTerms.message}</p>}

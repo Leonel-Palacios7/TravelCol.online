@@ -1,0 +1,360 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { BusinessInvoiceStatus, BusinessStatus, Prisma } from '@prisma/client';
+import type { z } from 'zod';
+import type {
+  adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
+} from '@travelcol/contracts';
+import { env } from '../../config/env';
+import { PrismaService, Tx } from '../../common/prisma.service';
+import { AuditService } from '../../common/audit.service';
+import { humanCode } from '../../common/crypto';
+import { pageArgs } from '../../common/pagination';
+import { uniqueSlug } from '../../common/slug';
+import {
+  addMonths, coverageAfterPayment, dueDateFor, needsRenewalInvoice, shouldSuspendForDebt, statusAfterPayment,
+} from '../../domain/business-billing';
+import { NotificationsService } from '../notifications/notifications.service';
+import type { AuthUser } from '../../common/auth.decorators';
+
+/** Máximo de negocios que una misma cuenta puede registrar (evita abuso). */
+const MAX_BUSINESSES_PER_OWNER = 10;
+const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
+
+/** Campos públicos: nunca se exponen datos del dueño, notas internas ni pagos. */
+const publicSelect = {
+  id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
+  openingHours: true, website: true, isDemo: true,
+  category: { select: { slug: true, name: true, icon: true, adultsOnly: true } },
+  destination: { select: { slug: true, name: true, department: true } },
+  plan: { select: { slug: true, name: true, isFeatured: true } },
+} satisfies Prisma.BusinessSelect;
+
+type Actor = Pick<AuthUser, 'id' | 'role'>;
+
+@Injectable()
+export class BusinessesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  // ------------------------------------------------------------------ Público
+  categories() {
+    return this.prisma.businessCategory.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: {
+        id: true, slug: true, name: true, description: true, icon: true, adultsOnly: true,
+        _count: { select: { businesses: { where: { status: 'ACTIVE' } } } },
+      },
+    });
+  }
+
+  plans() {
+    return this.prisma.subscriptionPlan.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, slug: true, name: true, description: true, priceCop: true, features: true, isFeatured: true },
+    });
+  }
+
+  async search(q: z.output<typeof businessSearchSchema>) {
+    const where: Prisma.BusinessWhereInput = {
+      status: 'ACTIVE',
+      category: q.category ? { slug: q.category } : undefined,
+      destination: q.destination ? { slug: q.destination } : undefined,
+      OR: q.q
+        ? [
+            { name: { contains: q.q, mode: 'insensitive' } },
+            { description: { contains: q.q, mode: 'insensitive' } },
+            { neighborhood: { contains: q.q, mode: 'insensitive' } },
+          ]
+        : undefined,
+    };
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.business.count({ where }),
+      this.prisma.business.findMany({
+        where,
+        // Plan destacado primero; luego los más recientes.
+        orderBy: [{ plan: { isFeatured: 'desc' } }, { createdAt: 'desc' }],
+        ...pageArgs(q.page, q.pageSize),
+        select: publicSelect,
+      }),
+    ]);
+    return { items, total, page: q.page, pageSize: q.pageSize };
+  }
+
+  async bySlug(slug: string) {
+    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE' }, select: publicSelect });
+    if (!b) throw new NotFoundException('Negocio no encontrado o no disponible');
+    return b;
+  }
+
+  sitemapEntries() {
+    return this.prisma.business.findMany({ where: { status: 'ACTIVE' }, select: { slug: true, updatedAt: true }, take: 5000 });
+  }
+
+  // ------------------------------------------------------------------ Dueño
+  async mine(ownerId: string) {
+    return this.prisma.business.findMany({
+      where: { ownerId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: { select: { name: true, slug: true } },
+        destination: { select: { name: true } },
+        plan: { select: { id: true, name: true, priceCop: true } },
+        invoices: { orderBy: { periodStart: 'desc' }, take: 12, omit: { recordedById: true } },
+      },
+      omit: { reviewedById: true },
+    });
+  }
+
+  async create(user: AuthUser, input: z.output<typeof businessCreateSchema>, ip?: string) {
+    if (!user.emailVerified) throw new ForbiddenException('Verifica tu correo antes de registrar un negocio');
+    const count = await this.prisma.business.count({ where: { ownerId: user.id } });
+    if (count >= MAX_BUSINESSES_PER_OWNER) throw new ConflictException(`Puedes registrar hasta ${MAX_BUSINESSES_PER_OWNER} negocios por cuenta`);
+    await this.assertRefs(input.categoryId, input.destinationId, input.planId);
+    const { acceptTerms: _accepted, ...data } = input;
+    const business = await this.prisma.$transaction(async (tx) => {
+      const b = await tx.business.create({ data: { ...data, ownerId: user.id, slug: uniqueSlug(data.name), status: 'PENDING_REVIEW' } });
+      await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId } }, tx);
+      await this.notifications.notifyAdmins({ type: 'BUSINESS_PENDING_REVIEW', title: 'Nuevo negocio por revisar', body: `${b.name} solicitó publicarse en el directorio.`, link: '/admin/negocios' }, tx);
+      return b;
+    });
+    return { id: business.id, slug: business.slug, status: business.status };
+  }
+
+  async update(user: AuthUser, id: string, input: z.output<typeof businessUpdateSchema>) {
+    const b = await this.prisma.business.findUnique({ where: { id } });
+    // 404 también si no es suyo: no revelamos negocios ajenos.
+    if (!b || b.ownerId !== user.id) throw new NotFoundException('Negocio no encontrado');
+    if (b.status === 'REJECTED') throw new ConflictException('Este negocio no fue aprobado; registra uno nuevo con los datos corregidos');
+    if (input.categoryId || input.destinationId || input.planId) await this.assertRefs(input.categoryId, input.destinationId, input.planId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.business.update({ where: { id }, data: input });
+      await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
+    });
+    return { ok: true };
+  }
+
+  private async assertRefs(categoryId?: string, destinationId?: string, planId?: string) {
+    const [cat, dest, plan] = await Promise.all([
+      categoryId ? this.prisma.businessCategory.findFirst({ where: { id: categoryId, isActive: true } }) : true,
+      destinationId ? this.prisma.destination.findFirst({ where: { id: destinationId, isActive: true } }) : true,
+      planId ? this.prisma.subscriptionPlan.findFirst({ where: { id: planId, isActive: true } }) : true,
+    ]);
+    if (!cat) throw new BadRequestException('Categoría no válida');
+    if (!dest) throw new BadRequestException('Destino no válido');
+    if (!plan) throw new BadRequestException('Plan no válido');
+  }
+
+  // ------------------------------------------------------------------ Administración
+  async adminList(q: z.output<typeof adminBusinessListSchema>) {
+    const where: Prisma.BusinessWhereInput = {
+      status: q.status,
+      name: q.q ? { contains: q.q, mode: 'insensitive' } : undefined,
+    };
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.business.count({ where }),
+      this.prisma.business.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        ...pageArgs(q.page, q.pageSize),
+        include: {
+          owner: { select: { fullName: true, email: true } },
+          category: { select: { name: true } },
+          plan: { select: { name: true, priceCop: true } },
+          _count: { select: { invoices: { where: { status: 'OVERDUE' } } } },
+        },
+      }),
+    ]);
+    const counts = await this.prisma.business.groupBy({ by: ['status'], _count: true });
+    return { items, total, page: q.page, pageSize: q.pageSize, byStatus: Object.fromEntries(counts.map((c) => [c.status, c._count])) };
+  }
+
+  async adminInvoices(q: z.output<typeof adminInvoiceListSchema>) {
+    const where: Prisma.BusinessInvoiceWhereInput = { status: q.status };
+    const [total, items, totals] = await this.prisma.$transaction([
+      this.prisma.businessInvoice.count({ where }),
+      this.prisma.businessInvoice.findMany({
+        where,
+        orderBy: [{ dueAt: 'asc' }],
+        ...pageArgs(q.page, q.pageSize),
+        include: { business: { select: { id: true, name: true, slug: true, status: true } }, plan: { select: { name: true } } },
+      }),
+      this.prisma.businessInvoice.groupBy({ by: ['status'], orderBy: { status: 'asc' }, _sum: { amountCop: true }, _count: true }),
+    ]);
+    return { items, total, page: q.page, pageSize: q.pageSize, totals };
+  }
+
+  /** Aprobación: emite la primera cuota. El negocio se publica cuando esa cuota se paga. */
+  async review(actor: Actor, id: string, decision: 'APPROVE' | 'REJECT', notes: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const b = await tx.business.findUnique({ where: { id }, include: { plan: true } });
+      if (!b) throw new NotFoundException('Negocio no encontrado');
+      const res = await tx.business.updateMany({
+        where: { id, status: 'PENDING_REVIEW' },
+        data: { status: decision === 'APPROVE' ? 'PENDING_PAYMENT' : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },
+      });
+      if (res.count === 0) throw new ConflictException('El negocio ya fue revisado');
+      if (decision === 'APPROVE') {
+        const now = new Date();
+        await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now);
+      }
+      await this.notifications.notify({
+        userId: b.ownerId,
+        type: 'BUSINESS_REVIEWED',
+        title: decision === 'APPROVE' ? `¡${b.name} fue aprobado!` : `${b.name} no fue aprobado`,
+        body: decision === 'APPROVE'
+          ? `Paga tu primera cuota (${b.plan.name}) para que tu negocio aparezca en el directorio.`
+          : notes,
+        link: '/cuenta/negocios',
+      }, tx);
+      await this.audit.log({ actorId: actor.id, action: `BUSINESS_${decision}`, entityType: 'Business', entityId: id, metadata: { notes } }, tx);
+      return { ok: true };
+    });
+  }
+
+  /** Suspensión o reactivación manual (moderación). Reactivar exige estar al día. */
+  async setStatus(actor: Actor, id: string, status: 'SUSPENDED' | 'ACTIVE', reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const b = await tx.business.findUnique({ where: { id } });
+      if (!b) throw new NotFoundException('Negocio no encontrado');
+      if (status === 'ACTIVE') {
+        if (b.status !== 'SUSPENDED') throw new ConflictException('Solo se reactiva un negocio desactivado');
+        const overdue = await tx.businessInvoice.count({ where: { businessId: id, status: 'OVERDUE' } });
+        if (overdue > 0 || !b.paidThrough || b.paidThrough <= new Date()) {
+          throw new ConflictException('El negocio tiene cuotas pendientes: registra el pago para reactivarlo');
+        }
+      } else if (b.status !== 'ACTIVE') {
+        throw new ConflictException('Solo se desactiva un negocio publicado');
+      }
+      await tx.business.update({ where: { id }, data: { status, suspendedAt: status === 'SUSPENDED' ? new Date() : null } });
+      await this.notifications.notify({
+        userId: b.ownerId, type: 'BUSINESS_STATUS', link: '/cuenta/negocios',
+        title: status === 'ACTIVE' ? `${b.name} está publicado de nuevo` : `${b.name} fue desactivado`, body: reason,
+      }, tx);
+      await this.audit.log({ actorId: actor.id, action: `BUSINESS_${status}`, entityType: 'Business', entityId: id, metadata: { reason } }, tx);
+      return { ok: true };
+    });
+  }
+
+  /** Registra el pago de una cuota (una sola vez) y reactiva el negocio si queda al día. */
+  async payInvoice(actor: Actor, id: string, input: z.output<typeof invoicePaySchema>, ip?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const inv = await tx.businessInvoice.findUnique({ where: { id }, include: { business: true } });
+      if (!inv) throw new NotFoundException('Cuota no encontrada');
+      const now = new Date();
+      const res = await tx.businessInvoice.updateMany({
+        where: { id, status: { in: OPEN_INVOICE } },
+        data: { status: 'PAID', paidAt: now, paymentMethod: input.method, paymentReference: input.reference, notes: input.notes, recordedById: actor.id },
+      });
+      if (res.count === 0) throw new ConflictException('La cuota ya fue pagada o anulada');
+      const b = inv.business;
+      const coverage = coverageAfterPayment(b.paidThrough, now);
+      const otherOverdue = await tx.businessInvoice.count({ where: { businessId: b.id, status: 'OVERDUE', id: { not: id } } });
+      const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
+      await tx.business.update({
+        where: { id: b.id },
+        data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt },
+      });
+      await this.notifications.notify({
+        userId: b.ownerId, type: 'BUSINESS_INVOICE_PAID', link: '/cuenta/negocios',
+        title: `Pago recibido: cuota ${inv.code}`,
+        body: next === 'ACTIVE'
+          ? `${b.name} está publicado hasta el ${coverage.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`
+          : `Registramos tu pago. ${b.name} aún tiene cuotas vencidas por pagar.`,
+      }, tx);
+      await this.audit.log({
+        actorId: actor.id, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip,
+        metadata: { businessId: b.id, amountCop: inv.amountCop, method: input.method, reference: input.reference, status: next },
+      }, tx);
+      return { ok: true, status: next, paidThrough: coverage };
+    });
+  }
+
+  async voidInvoice(actor: Actor, id: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const res = await tx.businessInvoice.updateMany({ where: { id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: reason } });
+      if (res.count === 0) throw new ConflictException('Solo se anula una cuota pendiente o vencida');
+      await this.audit.log({ actorId: actor.id, action: 'BUSINESS_INVOICE_VOID', entityType: 'BusinessInvoice', entityId: id, metadata: { reason } }, tx);
+      return { ok: true };
+    });
+  }
+
+  // ------------------------------------------------------------------ Facturación (trabajo periódico)
+  private async createInvoice(tx: Tx, businessId: string, planId: string, amountCop: number, periodStart: Date) {
+    // (business_id, period_start) único: si ya existe, no se duplica.
+    const exists = await tx.businessInvoice.findUnique({ where: { businessId_periodStart: { businessId, periodStart } } });
+    if (exists) return exists;
+    return tx.businessInvoice.create({
+      data: {
+        code: `NG-${humanCode(8)}`,
+        businessId, planId, amountCop, periodStart,
+        periodEnd: addMonths(periodStart, 1),
+        dueAt: dueDateFor(periodStart, env().BUSINESS_GRACE_DAYS),
+      },
+    });
+  }
+
+  /**
+   * 1) Emite la cuota del mes siguiente a los negocios publicados que están por vencer.
+   * 2) Marca como vencidas las cuotas no pagadas a tiempo y desactiva a sus negocios.
+   * Idempotente y seguro con varias instancias (actualizaciones condicionales + índice único).
+   */
+  async runBilling(now = new Date()): Promise<{ issued: number; overdue: number; suspended: number }> {
+    const { BUSINESS_RENEWAL_NOTICE_DAYS: notice } = env();
+    let issued = 0;
+    const renewal = await this.prisma.business.findMany({
+      where: { status: 'ACTIVE', paidThrough: { lte: new Date(now.getTime() + notice * 86_400_000) } },
+      include: { plan: true },
+      take: 500,
+    });
+    for (const b of renewal) {
+      if (!needsRenewalInvoice(b.status, b.paidThrough, now, notice)) continue;
+      const open = await this.prisma.businessInvoice.count({ where: { businessId: b.id, status: { in: OPEN_INVOICE } } });
+      if (open > 0) continue;
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const inv = await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, b.paidThrough!);
+          await this.notifications.notify({
+            userId: b.ownerId, type: 'BUSINESS_INVOICE_ISSUED', link: '/cuenta/negocios',
+            title: `Nueva cuota de ${b.name}`,
+            body: `Tu cuota ${inv.code} vence el ${inv.dueAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Págala a tiempo para seguir publicado.`,
+          }, tx);
+        });
+        issued++;
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'P2002') throw e; // otra instancia la emitió
+      }
+    }
+
+    const late = await this.prisma.businessInvoice.findMany({ where: { status: 'PENDING', dueAt: { lt: now } }, select: { id: true, businessId: true }, take: 1000 });
+    let overdue = 0;
+    let suspended = 0;
+    for (const inv of late) {
+      const r = await this.prisma.businessInvoice.updateMany({ where: { id: inv.id, status: 'PENDING' }, data: { status: 'OVERDUE' } });
+      overdue += r.count;
+    }
+    const debtors = await this.prisma.business.findMany({
+      where: { status: 'ACTIVE', invoices: { some: { status: 'OVERDUE' } } },
+      select: { id: true, name: true, ownerId: true, status: true },
+    });
+    for (const b of debtors) {
+      if (!shouldSuspendForDebt(b.status as BusinessStatus, true)) continue;
+      await this.prisma.$transaction(async (tx) => {
+        const r = await tx.business.updateMany({ where: { id: b.id, status: 'ACTIVE' }, data: { status: 'SUSPENDED', suspendedAt: now } });
+        if (r.count === 0) return;
+        suspended++;
+        await this.notifications.notify({
+          userId: b.ownerId, type: 'BUSINESS_SUSPENDED', link: '/cuenta/negocios',
+          title: `${b.name} fue desactivado por pago pendiente`,
+          body: 'Tu negocio dejó de mostrarse en el directorio. Ponte al día con la cuota vencida y lo reactivamos de inmediato.',
+        }, tx);
+        await this.audit.log({ action: 'BUSINESS_SUSPENDED_FOR_DEBT', entityType: 'Business', entityId: b.id }, tx);
+      });
+    }
+    return { issued, overdue, suspended };
+  }
+}

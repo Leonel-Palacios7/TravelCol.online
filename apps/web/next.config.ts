@@ -28,6 +28,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ['@travelcol/contracts'],
+  // Fotografías propias del sitio (/public/fotos) servidas en AVIF/WebP y en el tamaño justo.
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    qualities: [60, 75],
+    localPatterns: [{ pathname: '/fotos/**', search: '' }],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
+  compress: true,
   // El navegador habla con el mismo origen; Next reenvía /api/v1 a la API (cookies first-party).
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${API_INTERNAL_URL}/api/v1/:path*` }];

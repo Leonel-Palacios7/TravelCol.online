@@ -25,7 +25,7 @@ export default async function EditarServicio({ params, searchParams }: { params:
   const editable = s.status !== 'ARCHIVED';
   return (
     <>
-      <Link href="/proveedor/servicios" className="text-sm text-tierra-600 hover:underline">← Experiencias</Link>
+      <Link href="/proveedor/servicios" className="text-sm text-menta-600 hover:underline">← Experiencias</Link>
       <PanelTitle
         title={s.title}
         actions={
@@ -33,7 +33,7 @@ export default async function EditarServicio({ params, searchParams }: { params:
             <StatusBadge status={s.status} className="self-center text-sm" />
             {s.status === 'PUBLISHED' && <Link href={`/experiencias/${s.slug}`} className="btn-ghost">Ver publicada</Link>}
             {(s.status === 'DRAFT' || s.status === 'REJECTED') && (
-              <ActionDialog label="Enviar a revisión" variant="sol" small={false} title="Enviar a revisión" description="El equipo de TravelCol revisará la información, las fotos y tu RNT antes de publicar." endpoint={`/provider/services/${id}/submit-for-review`} submitLabel="Enviar" />
+              <ActionDialog label="Enviar a revisión" variant="naranja" small={false} title="Enviar a revisión" description="El equipo de TravelCol revisará la información, las fotos y tu RNT antes de publicar." endpoint={`/provider/services/${id}/submit-for-review`} submitLabel="Enviar" />
             )}
             {editable && (
               <ActionDialog label="Archivar" variant="danger" small={false} title="Archivar experiencia" description="Dejará de mostrarse y no admitirá nuevas reservas. Las reservas existentes se mantienen." endpoint={`/provider/services/${id}/archive`} submitLabel="Archivar" />

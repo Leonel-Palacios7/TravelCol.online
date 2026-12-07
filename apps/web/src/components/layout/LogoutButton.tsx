@@ -21,7 +21,7 @@ export function LogoutButton({ light = false }: { light?: boolean }) {
           router.refresh();
         }
       }}
-      className={`btn ${light ? 'text-white hover:bg-white/10' : 'text-selva-900 hover:bg-selva-50'}`}
+      className={`btn ${light ? 'text-white hover:bg-white/10' : 'text-ciruela-900 hover:bg-ciruela-50'}`}
     >
       <LogOut className="h-4 w-4" aria-hidden />
       Salir

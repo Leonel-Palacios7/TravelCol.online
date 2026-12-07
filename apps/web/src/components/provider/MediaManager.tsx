@@ -44,7 +44,7 @@ export function MediaManager({ serviceId, media, editable }: { serviceId: string
               <button
                 type="button"
                 aria-label={`Eliminar imagen ${m.alt}`}
-                className="absolute top-2 right-2 rounded-full bg-white/90 p-1.5 text-bandera-rojo shadow"
+                className="absolute top-2 right-2 rounded-full bg-white/90 p-1.5 text-alerta shadow"
                 onClick={async () => {
                   if (!confirm('¿Eliminar esta imagen?')) return;
                   try {
@@ -64,10 +64,10 @@ export function MediaManager({ serviceId, media, editable }: { serviceId: string
         {!media.length && <p className="col-span-full text-sm text-pizarra">Aún no hay imágenes. Necesitas al menos una para enviar a revisión.</p>}
       </div>
       {editable && (
-        <div className="mt-5 grid gap-3 border-t border-selva-900/10 pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div className="mt-5 grid gap-3 border-t border-ciruela-900/10 pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
             <label htmlFor="media-file" className="label">Imagen (JPG, PNG o WebP · máx. 5 MB)</label>
-            <input id="media-file" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="input file:mr-3 file:rounded-full file:border-0 file:bg-selva-50 file:px-3 file:py-1 file:text-selva-800" />
+            <input id="media-file" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="input file:mr-3 file:rounded-full file:border-0 file:bg-ciruela-50 file:px-3 file:py-1 file:text-ciruela-800" />
           </div>
           <div>
             <label htmlFor="media-alt" className="label">Descripción de la imagen</label>

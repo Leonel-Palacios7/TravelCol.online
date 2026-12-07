@@ -14,10 +14,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="hover:underline">Volver al inicio</Link>
         </p>
       </main>
-      <aside className="relative hidden overflow-hidden bg-selva-800 lg:block" aria-hidden>
+      <aside className="relative hidden overflow-hidden bg-ciruela-800 lg:block" aria-hidden>
         <img src="/illustrations/heroe.svg" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-selva-950/80 to-transparent p-12 text-white">
-          <p className="script text-5xl text-sol-400">Villeta te espera</p>
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ciruela-950/80 to-transparent p-12 text-white">
+          <p className="script text-5xl text-naranja-400">Villeta te espera</p>
           <p className="mt-2 max-w-sm text-white/85">Reserva experiencias con operadores locales verificados y paga de forma segura.</p>
         </div>
       </aside>

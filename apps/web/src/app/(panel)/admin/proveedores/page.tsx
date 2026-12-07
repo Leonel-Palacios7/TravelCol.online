@@ -26,7 +26,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         <tbody>
           {data.items.map((p) => (
             <tr key={p.id}>
-              <td><Link href={`/admin/proveedores/${p.id}`} className="font-semibold text-selva-900 hover:underline">{p.businessName}</Link> {p.isDemo && <DemoBadge />}<p className="text-xs text-pizarra">{p.user.email} · desde {formatDate(p.createdAt)}</p></td>
+              <td><Link href={`/admin/proveedores/${p.id}`} className="font-semibold text-ciruela-900 hover:underline">{p.businessName}</Link> {p.isDemo && <DemoBadge />}<p className="text-xs text-pizarra">{p.user.email} · desde {formatDate(p.createdAt)}</p></td>
               <td className="font-mono text-xs">{p.taxId}</td>
               <td>{p.rntNumber ?? '—'} {p.rntVerifiedAt ? <StatusBadge status="VERIFIED" /> : <StatusBadge status="PENDING" />}</td>
               <td>{p._count.services}</td>

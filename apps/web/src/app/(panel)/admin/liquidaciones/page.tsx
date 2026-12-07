@@ -25,7 +25,7 @@ export default async function LiquidacionesPage() {
             {balances.map((b) => (
               <tr key={b.providerId}>
                 <td>{b.businessName}</td>
-                <td className={`text-right font-mono ${b.settleableCop < 0 ? 'text-bandera-rojo' : ''}`}>{formatCOP(b.settleableCop)}</td>
+                <td className={`text-right font-mono ${b.settleableCop < 0 ? 'text-alerta' : ''}`}>{formatCOP(b.settleableCop)}</td>
                 <td className="text-right font-mono text-pizarra">{formatCOP(b.pendingServiceCop)}</td>
                 <td className="text-right">
                   {b.settleableCop > 0 ? (

@@ -22,7 +22,7 @@ export default async function ProveedorReservas({ searchParams }: { searchParams
       <PanelTitle title="Reservas">Solo verás datos de contacto de reservas confirmadas de tus propias experiencias.</PanelTitle>
       <div className="mb-4 flex gap-2">
         {SCOPES.map((s) => (
-          <Link key={s.value} href={`/proveedor/reservas?scope=${s.value}`} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${s.value === scope ? 'bg-selva-800 text-white' : 'bg-white text-selva-900 shadow-tarjeta'}`}>{s.label}</Link>
+          <Link key={s.value} href={`/proveedor/reservas?scope=${s.value}`} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${s.value === scope ? 'bg-ciruela-800 text-white' : 'bg-white text-ciruela-900 shadow-tarjeta'}`}>{s.label}</Link>
         ))}
       </div>
       {rows.length ? (
@@ -31,7 +31,7 @@ export default async function ProveedorReservas({ searchParams }: { searchParams
             <article key={b.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-selva-900">{b.serviceTitle}</p>
+                  <p className="font-semibold text-ciruela-900">{b.serviceTitle}</p>
                   <p className="text-sm text-pizarra">{formatDateTime(b.startsAt)} · <span className="font-mono">{b.code}</span></p>
                 </div>
                 <StatusBadge status={b.status} />
@@ -47,7 +47,7 @@ export default async function ProveedorReservas({ searchParams }: { searchParams
                 </div>
               </div>
               {b.status === 'CONFIRMED' && new Date(b.startsAt) > new Date() && (
-                <div className="mt-4 border-t border-selva-900/10 pt-4">
+                <div className="mt-4 border-t border-ciruela-900/10 pt-4">
                   <ActionDialog
                     label="Cancelar por fuerza mayor"
                     variant="danger"

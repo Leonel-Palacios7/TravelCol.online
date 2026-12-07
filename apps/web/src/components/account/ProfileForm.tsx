@@ -44,7 +44,7 @@ export function ProfileForm({ user }: { user: SessionUserDto }) {
         <input id="phone" className="input" autoComplete="tel" inputMode="tel" {...register('phone')} />
       </Field>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-1 h-4 w-4 accent-selva-700" {...register('marketingOptIn')} />
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-ciruela-700" {...register('marketingOptIn')} />
         <span>Acepto recibir novedades y promociones de TravelCol por correo (opcional, puedes retirarlo cuando quieras).</span>
       </label>
       {msg && <FormAlert kind={msg.kind}>{msg.text}</FormAlert>}

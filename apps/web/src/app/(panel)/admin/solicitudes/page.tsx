@@ -27,7 +27,7 @@ export default async function SolicitudesPage({ searchParams }: { searchParams: 
             <article key={a.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-lg font-semibold text-selva-900">{a.businessName}</p>
+                  <p className="text-lg font-semibold text-ciruela-900">{a.businessName}</p>
                   <p className="text-sm text-pizarra">{a.legalName} · NIT {a.taxId} · RNT {a.rntNumber ?? 'no informado'} · {a.destination.name}</p>
                   <p className="text-sm text-pizarra">{a.user.fullName} · {a.user.email} {a.user.emailVerifiedAt ? '(correo verificado)' : '(correo sin verificar)'} · {formatPhone(a.contactPhone)}</p>
                 </div>
@@ -36,7 +36,7 @@ export default async function SolicitudesPage({ searchParams }: { searchParams: 
               <p className="mt-3 text-sm whitespace-pre-line">{a.description}</p>
               {a.reviewNotes && <p className="mt-2 text-sm text-pizarra">Notas: {a.reviewNotes}</p>}
               {a.status === 'PENDING' && user.role === 'ADMIN' && (
-                <div className="mt-4 flex gap-2 border-t border-selva-900/10 pt-4">
+                <div className="mt-4 flex gap-2 border-t border-ciruela-900/10 pt-4">
                   <ActionDialog label="Aprobar" variant="primary" title={`Aprobar a ${a.businessName}`} description="Confirma que verificaste el RNT en el registro oficial (rnt.confecamaras.co) y la identidad del solicitante." endpoint={`/admin/provider-applications/${a.id}/decision`} fixed={{ decision: 'APPROVE' }} fields={[{ name: 'notes', label: 'Notas de verificación', type: 'textarea', required: true }]} submitLabel="Aprobar" />
                   <ActionDialog label="Rechazar" variant="danger" title={`Rechazar a ${a.businessName}`} endpoint={`/admin/provider-applications/${a.id}/decision`} fixed={{ decision: 'REJECT' }} fields={[{ name: 'notes', label: 'Motivo (se envía al solicitante)', type: 'textarea', required: true }]} submitLabel="Rechazar" />
                 </div>

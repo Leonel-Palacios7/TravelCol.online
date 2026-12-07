@@ -20,20 +20,20 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
       {sp.acceso === 'denegado' && <div className="mb-6"><FormAlert>No tienes permisos para ver esa sección.</FormAlert></div>}
       {!user.emailVerified && <ResendVerification />}
       <PanelTitle title={`¡Hola, ${user.fullName.split(' ')[0]}!`}>Aquí encuentras tus próximas experiencias y el estado de tus pagos.</PanelTitle>
-      <Section title="Próximas experiencias" actions={<Link href="/cuenta/reservas" className="text-sm font-medium text-tierra-600 hover:underline">Ver todas</Link>}>
+      <Section title="Próximas experiencias" actions={<Link href="/cuenta/reservas" className="text-sm font-medium text-menta-600 hover:underline">Ver todas</Link>}>
         {upcoming.length ? (
           <div className="space-y-3">{upcoming.map((b) => <BookingRow key={b.id} b={b} />)}</div>
         ) : (
-          <EmptyState title="Aún no tienes experiencias próximas" action={<Link href="/experiencias" className="btn-sol">Explorar experiencias</Link>}>
+          <EmptyState title="Aún no tienes experiencias próximas" action={<Link href="/experiencias" className="btn-primary">Explorar experiencias</Link>}>
             Descubre caminatas, cascadas y fincas en Villeta.
           </EmptyState>
         )}
       </Section>
       {user.role === 'TOURIST' && (
         <Section title="¿Ofreces experiencias turísticas?">
-          <div className="card flex flex-wrap items-center justify-between gap-4 bg-selva-800 p-6 text-white">
+          <div className="card flex flex-wrap items-center justify-between gap-4 bg-ciruela-800 p-6 text-white">
             <p className="max-w-lg text-white/85">Si eres operador o prestador de servicios turísticos en Villeta, solicita tu habilitación como proveedor.</p>
-            <Link href="/cuenta/ser-proveedor" className="btn-sol">{user.hasPendingProviderApplication ? 'Ver mi solicitud' : 'Solicitar habilitación'}</Link>
+            <Link href="/cuenta/ser-proveedor" className="btn-primary">{user.hasPendingProviderApplication ? 'Ver mi solicitud' : 'Solicitar habilitación'}</Link>
           </div>
         </Section>
       )}

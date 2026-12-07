@@ -24,7 +24,7 @@ export default async function DocumentosPage() {
                 <td className="max-w-48 truncate">{d.originalName}</td>
                 <td>{formatDate(d.createdAt)}</td>
                 <td><StatusBadge status={d.status} />{d.reviewNotes && <p className="mt-1 text-xs text-pizarra">{d.reviewNotes}</p>}</td>
-                <td><a className="text-sm text-tierra-600 hover:underline" href={`/api/v1/providers/me/documents/${d.id}/file`}>Descargar</a></td>
+                <td><a className="text-sm text-menta-600 hover:underline" href={`/api/v1/providers/me/documents/${d.id}/file`}>Descargar</a></td>
               </tr>
             ))}
             {!me.documents.length && <tr><td colSpan={5} className="text-pizarra">Aún no has subido documentos.</td></tr>}

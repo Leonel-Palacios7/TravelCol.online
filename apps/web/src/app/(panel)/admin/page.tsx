@@ -13,9 +13,9 @@ interface Dash {
 
 function Todo({ href, n, label }: { href: string; n: number; label: string }) {
   return (
-    <Link href={href} className={`card flex items-center justify-between p-4 transition-shadow hover:shadow-suave ${n ? 'ring-2 ring-sol-400' : ''}`}>
-      <span className="text-sm font-medium text-selva-900">{label}</span>
-      <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-bold ${n ? 'bg-sol-400 text-selva-950' : 'bg-arena text-pizarra'}`}>{n}</span>
+    <Link href={href} className={`card flex items-center justify-between p-4 transition-shadow hover:shadow-suave ${n ? 'ring-2 ring-naranja-400' : ''}`}>
+      <span className="text-sm font-medium text-ciruela-900">{label}</span>
+      <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-bold ${n ? 'bg-naranja-400 text-ciruela-950' : 'bg-arena text-pizarra'}`}>{n}</span>
     </Link>
   );
 }
@@ -27,8 +27,8 @@ export default async function AdminPage() {
       <PanelTitle title="Resumen de la operación">Indicadores de los últimos {d.periodDays} días. GMV = valor bruto de reservas confirmadas.</PanelTitle>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="GMV 30 días" value={formatCOP(d.gmvCop30d)} hint={`${d.confirmedBookings30d} reservas confirmadas`} />
-        <StatCard label="Comisión 30 días" value={formatCOP(d.commissionCop30d)} tone="tierra" />
-        <StatCard label="Ticket promedio" value={formatCOP(d.averageBookingCop30d)} tone="sol" />
+        <StatCard label="Comisión 30 días" value={formatCOP(d.commissionCop30d)} tone="menta" />
+        <StatCard label="Ticket promedio" value={formatCOP(d.averageBookingCop30d)} tone="naranja" />
         <StatCard label="Aprobación de pagos" value={d.paymentApprovalRate30d === null ? '—' : `${d.paymentApprovalRate30d} %`} hint={`${d.paymentAttempts30d} intentos`} tone="neutral" />
       </div>
       <Section title="Pendientes">
@@ -42,7 +42,7 @@ export default async function AdminPage() {
       </Section>
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Reservas por estado">
-          <ul className="card divide-y divide-selva-900/5 p-2">
+          <ul className="card divide-y divide-ciruela-900/5 p-2">
             {Object.entries(d.bookingsByStatus).map(([s, n]) => (
               <li key={s} className="flex justify-between px-3 py-2 text-sm"><span>{LABELS.bookingStatus[s as BookingStatus]}</span><span className="font-semibold">{n}</span></li>
             ))}
@@ -50,7 +50,7 @@ export default async function AdminPage() {
           </ul>
         </Section>
         <Section title="Usuarios por rol">
-          <ul className="card divide-y divide-selva-900/5 p-2">
+          <ul className="card divide-y divide-ciruela-900/5 p-2">
             {Object.entries(d.usersByRole).map(([r, n]) => (
               <li key={r} className="flex justify-between px-3 py-2 text-sm"><span>{LABELS.role[r as UserRole]}</span><span className="font-semibold">{n}</span></li>
             ))}

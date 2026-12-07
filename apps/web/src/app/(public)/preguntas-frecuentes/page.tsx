@@ -21,8 +21,8 @@ export default function FaqPage() {
       <section className="container-tc max-w-3xl space-y-3 py-10">
         {FAQ.map(([q, a]) => (
           <details key={q} className="card group p-5">
-            <summary className="cursor-pointer list-none font-semibold text-selva-900 marker:hidden">
-              <span className="flex items-center justify-between gap-4">{q}<span className="text-tierra-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
+            <summary className="cursor-pointer list-none font-semibold text-ciruela-900 marker:hidden">
+              <span className="flex items-center justify-between gap-4">{q}<span className="text-menta-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
             </summary>
             <p className="mt-3 text-pizarra">{a}</p>
           </details>

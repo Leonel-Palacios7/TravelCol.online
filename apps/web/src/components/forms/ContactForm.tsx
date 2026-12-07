@@ -38,7 +38,7 @@ export function ContactForm({ initialType }: { initialType?: string }) {
         }
       })}
     >
-      <h2 className="text-xl font-semibold text-selva-900">Escríbenos</h2>
+      <h2 className="text-xl font-semibold text-ciruela-900">Escríbenos</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="fullName" label="Nombre completo" error={e.fullName?.message}><input id="fullName" autoComplete="name" className="input" aria-invalid={!!e.fullName} {...register('fullName')} /></Field>
         <Field id="email" label="Correo electrónico" error={e.email?.message}><input id="email" type="email" autoComplete="email" className="input" aria-invalid={!!e.email} {...register('email')} /></Field>

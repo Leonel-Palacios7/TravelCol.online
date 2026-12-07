@@ -22,9 +22,9 @@ export default async function SerProveedorPage() {
     <>
       <PanelTitle title="Solicitud para ser proveedor">
         Revisamos cada solicitud manualmente: identidad, RNT y documentos. Mientras está en revisión no puedes publicar experiencias.{' '}
-        <Link href="/proveedores" className="text-tierra-600 hover:underline">¿Cómo funciona?</Link>
+        <Link href="/proveedores" className="text-menta-600 hover:underline">¿Cómo funciona?</Link>
       </PanelTitle>
-      {!user.emailVerified && <p className="mb-4 rounded-xl bg-sol-100 px-4 py-3 text-sm">Debes verificar tu correo antes de enviar la solicitud.</p>}
+      {!user.emailVerified && <p className="mb-4 rounded-xl bg-naranja-100 px-4 py-3 text-sm">Debes verificar tu correo antes de enviar la solicitud.</p>}
       {apps.length > 0 && (
         <Section title="Tus solicitudes">
           <ul className="space-y-2">

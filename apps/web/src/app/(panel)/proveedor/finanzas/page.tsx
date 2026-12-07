@@ -22,8 +22,8 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
       <PanelTitle title="Finanzas">Libro contable de solo adición: cada venta, comisión, reembolso y pago queda registrado y no se modifica.</PanelTitle>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Ventas" value={formatCOP(s.grossSalesCop)} />
-        <StatCard label="Comisiones" value={formatCOP(Math.abs(s.commissionCop))} tone="tierra" />
-        <StatCard label="Pagado a ti" value={formatCOP(Math.abs(s.paidOutCop))} tone="sol" />
+        <StatCard label="Comisiones" value={formatCOP(Math.abs(s.commissionCop))} tone="menta" />
+        <StatCard label="Pagado a ti" value={formatCOP(Math.abs(s.paidOutCop))} tone="naranja" />
         <StatCard label="Por liquidar" value={formatCOP(s.pendingSettlementCop)} tone="neutral" hint={s.refundsCop ? `Reembolsos: ${formatCOP(Math.abs(s.refundsCop))}` : undefined} />
       </div>
       <Section title="Liquidaciones">
@@ -49,8 +49,8 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
               <tr key={l.id}>
                 <td className="whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
                 <td>{TYPE[l.type] ?? l.type}</td>
-                <td>{l.description}{l.settlementId && <span className="ml-2 text-xs text-selva-700">(liquidado)</span>}</td>
-                <td className={`text-right font-mono ${l.amountCop < 0 ? 'text-bandera-rojo' : 'text-selva-800'}`}>{formatCOP(l.amountCop)}</td>
+                <td>{l.description}{l.settlementId && <span className="ml-2 text-xs text-ciruela-700">(liquidado)</span>}</td>
+                <td className={`text-right font-mono ${l.amountCop < 0 ? 'text-alerta' : 'text-ciruela-800'}`}>{formatCOP(l.amountCop)}</td>
               </tr>
             ))}
             {!ledger.items.length && <tr><td colSpan={4} className="text-pizarra">Sin movimientos todavía.</td></tr>}

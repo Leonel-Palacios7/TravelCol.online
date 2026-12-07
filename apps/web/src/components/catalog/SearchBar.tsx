@@ -39,8 +39,8 @@ export function SearchBar({
     router.push(`/experiencias${params.size ? `?${params}` : ''}`);
   }
 
-  const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-selva-50 focus-within:bg-selva-50';
-  const control = 'w-full bg-transparent text-sm font-medium text-selva-900 focus:outline-none';
+  const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-ciruela-50 focus-within:bg-ciruela-50';
+  const control = 'w-full bg-transparent text-sm font-medium text-ciruela-900 focus:outline-none';
   return (
     <form
       onSubmit={submit}
@@ -49,7 +49,7 @@ export function SearchBar({
       className={`grid gap-1 rounded-3xl bg-white p-2 shadow-suave sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_0.8fr_auto] ${compact ? '' : 'lg:p-3'}`}
     >
       <label className={field}>
-        <MapPin className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
+        <MapPin className="h-5 w-5 shrink-0 text-menta-500" aria-hidden />
         <span className="flex-1">
           <span className="block text-xs text-pizarra">Destino</span>
           <select value={destination} onChange={(e) => setDestination(e.target.value)} className={control}>
@@ -61,7 +61,7 @@ export function SearchBar({
         </span>
       </label>
       <label className={field}>
-        <Compass className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
+        <Compass className="h-5 w-5 shrink-0 text-menta-500" aria-hidden />
         <span className="flex-1">
           <span className="block text-xs text-pizarra">Tipo de experiencia</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={control}>
@@ -73,14 +73,14 @@ export function SearchBar({
         </span>
       </label>
       <label className={field}>
-        <CalendarDays className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
+        <CalendarDays className="h-5 w-5 shrink-0 text-menta-500" aria-hidden />
         <span className="flex-1">
           <span className="block text-xs text-pizarra">Fecha</span>
           <input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={control} />
         </span>
       </label>
       <label className={field}>
-        <Users className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
+        <Users className="h-5 w-5 shrink-0 text-menta-500" aria-hidden />
         <span className="flex-1">
           <span className="block text-xs text-pizarra">Personas</span>
           <select value={participants} onChange={(e) => setParticipants(e.target.value)} className={control}>

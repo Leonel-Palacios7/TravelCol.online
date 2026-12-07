@@ -11,7 +11,7 @@ export default async function ConfiguracionPage() {
       <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <p className="text-xs font-semibold text-pizarra uppercase">Comisión de la plataforma</p>
-          <p className="text-4xl font-bold text-selva-900">{pct} %</p>
+          <p className="text-4xl font-bold text-ciruela-900">{pct} %</p>
           <p className="mt-1 max-w-md text-sm text-pizarra">Se descuenta del valor de cada venta del proveedor. Cada reserva guarda la comisión vigente al momento de crearse; un cambio solo aplica a reservas nuevas.</p>
         </div>
         <ActionDialog

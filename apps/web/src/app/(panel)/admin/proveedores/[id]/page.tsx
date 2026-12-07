@@ -25,7 +25,7 @@ export default async function ProveedorDetalle({ params }: { params: Promise<{ i
   const isAdmin = user.role === 'ADMIN';
   return (
     <>
-      <Link href="/admin/proveedores" className="text-sm text-tierra-600 hover:underline">← Proveedores</Link>
+      <Link href="/admin/proveedores" className="text-sm text-menta-600 hover:underline">← Proveedores</Link>
       <PanelTitle
         title={p.businessName}
         actions={
@@ -51,7 +51,7 @@ export default async function ProveedorDetalle({ params }: { params: Promise<{ i
             {p.documents.map((d) => (
               <tr key={d.id}>
                 <td>{LABELS.documentType[d.type as ProviderDocumentType] ?? d.type}</td>
-                <td className="max-w-48 truncate"><a href={`/api/v1/admin/documents/${d.id}/file`} className="text-tierra-600 hover:underline">{d.originalName}</a><span className="block text-xs text-pizarra">{Math.round(d.sizeBytes / 1024)} KB</span></td>
+                <td className="max-w-48 truncate"><a href={`/api/v1/admin/documents/${d.id}/file`} className="text-menta-600 hover:underline">{d.originalName}</a><span className="block text-xs text-pizarra">{Math.round(d.sizeBytes / 1024)} KB</span></td>
                 <td>{formatDate(d.createdAt)}</td>
                 <td><StatusBadge status={d.status} />{d.reviewNotes && <p className="text-xs text-pizarra">{d.reviewNotes}</p>}</td>
                 <td className="text-right">
@@ -69,7 +69,7 @@ export default async function ProveedorDetalle({ params }: { params: Promise<{ i
         </TableCard>
       </Section>
       <Section title="Experiencias">
-        <ul className="card divide-y divide-selva-900/5 p-2">
+        <ul className="card divide-y divide-ciruela-900/5 p-2">
           {p.services.map((s) => (
             <li key={s.id} className="flex items-center justify-between px-3 py-2 text-sm"><span>{s.title}</span><StatusBadge status={s.status} /></li>
           ))}

@@ -16,12 +16,12 @@ export default async function ReservaDetalle({ params }: { params: Promise<{ id:
   const cancellable = (b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT') && hours > 0;
   return (
     <>
-      <Link href="/cuenta/reservas" className="text-sm text-tierra-600 hover:underline">← Mis reservas</Link>
+      <Link href="/cuenta/reservas" className="text-sm text-menta-600 hover:underline">← Mis reservas</Link>
       <div className="card mt-3 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="font-mono text-sm text-pizarra">{b.code}</p>
-            <h1 className="text-2xl font-bold text-selva-900">{b.service.title}</h1>
+            <h1 className="text-2xl font-bold text-ciruela-900">{b.service.title}</h1>
             <p className="text-sm text-pizarra">Operado por {b.providerName}</p>
           </div>
           <StatusBadge status={b.status} className="text-sm" />
@@ -31,12 +31,12 @@ export default async function ReservaDetalle({ params }: { params: Promise<{ id:
           <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">Personas</dt><dd className="font-semibold">{b.participants}</dd></div>
           <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">Total</dt><dd className="font-semibold">{formatCOP(b.price.totalCop)}</dd></div>
         </dl>
-        <p className="mt-4 rounded-xl bg-selva-50 p-3 text-sm text-selva-900">{describeCancellationPolicy(b.cancellationPolicy)}</p>
+        <p className="mt-4 rounded-xl bg-ciruela-50 p-3 text-sm text-ciruela-900">{describeCancellationPolicy(b.cancellationPolicy)}</p>
         {b.latestPayment && (
           <p className="mt-3 text-sm text-pizarra">Pago <span className="font-mono">{b.latestPayment.reference}</span> · <StatusBadge status={b.latestPayment.status} /></p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          {b.status === 'PENDING_PAYMENT' && <Link href={`/reservas/${b.id}/pago`} className="btn-sol">Ir a pagar</Link>}
+          {b.status === 'PENDING_PAYMENT' && <Link href={`/reservas/${b.id}/pago`} className="btn-primary">Ir a pagar</Link>}
           <Link href={`/experiencias/${b.service.slug}`} className="btn-ghost">Ver experiencia</Link>
           {cancellable && (
             <ActionDialog

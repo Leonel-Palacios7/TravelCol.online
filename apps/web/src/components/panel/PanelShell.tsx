@@ -14,8 +14,8 @@ export function PanelShell({ title, subtitle, nav, children }: { title: string; 
     <div className="container-tc grid gap-6 py-6 lg:grid-cols-[240px_1fr] lg:gap-10 lg:py-10">
       <aside className="min-w-0">
         <div className="mb-4 hidden lg:block">
-          <p className="script text-2xl text-tierra-500">{subtitle}</p>
-          <p className="text-lg font-bold text-selva-900">{title}</p>
+          <p className="script text-2xl text-menta-500">{subtitle}</p>
+          <p className="text-lg font-bold text-ciruela-900">{title}</p>
         </div>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
           {nav.map((n) => (
@@ -32,7 +32,7 @@ export function PanelTitle({ title, children, actions }: { title: string; childr
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-selva-900 sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-bold text-ciruela-900 sm:text-3xl">{title}</h1>
         {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -40,17 +40,17 @@ export function PanelTitle({ title, children, actions }: { title: string; childr
   );
 }
 
-export function StatCard({ label, value, hint, tone = 'selva' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'selva' | 'sol' | 'tierra' | 'neutral' }) {
+export function StatCard({ label, value, hint, tone = 'ciruela' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'ciruela' | 'naranja' | 'menta' | 'neutral' }) {
   const tones = {
-    selva: 'border-l-selva-600',
-    sol: 'border-l-sol-500',
-    tierra: 'border-l-tierra-500',
+    ciruela: 'border-l-ciruela-600',
+    naranja: 'border-l-naranja-500',
+    menta: 'border-l-menta-500',
     neutral: 'border-l-pizarra/40',
   };
   return (
     <div className={`card border-l-4 p-5 ${tones[tone]}`}>
       <p className="text-xs font-semibold tracking-wide text-pizarra uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-selva-900">{value}</p>
+      <p className="mt-1 text-2xl font-bold text-ciruela-900">{value}</p>
       {hint && <p className="mt-1 text-xs text-pizarra">{hint}</p>}
     </div>
   );
@@ -68,7 +68,7 @@ export function Section({ title, children, actions }: { title: string; children:
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-selva-900">{title}</h2>
+        <h2 className="text-lg font-semibold text-ciruela-900">{title}</h2>
         {actions}
       </div>
       {children}

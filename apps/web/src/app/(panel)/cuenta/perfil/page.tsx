@@ -16,7 +16,7 @@ export default async function PerfilPage() {
             <p className="max-w-lg text-pizarra"><strong className="text-tinta">Acceso:</strong> descarga una copia de tus datos (perfil, consentimientos, reservas y reseñas) en formato JSON.</p>
             <a href="/api/v1/users/me/data-export" download="mis-datos-travelcol.json" className="btn-ghost"><Download className="h-4 w-4" aria-hidden />Descargar mis datos</a>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-selva-900/10 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ciruela-900/10 pt-4">
             <p className="max-w-lg text-pizarra"><strong className="text-tinta">Supresión:</strong> solicita eliminar tus datos. Se radica una PQR y se conservan solo los registros contables que exige la ley.</p>
             <ActionDialog
               label="Solicitar supresión"

@@ -33,7 +33,7 @@ export function StatusTabs({ basePath, current, options }: { basePath: string; c
             role="tab"
             aria-selected={active}
             href={o.value ? `${basePath}?status=${o.value}` : basePath}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? 'bg-selva-800 text-white' : 'bg-white text-selva-900 shadow-tarjeta hover:bg-selva-50'}`}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? 'bg-ciruela-800 text-white' : 'bg-white text-ciruela-900 shadow-tarjeta hover:bg-ciruela-50'}`}
           >
             {o.label}
           </Link>

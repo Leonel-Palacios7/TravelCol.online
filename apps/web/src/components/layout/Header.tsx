@@ -8,6 +8,7 @@ const NAV = [
   { href: '/experiencias', label: 'Experiencias' },
   { href: '/destinos/villeta', label: 'Villeta' },
   { href: '/como-funciona', label: 'Cómo funciona' },
+  { href: '/negocios', label: 'Negocios' },
   { href: '/proveedores', label: 'Para proveedores' },
   { href: '/contacto', label: 'Contacto' },
 ];
@@ -22,7 +23,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
   const user = await getSession();
   const panel = user ? panelFor(user.role) : null;
   return (
-    <header className={overlay ? 'absolute inset-x-0 top-0 z-30' : 'sticky top-0 z-30 border-b border-selva-900/10 bg-crema/90 backdrop-blur'}>
+    <header className={overlay ? 'absolute inset-x-0 top-0 z-30' : 'sticky top-0 z-30 border-b border-ciruela-900/10 bg-crema/90 backdrop-blur'}>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Saltar al contenido
       </a>
@@ -33,7 +34,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             <Link
               key={n.href}
               href={n.href}
-              className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${overlay ? 'text-white/90 hover:bg-white/10 hover:text-white' : 'text-selva-900 hover:bg-selva-50'}`}
+              className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${overlay ? 'text-white/90 hover:bg-white/10 hover:text-white' : 'text-ciruela-900 hover:bg-ciruela-50'}`}
             >
               {n.label}
             </Link>
@@ -49,10 +50,10 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             </>
           ) : (
             <>
-              <Link href="/ingresar" className={`btn ${overlay ? 'text-white hover:bg-white/10' : 'text-selva-900 hover:bg-selva-50'}`}>
+              <Link href="/ingresar" className={`btn ${overlay ? 'text-white hover:bg-white/10' : 'text-ciruela-900 hover:bg-ciruela-50'}`}>
                 Ingresar
               </Link>
-              <Link href="/registro" className="btn-sol">
+              <Link href="/registro" className="btn-primary">
                 Crear cuenta
               </Link>
             </>

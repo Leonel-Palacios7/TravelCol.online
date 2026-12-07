@@ -7,6 +7,9 @@ import {
   BOOKING_STATUSES,
   PAYMENT_STATUSES,
   USER_ROLES,
+  BUSINESS_PAYMENT_METHODS,
+  BUSINESS_STATUSES,
+  BUSINESS_INVOICE_STATUSES,
 } from './enums';
 
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -239,6 +242,72 @@ export const adminPaymentListSchema = paginationSchema.extend({
   status: z.enum(PAYMENT_STATUSES).optional(),
 });
 export const serviceStatusFilter = z.enum(SERVICE_STATUSES);
+
+// ---------- Directorio de negocios ----------
+const optionalText = (min: number, max: number) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), trimmed(min, max).optional());
+const optionalPhone = z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), colombianPhone.optional());
+
+const businessFields = {
+  name: trimmed(3, 120),
+  categoryId: z.uuid(),
+  destinationId: z.uuid(),
+  planId: z.uuid(),
+  description: trimmed(30, 2000),
+  address: trimmed(5, 200),
+  neighborhood: optionalText(2, 120),
+  phone: colombianPhone,
+  whatsapp: optionalPhone,
+  openingHours: optionalText(3, 200),
+  website: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.url({ protocol: /^https$/, message: 'Usa una dirección https:// válida' }).max(200).optional(),
+  ),
+};
+
+/** Registro de un negocio por su dueño: queda en revisión hasta que la administración lo apruebe. */
+export const businessCreateSchema = z
+  .object({
+    ...businessFields,
+    acceptTerms: z.literal(true, { message: 'Debes aceptar las condiciones de la suscripción mensual' }),
+  })
+  .strict();
+export type BusinessCreateInput = z.input<typeof businessCreateSchema>;
+
+/** Edición por el dueño (el plan se cambia desde la próxima cuota). */
+export const businessUpdateSchema = z.object(businessFields).partial().strict();
+
+export const businessSearchSchema = z
+  .object({
+    q: z.string().trim().max(80).optional(),
+    category: z.string().trim().max(80).optional(),
+    destination: z.string().trim().max(80).optional(),
+    page: z.coerce.number().int().min(1).max(1000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(48).default(24),
+  })
+  .strict();
+
+export const adminBusinessListSchema = paginationSchema.extend({
+  status: z.enum(BUSINESS_STATUSES).optional(),
+  q: z.string().trim().max(80).optional(),
+});
+export const adminInvoiceListSchema = paginationSchema.extend({
+  status: z.enum(BUSINESS_INVOICE_STATUSES).optional(),
+});
+export const adminBusinessReviewSchema = z
+  .object({ decision: z.enum(['APPROVE', 'REJECT']), notes: trimmed(5, 500) })
+  .strict();
+export const adminBusinessStatusSchema = z
+  .object({ status: z.enum(['SUSPENDED', 'ACTIVE']), reason: trimmed(5, 500) })
+  .strict();
+export const invoicePaySchema = z
+  .object({
+    method: z.enum(BUSINESS_PAYMENT_METHODS),
+    reference: trimmed(3, 120),
+    notes: optionalText(3, 500),
+  })
+  .strict();
+export const invoiceVoidSchema = z.object({ reason: trimmed(5, 500) }).strict();
 
 // ---------- Contacto / PQR ----------
 export const contactSchema = z
