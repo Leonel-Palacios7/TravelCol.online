@@ -2,13 +2,16 @@
 // Convenciones: claves primarias UUID, tablas en snake_case, fechas en UTC (timestamptz),
 // importes monetarios en pesos colombianos ENTEROS (Int). Ver docs/modelo-de-datos.md.
 
+// Prisma 7: cliente generado como TypeScript dentro de src (se compila con la API) y en CommonJS,
+// porque NestJS compila a CommonJS. La URL de conexión vive en prisma.config.ts.
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ============================ Enums ============================

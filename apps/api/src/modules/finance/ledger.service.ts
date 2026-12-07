@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Booking, LedgerEntryType } from '@prisma/client';
+import type { Booking, LedgerEntryType } from '../../generated/prisma/client';
 import { Tx } from '../../common/prisma.service';
 
 /**

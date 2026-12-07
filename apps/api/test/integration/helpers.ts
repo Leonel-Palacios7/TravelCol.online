@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createHash, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
-import type { PrismaClient, UserRole, CancellationPolicy } from '@prisma/client';
+import type { PrismaClient, UserRole, CancellationPolicy } from '../../src/generated/prisma/client';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/bootstrap';
 import { PrismaService } from '../../src/common/prisma.service';

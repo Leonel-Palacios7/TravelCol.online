@@ -1,7 +1,7 @@
 import {
   BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma, type Payment, type PaymentStatus } from '@prisma/client';
+import { Prisma, type Payment, type PaymentStatus } from '../../generated/prisma/client';
 import { toCents, type CheckoutDto } from '@travelcol/contracts';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';

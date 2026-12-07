@@ -2,8 +2,8 @@
 
 ## Requisitos
 
-- Node.js 22 (`.nvmrc`) y pnpm 10 (`corepack enable`).
-- PostgreSQL 16, sea local o con `docker compose -f docker-compose.dev.yml up -d` (usuario `travelcol`, clave `travelcol_dev`, base `travelcol_dev`).
+- Node.js 24 LTS (`.nvmrc`) y pnpm 10 (`corepack enable`).
+- PostgreSQL 18, sea local o con `docker compose -f docker-compose.dev.yml up -d` (usuario `travelcol`, clave `travelcol_dev`, base `travelcol_dev`).
 
 ## Pasos
 

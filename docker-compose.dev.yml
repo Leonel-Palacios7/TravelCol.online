@@ -1,13 +1,15 @@
-# Solo para desarrollo local: PostgreSQL 16. La API y la web se ejecutan con pnpm dev.
+# Solo para desarrollo local: PostgreSQL 18. La API y la web se ejecutan con pnpm dev.
 #   docker compose -f docker-compose.dev.yml up -d
+# PostgreSQL 18 guarda los datos en /var/lib/postgresql/18/docker; por eso se monta el directorio padre
+# y el volumen es nuevo (pgdata18-dev): un volumen de PostgreSQL 16 no es compatible.
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: travelcol
       POSTGRES_PASSWORD: travelcol_dev
       POSTGRES_DB: travelcol_dev
     ports: ["5432:5432"]
-    volumes: [pgdata-dev:/var/lib/postgresql/data]
+    volumes: [pgdata18-dev:/var/lib/postgresql]
 volumes:
-  pgdata-dev:
+  pgdata18-dev:

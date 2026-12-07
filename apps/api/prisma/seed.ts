@@ -6,11 +6,12 @@
  *    No representan proveedores, precios ni reseñas reales. Nunca usar SEED_DEMO en producción.
  * Es idempotente: puede ejecutarse varias veces.
  */
-import { PrismaClient, type CancellationPolicy } from '@prisma/client';
+import type { CancellationPolicy } from '../src/generated/prisma/client';
+import { createPrismaClient } from '../src/common/prisma-client.factory';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const isProd = process.env.NODE_ENV === 'production';
 const seedDemo = process.env.SEED_DEMO === 'true';
 

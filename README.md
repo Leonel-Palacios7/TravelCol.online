@@ -19,7 +19,7 @@ Marketplace turístico para Colombia. Conecta a turistas con prestadores locales
 
 ## Arquitectura en una línea
 
-`Navegador → Next.js 16 (web, mismo origen) → NestJS 11 (API /api/v1) → PostgreSQL 16`, con `Wompi → webhook → API`. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
+`Navegador → Next.js 16 (web, mismo origen) → NestJS 11 (API /api/v1) → PostgreSQL 18`, con `Wompi → webhook → API`. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
 ```
 apps/
@@ -38,7 +38,7 @@ docs/         Documentación técnica, funcional, de seguridad y cumplimiento, y
 
 ## Inicio rápido (desarrollo)
 
-Requisitos: Node 22, pnpm 10 (`corepack enable`) y PostgreSQL 16 (local o `docker compose -f docker-compose.dev.yml up -d`).
+Requisitos: Node 24 LTS, pnpm 10 (`corepack enable`) y PostgreSQL 18 (local o `docker compose -f docker-compose.dev.yml up -d`).
 
 ```bash
 git clone https://github.com/Leonel-Palacios7/TravelCol.online.git && cd TravelCol.online

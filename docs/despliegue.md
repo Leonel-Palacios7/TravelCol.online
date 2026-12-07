@@ -10,7 +10,7 @@ Despliegue de referencia: **un servidor Linux con Docker** (un solo nodo) con `i
 | `web` | `travelcol-web:${TAG}` | Next.js standalone. Reenvía `/api/v1` a la API por la red interna | No |
 | `api` | `travelcol-api:${TAG}` | NestJS. Usuario `node`, `HEALTHCHECK` en `/api/v1/health/ready` | No |
 | `migrate` | `travelcol-api:${TAG}` | `prisma migrate deploy` (solo migraciones aditivas). Corre y termina antes de la API | No |
-| `db` | `postgres:16-alpine` | Base de datos. Volumen `pgdata` | No |
+| `db` | `postgres:18-alpine` | Base de datos. Volumen `pgdata` | No |
 
 Volúmenes: `pgdata` (base), `storage` (fotos y documentos privados), `caddy_data` y `caddy_config` (certificados).
 
@@ -32,7 +32,7 @@ Volúmenes: `pgdata` (base), `storage` (fotos y documentos privados), `caddy_dat
    ```bash
    docker compose -f infrastructure/docker-compose.yml --env-file infrastructure/.env run --rm \
      -e SEED_ADMIN_EMAIL=admin@tu-dominio.co -e SEED_ADMIN_PASSWORD='<contraseña larga>' \
-     api node dist-seed/seed.js
+     api node dist-seed/prisma/seed.js
    ```
    Cambia la contraseña al ingresar por primera vez y guárdala en un gestor de secretos.
 5. Verifica:

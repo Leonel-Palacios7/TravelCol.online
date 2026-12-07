@@ -9,6 +9,7 @@ Los archivos de ejemplo son `apps/api/.env.example`, `apps/web/.env.example` y `
 | `NODE_ENV` | `development` | | `development`, `test` o `production` |
 | `PORT` | `4000` | | Puerto HTTP |
 | `DATABASE_URL` | — (obligatoria) | **Sí** | Cadena de conexión de PostgreSQL |
+| `DATABASE_POOL_MAX` | `10` | No | Conexiones máximas del pool de `pg` por instancia de la API |
 | `WEB_URL` | `http://localhost:3000` | | Origen público de la web (enlaces de correo, retorno de Wompi) |
 | `CORS_ORIGINS` | `http://localhost:3000` | | Orígenes permitidos, separados por coma |
 | `COOKIE_SECURE` | automático (`true` en producción) | | Cookie solo por HTTPS |

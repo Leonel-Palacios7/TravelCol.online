@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { UserRole } from '@prisma/client';
+import type { UserRole } from '../generated/prisma/client';
 import { SessionService } from '../modules/auth/session.service';
 import { AppRequest, IS_PUBLIC, ROLES, SKIP_CSRF } from './auth.decorators';
 import { safeEqual } from './crypto';

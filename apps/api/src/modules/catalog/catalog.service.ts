@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
 import type { AvailabilitySlotDto, Paginated, ServiceCardDto, serviceSearchSchema } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';

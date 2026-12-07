@@ -1,7 +1,7 @@
 import {
   BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException,
 } from '@nestjs/common';
-import type { Booking, BookingStatus, Prisma } from '@prisma/client';
+import type { Booking, BookingStatus, Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
 import { refundPercentFor, type BookingDto, type createBookingSchema } from '@travelcol/contracts';
 import { PrismaService, Tx } from '../../common/prisma.service';
