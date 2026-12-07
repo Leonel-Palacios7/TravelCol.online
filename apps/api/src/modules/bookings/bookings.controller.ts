@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { cancelBookingSchema, createBookingSchema, reviewCreateSchema } from '@travelcol/contracts';
 import { AuthUser, CurrentUser } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
+import { Idempotent } from '../../common/idempotency';
 import { BookingsService } from './bookings.service';
 import { ReviewsService } from '../reviews/reviews.service';
 
@@ -18,6 +19,7 @@ export class BookingsController {
   ) {}
 
   @Post()
+  @Idempotent()
   @ApiOperation({ summary: 'Crea una reserva pendiente de pago; precio calculado en el servidor' })
   @ApiZodBody(createBookingSchema)
   create(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createBookingSchema)) body: z.output<typeof createBookingSchema>) {

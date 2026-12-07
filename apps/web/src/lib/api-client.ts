@@ -26,11 +26,15 @@ async function csrfToken(): Promise<string> {
   return body.csrfToken;
 }
 
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  init: { method?: string; body?: unknown; form?: FormData; idempotencyKey?: string } = {},
+): Promise<T> {
   const method = init.method ?? (init.body !== undefined || init.form ? 'POST' : 'GET');
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (method !== 'GET') headers['X-CSRF-Token'] = await csrfToken();
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (init.idempotencyKey) headers['Idempotency-Key'] = init.idempotencyKey;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
@@ -52,4 +56,19 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
     );
   }
   return data as T;
+}
+
+/**
+ * Clave Idempotency-Key para un intento lógico (crear reserva, iniciar pago). Se conserva solo si la
+ * petición no llegó a responder (sin conexión), para que el reintento no duplique la operación; ante
+ * cualquier respuesta del servidor se genera una nueva para el siguiente intento.
+ */
+export class IdempotencyKey {
+  private value = crypto.randomUUID();
+  get current() {
+    return this.value;
+  }
+  settle(error?: unknown) {
+    if (!(error instanceof ClientApiError && error.status === 0)) this.value = crypto.randomUUID();
+  }
 }

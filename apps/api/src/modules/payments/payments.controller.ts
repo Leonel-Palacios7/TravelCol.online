@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { AppRequest, AuthUser, CurrentUser, Public, SkipCsrf } from '../../common/auth.decorators';
 import { ZodPipe } from '../../common/zod';
 import { PaymentsService } from './payments.service';
+import { Idempotent } from '../../common/idempotency';
 
 const uuid = new ParseUUIDPipe();
 const syncQuery = z.object({ transactionId: z.string().regex(/^[A-Za-z0-9-]{3,64}$/) }).strict();
@@ -16,6 +17,7 @@ export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Post('bookings/:id/checkout')
+  @Idempotent()
   @ApiOperation({ summary: 'Crea un intento de pago Wompi (referencia única + firma de integridad)' })
   checkout(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
     return this.payments.checkout(u.id, id);

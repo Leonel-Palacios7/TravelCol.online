@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { env } from '../../config/env';
 import { PrismaService } from '../../common/prisma.service';
+import { IDEMPOTENCY_TTL_MS } from '../../common/idempotency';
 import { BookingsService } from '../bookings/bookings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from '../auth/session.service';
@@ -61,6 +62,11 @@ export class JobsService {
 
   @Interval(6 * 3_600_000)
   purgeSessions() {
-    return this.once('purgar-sesiones', () => this.sessions.purgeExpired());
+    return this.once('purgar-sesiones', async () => {
+      await this.sessions.purgeExpired();
+      // Claves Idempotency-Key vencidas (24 h).
+      const r = await this.prisma.idempotencyRecord.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - IDEMPOTENCY_TTL_MS) } } });
+      return r.count;
+    });
   }
 }

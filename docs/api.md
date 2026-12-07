@@ -11,7 +11,8 @@
 | Autenticación | Cookie `tc_session` (HttpOnly, SameSite=Lax, Secure en producción). No hay tokens en `localStorage` ni en encabezados `Authorization` |
 | CSRF | Toda operación que modifica estado requiere `X-CSRF-Token` igual a la cookie `tc_csrf`. Se obtiene con `GET /auth/csrf`. Excepción: el webhook de Wompi |
 | Validación | Esquemas Zod estrictos de `@travelcol/contracts`: los campos desconocidos se rechazan con `400` |
-| Errores | `{ statusCode, error, message, errors?: [{ path, message }], requestId }`, con mensajes en español y sin trazas internas |
+| Errores | **RFC 9457** (`application/problem+json`): `{ type, title, status, detail, instance }` más, por compatibilidad, `statusCode`, `message`, `errors?: [{ path, message }]`, `code?` y `requestId`. Mensajes en español y sin trazas internas |
+| Reintentos seguros | `POST /bookings` y `POST /bookings/{id}/checkout` aceptan `Idempotency-Key` (8–128 caracteres; un UUID v4 sirve). Repetir con la misma clave devuelve la misma respuesta y `Idempotent-Replayed: true`; la misma clave con otro cuerpo da 422 y una petición aún en curso da 409. Las claves son por usuario y duran 24 h |
 | Paginación | `?page=1&pageSize=20` → `{ items, total, page, pageSize }` |
 | Fechas | ISO 8601 en UTC. Las fechas locales que ingresa el proveedor llevan el formato `AAAA-MM-DDTHH:mm`, en hora de Colombia |
 | Dinero | Enteros en COP (`…Cop`). En Wompi, centavos (`amount-in-cents`) |

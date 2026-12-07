@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import { describeCancellationPolicy, type BookingDto, type CheckoutDto } from '@travelcol/contracts';
-import { api } from '@/lib/api-client';
+import { api, IdempotencyKey } from '@/lib/api-client';
 import { formatCOP, formatDateTime } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FormAlert } from '@/components/forms/Field';
@@ -92,13 +92,18 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
     return () => clearTimeout(t);
   }, [verifying, polls, refresh]);
 
+  // Objeto estable entre renderizados (la clave se rota en settle()).
+  const [idem] = useState(() => new IdempotencyKey());
+
   async function pay() {
     setError(null);
     setStarting(true);
     try {
-      const co = await api<CheckoutDto>(`/bookings/${booking.id}/checkout`, { method: 'POST' });
+      const co = await api<CheckoutDto>(`/bookings/${booking.id}/checkout`, { method: 'POST', idempotencyKey: idem.current });
+      idem.settle();
       redirectToWompi(co);
     } catch (e) {
+      idem.settle(e);
       setError((e as Error).message);
       setStarting(false);
     }

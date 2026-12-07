@@ -6,7 +6,7 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarDays, Loader2, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { createBookingSchema, describeCancellationPolicy, type AvailabilitySlotDto, type CancellationPolicy, type CreateBookingInput, type BookingDto } from '@travelcol/contracts';
-import { api, ClientApiError } from '@/lib/api-client';
+import { api, ClientApiError, IdempotencyKey } from '@/lib/api-client';
 import { dayKey, formatCOP, formatDate, formatTime } from '@/lib/format';
 
 interface Props {
@@ -64,6 +64,9 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
   const count = fields.length;
   const estimated = priceCop * count;
 
+  // Objeto estable entre renderizados (la clave se rota en settle()).
+  const [idem] = useState(() => new IdempotencyKey());
+
   async function onSubmit(values: CreateBookingInput) {
     setServerError(null);
     if (!loggedIn) {
@@ -71,9 +74,11 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
       return;
     }
     try {
-      const booking = await api<BookingDto>('/bookings', { body: values });
+      const booking = await api<BookingDto>('/bookings', { body: values, idempotencyKey: idem.current });
+      idem.settle();
       router.push(`/reservas/${booking.id}/pago`);
     } catch (e) {
+      idem.settle(e);
       if (e instanceof ClientApiError && e.status === 401) {
         router.push(`/ingresar?next=${encodeURIComponent(`/experiencias/${slug}`)}`);
         return;
