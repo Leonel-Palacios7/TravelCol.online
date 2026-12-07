@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { API, DEMO, dbQuery, login, logout, registerAndVerify, sendSignedWompiEvent } from './helpers';
 
@@ -37,7 +38,7 @@ test.describe('Directorio público de comercios', () => {
 test.describe.serial('Comercio nuevo: registro, aprobación, pago y desactivación', () => {
   const stamp = Date.now();
   const email = `comercio-${stamp}@prueba.test`;
-  const password = 'Clave-Comercio-2026';
+  const password = `Clave-${randomUUID().slice(0, 8)}-Neg9`;
   const name = `Tienda E2E ${stamp}`;
   let invoiceId = '';
 
