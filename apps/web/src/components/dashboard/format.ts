@@ -1,11 +1,25 @@
 import { formatCOP } from '@travelcol/contracts';
 
 /**
- * Paleta categórica validada (claridad, croma, separación para daltonismo y contraste sobre blanco):
- * naranja · verde azulado · añil. El orden es fijo: la serie 1 siempre es naranja.
- * Vive aquí (no en charts.tsx) para poder usarse también desde componentes de servidor.
+ * Colores de la marca (copia de los tokens de app/globals.css) para SVG y estilos en línea,
+ * donde las clases de Tailwind no llegan. Si cambia un token allá, cámbialo aquí.
  */
-export const SERIES_COLORS = ['#e0762a', '#00917f', '#6f68c9'] as const;
+export const BRAND = {
+  naranja400: '#f9a05a',
+  naranja600: '#e0762a',
+  anil600: '#5f59b5',
+  selva600: '#3a7a72',
+  selva950: '#10302d',
+  tierra600: '#c2561a',
+  anil700: '#48439a',
+} as const;
+
+/**
+ * Series de las gráficas, solo con colores de la marca y en orden fijo: naranja · añil · selva.
+ * Naranja + añil pasan todas las pruebas de daltonismo y contraste; selva (3.ª serie) es más apagado,
+ * por eso toda gráfica lleva leyenda, separación entre segmentos y detalle al pasar el cursor.
+ */
+export const SERIES_COLORS = [BRAND.naranja600, BRAND.anil600, BRAND.selva600] as const;
 
 /** Separadores fijos (no dependen del ICU del navegador ni de Node): evita diferencias de hidratación. */
 function decimal(n: number, digits = 1) {

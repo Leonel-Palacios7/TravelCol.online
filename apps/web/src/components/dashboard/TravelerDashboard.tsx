@@ -83,12 +83,12 @@ export function TravelerDashboard({ d, name }: { d: Data; name: string }) {
           <ol className="relative space-y-4 border-l-2 border-dashed border-naranja-200 pl-6">
             {d.timeline.map((t) => (
               <li key={`${t.kind}${t.id}`} className="relative">
-                <span className={`absolute -left-[33px] grid h-6 w-6 place-items-center rounded-full ring-4 ring-white ${t.kind === 'HOSPEDAJE' ? 'bg-[#00917f] text-white' : 'bg-naranja-500 text-tinta'}`}>
+                <span className={`absolute -left-[33px] grid h-6 w-6 place-items-center rounded-full ring-4 ring-white ${t.kind === 'HOSPEDAJE' ? 'bg-selva-600 text-white' : 'bg-naranja-500 text-tinta'}`}>
                   {t.kind === 'HOSPEDAJE' ? <BedDouble className="h-3.5 w-3.5" aria-hidden /> : <Mountain className="h-3.5 w-3.5" aria-hidden />}
                 </span>
                 <Link href={t.href} className="block rounded-xl p-2 -m-2 hover:bg-arena/60">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-selva-950">{t.title}</p>
+                    <p className="text-sm font-semibold text-selva-900">{t.title}</p>
                     <StatusDot status={t.status} />
                   </div>
                   <p className="text-xs text-pizarra">{t.kind === 'HOSPEDAJE' ? formatDate(t.at) : formatShort(t.at)} · {t.destination} · {t.detail} · {fullCOP(t.totalCop)}</p>
@@ -106,7 +106,7 @@ export function TravelerDashboard({ d, name }: { d: Data; name: string }) {
                 <li key={r.id} className="flex items-center gap-3 rounded-xl border border-selva-900/8 p-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-miel-100 text-[#7a5600]"><PenLine className="h-4 w-4" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-selva-950">{r.title}</p>
+                    <p className="truncate text-sm font-semibold text-selva-900">{r.title}</p>
                     <p className="text-xs text-pizarra">{r.destination} · {formatDate(r.startsAt)}</p>
                   </div>
                   <Link href="/cuenta/reservas" className="text-xs font-semibold text-naranja-700 hover:underline">Calificar</Link>
@@ -118,12 +118,12 @@ export function TravelerDashboard({ d, name }: { d: Data; name: string }) {
           <div className="grid grid-cols-2 gap-5">
             <Link href="/cuenta/mensajes" className="card flex flex-col gap-2 p-5 transition-shadow hover:shadow-suave">
               <MessagesSquare className="h-5 w-5 text-naranja-600" aria-hidden />
-              <p className="text-2xl font-bold text-selva-950">{k.unreadMessages}</p>
+              <p className="text-2xl font-bold text-selva-900">{k.unreadMessages}</p>
               <p className="text-xs text-pizarra">mensajes sin leer de negocios</p>
             </Link>
             <Link href="/cuenta/favoritos" className="card flex flex-col gap-2 p-5 transition-shadow hover:shadow-suave">
               <Heart className="h-5 w-5 text-coral-500" aria-hidden />
-              <p className="text-2xl font-bold text-selva-950">{k.favorites}</p>
+              <p className="text-2xl font-bold text-selva-900">{k.favorites}</p>
               <p className="text-xs text-pizarra">lugares y planes guardados</p>
             </Link>
           </div>
@@ -143,7 +143,7 @@ export function TravelerDashboard({ d, name }: { d: Data; name: string }) {
                     {s.image && <Foto src={s.image.url} alt={s.image.alt} sizes="80px" className="transition-transform group-hover:scale-105" />}
                   </span>
                   <span className="min-w-0">
-                    <span className="line-clamp-2 text-sm font-semibold text-selva-950 group-hover:underline">{s.title}</span>
+                    <span className="line-clamp-2 text-sm font-semibold text-selva-900 group-hover:underline">{s.title}</span>
                     <span className="block text-xs text-pizarra">{s.destination} · {formatDuration(s.durationMinutes)} · desde {fullCOP(s.priceCop)}</span>
                   </span>
                 </Link>

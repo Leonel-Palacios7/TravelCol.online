@@ -4,11 +4,11 @@ import { LABELS, REPORT_REASON_LABELS, type PqrType } from '@travelcol/contracts
 import type { SupportDashboard as Data } from '@/lib/dashboard-types';
 import { formatDate, formatShort } from '@/lib/format';
 import { AreaTrend, TrendBars } from './charts';
-import { SERIES_COLORS, hoursText, thousands } from './format';
+import { BRAND, SERIES_COLORS, hoursText, thousands } from './format';
 import { Avatar, DashHeader, HeroCard, Kpi, Panel, PanelLink, QueueTile, SplitBar, StatusDot } from './ui';
 
 const DOC: Record<string, string> = { RUT: 'RUT', CAMARA_COMERCIO: 'Cámara de Comercio', RNT: 'RNT' };
-const TYPE_COLORS = [SERIES_COLORS[0], SERIES_COLORS[1], SERIES_COLORS[2], '#c2561a', '#48439a'];
+const TYPE_COLORS = [SERIES_COLORS[0], SERIES_COLORS[1], SERIES_COLORS[2], BRAND.tierra600, BRAND.anil700];
 
 export function SupportDashboard({ d, name }: { d: Data; name: string }) {
   const k = d.kpis;
@@ -38,7 +38,7 @@ export function SupportDashboard({ d, name }: { d: Data; name: string }) {
               </div>
             }
           >
-            <AreaTrend points={d.series.daily} metric="recibidas" format="int" color="#f9a05a" tone="dark" height={80} />
+            <AreaTrend points={d.series.daily} metric="recibidas" format="int" color={BRAND.naranja400} tone="dark" height={80} />
             <p className="mt-1 text-[11px] text-white/60">PQR recibidas por día, últimos 30 días</p>
           </HeroCard>
         </div>
@@ -69,7 +69,7 @@ export function SupportDashboard({ d, name }: { d: Data; name: string }) {
               <li key={t.id} className="flex items-center gap-3 py-2.5">
                 <Avatar name={t.fullName} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-selva-950">{t.subject}</p>
+                  <p className="truncate text-sm font-semibold text-selva-900">{t.subject}</p>
                   <p className="truncate text-xs text-pizarra">{t.radicado} · {t.fullName} · {LABELS.pqrType[t.type as PqrType]?.split(' (')[0] ?? t.type}</p>
                 </div>
                 <div className="hidden text-right text-xs text-pizarra sm:block">{formatDate(t.createdAt)}</div>
@@ -99,7 +99,7 @@ export function SupportDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="space-y-3">
             {d.reports.map((r) => (
               <li key={r.id} className="rounded-xl border border-selva-900/8 p-3">
-                <p className="flex items-center gap-2 text-sm font-semibold text-selva-950"><Flag className="h-4 w-4 text-coral-500" aria-hidden />{r.business.name}</p>
+                <p className="flex items-center gap-2 text-sm font-semibold text-selva-900"><Flag className="h-4 w-4 text-coral-500" aria-hidden />{r.business.name}</p>
                 <p className="mt-0.5 text-xs font-medium text-naranja-700">{REPORT_REASON_LABELS[r.reason as keyof typeof REPORT_REASON_LABELS] ?? r.reason}</p>
                 <p className="mt-1 line-clamp-2 text-xs text-pizarra">{r.details}</p>
               </li>
@@ -111,9 +111,9 @@ export function SupportDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="divide-y divide-selva-900/5">
             {d.verificationDocs.map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e0f4f1] text-[#006b5e]"><BadgeCheck className="h-4 w-4" aria-hidden /></span>
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-selva-100 text-selva-800"><BadgeCheck className="h-4 w-4" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-selva-950">{v.business.name}</p>
+                  <p className="truncate text-sm font-semibold text-selva-900">{v.business.name}</p>
                   <p className="text-xs text-pizarra">{DOC[v.type] ?? v.type} · {formatDate(v.createdAt)}</p>
                 </div>
               </li>
@@ -125,7 +125,7 @@ export function SupportDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="divide-y divide-selva-900/5">
             {d.attention.map((b) => (
               <li key={b.id} className="py-2.5">
-                <p className="flex items-center gap-2 text-sm font-semibold text-selva-950"><CalendarCheck className="h-4 w-4 text-naranja-600" aria-hidden /><span className="truncate">{b.serviceTitle}</span></p>
+                <p className="flex items-center gap-2 text-sm font-semibold text-selva-900"><CalendarCheck className="h-4 w-4 text-naranja-600" aria-hidden /><span className="truncate">{b.serviceTitle}</span></p>
                 <p className="text-xs text-pizarra">{b.code} · {b.traveler}</p>
                 <p className="flex items-center gap-1 text-xs text-pizarra"><Clock className="h-3 w-3" aria-hidden />{formatShort(b.startsAt)}</p>
               </li>

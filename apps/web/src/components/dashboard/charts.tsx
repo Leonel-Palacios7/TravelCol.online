@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { SeriesPoint, SeriesSet } from '@/lib/dashboard-types';
 import { cn } from '@/lib/cn';
-import { SERIES_COLORS, fmtValue, type ValueFormat } from './format';
+import { BRAND, SERIES_COLORS, fmtValue, type ValueFormat } from './format';
 
 
 export interface Metric {
@@ -77,7 +77,7 @@ export function TrendBars({
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-pizarra">{title}</h3>
-          <p className="mt-0.5 text-2xl font-bold tracking-tight text-selva-950">
+          <p className="mt-0.5 text-2xl font-bold tracking-tight text-selva-900">
             {fmtValue(sum, format)}
             <span className="ml-2 text-xs font-medium text-pizarra">{headline ? `${headline} · ` : ''}{range === 'monthly' ? 'últimos 12 meses' : 'últimas 12 semanas'}</span>
           </p>
@@ -207,7 +207,7 @@ export function AreaTrend({
           <div className={cn('pointer-events-none absolute top-0 bottom-0 w-px', dark ? 'bg-white/40' : 'bg-selva-900/25')} style={{ left: `${(x(hover) / W) * 100}%` }} />
           <div
             className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-            style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(values[hover]!) / H) * 100}%`, background: color, borderColor: dark ? '#10302d' : '#fff' }}
+            style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(values[hover]!) / H) * 100}%`, background: color, borderColor: dark ? BRAND.selva950 : '#fff' }}
           />
           <div
             className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-lg bg-selva-950 px-2.5 py-1.5 text-[11px] whitespace-nowrap text-white shadow-lg ring-1 ring-white/10"
@@ -222,7 +222,7 @@ export function AreaTrend({
 }
 
 /** Anillo de progreso para un único porcentaje (ocupación, aprobación). */
-export function Ring({ value, label, size = 120, color = SERIES_COLORS[1] }: { value: number | null; label: string; size?: number; color?: string }) {
+export function Ring({ value, label, size = 120, color = BRAND.selva600 }: { value: number | null; label: string; size?: number; color?: string }) {
   const r = 42;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value ?? 0));
@@ -233,7 +233,7 @@ export function Ring({ value, label, size = 120, color = SERIES_COLORS[1] }: { v
         <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} />
       </svg>
       <div className="absolute text-center">
-        <p className="text-xl font-bold text-selva-950">{value === null ? '—' : `${String(value).replace('.', ',')} %`}</p>
+        <p className="text-xl font-bold text-selva-900">{value === null ? '—' : `${String(value).replace('.', ',')} %`}</p>
         <p className="text-[10px] font-medium tracking-wide text-pizarra uppercase">{label}</p>
       </div>
     </div>
