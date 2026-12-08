@@ -5,7 +5,7 @@ import {
 import { LABELS, type UserRole } from '@travelcol/contracts';
 import type { AdminDashboard as Data } from '@/lib/dashboard-types';
 import { AreaTrend, Ring, TrendBars } from './charts';
-import { SERIES_COLORS, compactCOP, fullCOP, pct, thousands } from './format';
+import { BRAND, SERIES_COLORS, compactCOP, fullCOP, pct, thousands } from './format';
 import { DashHeader, HeroCard, Kpi, MoneyTable, Panel, PanelLink, QueueTile, RankList, SplitBar, StatusDot } from './ui';
 
 export function AdminDashboard({ d, name }: { d: Data; name: string }) {
@@ -52,7 +52,7 @@ export function AdminDashboard({ d, name }: { d: Data; name: string }) {
               </div>
             }
           >
-            <AreaTrend points={d.series.daily} metric={['comision', 'cuotas']} color="#f9a05a" tone="dark" height={90} />
+            <AreaTrend points={d.series.daily} metric={['comision', 'cuotas']} color={BRAND.naranja400} tone="dark" height={90} />
             <p className="mt-1 text-[11px] text-white/60">Ingreso diario, últimos 30 días</p>
           </HeroCard>
         </div>
@@ -92,7 +92,7 @@ export function AdminDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="divide-y divide-selva-900/5 text-sm">
             {d.planMix.map((p) => (
               <li key={p.name} className="flex items-center justify-between py-2">
-                <span className="font-medium text-selva-950">Plan {p.name} <span className="text-xs font-normal text-pizarra">· {p.count} {p.count === 1 ? 'negocio' : 'negocios'}</span></span>
+                <span className="font-medium text-selva-900">Plan {p.name} <span className="text-xs font-normal text-pizarra">· {p.count} {p.count === 1 ? 'negocio' : 'negocios'}</span></span>
                 <span className="font-semibold tabular-nums">{compactCOP(p.mrr)}/mes</span>
               </li>
             ))}
@@ -107,30 +107,33 @@ export function AdminDashboard({ d, name }: { d: Data; name: string }) {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title="Historial de pagos" subtitle="Últimos cobros aprobados en la plataforma" className="lg:col-span-8" action={<PanelLink href="/admin/pagos">Ver todos</PanelLink>}>
+        <Panel title="Historial de pagos" subtitle="Últimos cobros aprobados en la plataforma" className="lg:col-span-12" action={<PanelLink href="/admin/pagos">Ver todos</PanelLink>}>
           <MoneyTable rows={d.recentPayments} />
         </Panel>
-        <Panel title="Municipios que más venden" subtitle="Últimos 90 días" className="lg:col-span-4">
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-12">
+        <Panel title="Experiencias más vendidas" subtitle="Últimos 90 días" className="lg:col-span-6" action={<PanelLink href="/admin/servicios">Catálogo</PanelLink>}>
+          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.revenueCop, sub: `${t.bookings} reservas · ${t.travelers} viajeros` }))} />
+        </Panel>
+        <Panel title="Municipios que más venden" subtitle="Últimos 90 días" className="lg:col-span-6">
           <RankList items={d.topDestinations.map((t) => ({ label: t.name, value: t.totalCop, sub: `Experiencias ${compactCOP(t.experiencesCop)} · Hospedaje ${compactCOP(t.lodgingCop)}` }))} />
         </Panel>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title="Experiencias más vendidas" subtitle="Últimos 90 días" className="lg:col-span-5" action={<PanelLink href="/admin/servicios">Catálogo</PanelLink>}>
-          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.revenueCop, sub: `${t.bookings} reservas · ${t.travelers} viajeros` }))} />
-        </Panel>
-        <Panel title="Comunidad" subtitle={`${thousands(newUsers)} registros en los últimos 12 meses`} className="lg:col-span-4" action={<PanelLink href="/admin/usuarios">Usuarios</PanelLink>}>
+        <Panel title="Comunidad" subtitle={`${thousands(newUsers)} registros en los últimos 12 meses`} className="lg:col-span-7" action={<PanelLink href="/admin/usuarios">Usuarios</PanelLink>}>
           <AreaTrend points={d.series.monthly} metric="usuarios" format="int" color={SERIES_COLORS[2]} height={90} />
           <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
             {roles.map(([r, n]) => (
               <li key={r} className="rounded-xl bg-arena/60 px-3 py-2">
                 <p className="text-[11px] text-pizarra">{LABELS.role[r].replace(' (operativo)', '')}</p>
-                <p className="font-bold text-selva-950 tabular-nums">{thousands(n)}</p>
+                <p className="font-bold text-selva-900 tabular-nums">{thousands(n)}</p>
               </li>
             ))}
           </ul>
         </Panel>
-        <Panel title="Directorio" subtitle="Negocios por estado" className="lg:col-span-3">
+        <Panel title="Directorio" subtitle="Negocios por estado" className="lg:col-span-5">
           <div className="flex justify-center"><Ring value={(() => { const total = Object.values(d.businessesByStatus).reduce((a, b) => a + b, 0); return total ? Math.round(((d.businessesByStatus.ACTIVE ?? 0) / total) * 1000) / 10 : null; })()} label="publicados" /></div>
           <ul className="mt-4 space-y-1.5">
             {Object.entries(d.businessesByStatus).map(([s, n]) => (

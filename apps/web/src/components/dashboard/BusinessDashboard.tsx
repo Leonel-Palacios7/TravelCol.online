@@ -3,7 +3,7 @@ import { BadgeCheck, BedDouble, CalendarClock, Heart, MessagesSquare, Moon, Plus
 import type { BusinessDashboard as Data } from '@/lib/dashboard-types';
 import { formatDate } from '@/lib/format';
 import { AreaTrend, Ring, TrendBars } from './charts';
-import { SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
+import { BRAND, SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
 import { Avatar, DashHeader, HeroCard, Kpi, Panel, PanelLink, Stars, StatusDot } from './ui';
 
 const ymd = (s: string) => formatDate(`${s}T12:00:00-05:00`);
@@ -17,7 +17,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
         <Panel>
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-naranja-50 text-naranja-700"><Store className="h-7 w-7" aria-hidden /></span>
-            <h2 className="text-lg font-semibold text-selva-950">Aún no tienes negocios registrados</h2>
+            <h2 className="text-lg font-semibold text-selva-900">Aún no tienes negocios registrados</h2>
             <p className="max-w-md text-sm text-pizarra">Publica tu tienda, restaurante u hotel en el directorio de Villeta, Sasaima y La Vega y empieza a ver aquí tus visitas, mensajes y reservas.</p>
             <Link href="/cuenta/negocios/nuevo" className="btn-primary"><Plus className="h-4 w-4" aria-hidden />Registrar mi negocio</Link>
           </div>
@@ -63,7 +63,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
                 </div>
               }
             >
-              <AreaTrend points={d.series.daily} metric="hospedaje" color="#f9a05a" tone="dark" height={90} />
+              <AreaTrend points={d.series.daily} metric="hospedaje" color={BRAND.naranja400} tone="dark" height={90} />
               <p className="mt-1 text-[11px] text-white/60">Reservas diarias, últimos 30 días</p>
             </HeroCard>
           ) : (
@@ -97,9 +97,9 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
               <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={b.name.replace(/^(Hotel|Tienda|Droguería|Panadería|Restaurante|Café|Supermercado|Licorera|Ferretería)\s+/, '')} />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-selva-950">
+                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-selva-900">
                     <Link href={`/negocios/${b.slug}`} className="truncate hover:underline">{b.name}</Link>
-                    {b.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-[#00917f]" aria-label="Verificado" />}
+                    {b.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-selva-600" aria-label="Verificado" />}
                   </p>
                   <p className="truncate text-xs text-pizarra">{b.category} · {b.destination} · Plan {b.plan.name}{b.paidThrough && b.status === 'ACTIVE' ? ` · al día hasta ${formatDate(b.paidThrough)}` : ''}</p>
                 </div>
@@ -118,7 +118,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
             {d.nextInvoice ? (
               <div className={`rounded-2xl p-4 ${d.nextInvoice.status === 'OVERDUE' ? 'bg-coral-100' : 'bg-miel-100'}`}>
                 <p className="text-xs text-pizarra">{d.nextInvoice.business} · {d.nextInvoice.code}</p>
-                <p className="mt-1 text-2xl font-bold text-selva-950">{fullCOP(d.nextInvoice.amountCop)}</p>
+                <p className="mt-1 text-2xl font-bold text-selva-900">{fullCOP(d.nextInvoice.amountCop)}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-selva-900"><CalendarClock className="h-4 w-4" aria-hidden />{d.nextInvoice.status === 'OVERDUE' ? 'Vencida desde' : 'Vence el'} {formatDate(d.nextInvoice.dueAt)}</p>
                 <Link href="/cuenta/negocios" className="btn-primary mt-3 w-full justify-center">Pagar cuota</Link>
               </div>
@@ -131,7 +131,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
             <Panel title="Ocupación" subtitle="Próximos 30 días">
               <div className="flex items-center gap-4">
                 <Ring value={k.occupancy30d} label="ocupado" size={104} />
-                <p className="text-sm text-pizarra"><span className="block text-2xl font-bold text-selva-950">{k.upcomingStays}</span>llegadas confirmadas</p>
+                <p className="text-sm text-pizarra"><span className="block text-2xl font-bold text-selva-900">{k.upcomingStays}</span>llegadas confirmadas</p>
               </div>
             </Panel>
           )}
@@ -146,7 +146,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
                 <li key={u.id} className="flex items-center gap-3 py-2.5">
                   <Avatar name={u.guest} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-selva-950">{u.guest}</p>
+                    <p className="truncate text-sm font-semibold text-selva-900">{u.guest}</p>
                     <p className="truncate text-xs text-pizarra">{u.businessName} · {u.roomName} · {u.guests} huéspedes</p>
                   </div>
                   <div className="text-right">
@@ -163,7 +163,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="space-y-3">
             {d.reviews.map((r) => (
               <li key={r.id} className="rounded-xl bg-arena/50 p-3">
-                <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-selva-950">{r.author}</span><Stars value={r.rating} size="xs" /></div>
+                <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-selva-900">{r.author}</span><Stars value={r.rating} size="xs" /></div>
                 <p className="mt-1 line-clamp-2 text-xs text-pizarra">“{r.comment}”</p>
                 <p className="mt-1 truncate text-[11px] text-pizarra/80">{r.business} · {formatDate(r.createdAt)}</p>
               </li>
@@ -187,7 +187,7 @@ export function BusinessDashboard({ d, name }: { d: Data; name: string }) {
             <tbody>
               {d.invoices.map((i) => (
                 <tr key={i.id} className="border-t border-selva-900/5">
-                  <td className="px-2 py-2.5"><p className="font-semibold text-selva-950">{i.business}</p><p className="text-xs text-pizarra">{i.code} · Plan {i.plan}</p></td>
+                  <td className="px-2 py-2.5"><p className="font-semibold text-selva-900">{i.business}</p><p className="text-xs text-pizarra">{i.code} · Plan {i.plan}</p></td>
                   <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
                   <td className="px-2 py-2.5"><StatusDot status={i.status} /></td>
                   <td className="px-2 py-2.5 text-right font-bold tabular-nums">{fullCOP(i.amountCop)}</td>

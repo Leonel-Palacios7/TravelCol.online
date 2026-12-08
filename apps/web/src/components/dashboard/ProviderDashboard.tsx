@@ -4,7 +4,7 @@ import { LABELS, type ServiceStatus } from '@travelcol/contracts';
 import type { ProviderDashboard as Data, SeriesSet } from '@/lib/dashboard-types';
 import { formatDate, formatShort } from '@/lib/format';
 import { AreaTrend, Ring, TrendBars } from './charts';
-import { SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
+import { BRAND, SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
 import { Avatar, AvatarStack, DashHeader, HeroCard, Kpi, MoneyTable, Panel, PanelLink, RankList, Stars, StatusDot } from './ui';
 
 /** Ventas = neto para el proveedor + comisión de TravelCol (se apilan porque suman). */
@@ -60,7 +60,7 @@ export function ProviderDashboard({ d, name }: { d: Data; name: string }) {
               </div>
             }
           >
-            <AreaTrend points={d.series.daily} metric="neto" color="#f9a05a" tone="dark" height={90} />
+            <AreaTrend points={d.series.daily} metric="neto" color={BRAND.naranja400} tone="dark" height={90} />
             <p className="mt-1 text-[11px] text-white/60">Ganancia diaria, últimos 30 días</p>
           </HeroCard>
         </div>
@@ -88,14 +88,14 @@ export function ProviderDashboard({ d, name }: { d: Data; name: string }) {
               <li key={b.id} className="flex items-center gap-3 py-2.5">
                 <Avatar name={b.traveler} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-selva-950">{b.serviceTitle}</p>
+                  <p className="truncate text-sm font-semibold text-selva-900">{b.serviceTitle}</p>
                   <p className="truncate text-xs text-pizarra">{b.traveler} · {b.code}</p>
                 </div>
                 <div className="hidden text-right sm:block">
                   <p className="text-xs font-semibold text-selva-900">{formatShort(b.startsAt)}</p>
                   <p className="text-[11px] text-pizarra">{b.participants} {b.participants === 1 ? 'persona' : 'personas'}</p>
                 </div>
-                <p className="w-24 text-right text-sm font-bold text-selva-950 tabular-nums">{fullCOP(b.totalCop)}</p>
+                <p className="w-24 text-right text-sm font-bold text-selva-900 tabular-nums">{fullCOP(b.totalCop)}</p>
               </li>
             ))}
             {!d.upcoming.length && <li className="py-6 text-center text-sm text-pizarra">No tienes salidas confirmadas. Abre más cupos para recibir reservas.</li>}
@@ -111,7 +111,7 @@ export function ProviderDashboard({ d, name }: { d: Data; name: string }) {
           <div className="flex items-center gap-5">
             <Ring value={k.occupancy30d} label="ocupado" />
             <div className="text-sm">
-              <p className="text-2xl font-bold text-selva-950">{thousands(k.seatsOpen30d)}</p>
+              <p className="text-2xl font-bold text-selva-900">{thousands(k.seatsOpen30d)}</p>
               <p className="text-xs text-pizarra">cupos libres por vender</p>
             </div>
           </div>
@@ -142,7 +142,7 @@ export function ProviderDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="mt-4 space-y-3">
             {d.reviews.map((r) => (
               <li key={r.id} className="rounded-xl bg-arena/50 p-3">
-                <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-selva-950">{r.author}</span><Stars value={r.rating} size="xs" /></div>
+                <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-selva-900">{r.author}</span><Stars value={r.rating} size="xs" /></div>
                 <p className="mt-1 line-clamp-2 text-xs text-pizarra">“{r.comment}”</p>
                 <p className="mt-1 truncate text-[11px] text-pizarra/80">{r.service}</p>
               </li>
@@ -153,7 +153,7 @@ export function ProviderDashboard({ d, name }: { d: Data; name: string }) {
           <ul className="divide-y divide-selva-900/5">
             {d.settlements.map((s) => (
               <li key={s.id} className="py-2.5">
-                <div className="flex items-center justify-between"><span className="text-sm font-semibold text-selva-950">Corte {formatDate(s.periodEnd)}</span></div>
+                <div className="flex items-center justify-between"><span className="text-sm font-semibold text-selva-900">Corte {formatDate(s.periodEnd)}</span></div>
                 <div className="mt-0.5 flex items-center justify-between"><StatusDot status={s.status === 'PAID' ? 'PAID' : s.status} label={s.status === 'PAID' ? 'Pagada' : s.status === 'DRAFT' ? 'En preparación' : 'Anulada'} /><span className="text-sm font-bold tabular-nums">{compactCOP(s.netCop)}</span></div>
               </li>
             ))}

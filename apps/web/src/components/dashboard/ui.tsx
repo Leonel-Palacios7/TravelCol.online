@@ -14,7 +14,7 @@ export function DashHeader({ name, role, period = 'Últimos 30 días', actions, 
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="script text-2xl text-naranja-600">{role}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-selva-950 sm:text-3xl">¡Bienvenido de nuevo, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">¡Bienvenido de nuevo, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
         {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +35,7 @@ export function DeltaPill({ value, invert, tone = 'light' }: { value: number | n
     <span
       className={cn(
         'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
-        tone === 'dark' ? (good ? 'bg-white/15 text-[#b6f0dc]' : 'bg-white/15 text-[#ffc9bf]') : good ? 'bg-selva-100 text-selva-800' : 'bg-coral-100 text-coral-600',
+        tone === 'dark' ? (good ? 'bg-white/15 text-selva-100' : 'bg-white/15 text-coral-100') : good ? 'bg-selva-100 text-selva-800' : 'bg-coral-100 text-coral-600',
       )}
       title="Frente a los 30 días anteriores"
     >
@@ -59,7 +59,7 @@ export function Kpi({ label, value, delta, hint, icon: Icon, href, invert }: { l
         )}
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-2">
-        <p className="text-2xl font-bold tracking-tight text-selva-950 tabular-nums">{value}</p>
+        <p className="text-2xl font-bold tracking-tight text-selva-900 tabular-nums">{value}</p>
         {delta !== undefined && <DeltaPill value={delta} invert={invert} />}
       </div>
       {hint && <p className="mt-1 text-xs text-pizarra">{hint}</p>}
@@ -95,7 +95,7 @@ export function Panel({ title, subtitle, action, children, className }: { title?
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            {title && <h2 className="text-base font-semibold text-selva-950">{title}</h2>}
+            {title && <h2 className="text-base font-semibold text-selva-900">{title}</h2>}
             {subtitle && <p className="text-xs text-pizarra">{subtitle}</p>}
           </div>
           {action}
@@ -116,7 +116,7 @@ export function PanelLink({ href, children }: { href: string; children: ReactNod
 }
 
 const DOT: Record<string, string> = {
-  APPROVED: 'bg-[#00917f]', PAID: 'bg-[#00917f]', CONFIRMED: 'bg-[#00917f]', COMPLETED: 'bg-[#00917f]', CLOSED: 'bg-[#00917f]', ACTIVE: 'bg-[#00917f]', RESOLVED: 'bg-[#00917f]',
+  APPROVED: 'bg-selva-600', PAID: 'bg-selva-600', CONFIRMED: 'bg-selva-600', COMPLETED: 'bg-selva-600', CLOSED: 'bg-selva-600', ACTIVE: 'bg-selva-600', RESOLVED: 'bg-selva-600',
   PENDING: 'bg-miel-500', PENDING_PAYMENT: 'bg-miel-500', OPEN: 'bg-miel-500', IN_PROGRESS: 'bg-anil-500', PENDING_REVIEW: 'bg-miel-500', DRAFT: 'bg-pizarra/40',
   DECLINED: 'bg-coral-500', CANCELLED: 'bg-coral-500', EXPIRED: 'bg-pizarra/50', OVERDUE: 'bg-coral-500', SUSPENDED: 'bg-coral-500', REJECTED: 'bg-coral-500', ERROR: 'bg-coral-500', VOID: 'bg-pizarra/40',
 };
@@ -137,13 +137,13 @@ export function StatusDot({ status, label }: { status: string; label?: string })
 
 const KIND: Record<MoneyRow['kind'], { label: string; cls: string }> = {
   EXPERIENCIA: { label: 'Experiencia', cls: 'bg-naranja-50 text-naranja-800' },
-  HOSPEDAJE: { label: 'Hospedaje', cls: 'bg-[#e0f4f1] text-[#006b5e]' },
+  HOSPEDAJE: { label: 'Hospedaje', cls: 'bg-selva-100 text-selva-800' },
   CUOTA: { label: 'Cuota', cls: 'bg-anil-100 text-anil-700' },
 };
 const METHOD: Record<string, string> = { CARD: 'Tarjeta', NEQUI: 'Nequi', PSE: 'PSE', DAVIPLATA: 'Daviplata', BANCOLOMBIA_TRANSFER: 'Bancolombia', TRANSFERENCIA: 'Transferencia', WOMPI: 'Wompi', EFECTIVO: 'Efectivo' };
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
-  const palette = ['bg-naranja-100 text-naranja-800', 'bg-[#e0f4f1] text-[#006b5e]', 'bg-anil-100 text-anil-700', 'bg-miel-100 text-[#7a5600]'];
+  const palette = ['bg-naranja-100 text-naranja-800', 'bg-selva-100 text-selva-800', 'bg-anil-100 text-anil-700', 'bg-miel-100 text-[#7a5600]'];
   const idx = [...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % palette.length;
   return (
     <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ring-2 ring-white', palette[idx], className)} aria-hidden>
@@ -184,8 +184,8 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
               <td className="px-2 py-2.5">
                 <div className="flex items-center gap-3">
                   <Avatar name={r.who} />
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-selva-950">{r.who}</p>
+                  <div className="max-w-[15rem] min-w-0 xl:max-w-[18rem]">
+                    <p className="truncate font-semibold text-selva-900">{r.who}</p>
                     <p className="flex items-center gap-1.5 truncate text-xs text-pizarra">
                       <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold', KIND[r.kind].cls)}>{KIND[r.kind].label}</span>
                       <span className="truncate">{r.title}</span>
@@ -197,7 +197,7 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
               <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at)}</td>
               <td className="px-2 py-2.5"><StatusDot status={r.status} /></td>
               <td className="px-2 py-2.5 text-right">
-                <p className="font-bold whitespace-nowrap text-selva-950 tabular-nums">{fullCOP(r.amountCop)}</p>
+                <p className="font-bold whitespace-nowrap text-selva-900 tabular-nums">{fullCOP(r.amountCop)}</p>
                 {r.method && <p className="text-[11px] text-pizarra">{METHOD[r.method] ?? r.method}</p>}
               </td>
             </tr>
@@ -219,9 +219,9 @@ export function RankList({ items, format = 'cop' }: { items: Array<{ label: stri
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="text-xs font-bold text-pizarra tabular-nums">{i + 1}</span>
-              {it.href ? <Link href={it.href} className="truncate font-medium text-selva-950 hover:underline">{it.label}</Link> : <span className="truncate font-medium text-selva-950">{it.label}</span>}
+              {it.href ? <Link href={it.href} className="truncate font-medium text-selva-900 hover:underline">{it.label}</Link> : <span className="truncate font-medium text-selva-900">{it.label}</span>}
             </span>
-            <span className="shrink-0 font-bold text-selva-950 tabular-nums">{format === 'cop' ? compactCOP(it.value) : it.value}</span>
+            <span className="shrink-0 font-bold text-selva-900 tabular-nums">{format === 'cop' ? compactCOP(it.value) : it.value}</span>
           </div>
           <div className="mt-1.5 h-2 rounded-full bg-arena">
             <div className="h-2 rounded-full bg-gradient-to-r from-naranja-400 to-naranja-600" style={{ width: `${Math.max(3, (it.value / max) * 100)}%` }} />
@@ -241,7 +241,7 @@ export function QueueTile({ href, n, label, icon: Icon, hint }: { href: string; 
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-tight font-semibold text-selva-950">{label}</span>
+        <span className="block text-sm leading-tight font-semibold text-selva-900">{label}</span>
         {hint && <span className="block truncate text-[11px] text-pizarra">{hint}</span>}
       </span>
       <span className={cn('text-xl font-bold tabular-nums', n ? 'text-naranja-700' : 'text-pizarra/60')}>{n}</span>
@@ -272,7 +272,7 @@ export function SplitBar({ parts, format = 'cop' }: { parts: Array<{ label: stri
         {parts.map((p) => (
           <li key={p.label} className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-pizarra"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} aria-hidden />{p.label}</span>
-            <span className="shrink-0 font-semibold whitespace-nowrap text-selva-950 tabular-nums">{format === 'cop' ? compactCOP(p.value) : p.value} <span className="text-xs font-normal text-pizarra">({Math.round((p.value / total) * 100)} %)</span></span>
+            <span className="shrink-0 font-semibold whitespace-nowrap text-selva-900 tabular-nums">{format === 'cop' ? compactCOP(p.value) : p.value} <span className="text-xs font-normal text-pizarra">({Math.round((p.value / total) * 100)} %)</span></span>
           </li>
         ))}
       </ul>
