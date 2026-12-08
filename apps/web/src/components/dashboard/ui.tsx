@@ -1,0 +1,281 @@
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowDownRight, ArrowUpRight, CalendarDays, ChevronRight, Star, type LucideIcon } from 'lucide-react';
+import { LABELS } from '@travelcol/contracts';
+import type { MoneyRow } from '@/lib/dashboard-types';
+import { formatDate, formatTime } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { compactCOP, deltaText, fullCOP, initials } from './format';
+
+/** Encabezado de bienvenida: saludo, rol, periodo y acciones principales. */
+export function DashHeader({ name, role, period = 'Últimos 30 días', actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
+  const today = formatDate(new Date().toISOString());
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="script text-2xl text-naranja-600">{role}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-selva-950 sm:text-3xl">¡Bienvenido de nuevo, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
+        {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-xs font-medium text-selva-900 shadow-sm">
+          <CalendarDays className="h-4 w-4 text-naranja-600" aria-hidden />
+          {period} · {today}
+        </span>
+        {actions}
+      </div>
+    </header>
+  );
+}
+
+export function DeltaPill({ value, invert, tone = 'light' }: { value: number | null; invert?: boolean; tone?: 'light' | 'dark' }) {
+  const good = value === null ? true : invert ? value <= 0 : value >= 0;
+  const Icon = value !== null && value < 0 ? ArrowDownRight : ArrowUpRight;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+        tone === 'dark' ? (good ? 'bg-white/15 text-[#b6f0dc]' : 'bg-white/15 text-[#ffc9bf]') : good ? 'bg-selva-100 text-selva-800' : 'bg-coral-100 text-coral-600',
+      )}
+      title="Frente a los 30 días anteriores"
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      {deltaText(value)}
+      <span className="sr-only"> frente a los 30 días anteriores</span>
+    </span>
+  );
+}
+
+/** Tarjeta de indicador. */
+export function Kpi({ label, value, delta, hint, icon: Icon, href, invert }: { label: string; value: ReactNode; delta?: number | null; hint?: ReactNode; icon?: LucideIcon; href?: string; invert?: boolean }) {
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-semibold text-pizarra">{label}</p>
+        {Icon && (
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-naranja-50 text-naranja-700">
+            <Icon className="h-[18px] w-[18px]" aria-hidden />
+          </span>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-2">
+        <p className="text-2xl font-bold tracking-tight text-selva-950 tabular-nums">{value}</p>
+        {delta !== undefined && <DeltaPill value={delta} invert={invert} />}
+      </div>
+      {hint && <p className="mt-1 text-xs text-pizarra">{hint}</p>}
+    </>
+  );
+  const cls = 'card block p-5 transition-shadow';
+  return href ? <Link href={href} className={cn(cls, 'hover:shadow-suave')}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+/** Tarjeta protagonista (verde selva) con la cifra principal del rol. */
+export function HeroCard({ label, value, delta, hint, children, footer }: { label: string; value: ReactNode; delta?: number | null; hint?: ReactNode; children?: ReactNode; footer?: ReactNode }) {
+  return (
+    <div className="relative overflow-hidden rounded-xl2 bg-gradient-to-br from-selva-800 via-selva-900 to-selva-950 p-6 text-white shadow-tarjeta">
+      <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-naranja-500/25 blur-2xl" aria-hidden />
+      <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-miel-400/15 blur-2xl" aria-hidden />
+      <div className="relative">
+        <p className="text-sm font-medium text-white/75">{label}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+          <p className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{value}</p>
+          {delta !== undefined && <DeltaPill value={delta} tone="dark" />}
+        </div>
+        {hint && <p className="mt-1 text-xs text-white/70">{hint}</p>}
+        {children && <div className="mt-4">{children}</div>}
+        {footer && <div className="mt-4 border-t border-white/10 pt-4">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Panel({ title, subtitle, action, children, className }: { title?: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('card min-w-0 p-5 sm:p-6', className)}>
+      {(title || action) && (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            {title && <h2 className="text-base font-semibold text-selva-950">{title}</h2>}
+            {subtitle && <p className="text-xs text-pizarra">{subtitle}</p>}
+          </div>
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function PanelLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-0.5 text-xs font-semibold text-naranja-700 hover:underline">
+      {children}
+      <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+    </Link>
+  );
+}
+
+const DOT: Record<string, string> = {
+  APPROVED: 'bg-[#00917f]', PAID: 'bg-[#00917f]', CONFIRMED: 'bg-[#00917f]', COMPLETED: 'bg-[#00917f]', CLOSED: 'bg-[#00917f]', ACTIVE: 'bg-[#00917f]', RESOLVED: 'bg-[#00917f]',
+  PENDING: 'bg-miel-500', PENDING_PAYMENT: 'bg-miel-500', OPEN: 'bg-miel-500', IN_PROGRESS: 'bg-anil-500', PENDING_REVIEW: 'bg-miel-500', DRAFT: 'bg-pizarra/40',
+  DECLINED: 'bg-coral-500', CANCELLED: 'bg-coral-500', EXPIRED: 'bg-pizarra/50', OVERDUE: 'bg-coral-500', SUSPENDED: 'bg-coral-500', REJECTED: 'bg-coral-500', ERROR: 'bg-coral-500', VOID: 'bg-pizarra/40',
+};
+const STATUS_TEXT: Record<string, string> = {
+  ...LABELS.paymentStatus, ...LABELS.bookingStatus, ...LABELS.businessStatus,
+  PAID: 'Pagada', OVERDUE: 'Vencida', VOID: 'Anulada', PENDING: 'Pendiente', OPEN: 'Abierta', IN_PROGRESS: 'En gestión', CLOSED: 'Cerrada', RESOLVED: 'Resuelto', DRAFT: 'Borrador',
+};
+
+/** Estado con punto de color + texto (nunca solo color). */
+export function StatusDot({ status, label }: { status: string; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-selva-900">
+      <span className={cn('h-2 w-2 rounded-full', DOT[status] ?? 'bg-pizarra/40')} aria-hidden />
+      {label ?? STATUS_TEXT[status] ?? status}
+    </span>
+  );
+}
+
+const KIND: Record<MoneyRow['kind'], { label: string; cls: string }> = {
+  EXPERIENCIA: { label: 'Experiencia', cls: 'bg-naranja-50 text-naranja-800' },
+  HOSPEDAJE: { label: 'Hospedaje', cls: 'bg-[#e0f4f1] text-[#006b5e]' },
+  CUOTA: { label: 'Cuota', cls: 'bg-anil-100 text-anil-700' },
+};
+const METHOD: Record<string, string> = { CARD: 'Tarjeta', NEQUI: 'Nequi', PSE: 'PSE', DAVIPLATA: 'Daviplata', BANCOLOMBIA_TRANSFER: 'Bancolombia', TRANSFERENCIA: 'Transferencia', WOMPI: 'Wompi', EFECTIVO: 'Efectivo' };
+
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const palette = ['bg-naranja-100 text-naranja-800', 'bg-[#e0f4f1] text-[#006b5e]', 'bg-anil-100 text-anil-700', 'bg-miel-100 text-[#7a5600]'];
+  const idx = [...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % palette.length;
+  return (
+    <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ring-2 ring-white', palette[idx], className)} aria-hidden>
+      {initials(name) || '·'}
+    </span>
+  );
+}
+
+export function AvatarStack({ names, total }: { names: string[]; total?: number }) {
+  const shown = names.slice(0, 4);
+  const extra = (total ?? names.length) - shown.length;
+  return (
+    <div className="flex items-center">
+      {shown.map((n, i) => <Avatar key={`${n}${i}`} name={n} className={i ? '-ml-2.5' : ''} />)}
+      {extra > 0 && <span className="-ml-2.5 grid h-9 min-w-9 place-items-center rounded-full bg-selva-950 px-1.5 text-xs font-bold text-white ring-2 ring-white">+{extra}</span>}
+    </div>
+  );
+}
+
+/** Historial de pagos (nombre, fecha, hora, estado, monto). */
+export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pagos registrados.' }: { rows: MoneyRow[]; whoLabel?: string; empty?: string }) {
+  if (!rows.length) return <p className="py-6 text-center text-sm text-pizarra">{empty}</p>;
+  return (
+    <div className="-mx-2 overflow-x-auto">
+      <table className="w-full min-w-[520px] text-left text-sm">
+        <thead>
+          <tr className="text-[11px] tracking-wide text-pizarra uppercase">
+            <th className="px-2 pb-2 font-semibold">{whoLabel}</th>
+            <th className="px-2 pb-2 font-semibold">Fecha</th>
+            <th className="hidden px-2 pb-2 font-semibold 2xl:table-cell">Hora</th>
+            <th className="px-2 pb-2 font-semibold">Estado</th>
+            <th className="px-2 pb-2 text-right font-semibold">Monto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={`${r.kind}${r.id}`} className="border-t border-selva-900/5">
+              <td className="px-2 py-2.5">
+                <div className="flex items-center gap-3">
+                  <Avatar name={r.who} />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-selva-950">{r.who}</p>
+                    <p className="flex items-center gap-1.5 truncate text-xs text-pizarra">
+                      <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold', KIND[r.kind].cls)}>{KIND[r.kind].label}</span>
+                      <span className="truncate">{r.title}</span>
+                    </p>
+                  </div>
+                </div>
+              </td>
+              <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(r.at)}<span className="block text-[11px] 2xl:hidden">{formatTime(r.at)}</span></td>
+              <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at)}</td>
+              <td className="px-2 py-2.5"><StatusDot status={r.status} /></td>
+              <td className="px-2 py-2.5 text-right">
+                <p className="font-bold whitespace-nowrap text-selva-950 tabular-nums">{fullCOP(r.amountCop)}</p>
+                {r.method && <p className="text-[11px] text-pizarra">{METHOD[r.method] ?? r.method}</p>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Lista ordenada con barra proporcional (ranking de destinos, experiencias…). */
+export function RankList({ items, format = 'cop' }: { items: Array<{ label: string; value: number; sub?: string; href?: string }>; format?: 'cop' | 'int' }) {
+  const max = Math.max(...items.map((i) => i.value), 1);
+  if (!items.length) return <p className="py-4 text-sm text-pizarra">Sin datos en el periodo.</p>;
+  return (
+    <ol className="space-y-3.5">
+      {items.map((it, i) => (
+        <li key={it.label}>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="text-xs font-bold text-pizarra tabular-nums">{i + 1}</span>
+              {it.href ? <Link href={it.href} className="truncate font-medium text-selva-950 hover:underline">{it.label}</Link> : <span className="truncate font-medium text-selva-950">{it.label}</span>}
+            </span>
+            <span className="shrink-0 font-bold text-selva-950 tabular-nums">{format === 'cop' ? compactCOP(it.value) : it.value}</span>
+          </div>
+          <div className="mt-1.5 h-2 rounded-full bg-arena">
+            <div className="h-2 rounded-full bg-gradient-to-r from-naranja-400 to-naranja-600" style={{ width: `${Math.max(3, (it.value / max) * 100)}%` }} />
+          </div>
+          {it.sub && <p className="mt-1 text-[11px] text-pizarra">{it.sub}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Mosaico de pendientes: se resalta cuando hay algo por atender. */
+export function QueueTile({ href, n, label, icon: Icon, hint }: { href: string; n: number; label: string; icon: LucideIcon; hint?: string }) {
+  return (
+    <Link href={href} className={cn('group flex items-center gap-3 rounded-2xl border p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-suave', n ? 'border-naranja-200 bg-naranja-50/70' : 'border-selva-900/8 bg-white')}>
+      <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl', n ? 'bg-naranja-500 text-tinta' : 'bg-arena text-pizarra')}>
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm leading-tight font-semibold text-selva-950">{label}</span>
+        {hint && <span className="block truncate text-[11px] text-pizarra">{hint}</span>}
+      </span>
+      <span className={cn('text-xl font-bold tabular-nums', n ? 'text-naranja-700' : 'text-pizarra/60')}>{n}</span>
+    </Link>
+  );
+}
+
+export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'xs' }) {
+  const s = size === 'sm' ? 'h-4 w-4' : 'h-3 w-3';
+  return (
+    <span className="inline-flex" aria-label={`${value} de 5 estrellas`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} className={cn(s, i <= Math.round(value) ? 'fill-miel-500 text-miel-500' : 'fill-arena text-arena')} aria-hidden />
+      ))}
+    </span>
+  );
+}
+
+/** Barra segmentada de composición (p. ej. ingresos por fuente) con leyenda y valores. */
+export function SplitBar({ parts, format = 'cop' }: { parts: Array<{ label: string; value: number; color: string }>; format?: 'cop' | 'int' }) {
+  const total = parts.reduce((a, p) => a + p.value, 0) || 1;
+  return (
+    <div>
+      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full bg-arena">
+        {parts.filter((p) => p.value > 0).map((p) => <div key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />)}
+      </div>
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {parts.map((p) => (
+          <li key={p.label} className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-pizarra"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} aria-hidden />{p.label}</span>
+            <span className="shrink-0 font-semibold whitespace-nowrap text-selva-950 tabular-nums">{format === 'cop' ? compactCOP(p.value) : p.value} <span className="text-xs font-normal text-pizarra">({Math.round((p.value / total) * 100)} %)</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
