@@ -25,6 +25,7 @@ import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BusinessesModule } from './modules/businesses/businesses.module';
 import { PayoutsModule } from './modules/payouts/payouts.module';
+import { DashboardsModule } from './modules/dashboards/dashboards.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { PayoutsModule } from './modules/payouts/payouts.module';
     UsersModule,
     AdminModule,
     BusinessesModule,
+    DashboardsModule,
     SupportModule,
     HealthModule,
     JobsModule,
