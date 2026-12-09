@@ -32,12 +32,13 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
   {
     titulo: 'Legal',
     items: [
+      ['/legal', 'Centro legal'],
       ['/legal/terminos', 'Términos y condiciones'],
       ['/legal/privacidad', 'Tratamiento de datos'],
+      ['/legal/tus-datos', 'Tus datos personales'],
       ['/legal/cancelaciones', 'Cancelaciones y reembolsos'],
       ['/legal/medios-de-pago', 'Medios de pago y tus derechos'],
       ['/legal/proveedores', 'Condiciones para anfitriones'],
-      ['/contacto?tipo=DATOS_PERSONALES', 'Tus datos personales'],
       ['/creditos', 'Créditos de fotografías'],
     ],
   },

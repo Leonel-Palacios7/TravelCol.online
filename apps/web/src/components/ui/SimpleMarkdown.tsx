@@ -22,6 +22,23 @@ function inline(text: string, keyBase = ''): ReactNode[] {
   });
 }
 
+/** Ancla estable para un título "## …" (índice lateral de los documentos legales). */
+export const anclaLegal = (titulo: string) =>
+  titulo
+    .replace(/\*\*|\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** Títulos de nivel 2, para construir un índice. */
+export const titulosLegales = (source: string) =>
+  source
+    .split('\n')
+    .filter((l) => l.startsWith('## '))
+    .map((l) => l.slice(3).trim().replace(/\*\*/g, ''));
+
 const esLista = (l: string) => /^(- |\d+\. )/.test(l);
 const esTabla = (l: string) => l.startsWith('|');
 const celdas = (l: string) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
@@ -32,7 +49,7 @@ function Bloque({ lineas, k }: { lineas: string[]; k: string }) {
   while (i < lineas.length) {
     const l = lineas[i]!;
     if (l.startsWith('## ')) {
-      out.push(<h2 key={`${k}h${i}`} className="mt-8 scroll-mt-28 text-xl font-semibold text-selva-900">{inline(l.slice(3))}</h2>);
+      out.push(<h2 key={`${k}h${i}`} id={anclaLegal(l.slice(3))} className="mt-8 scroll-mt-28 text-xl font-semibold text-selva-900">{inline(l.slice(3))}</h2>);
       i++;
     } else if (esLista(l)) {
       const ordenada = /^\d+\. /.test(l);

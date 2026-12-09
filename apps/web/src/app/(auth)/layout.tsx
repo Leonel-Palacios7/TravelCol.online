@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { BadgeCheck, Clock, Lock, MessageCircle, ShieldCheck, Star } from 'lucide-react';
+import { BadgeCheck, Lock, ShieldCheck } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { Foto } from '@/components/ui/Foto';
 import { AuthTabs } from '@/components/forms/AuthTabs';
+import { Saludo } from '@/components/forms/Saludo';
 import { CountUp } from '@/components/motion/CountUp';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
@@ -15,16 +16,11 @@ const FONDO: Array<{ foto: FotoDatos; lugar: string; frase: string }> = [
   { foto: FOTOS.fincaPiscina, lugar: 'La Vega', frase: 'Piscinas y aventura a 1 h de Bogotá' },
 ];
 
-const VENTAJAS = [
-  { icon: Clock, texto: 'Negocios de cada municipio con horario y WhatsApp' },
-  { icon: BadgeCheck, texto: 'Anfitriones y comercios revisados antes de publicarse' },
-  { icon: Lock, texto: 'Pagos seguros con Wompi: tarjeta, PSE, Nequi y Daviplata' },
-];
-
-const FLOTANTES = [
-  { icon: ShieldCheck, texto: 'Pago protegido', clase: 'top-[14%] right-[10%]', delay: '0s' },
-  { icon: Star, texto: 'Reseñas de quienes fueron', clase: 'top-[30%] left-[8%]', delay: '1.2s' },
-  { icon: MessageCircle, texto: 'Escríbele al negocio', clase: 'top-[46%] right-[14%]', delay: '2.4s' },
+/** Lo esencial para decidir crear la cuenta: tres garantías cortas. */
+const GARANTIAS = [
+  { icon: Lock, texto: 'Pago seguro con Wompi' },
+  { icon: BadgeCheck, texto: 'Negocios revisados' },
+  { icon: ShieldCheck, texto: 'Tus datos protegidos' },
 ];
 
 /** Cifras reales del catálogo; si la API no responde, el panel se muestra sin ellas. */
@@ -75,6 +71,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
         <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8 lg:py-10">
           <div className="auth-tarjeta rounded-[2rem] bg-white/90 p-6 shadow-suave ring-1 ring-naranja-100 backdrop-blur-xl sm:p-8">
+            <div className="mb-3 flex justify-center"><Saludo /></div>
             <AuthTabs />
             {children}
           </div>
@@ -104,27 +101,20 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-selva-950/90 via-selva-950/25 to-selva-950/10" />
 
-        {FLOTANTES.map((f) => (
-          <span key={f.texto} className={`auth-flotante absolute ${f.clase} inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-selva-900 shadow-suave backdrop-blur`} style={{ animationDelay: f.delay }}>
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-naranja-500 text-tinta"><f.icon className="h-3.5 w-3.5" /></span>
-            {f.texto}
-          </span>
-        ))}
-
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
-          <div className="relative h-16">
+          <div className="relative h-24">
             {FONDO.map((f, i) => (
               <p key={f.lugar} className="auth-fundido auth-leyenda absolute inset-0" style={{ animationDelay: `${i * 6}s` }}>
                 <span className="script block text-5xl text-naranja-200">{f.lugar}</span>
+                <span className="mt-1 block text-lg text-white/90">{f.frase}</span>
               </p>
             ))}
           </div>
-          <p className="mt-2 max-w-md text-white/85">Encuentra lo que necesitas en cada municipio y vive la región con gente local.</p>
-          <ul className="mt-6 max-w-md space-y-2.5">
-            {VENTAJAS.map((v, i) => (
-              <li key={v.texto} className="animate-subir flex items-center gap-3 rounded-2xl bg-white/12 px-4 py-3 text-sm ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-white/20" style={{ '--delay': `${300 + i * 150}ms` } as React.CSSProperties}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-naranja-500 text-tinta"><v.icon className="h-4 w-4" /></span>
-                {v.texto}
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {GARANTIAS.map((g) => (
+              <li key={g.texto} className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-sm ring-1 ring-white/20 backdrop-blur-md">
+                <g.icon className="h-4 w-4 text-naranja-300" />
+                {g.texto}
               </li>
             ))}
           </ul>
