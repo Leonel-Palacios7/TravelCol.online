@@ -19,10 +19,13 @@ const ESTADO: Record<string, { t: string; c: string }> = {
 export default async function VerificacionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireSession(`/cuenta/negocios/${id}/verificacion`);
-  const negocios = await apiGet<MyBusiness[]>('/me/businesses');
+  // En paralelo: la API ya verifica que el negocio sea del usuario.
+  const [negocios, v] = await Promise.all([
+    apiGet<MyBusiness[]>('/me/businesses'),
+    apiGet<MyVerification>(`/me/businesses/${id}/verification`).catch(() => null),
+  ]);
   const b = negocios.find((n) => n.id === id);
-  if (!b) notFound();
-  const v = await apiGet<MyVerification>(`/me/businesses/${id}/verification`);
+  if (!b || !v) notFound();
   const pendiente = v.docs.some((d) => d.status === 'PENDING');
 
   return (

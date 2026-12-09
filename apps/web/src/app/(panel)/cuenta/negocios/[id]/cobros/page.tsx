@@ -11,10 +11,13 @@ import { AvisoModo, HistorialPagos } from '@/components/cobros/HistorialPagos';
 export default async function CobrosNegocioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireSession(`/cuenta/negocios/${id}/cobros`);
-  const negocios = await apiGet<MyBusiness[]>('/me/businesses');
+  // En paralelo: la API ya verifica que el negocio sea del usuario.
+  const [negocios, data] = await Promise.all([
+    apiGet<MyBusiness[]>('/me/businesses'),
+    apiGet<MyPayouts>(`/me/businesses/${id}/payout-account`).catch(() => null),
+  ]);
   const b = negocios.find((n) => n.id === id);
-  if (!b) notFound();
-  const data = await apiGet<MyPayouts>(`/me/businesses/${id}/payout-account`);
+  if (!b || !data) notFound();
   return (
     <>
       <PanelTitle title={`Cobros · ${b.name}`} actions={<Link href="/cuenta/negocios" className="btn-ghost">Volver a mis negocios</Link>}>
