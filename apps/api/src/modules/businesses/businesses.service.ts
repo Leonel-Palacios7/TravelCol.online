@@ -130,8 +130,8 @@ export class BusinessesService {
       q.orden === 'calificacion' ? [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { name: 'asc' }]
       : q.orden === 'nombre' ? [{ name: 'asc' }]
       : q.orden === 'recientes' ? [{ createdAt: 'desc' }]
-      // Plan destacado primero; luego los más recientes.
-      : [{ plan: { isFeatured: 'desc' } }, { createdAt: 'desc' }];
+      // Planes destacados primero (Premium antes que Destacado); luego los más recientes.
+      : [{ plan: { isFeatured: 'desc' } }, { plan: { sortOrder: 'desc' } }, { createdAt: 'desc' }];
 
     if (q.abierto) {
       // El horario es JSON por negocio: se filtra en memoria y luego se pagina sobre los ids abiertos.

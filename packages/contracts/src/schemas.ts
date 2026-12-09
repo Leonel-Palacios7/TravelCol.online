@@ -159,6 +159,10 @@ export const serviceUpsertSchema = z
     requirements: z.array(trimmed(2, 160)).max(20).default([]),
     cancellationPolicy: z.enum(CANCELLATION_POLICIES),
     minAge: z.coerce.number().int().min(0).max(99).nullable().optional(),
+    /** Descuento temporal: 5 a 70 %. null o vacío lo quita. */
+    discountPercent: z.coerce.number().int().min(5, 'El descuento mínimo es 5 %').max(70, 'El descuento máximo es 70 %').nullable().optional(),
+    /** Último día del descuento (AAAA-MM-DD, hora de Colombia). */
+    discountEndsOn: z.iso.date().nullable().optional(),
   })
   .strict()
   .refine((v) => v.minParticipants <= v.maxParticipantsPerBooking, {

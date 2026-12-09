@@ -60,7 +60,7 @@ export function TravelerDashboard({ d, name }: { d: Data; name: string }) {
               <span className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">Sin planes próximos</span>
               <div>
                 <h2 className="text-2xl font-bold">¿Qué tal un fin de semana en tierra caliente?</h2>
-                <p className="mt-1 text-sm text-white/80">Cascadas, trapiches y fincas a menos de dos horas de Bogotá.</p>
+                <p className="mt-1 text-sm text-white/80">Cascadas, trapiches y fincas a una o dos horas de Bogotá.</p>
                 <Link href="/experiencias" className="btn-primary mt-4">Buscar experiencias</Link>
               </div>
             </div>

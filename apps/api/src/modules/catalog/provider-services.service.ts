@@ -59,6 +59,12 @@ export class ProviderServicesService {
       requirements: input.requirements,
       cancellationPolicy: input.cancellationPolicy,
       minAge: input.minAge ?? null,
+      discountPercent: input.discountPercent ?? null,
+      // El descuento vale hasta el final del día indicado (hora de Colombia).
+      discountEndsAt:
+        input.discountPercent != null && input.discountEndsOn
+          ? new Date(new Date(`${input.discountEndsOn}T00:00:00-05:00`).getTime() + 86_400_000)
+          : null,
     };
   }
 
@@ -106,6 +112,10 @@ export class ProviderServicesService {
       requirements: s.requirements,
       cancellationPolicy: s.cancellationPolicy,
       minAge: s.minAge,
+      discountPercent: s.discountPercent,
+      discountEndsOn: s.discountEndsAt
+        ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(s.discountEndsAt.getTime() - 1))
+        : null,
       media: s.media.map(toMedia),
     };
   }

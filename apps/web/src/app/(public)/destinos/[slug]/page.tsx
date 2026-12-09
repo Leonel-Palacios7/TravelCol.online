@@ -58,6 +58,8 @@ export default async function DestinationPage({ params }: Params) {
             url: abs(`/destinos/${d.slug}`),
             image: ed.fotos.map((f) => fotoUrl(f, 1200)),
             touristType: ['Ecoturismo', 'Turismo rural', 'Turismo de aventura', 'Turismo cultural'],
+            ...(ed.geo ? { geo: { '@type': 'GeoCoordinates', latitude: ed.geo.lat, longitude: ed.geo.lng } } : {}),
+            includesAttraction: ed.imperdibles.map((name) => ({ '@type': 'TouristAttraction', name })),
             containedInPlace: { '@type': 'AdministrativeArea', name: `${d.department}, Colombia` },
           },
           migasJsonLd([

@@ -46,10 +46,10 @@ export function BusinessCard({
           )}
           {b.isDemo && <DemoBadge />}
         </div>
-        <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
-          <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {b.neighborhood ? `${b.neighborhood}, ` : ''}
+        <p className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-selva-900 shadow-sm">
+          <MapPin className="h-3.5 w-3.5 text-naranja-600" aria-hidden />
           {b.destination.name}
+          <span className="sr-only">, {b.destination.department}</span>
         </p>
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -70,6 +70,13 @@ export function BusinessCard({
             </span>
           )}
         </div>
+        <p className="mt-1.5 flex items-center gap-1 text-xs text-pizarra">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-naranja-600" aria-hidden />
+          <span>
+            <span className="font-semibold text-selva-900">{b.destination.name}</span>, {b.destination.department}
+            {b.neighborhood ? ` · ${b.neighborhood}` : ''}
+          </span>
+        </p>
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
         {b.lodgingFromCop && (
           <p className="mt-2 text-sm text-pizarra">

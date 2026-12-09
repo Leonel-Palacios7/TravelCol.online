@@ -10,29 +10,34 @@ export interface DestinoEditorial {
   desdeBogota: string;
   clima: string;
   imperdibles: string[];
+  /** Parque principal (aprox.), para datos estructurados. */
+  geo?: { lat: number; lng: number };
 }
 
-/** Tiempos en carro saliendo por la calle 80 con tráfico normal; en puentes festivos pueden duplicarse. */
-export const NOTA_TIEMPO = 'En carro por la calle 80 con tráfico normal. En puentes festivos puede tardar el doble.';
+/** Tiempo aproximado en carro desde Bogotá. */
+export const NOTA_TIEMPO = 'Tiempo aproximado en carro desde Bogotá.';
 
 export const DESTINOS: Record<string, DestinoEditorial> = {
   villeta: {
     fotos: [FOTOS.cascada, FOTOS.canaAzucar, FOTOS.pueblo],
-    desdeBogota: 'a unos 88 km de Bogotá (2 h a 2 h 30 min)',
+    desdeBogota: 'a unos 88 km de Bogotá (2 h)',
     clima: 'Cálido',
     imperdibles: ['Salto de los Micos y quebradas', 'Trapiches paneleros', 'Fincas con piscina', 'Historia del Camino Real'],
+    geo: { lat: 5.0136, lng: -74.4718 },
   },
   sasaima: {
     fotos: [FOTOS.atardecerMontanas, FOTOS.cafe, FOTOS.palmas],
-    desdeBogota: 'a unos 70 km de Bogotá (1 h 45 min a 2 h)',
+    desdeBogota: 'a unos 70 km de Bogotá (1 h 30 min)',
     clima: 'Templado',
     imperdibles: ['Monolito panche de El Mojón', 'Mirador del Alto de la Cruz', 'Laguna de los Lugo', 'Fincas de café y frutales'],
+    geo: { lat: 4.965, lng: -74.4347 },
   },
   'la-vega': {
     fotos: [FOTOS.cascadaTropical, FOTOS.sendero, FOTOS.fincaPiscina],
-    desdeBogota: 'a unos 54 km de Bogotá (1 h 15 min a 1 h 30 min)',
+    desdeBogota: 'a unos 54 km de Bogotá (1 h)',
     clima: 'Cálido',
     imperdibles: ['Laguna El Tabacal', 'Cascadas del Chupal', 'Canopy, rafting y rappel', 'Mercado campesino'],
+    geo: { lat: 4.9973, lng: -74.3393 },
   },
 };
 

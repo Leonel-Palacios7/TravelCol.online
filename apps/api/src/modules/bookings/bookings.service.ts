@@ -13,6 +13,7 @@ import { env } from '../../config/env';
 import { quote, refundSplit } from '../../domain/pricing';
 import { canTransitionBooking } from '../../domain/booking-state';
 import { NotificationsService } from '../notifications/notifications.service';
+import { effectivePrice } from '../catalog/catalog.mapper';
 
 export const bookingInclude = {
   service: { select: { id: true, slug: true, title: true } },
@@ -98,7 +99,8 @@ export class BookingsService {
       if (held !== 1) throw new ConflictException('No hay cupos suficientes para este horario');
 
       const bps = await this.settings.commissionBps(tx);
-      const q = quote(service.priceCop, participants, bps);
+      // Precio vigente al reservar: incluye el descuento temporal del proveedor, si lo hay.
+      const q = quote(effectivePrice(service).priceCop, participants, bps);
       const created = await tx.booking.create({
         data: {
           code: `TC-${humanCode(8)}`,

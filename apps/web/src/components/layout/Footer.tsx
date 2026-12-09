@@ -12,6 +12,7 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
     titulo: 'Explora',
     items: [
       ['/experiencias', 'Experiencias'],
+      ['/descuentos', 'Descuentos'],
       ['/destinos', 'Destinos'],
       ['/negocios', 'Comercio local'],
       ['/como-funciona', 'Cómo funciona'],
@@ -30,10 +31,12 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
   {
     titulo: 'Legal',
     items: [
+      ['/legal', 'Centro legal'],
       ['/legal/terminos', 'Términos y condiciones'],
       ['/legal/privacidad', 'Tratamiento de datos'],
+      ['/legal/tus-datos', 'Tus datos personales'],
       ['/legal/cancelaciones', 'Cancelaciones y reembolsos'],
-      ['/contacto?tipo=DATOS_PERSONALES', 'Tus datos personales'],
+      ['/legal/medios-de-pago', 'Medios de pago'],
       ['/creditos', 'Créditos de fotografías'],
     ],
   },
@@ -71,7 +74,7 @@ export function Footer() {
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
               <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a hora y media de Bogotá</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a una hora de Bogotá</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
@@ -111,12 +114,18 @@ export function Footer() {
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>
               <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
                 {PAGOS.map((p) => (
-                  <li key={p.texto} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium">
-                    <p.icon className="h-3.5 w-3.5 text-naranja-300" aria-hidden />
-                    {p.texto}
+                  <li key={p.texto}>
+                    <Link
+                      href="/legal/medios-de-pago"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium transition-colors hover:border-naranja-300 hover:text-naranja-200"
+                    >
+                      <p.icon className="h-3.5 w-3.5 text-naranja-300" aria-hidden />
+                      {p.texto}
+                    </Link>
                   </li>
                 ))}
               </ul>
+              <p className="mt-2 text-xs text-white/55">Procesados por Wompi (Grupo Bancolombia). PSE es operado por ACH Colombia.</p>
             </div>
           </div>
 

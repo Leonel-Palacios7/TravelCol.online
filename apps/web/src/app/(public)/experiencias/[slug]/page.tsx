@@ -63,7 +63,14 @@ export default async function ServiceDetail({ params }: Params) {
     touristType: s.category.name,
     itinerary: { '@type': 'Place', name: `${s.destination.name}, ${s.destination.department}`, address: { '@type': 'PostalAddress', addressLocality: s.destination.name, addressRegion: s.destination.department, addressCountry: 'CO' } },
     provider: { '@type': 'Organization', name: s.provider.businessName },
-    offers: { '@type': 'Offer', price: s.priceCop, priceCurrency: 'COP', availability: 'https://schema.org/InStock', url: abs(`/experiencias/${s.slug}`) },
+    offers: {
+      '@type': 'Offer',
+      price: s.priceCop,
+      priceCurrency: 'COP',
+      availability: 'https://schema.org/InStock',
+      url: abs(`/experiencias/${s.slug}`),
+      ...(s.discountEndsAt ? { priceValidUntil: s.discountEndsAt.slice(0, 10) } : {}),
+    },
     ...(s.reviewCount > 0 && s.ratingAverage ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.ratingAverage, reviewCount: s.reviewCount } } : {}),
   };
 
@@ -201,6 +208,8 @@ export default async function ServiceDetail({ params }: Params) {
             serviceId={s.id}
             slug={s.slug}
             priceCop={s.priceCop}
+            listPriceCop={s.listPriceCop}
+            discountPercent={s.discountPercent}
             minParticipants={s.minParticipants}
             maxParticipants={s.maxParticipantsPerBooking}
             policy={s.cancellationPolicy}

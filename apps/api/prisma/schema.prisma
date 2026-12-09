@@ -403,6 +403,10 @@ model TourismService {
   excludes                  String[]           @default([])
   requirements              String[]           @default([])
   cancellationPolicy        CancellationPolicy @map("cancellation_policy")
+  /// Descuento temporal (5-70 %) definido por el proveedor; se aplica en el servidor al reservar.
+  discountPercent           Int?               @map("discount_percent") @db.SmallInt
+  /// Fin del descuento (exclusivo). Sin fecha: vigente hasta que el proveedor lo quite.
+  discountEndsAt            DateTime?          @map("discount_ends_at") @db.Timestamptz(3)
   status                    ServiceStatus      @default(DRAFT)
   rejectionReason           String?            @map("rejection_reason")
   isDemo                    Boolean            @default(false) @map("is_demo")
@@ -422,6 +426,7 @@ model TourismService {
   @@index([status, destinationId, categoryId])
   @@index([status, priceCop])
   @@index([providerId, status])
+  @@index([status, discountPercent])
   @@map("tourism_services")
 }
 

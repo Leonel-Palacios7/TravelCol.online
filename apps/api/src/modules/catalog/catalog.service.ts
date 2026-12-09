@@ -5,7 +5,7 @@ import type { AvailabilitySlotDto, Paginated, ServiceCardDto, serviceSearchSchem
 import { PrismaService } from '../../common/prisma.service';
 import { pageArgs } from '../../common/pagination';
 import { bogotaDayRange } from '../../common/time';
-import { cardInclude, detailInclude, publicServiceWhere, RatingInfo, toCard, toDetail } from './catalog.mapper';
+import { cardInclude, dealWhere, detailInclude, publicServiceWhere, RatingInfo, toCard, toDetail } from './catalog.mapper';
 
 @Injectable()
 export class CatalogService {
@@ -95,6 +95,18 @@ export class CatalogService {
     const rows = await this.prisma.tourismService.findMany({
       where: publicServiceWhere,
       orderBy: { publishedAt: 'desc' },
+      take: limit,
+      include: cardInclude,
+    });
+    const ratings = await this.ratings(rows.map((r) => r.id));
+    return rows.map((r) => toCard(r, ratings.get(r.id)));
+  }
+
+  /** Experiencias publicadas con descuento vigente, de mayor a menor descuento. */
+  async deals(limit = 12) {
+    const rows = await this.prisma.tourismService.findMany({
+      where: { ...publicServiceWhere, ...dealWhere() },
+      orderBy: [{ discountPercent: 'desc' }, { discountEndsAt: { sort: 'asc', nulls: 'last' } }],
       take: limit,
       include: cardInclude,
     });

@@ -13,13 +13,16 @@ interface Props {
   serviceId: string;
   slug: string;
   priceCop: number;
+  /** Precio normal y descuento vigente, si hay oferta. */
+  listPriceCop?: number;
+  discountPercent?: number | null;
   minParticipants: number;
   maxParticipants: number;
   policy: CancellationPolicy;
   loggedIn: boolean;
 }
 
-export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxParticipants, policy, loggedIn }: Props) {
+export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discountPercent, minParticipants, maxParticipants, policy, loggedIn }: Props) {
   const router = useRouter();
   const [slots, setSlots] = useState<AvailabilitySlotDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -91,7 +94,15 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
     <form onSubmit={form.handleSubmit(onSubmit)} className="card space-y-5 p-6" noValidate aria-labelledby="reserva-titulo">
       <div>
         <p className="text-sm text-pizarra">Precio por persona</p>
-        <p className="text-3xl font-bold text-selva-900">{formatCOP(priceCop)}</p>
+        {discountPercent != null && listPriceCop != null && listPriceCop > priceCop ? (
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-3xl font-bold text-naranja-700"><span className="sr-only">Ahora </span>{formatCOP(priceCop)}</span>
+            <span className="text-sm text-pizarra line-through"><span className="sr-only">Antes </span>{formatCOP(listPriceCop)}</span>
+            <span className="rounded-full bg-naranja-100 px-2 py-0.5 text-xs font-bold text-naranja-800">−{discountPercent} %</span>
+          </p>
+        ) : (
+          <p className="text-3xl font-bold text-selva-900">{formatCOP(priceCop)}</p>
+        )}
       </div>
       <h2 id="reserva-titulo" className="sr-only">Reservar</h2>
 

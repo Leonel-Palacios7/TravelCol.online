@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Clock, CreditCard, HeartHandshake, Map, MapPin, ShieldCheck, Sun, Undo2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Clock, CreditCard, HeartHandshake, Map, MapPin, Percent, ShieldCheck, Sun, Undo2 } from 'lucide-react';
 import type { ServiceCardDto } from '@travelcol/contracts';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -17,6 +17,7 @@ import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
+import { FAQ_VIAJE, faqJsonLd } from '@/lib/faq';
 import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
 
 const HEROE: Diapositiva[] = [
@@ -32,9 +33,10 @@ export const revalidate = 60;
 
 async function loadHome() {
   // Los negocios no deben tumbar el inicio si su endpoint falla.
-  const [businessCategories, businessPage] = await Promise.all([
+  const [businessCategories, businessPage, deals] = await Promise.all([
     apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }).catch(() => []),
     apiGet<Paged<BusinessPublic>>('/businesses?pageSize=6', { auth: false, revalidate: 60 }).catch(() => null),
+    apiGet<ServiceCardDto[]>('/services/deals', { auth: false, revalidate: 60 }).catch(() => [] as ServiceCardDto[]),
   ]);
   const businesses = businessPage?.items ?? [];
   try {
@@ -43,9 +45,9 @@ async function loadHome() {
       apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
       apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }),
     ]);
-    return { destinations, categories, featured, businessCategories, businesses, error: false };
+    return { destinations, categories, featured, businessCategories, businesses, deals, error: false };
   } catch {
-    return { destinations: [], categories: [], featured: [], businessCategories, businesses, error: true };
+    return { destinations: [], categories: [], featured: [], businessCategories, businesses, deals, error: true };
   }
 }
 
@@ -66,7 +68,7 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const { destinations, categories, featured, businessCategories, businesses, error } = await loadHome();
+  const { destinations, categories, featured, businessCategories, businesses, deals, error } = await loadHome();
   const listaJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -84,7 +86,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={[listaJsonLd, ...destinosJsonLd]} />
+      <JsonLd data={[listaJsonLd, ...destinosJsonLd, faqJsonLd(FAQ_VIAJE)]} />
       <Header overlay />
       <main id="contenido" tabIndex={-1} className="outline-none">
         {/* ---------- Héroe a pantalla completa ---------- */}
@@ -224,7 +226,7 @@ export default async function HomePage() {
                 <li key={c.slug} className="reveal w-40 shrink-0 snap-start sm:w-auto" style={revealDelay(i * 80)}>
                   <Link href={`/experiencias?category=${c.slug}`} className="group flex flex-col items-center text-center">
                     <span className="relative block w-full">
-                      <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[999px] border-4 border-white bg-selva-100 shadow-tarjeta">
+                      <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[999px] border-4 border-white bg-selva-100 shadow-tarjeta ring-1 ring-transparent transition-shadow duration-300 group-hover:ring-naranja-500">
                         {FOTO_CATEGORIA[c.slug] && (
                           <Foto foto={FOTO_CATEGORIA[c.slug]} alt="" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 160px" className="transition-transform duration-700 group-hover:scale-110" />
                         )}
@@ -244,8 +246,32 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* ---------- Descuentos ---------- */}
+        {deals.length > 0 && (
+          <section className="relative overflow-hidden bg-gradient-to-br from-naranja-50 via-crema to-miel-100 py-16" aria-labelledby="descuentos">
+            <span aria-hidden className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-naranja-200/50 blur-3xl" />
+            <div className="container-tc relative">
+              <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="eyebrow inline-flex items-center gap-1.5"><Percent className="h-4 w-4" aria-hidden />Ofertas vigentes</p>
+                  <h2 id="descuentos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Descuentos de la semana</h2>
+                  <p className="mt-2 max-w-2xl text-pizarra">Hasta {Math.max(...deals.map((d) => d.discountPercent ?? 0))} % menos en experiencias con anfitriones locales. El descuento se aplica solo al pagar.</p>
+                </div>
+                <Link href="/descuentos" className="btn-primary self-start sm:self-auto">Ver todos los descuentos <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              </div>
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {deals.slice(0, 3).map((s, i) => (
+                  <div key={s.id} className="reveal" style={revealDelay(i * 120)}>
+                    <ServiceCard service={s} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ---------- Destacadas ---------- */}
-        <section className="container-tc pb-20" aria-labelledby="destacadas">
+        <section className={deals.length > 0 ? 'container-tc py-20' : 'container-tc pb-20'} aria-labelledby="destacadas">
           <div className="reveal">
             <p className="eyebrow">Para reservar este fin de semana</p>
             <h2 id="destacadas" className="text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias destacadas</h2>
@@ -341,6 +367,23 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
+        </section>
+
+        {/* ---------- Preguntas de viaje (también como FAQPage para buscadores) ---------- */}
+        <section className="container-tc mt-20 max-w-4xl" aria-labelledby="faq-viaje">
+          <p className="reveal eyebrow text-center">Antes de salir</p>
+          <h2 id="faq-viaje" className="reveal text-center text-3xl font-bold text-selva-900">Lo que todos preguntan</h2>
+          <div className="mt-8 space-y-3">
+            {FAQ_VIAJE.map(([q, a]) => (
+              <details key={q} className="reveal card group p-5 transition-shadow open:shadow-suave">
+                <summary className="cursor-pointer list-none font-semibold text-selva-900 marker:hidden">
+                  <span className="flex items-center justify-between gap-4">{q}<span className="text-tierra-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
+                </summary>
+                <p className="mt-3 text-pizarra">{a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="reveal mt-4 text-center text-sm"><Link href="/preguntas-frecuentes" className="font-semibold text-naranja-700 hover:underline">Ver todas las preguntas frecuentes</Link></p>
         </section>
 
         {/* ---------- Contacto ---------- */}

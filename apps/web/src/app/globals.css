@@ -545,3 +545,166 @@
   color: var(--color-miel-600, #b7791f);
   font-weight: 600;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Logotipo: amanecer al cargar (sol que sale tras las montañas y río que se dibuja) y, al pasar
+ * el cursor, halo del sol y río que fluye. Curvas suaves y duraciones cortas.
+ * ------------------------------------------------------------------------------------------- */
+.logo-sol,
+.logo-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.logo-sol {
+  animation: logo-amanecer 1.1s var(--ease-viaje) both;
+  transition: transform 0.5s var(--ease-viaje), filter 0.5s ease;
+}
+.logo-halo {
+  opacity: 0;
+}
+.logo-montana {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: logo-montana 0.8s var(--ease-viaje) both;
+}
+.logo-rio {
+  stroke-dasharray: 100;
+  animation: logo-rio 1.2s 0.35s var(--ease-viaje) both;
+}
+.logo-texto {
+  animation: logo-texto 0.7s 0.2s var(--ease-viaje) both;
+}
+.logo-col::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.05em;
+  height: 2px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease-viaje);
+}
+.logo-marca:hover .logo-sol,
+.logo-marca:focus-visible .logo-sol {
+  transform: translateY(-1.5px);
+  filter: drop-shadow(0 0 3px rgb(242 140 56 / 0.65));
+}
+.logo-marca:hover .logo-halo,
+.logo-marca:focus-visible .logo-halo {
+  animation: logo-halo 1.6s ease-out infinite;
+}
+.logo-marca:hover .logo-rio,
+.logo-marca:focus-visible .logo-rio {
+  stroke-dasharray: 22 6;
+  animation: logo-fluir 1.4s linear infinite;
+}
+.logo-marca:hover .logo-col::after,
+.logo-marca:focus-visible .logo-col::after {
+  transform: scaleX(1);
+}
+@keyframes logo-amanecer {
+  from {
+    transform: translateY(9px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes logo-montana {
+  from {
+    transform: scaleY(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes logo-rio {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes logo-texto {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes logo-halo {
+  from {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes logo-fluir {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Acceso (ingresar / crear cuenta): burbujas que respiran, borde con degradado que gira,
+ * tira de fotos en el celular y punto viajero sobre la ruta. Todo se apaga con movimiento reducido.
+ * ------------------------------------------------------------------------------------------- */
+@property --auth-angulo {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.auth-borde {
+  background: conic-gradient(from var(--auth-angulo), var(--color-naranja-300), var(--color-miel-300), var(--color-anil-500), var(--color-selva-100), var(--color-naranja-300));
+  animation: auth-girar 9s linear infinite;
+}
+@keyframes auth-girar {
+  to {
+    --auth-angulo: 360deg;
+  }
+}
+.auth-burbuja {
+  animation: auth-respirar 16s ease-in-out infinite;
+}
+@keyframes auth-respirar {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(24px, -18px) scale(1.08);
+  }
+  66% {
+    transform: translate(-16px, 14px) scale(0.95);
+  }
+}
+.auth-tira {
+  animation: auth-tira 28s linear infinite;
+}
+@keyframes auth-tira {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.auth-postal {
+  transform-origin: top right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-viajero {
+    display: none;
+  }
+}

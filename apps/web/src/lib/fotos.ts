@@ -61,6 +61,15 @@ export const FOTO_CATEGORIA: Record<string, Foto> = {
   'cultura-y-gastronomia': FOTOS.canaAzucar,
   'fincas-y-turismo-rural': FOTOS.fincaPiscina,
   'naturaleza-y-aves': FOTOS.colibri,
+  'cafe-y-panela': FOTOS.cafe,
+  'rios-y-pozos': FOTOS.cascadaTropical,
+  'parapente-y-vuelo': FOTOS.parapente,
+  cicloturismo: FOTOS.heroe,
+  'historia-y-patrimonio': FOTOS.calleColonial,
+  'bienestar-y-relajacion': FOTOS.palmas,
+  'talleres-y-artesanias': FOTOS.pueblo,
+  'noches-de-estrellas': FOTOS.atardecerMontanas,
+  'planes-en-familia': FOTOS.fincaPiscina,
 };
 
 /** Foto de respaldo por categoría de negocio del directorio. */

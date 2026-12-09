@@ -1,7 +1,11 @@
 import Link from 'next/link';
-import { Clock, MapPin, ShieldCheck, Star } from 'lucide-react';
+import { Clock, MapPin, ShieldCheck, Star, Tag } from 'lucide-react';
 import { LABELS, type ServiceCardDto } from '@travelcol/contracts';
 import { formatCOP, formatDuration } from '@/lib/format';
+
+/** Último día del descuento (el fin guardado es exclusivo: medianoche del día siguiente). */
+const formatShortDate = (iso: string) =>
+  new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }).format(new Date(new Date(iso).getTime() - 1));
 import { FOTO_CATEGORIA } from '@/lib/fotos';
 import { DemoBadge } from '../ui/DemoBadge';
 import { Foto } from '../ui/Foto';
@@ -15,7 +19,7 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
   // Las ilustraciones SVG de la semilla antigua se cambian por la foto de su categoría.
   const usarRespaldo = !service.cover || (service.cover.url.endsWith('.svg') && !!respaldo);
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave hover:ring-naranja-500 focus-within:ring-naranja-500">
       <div className="relative aspect-[4/3] overflow-hidden bg-selva-50">
         <Foto
           foto={usarRespaldo ? respaldo : undefined}
@@ -30,6 +34,11 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
           <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm backdrop-blur">{service.category.name}</span>
           {service.isDemo && <DemoBadge />}
         </div>
+        {service.discountPercent != null && (
+          <p className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-naranja-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+            <Tag className="h-3.5 w-3.5" aria-hidden />−{service.discountPercent} %
+          </p>
+        )}
         {service.reviewCount > 0 && service.ratingAverage !== null && (
           <p className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-selva-900 shadow-sm">
             <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
@@ -59,10 +68,22 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
         <div className="mt-auto flex items-end justify-between border-t border-selva-900/5 pt-4">
           <p>
             <span className="text-xs text-pizarra">Desde</span>
-            <span className="block text-xl font-bold text-selva-900">{formatCOP(service.priceCop)}</span>
+            {service.discountPercent != null && service.listPriceCop > service.priceCop && (
+              <span className="ml-1.5 text-xs text-pizarra line-through">
+                <span className="sr-only">Antes </span>{formatCOP(service.listPriceCop)}
+              </span>
+            )}
+            <span className={`block text-xl font-bold ${service.discountPercent != null ? 'text-naranja-700' : 'text-selva-900'}`}>
+              {service.discountPercent != null && <span className="sr-only">Ahora </span>}
+              {formatCOP(service.priceCop)}
+            </span>
             <span className="text-xs text-pizarra">por persona</span>
           </p>
-          {service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">Nuevo</p>}
+          {service.discountPercent != null && service.discountEndsAt ? (
+            <p className="text-right text-xs font-semibold text-naranja-800">Hasta el {formatShortDate(service.discountEndsAt)}</p>
+          ) : (
+            service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">Nuevo</p>
+          )}
         </div>
       </div>
     </article>

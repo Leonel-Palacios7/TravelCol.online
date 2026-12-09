@@ -12,6 +12,7 @@ export interface ServiceFormValues {
   priceCop: number; durationMinutes: number; minParticipants: number; maxParticipantsPerBooking: number;
   meetingPoint: string; latitude: number | null; longitude: number | null;
   includes: string[]; excludes: string[]; requirements: string[]; cancellationPolicy: CancellationPolicy; minAge: number | null;
+  discountPercent?: number | null; discountEndsOn?: string | null;
 }
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -50,6 +51,8 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
       requirements: lines(String(fd.get('requirements') ?? '')),
       cancellationPolicy: policy,
       minAge: num(fd.get('minAge')),
+      discountPercent: num(fd.get('discountPercent')),
+      discountEndsOn: String(fd.get('discountEndsOn') ?? '').trim() || null,
     };
     const parsed = serviceUpsertSchema.safeParse(raw);
     if (!parsed.success) {
@@ -110,6 +113,16 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
       <Field id="excludes" label="No incluye (uno por línea)" error={err('excludes')}><textarea id="excludes" name="excludes" rows={4} className="input" defaultValue={v?.excludes.join('\n')} /></Field>
       <Field id="requirements" label="Requisitos y recomendaciones (uno por línea)" error={err('requirements')}><textarea id="requirements" name="requirements" rows={4} className="input" defaultValue={v?.requirements.join('\n')} /></Field>
       <Field id="minAge" label="Edad mínima (opcional)" error={err('minAge')}><input id="minAge" name="minAge" type="number" min={0} className="input" defaultValue={v?.minAge ?? ''} /></Field>
+      <fieldset className="grid gap-4 rounded-xl2 border border-naranja-200 bg-naranja-50/60 p-4 sm:col-span-2 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-semibold text-naranja-800">Descuento temporal (opcional)</legend>
+        <Field id="discountPercent" label="Descuento (%)" error={err('discountPercent')} hint="Entre 5 y 70 %. Déjalo vacío para no tener descuento.">
+          <input id="discountPercent" name="discountPercent" type="number" min={5} max={70} step={1} className="input" defaultValue={v?.discountPercent ?? ''} aria-invalid={!!err('discountPercent')} />
+        </Field>
+        <Field id="discountEndsOn" label="Válido hasta (incluido)" error={err('discountEndsOn')} hint="Sin fecha, el descuento sigue hasta que lo quites.">
+          <input id="discountEndsOn" name="discountEndsOn" type="date" className="input" defaultValue={v?.discountEndsOn ?? ''} aria-invalid={!!err('discountEndsOn')} />
+        </Field>
+        <p className="text-xs text-pizarra sm:col-span-2">El precio con descuento se calcula en nuestro servidor y es el que paga el viajero. Mostramos el precio normal tachado: debe ser un precio que de verdad cobras (Ley 1480 de 2011, publicidad engañosa).</p>
+      </fieldset>
       <fieldset className="sm:col-span-2">
         <legend className="label">Política de cancelación</legend>
         <div className="grid gap-3 sm:grid-cols-3">

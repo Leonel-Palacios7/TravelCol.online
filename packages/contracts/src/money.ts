@@ -27,3 +27,18 @@ const copFormatter = new Intl.NumberFormat('es-CO', {
 export function formatCOP(pesos: number): string {
   return copFormatter.format(pesos);
 }
+
+/** Descuento vigente: entre 5 y 70 % y, si tiene fecha de fin, todavía no vencido. */
+export function activeDiscount(percent: number | null | undefined, endsAt: Date | string | null | undefined, now: Date = new Date()): number | null {
+  if (percent == null || !Number.isSafeInteger(percent) || percent < 5 || percent > 70) return null;
+  if (endsAt != null && new Date(endsAt).getTime() <= now.getTime()) return null;
+  return percent;
+}
+
+/** Precio con descuento, redondeado a la centena de pesos más cercana (nunca por debajo de 0). */
+export function discountedPrice(listPrice: number, percent: number | null): number {
+  if (!Number.isSafeInteger(listPrice) || listPrice < 0) throw new Error('Precio inválido');
+  if (percent == null) return listPrice;
+  const raw = Math.floor((listPrice * (100 - percent) + 50) / 100);
+  return Math.max(0, Math.round(raw / 100) * 100);
+}

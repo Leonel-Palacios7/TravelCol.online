@@ -1,5 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
-import type { MediaDto, ServiceCardDto, ServiceDetailDto } from '@travelcol/contracts';
+import { activeDiscount, discountedPrice, type MediaDto, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
 
 export const cardInclude = {
   category: { select: { slug: true, name: true } },
@@ -30,13 +30,23 @@ export interface RatingInfo {
   count: number;
 }
 
+/** Precio que se cobra hoy por persona y el descuento vigente (si lo hay). */
+export function effectivePrice(s: { priceCop: number; discountPercent: number | null; discountEndsAt: Date | null }, now = new Date()) {
+  const pct = activeDiscount(s.discountPercent, s.discountEndsAt, now);
+  return { priceCop: discountedPrice(s.priceCop, pct), discountPercent: pct, discountEndsAt: pct != null && s.discountEndsAt ? s.discountEndsAt.toISOString() : null };
+}
+
 export function toCard(s: CardRow, rating?: RatingInfo): ServiceCardDto {
+  const price = effectivePrice(s);
   return {
     id: s.id,
     slug: s.slug,
     title: s.title,
     summary: s.summary,
-    priceCop: s.priceCop,
+    priceCop: price.priceCop,
+    listPriceCop: s.priceCop,
+    discountPercent: price.discountPercent,
+    discountEndsAt: price.discountEndsAt,
     durationMinutes: s.durationMinutes,
     cancellationPolicy: s.cancellationPolicy,
     isDemo: s.isDemo,
@@ -72,3 +82,10 @@ export const publicServiceWhere = {
   status: 'PUBLISHED',
   provider: { status: 'APPROVED' },
 } satisfies Prisma.TourismServiceWhereInput;
+
+/** Experiencias con un descuento vigente (para la sección de ofertas). */
+export const dealWhere = (now = new Date()) =>
+  ({
+    discountPercent: { not: null },
+    OR: [{ discountEndsAt: null }, { discountEndsAt: { gt: now } }],
+  }) satisfies Prisma.TourismServiceWhereInput;

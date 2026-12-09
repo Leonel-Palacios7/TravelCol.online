@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyBps, refundPercentFor, registerSchema, colombianPhone, toCents, businessCreateSchema, businessUpdateSchema, invoicePaySchema , responseTimeLabel, reportCreateSchema, verificationReviewSchema } from './index';
+import { activeDiscount, discountedPrice, applyBps, refundPercentFor, registerSchema, colombianPhone, toCents, businessCreateSchema, businessUpdateSchema, invoicePaySchema , responseTimeLabel, reportCreateSchema, verificationReviewSchema } from './index';
 
 test('applyBps redondea a peso entero sin flotantes', () => {
   assert.equal(applyBps(150_000, 1200), 18_000);
@@ -147,4 +147,17 @@ test('reporte exige detalle y motivo válido', () => {
   assert.equal(reportCreateSchema.safeParse({ reason: 'FRAUD', details: 'corto' }).success, false);
   assert.equal(reportCreateSchema.safeParse({ reason: 'FRAUD', details: 'Pidió pago por adelantado a otra cuenta' }).success, true);
   assert.equal(verificationReviewSchema.safeParse({ decision: 'REJECTED' }).success, false);
+});
+
+test('descuentos: vigencia, rango y redondeo a la centena', () => {
+  const ahora = new Date('2026-12-08T12:00:00Z');
+  assert.equal(activeDiscount(20, null, ahora), 20);
+  assert.equal(activeDiscount(20, '2026-12-09T00:00:00Z', ahora), 20);
+  assert.equal(activeDiscount(20, '2026-12-08T11:59:59Z', ahora), null);
+  assert.equal(activeDiscount(4, null, ahora), null);
+  assert.equal(activeDiscount(71, null, ahora), null);
+  assert.equal(activeDiscount(null, null, ahora), null);
+  assert.equal(discountedPrice(60_000, 30), 42_000);
+  assert.equal(discountedPrice(85_000, 15), 72_300);
+  assert.equal(discountedPrice(85_000, null), 85_000);
 });

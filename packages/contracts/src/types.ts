@@ -27,7 +27,14 @@ export interface ServiceCardDto {
   slug: string;
   title: string;
   summary: string;
+  /** Precio por persona que se cobra hoy (con el descuento vigente, si lo hay). */
   priceCop: number;
+  /** Precio normal, sin descuento. */
+  listPriceCop: number;
+  /** Descuento vigente en %, o null. */
+  discountPercent: number | null;
+  /** Fin del descuento (ISO), o null si no tiene fecha. */
+  discountEndsAt: string | null;
   durationMinutes: number;
   cancellationPolicy: CancellationPolicy;
   isDemo: boolean;

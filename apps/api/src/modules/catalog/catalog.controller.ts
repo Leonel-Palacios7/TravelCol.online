@@ -41,6 +41,12 @@ export class CatalogController {
     return this.catalog.featured();
   }
 
+  @Get('services/deals')
+  @ApiOperation({ summary: 'Experiencias con descuento vigente' })
+  deals() {
+    return this.catalog.deals();
+  }
+
   @Get('services/:slug')
   bySlug(@Param('slug') slug: string) {
     return this.catalog.bySlug(slug);
