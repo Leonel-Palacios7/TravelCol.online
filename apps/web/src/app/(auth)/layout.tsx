@@ -1,13 +1,11 @@
 import Link from 'next/link';
-import { BadgeCheck, Clock, Lock, MapPin, Percent, Sparkles } from 'lucide-react';
+import { CalendarCheck, Heart, Lock, MapPin } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { Foto } from '@/components/ui/Foto';
 import { AuthTabs } from '@/components/forms/AuthTabs';
 import { Saludo } from '@/components/forms/Saludo';
-import { apiGet } from '@/lib/api-server';
 import { DESTINOS } from '@/lib/destinos';
 import { FOTOS } from '@/lib/fotos';
-import type { DestinationRow } from '@/lib/types';
 
 /** Fotos del panel derecho con su pie: se funden en bucle (18 s) y el pie cambia con la foto. */
 const FONDO = [
@@ -16,24 +14,15 @@ const FONDO = [
   { foto: FOTOS.fincaPiscina, lugar: 'La Vega', texto: 'Laguna El Tabacal, aventura y piscinas', tiempo: DESTINOS['la-vega']?.desdeBogota },
 ];
 
+/** Lo justo para quien entra o crea su cuenta: qué gana con ella. */
 const VENTAJAS = [
-  { icon: Clock, texto: 'Negocios de cada municipio con horario y WhatsApp' },
-  { icon: BadgeCheck, texto: 'Anfitriones con RNT y comercios revisados' },
-  { icon: Percent, texto: 'Descuentos que se aplican solos al pagar' },
-  { icon: Lock, texto: 'Pagos seguros con Wompi: tarjeta, PSE, Nequi y Daviplata' },
+  { icon: CalendarCheck, texto: 'Reserva experiencias y hospedajes en minutos' },
+  { icon: Heart, texto: 'Guarda favoritos y recibe sus descuentos' },
+  { icon: Lock, texto: 'Pago seguro con Wompi' },
 ];
 
-async function cifras() {
-  const d = await apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 600 }).catch(() => []);
-  return {
-    municipios: d.length,
-    negocios: d.reduce((n, x) => n + (x._count.businesses ?? 0), 0),
-  };
-}
-
 /** Diseño dividido: formulario en tarjeta con borde animado a la izquierda y la región en movimiento a la derecha. */
-export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  const c = await cifras();
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <main id="contenido" tabIndex={-1} className="relative flex flex-col overflow-hidden px-4 py-6 outline-none sm:px-10">
@@ -102,29 +91,15 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
           <p className="script text-5xl text-naranja-200">Tu municipio, en un solo lugar</p>
-          <p className="mt-2 max-w-md text-white/85">Villeta, Sasaima y La Vega: encuentra lo que necesitas y vive la región con gente local.</p>
-          {c.municipios > 0 && (
-            <dl className="mt-6 flex max-w-md gap-3">
-              {[
-                ['Municipios', c.municipios],
-                ['Negocios', c.negocios],
-              ].map(([k, v], i) => (
-                <div key={k} className="animate-subir flex-1 rounded-2xl bg-white/12 px-4 py-3 ring-1 ring-white/20 backdrop-blur-md" style={{ '--delay': `${200 + i * 120}ms` } as React.CSSProperties}>
-                  <dd className="text-2xl font-bold text-miel-300">{v}</dd>
-                  <dt className="text-xs text-white/75">{k}</dt>
-                </div>
-              ))}
-            </dl>
-          )}
-          <ul className="mt-4 grid max-w-md gap-2">
+          <p className="mt-2 max-w-md text-white/85">Villeta, Sasaima y La Vega con gente local.</p>
+          <ul className="mt-6 grid max-w-md gap-2.5">
             {VENTAJAS.map((v, i) => (
-              <li key={v.texto} className="animate-subir flex items-center gap-3 rounded-2xl bg-white/12 px-4 py-2.5 text-sm ring-1 ring-white/20 backdrop-blur-md transition-transform duration-300 hover:translate-x-1" style={{ '--delay': `${560 + i * 130}ms` } as React.CSSProperties}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-naranja-500 text-tinta"><v.icon className="h-4 w-4" /></span>
+              <li key={v.texto} className="animate-subir flex items-center gap-3 text-sm text-white/90" style={{ '--delay': `${300 + i * 120}ms` } as React.CSSProperties}>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/25"><v.icon className="h-3.5 w-3.5 text-miel-300" /></span>
                 {v.texto}
               </li>
             ))}
           </ul>
-          <p className="mt-5 inline-flex items-center gap-1.5 text-xs text-white/60"><Sparkles className="h-3.5 w-3.5 text-miel-300" />Crear tu cuenta es gratis y toma menos de un minuto.</p>
         </div>
       </aside>
     </div>

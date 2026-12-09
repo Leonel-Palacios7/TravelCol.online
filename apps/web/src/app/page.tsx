@@ -17,7 +17,6 @@ import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
-import { FAQ_VIAJE, faqJsonLd } from '@/lib/faq';
 import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
 
 const HEROE: Diapositiva[] = [
@@ -86,7 +85,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={[listaJsonLd, ...destinosJsonLd, faqJsonLd(FAQ_VIAJE)]} />
+      <JsonLd data={[listaJsonLd, ...destinosJsonLd]} />
       <Header overlay />
       <main id="contenido" tabIndex={-1} className="outline-none">
         {/* ---------- Héroe a pantalla completa ---------- */}
@@ -367,23 +366,6 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-        </section>
-
-        {/* ---------- Preguntas de viaje (también como FAQPage para buscadores) ---------- */}
-        <section className="container-tc mt-20 max-w-4xl" aria-labelledby="faq-viaje">
-          <p className="reveal eyebrow text-center">Antes de salir</p>
-          <h2 id="faq-viaje" className="reveal text-center text-3xl font-bold text-selva-900">Lo que todos preguntan</h2>
-          <div className="mt-8 space-y-3">
-            {FAQ_VIAJE.map(([q, a]) => (
-              <details key={q} className="reveal card group p-5 transition-shadow open:shadow-suave">
-                <summary className="cursor-pointer list-none font-semibold text-selva-900 marker:hidden">
-                  <span className="flex items-center justify-between gap-4">{q}<span className="text-tierra-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
-                </summary>
-                <p className="mt-3 text-pizarra">{a}</p>
-              </details>
-            ))}
-          </div>
-          <p className="reveal mt-4 text-center text-sm"><Link href="/preguntas-frecuentes" className="font-semibold text-naranja-700 hover:underline">Ver todas las preguntas frecuentes</Link></p>
         </section>
 
         {/* ---------- Contacto ---------- */}

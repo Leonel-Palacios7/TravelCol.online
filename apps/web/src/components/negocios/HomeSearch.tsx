@@ -27,8 +27,8 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
       aria-controls={`panel-${id}`}
       onClick={() => setTab(id)}
       className={cn(
-        'inline-flex items-center gap-2 rounded-t-2xl px-5 py-2.5 text-sm font-semibold transition-colors',
-        tab === id ? 'bg-white text-selva-900' : 'bg-white/20 text-white backdrop-blur hover:bg-white/35',
+        'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-miel-300',
+        tab === id ? 'bg-white text-selva-900 shadow-sm' : 'text-white/90 hover:bg-white/15 hover:text-white',
       )}
     >
       <Icon className="h-4 w-4" aria-hidden />
@@ -38,7 +38,8 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
 
   return (
     <div>
-      <div role="tablist" aria-label="Qué quieres buscar" className="flex gap-1 pl-4">
+      {/* Pestañas como control segmentado, separadas del buscador: bordes limpios y alineados. */}
+      <div role="tablist" aria-label="Qué quieres buscar" className="mb-3 inline-flex gap-1 rounded-full bg-selva-950/35 p-1 ring-1 ring-white/20 backdrop-blur-md">
         {pestana('negocios', 'Negocios y servicios', Store)}
         {pestana('experiencias', 'Experiencias', Compass)}
       </div>
