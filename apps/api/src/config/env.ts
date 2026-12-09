@@ -150,7 +150,9 @@ export type Env = z.infer<typeof envSchema>;
 let cached: Env | null = null;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = envSchema.safeParse(source);
+  // Alias: algunos .env de desarrollo usan PAYMENTS_SIMULATOR; el nombre oficial es WOMPI_SIMULATOR.
+  const raw = source.WOMPI_SIMULATOR === undefined && source.PAYMENTS_SIMULATOR !== undefined ? { ...source, WOMPI_SIMULATOR: source.PAYMENTS_SIMULATOR } : source;
+  const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
     throw new Error(`Configuración inválida:\n  ${issues}`);

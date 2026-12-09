@@ -11,6 +11,12 @@ test('el hotel crea una habitación escogiendo cada dato de listas desplegables'
   // Lo que el hotel ya usa en otras habitaciones sale primero.
   await expect(form.getByLabel('Tipo de habitación').locator('optgroup[label="Usadas en tu hotel"] option', { hasText: 'Doble estándar' })).toHaveCount(1);
 
+  // "Partir de una habitación de tu hotel" copia camas, precio y servicios.
+  await form.getByTestId('partir-de').selectOption({ index: 1 });
+  await expect(form.getByLabel('Precio por noche', { exact: true })).not.toHaveValue('');
+  await expect(form.getByLabel('Camas', { exact: true })).not.toHaveValue('');
+  await expect(form.getByText('primero los que ya ofrece tu hotel')).toBeVisible();
+
   // Escoger "Familiar" sugiere camas y huéspedes.
   await form.getByLabel('Tipo de habitación').selectOption('Familiar');
   await expect(form.getByLabel('Camas', { exact: true })).toHaveValue('1 cama doble y 2 sencillas');

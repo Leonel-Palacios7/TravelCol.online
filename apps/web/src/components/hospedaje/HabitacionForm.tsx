@@ -115,6 +115,16 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
     precios: usados(otras, (r) => r.basePriceCop, (n) => cop(n)),
     descripciones: usados(otras, (r) => r.description, (v) => v),
   };
+  // Servicios que el hotel ya ofrece en otras habitaciones: se muestran primero.
+  const serviciosHotel = new Set(otras.flatMap((r) => r.amenities));
+  const servicios = [...LODGING_AMENITIES].sort((a, b) => Number(serviciosHotel.has(b)) - Number(serviciosHotel.has(a)));
+  /** Copia camas, huéspedes, cantidad, precio, descripción y servicios de otra habitación del hotel. */
+  const partirDe = (roomId: string) => {
+    const r = otras.find((x) => x.id === roomId);
+    if (!r) return;
+    setV((p) => ({ ...p, description: r.description, maxGuests: String(r.maxGuests), beds: r.beds, units: String(r.units), basePriceCop: String(r.basePriceCop), amenities: new Set(r.amenities) }));
+    setSugerido((n) => n + 1);
+  };
   const id = (k: string) => `${room?.id ?? 'nueva'}-${k}`;
   const err = (k: string) => fieldErrors[k] && <p className="field-error">{fieldErrors[k]}</p>;
 
@@ -147,6 +157,15 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
         }
       }}
     >
+      {!room && otras.length > 0 && (
+        <div className="sm:col-span-2">
+          <label htmlFor={id('copiar')} className="label">Partir de una habitación de tu hotel</label>
+          <select id={id('copiar')} className="input" value="" data-testid="partir-de" onChange={(e) => partirDe(e.target.value)}>
+            <option value="" disabled>Copiar camas, precio y servicios de…</option>
+            {otras.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.beds} · {cop(r.basePriceCop)}</option>)}
+          </select>
+        </div>
+      )}
       <SelectConOtro
         id={id('name')} label="Tipo de habitación" value={v.name} onChange={elegirTipo} placeholder="Escoge el tipo"
         opciones={TIPOS_HABITACION.map((t) => ({ value: t.nombre, label: t.nombre }))} propias={propias.nombre} error={err('name')}
@@ -184,18 +203,20 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
           opciones={HUESPEDES.map((n) => ({ value: String(n), label: n === 1 ? '1 huésped' : `${n} huéspedes` }))} otroLabel="Otro número…" propias={propias.huespedes}
         />
         <SelectConOtro
+          key={`unidades-${sugerido}`}
           id={id('units')} label="Cuántas hay" value={v.units} onChange={val('units')} placeholder="Escoge" inputMode="numeric"
           opciones={UNIDADES.map((n) => ({ value: String(n), label: n === 1 ? '1 habitación' : `${n} habitaciones` }))} otroLabel="Otro número…" propias={propias.unidades}
         />
         <SelectConOtro
+          key={`precio-${sugerido}`}
           id={id('price')} label="Precio por noche" value={v.basePriceCop} onChange={val('basePriceCop')} placeholder="Escoge el precio" inputMode="numeric"
           opciones={PRECIOS.map((n) => ({ value: String(n), label: cop(n) }))} otroLabel="Otro valor…" propias={propias.precios} error={err('basePriceCop')}
         />
       </div>
       <fieldset className="sm:col-span-2">
-        <legend className="label">Servicios incluidos</legend>
+        <legend className="label">Servicios incluidos{serviciosHotel.size > 0 && <span className="font-normal text-pizarra"> · primero los que ya ofrece tu hotel</span>}</legend>
         <div className="flex flex-wrap gap-2">
-          {LODGING_AMENITIES.map((a) => (
+          {servicios.map((a) => (
             <label key={a} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-arena px-3 py-1 text-sm has-[:checked]:bg-naranja-100 has-[:checked]:text-selva-900">
               <input
                 type="checkbox"

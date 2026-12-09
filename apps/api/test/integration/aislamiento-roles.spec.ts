@@ -42,6 +42,12 @@ describe('Aislamiento entre roles y cuentas', () => {
       ['/admin/payouts', { turista: 403, proveedorA: 403, duenoA: 403, admin: 200 }],
       ['/providers/me/dashboard', { turista: 403, duenoA: 403, soporte: 403, admin: 403, proveedorA: 200 }],
       ['/providers/me/ledger', { turista: 403, duenoA: 403, soporte: 403, proveedorA: 200 }],
+      // Paneles por rol (métricas): cada uno solo para su rol.
+      ['/dashboards/admin', { turista: 403, proveedorA: 403, duenoA: 403, soporte: 403, admin: 200 }],
+      ['/dashboards/support', { turista: 403, proveedorA: 403, duenoA: 403, soporte: 200, admin: 200 }],
+      ['/dashboards/provider', { turista: 403, duenoA: 403, soporte: 403, admin: 403, proveedorA: 200 }],
+      ['/dashboards/traveler', { turista: 200 }],
+      ['/dashboards/business', { duenoA: 200 }],
     ];
     for (const [ruta, esperado] of matriz) {
       for (const [quien, status] of Object.entries(esperado)) {

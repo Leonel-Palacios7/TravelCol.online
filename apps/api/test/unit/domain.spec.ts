@@ -144,4 +144,8 @@ describe('Pasarela simulada (configuración)', () => {
   it('está prohibida en producción', () => {
     expect(() => loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true', NODE_ENV: 'production' })).toThrow(/WOMPI_SIMULATOR/);
   });
+  it('acepta PAYMENTS_SIMULATOR como alias', () => {
+    expect(loadEnv({ DATABASE_URL: 'postgresql://x', PAYMENTS_SIMULATOR: 'true' }).WOMPI_SIMULATOR).toBe(true);
+    expect(loadEnv({ DATABASE_URL: 'postgresql://x', PAYMENTS_SIMULATOR: 'true', WOMPI_SIMULATOR: 'false' }).WOMPI_SIMULATOR).toBe(false);
+  });
 });

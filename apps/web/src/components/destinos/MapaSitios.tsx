@@ -73,6 +73,11 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
           const m = L.marker([s.punto.lat, s.punto.lng], { icon: icono, title: s.nombre, alt: s.nombre, keyboard: true })
             .bindPopup(popupSitio(s))
             .addTo(mapa);
+          // Zona aproximada: círculo punteado del color del tipo de sitio.
+          if (s.punto.zona) {
+            const color = getComputedStyle(m.getElement() ?? document.body).getPropertyValue('--pin').trim() || '#f28c38';
+            L.circle([s.punto.lat, s.punto.lng], { radius: 350, color, weight: 1.5, dashArray: '4 5', fillOpacity: 0.07, interactive: false }).addTo(mapa);
+          }
           mapaMarcadores.set(s.nombre, m);
           puntos.push([s.punto.lat, s.punto.lng]);
         }
@@ -210,6 +215,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
                 <button type="button" onClick={() => enfocar(s.nombre)} className="text-left text-sm font-semibold text-selva-900 hover:text-naranja-700">
                   {s.nombre}
                 </button>
+                {s.punto.zona && <span className="ml-1 text-xs text-pizarra">· zona</span>}
                 <p className="text-xs text-pizarra">
                   {TIPOS_SITIO[s.tipo]}
                   {yo && <span className="font-semibold text-selva-700" data-testid="distancia-sitio"> · a {formatoKm(distanciaKm(yo, s.punto))}</span>}
@@ -269,7 +275,7 @@ function popupSitio(s: SitioTuristico & { punto: NonNullable<SitioTuristico['pun
   ir.textContent = 'Cómo llegar →';
   const fuente = document.createElement('p');
   fuente.className = 'pin-popup-fuente';
-  fuente.textContent = `Ubicación aproximada · ${s.punto.fuente}`;
+  fuente.textContent = `${s.punto.zona ? 'Zona aproximada' : 'Ubicación de referencia'} · ${s.punto.fuente}`;
   div.append(ir, fuente);
   return div;
 }

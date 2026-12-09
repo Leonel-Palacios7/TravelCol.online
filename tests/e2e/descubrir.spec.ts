@@ -37,8 +37,11 @@ test.describe('Descubrir comercios', () => {
     // La licorera demo no tiene WhatsApp (se verifica en la API: la página cachea el listado unos segundos).
     const api = await page.request.get(`${API}/businesses?whatsapp=1&pageSize=48`);
     expect((await api.json()).items.map((b: { name: string }) => b.name)).not.toContain('Licorera La Cosecha (DEMO)');
-    // Mejor calificado primero (Hotel Mirador del Río, 5.0).
-    await expect(page.locator('article h3').first()).toContainText(/Hotel Mirador del Río|Restaurante El Fogón/);
+    // Mejor calificado primero: el mismo orden que devuelve la API (los datos demo cambian las calificaciones).
+    const top = await page.request.get(`${API}/businesses?whatsapp=1&orden=calificacion&pageSize=48`);
+    const items = (await top.json()).items as Array<{ name: string; rating: { avg: number } }>;
+    expect(items[0]!.rating.avg).toBe(Math.max(...items.map((b) => b.rating.avg)));
+    await expect(page.locator('article h3').first()).toContainText(items[0]!.name);
 
     // Los hoteles demo abren 24 horas: siempre aparecen con "abierto ahora".
     await page.goto('/negocios?abierto=1');
