@@ -88,6 +88,24 @@ de pagos.
 - Copias de seguridad probadas (ver [respaldos.md](respaldos.md)).
 - Antes de producción: `PAYMENTS_SIMULATOR=false` (la API se niega a arrancar si está activo), llaves reales de Wompi y documentos legales sin la marca de borrador.
 
+## 9. Publicar en internet (producción)
+
+| Requisito | Detalle |
+|---|---|
+| **Dominio** (por ejemplo `travelcol.co` o `.com.co`) registrado a nombre de la empresa | Registrador acreditado; datos de contacto de la empresa, no personales |
+| Datos legales visibles en el sitio | Razón social, NIT, domicilio, correo y teléfono de contacto, número de RNT de TravelCol y enlace a la SIC (pie de página y términos) |
+| Hosting y transferencia de datos | Si el servidor está fuera de Colombia, revisar que el país tenga nivel adecuado de protección o tener contrato de transmisión; mencionarlo en la política de datos |
+| Certificado HTTPS | El despliegue con Caddy lo obtiene solo |
+| Documentos para Wompi (vinculación comercial) | Normalmente: certificado de Cámara de Comercio, RUT, cédula del representante legal, certificación bancaria y descripción del negocio; Wompi revisa que el sitio muestre términos, políticas y datos de contacto |
+| Correo transaccional del dominio | SPF, DKIM y DMARC configurados para que los correos no lleguen a spam |
+| Versiones definitivas de `/legal/*` | Quitar la marca `0.1-borrador` y pedir aceptar de nuevo cuando cambien |
+
+## 10. Si hay equipo de trabajo
+
+- Contratos laborales o de prestación de servicios, afiliación a seguridad social (EPS, pensión, ARL) y parafiscales.
+- Acuerdos de confidencialidad y de cesión de derechos patrimoniales sobre el código y los diseños.
+- Para soporte y administración: compromiso de confidencialidad sobre datos personales y documentos de proveedores.
+
 ## Orden sugerido
 
 1. Constituir la S.A.S., RUT, matrícula y cuenta bancaria.
