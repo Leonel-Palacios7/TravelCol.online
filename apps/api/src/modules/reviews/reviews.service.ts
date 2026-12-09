@@ -21,6 +21,8 @@ export class ReviewsService {
     if (!booking || booking.userId !== user.id) throw new NotFoundException('Reserva no encontrada');
     if (!user.emailVerified) throw new ForbiddenException('Verifica tu correo para publicar reseñas');
     if (booking.status !== 'COMPLETED') throw new ConflictException('Solo puedes reseñar experiencias ya realizadas');
+    // Se puede reservar lo propio, pero no reseñarlo: evita calificaciones infladas.
+    if (booking.provider.userId === user.id) throw new ForbiddenException('No puedes reseñar tu propia experiencia');
     // Anti-spam básico: sin enlaces. Las reseñas con enlaces quedan ocultas para moderación.
     const status = URL_RE.test(input.comment) ? 'HIDDEN' : 'PUBLISHED';
     try {
