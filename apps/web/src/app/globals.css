@@ -736,3 +736,18 @@ main *::-webkit-scrollbar-thumb, aside *::-webkit-scrollbar-thumb, dialog *::-we
   background-clip: padding-box;
 }
 main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, dialog *::-webkit-scrollbar-thumb:hover { background-color: var(--color-naranja-500); }
+
+/* Pines de sitios turísticos: color según el tipo (--pin). */
+.pin-sitio span {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--pin, var(--color-naranja-500));
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px -4px rgb(16 48 45 / 0.45);
+  transition: transform 0.2s ease;
+}
+.pin-sitio:hover span,
+.pin-sitio:focus span { transform: rotate(-45deg) scale(1.18); }

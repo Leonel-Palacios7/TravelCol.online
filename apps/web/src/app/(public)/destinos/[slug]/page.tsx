@@ -1,3 +1,4 @@
+import { MapaSitios } from '@/components/destinos/MapaSitios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -141,6 +142,7 @@ export default async function DestinationPage({ params }: Params) {
             <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
             <p className="mt-2 max-w-2xl text-pizarra">Cascadas, miradores, historia y sabores del municipio. Horarios, tarifas y accesos cambian: confírmalos con la alcaldía o con un guía local antes de ir.</p>
           </div>
+          <MapaSitios sitios={ed.sitios} centro={ed.geo} municipio={d.name} />
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ed.sitios.map((x, i) => (
               <li
