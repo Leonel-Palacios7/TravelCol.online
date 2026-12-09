@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
-import type { AvailabilitySlotDto, Paginated, ServiceCardDto, serviceSearchSchema } from '@travelcol/contracts';
+import { activePromoPercent, discounted, type AvailabilitySlotDto, type offersQuerySchema, type Paginated, type ServiceCardDto, type serviceSearchSchema } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { pageArgs } from '../../common/pagination';
 import { bogotaDayRange } from '../../common/time';
@@ -100,6 +100,59 @@ export class CatalogService {
     });
     const ratings = await this.ratings(rows.map((r) => r.id));
     return rows.map((r) => toCard(r, ratings.get(r.id)));
+  }
+
+  /**
+   * Ofertas vigentes. Experiencias: publicadas con promo sin vencer. Hospedaje: habitaciones activas
+   * con promo de hoteles activos, una tarjeta por hotel con su mayor descuento.
+   */
+  async offers(q: z.output<typeof offersQuerySchema>, now = new Date()) {
+    const destination = q.destination ? { slug: q.destination } : undefined;
+    const [services, rooms] = await Promise.all([
+      q.tipo === 'hospedaje'
+        ? Promise.resolve([])
+        : this.prisma.tourismService.findMany({
+            where: { ...publicServiceWhere, promoPercent: { not: null }, promoEndsAt: { gt: now }, ...(destination ? { destination } : {}) },
+            orderBy: [{ promoPercent: 'desc' }, { promoEndsAt: 'asc' }],
+            take: 24,
+            include: cardInclude,
+          }),
+      q.tipo === 'experiencias'
+        ? Promise.resolve([])
+        : this.prisma.lodgingRoom.findMany({
+            where: {
+              isActive: true, promoPercent: { not: null }, promoEndsAt: { gt: now },
+              business: { status: 'ACTIVE', category: { supportsLodging: true }, ...(destination ? { destination } : {}) },
+            },
+            orderBy: [{ promoPercent: 'desc' }, { basePriceCop: 'asc' }],
+            take: 60,
+            select: {
+              id: true, name: true, maxGuests: true, basePriceCop: true, promoPercent: true, promoEndsAt: true,
+              business: {
+                select: {
+                  id: true, slug: true, name: true, neighborhood: true, isDemo: true, verifiedAt: true, ratingAvg: true, ratingCount: true,
+                  category: { select: { slug: true, name: true, icon: true } },
+                  destination: { select: { slug: true, name: true, department: true } },
+                },
+              },
+            },
+          }),
+    ]);
+    const ratings = await this.ratings(services.map((s) => s.id));
+    const seen = new Set<string>();
+    const lodging = [];
+    for (const r of rooms) {
+      if (seen.has(r.business.id)) continue;
+      seen.add(r.business.id);
+      const percent = activePromoPercent(r, now);
+      const { verifiedAt, ratingAvg, ratingCount, ...business } = r.business;
+      lodging.push({
+        business: { ...business, verified: !!verifiedAt, rating: { avg: ratingAvg ? Number(ratingAvg) : 0, count: ratingCount } },
+        room: { id: r.id, name: r.name, maxGuests: r.maxGuests },
+        promo: { percent, endsAt: r.promoEndsAt!.toISOString(), listPriceCop: r.basePriceCop, priceFromCop: discounted(r.basePriceCop, percent) },
+      });
+    }
+    return { experiences: services.map((s) => toCard(s, ratings.get(s.id))), lodging: lodging.slice(0, 12) };
   }
 
   async bySlug(slug: string) {

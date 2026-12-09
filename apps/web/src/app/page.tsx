@@ -17,7 +17,8 @@ import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
-import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
+import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, OffersResponse, Paged } from '@/lib/types';
+import { TarjetaOfertaHospedaje } from '@/components/ofertas/TarjetaOfertaHospedaje';
 
 const HEROE: Diapositiva[] = [
   { foto: FOTOS.heroe, titulo: 'Valles y montañas de Cundinamarca' },
@@ -32,9 +33,10 @@ export const revalidate = 60;
 
 async function loadHome() {
   // Los negocios no deben tumbar el inicio si su endpoint falla.
-  const [businessCategories, businessPage] = await Promise.all([
+  const [businessCategories, businessPage, offers] = await Promise.all([
     apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }).catch(() => []),
     apiGet<Paged<BusinessPublic>>('/businesses?pageSize=6', { auth: false, revalidate: 60 }).catch(() => null),
+    apiGet<OffersResponse>('/offers', { auth: false, revalidate: 60 }).catch(() => null),
   ]);
   const businesses = businessPage?.items ?? [];
   try {
@@ -43,9 +45,9 @@ async function loadHome() {
       apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
       apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }),
     ]);
-    return { destinations, categories, featured, businessCategories, businesses, error: false };
+    return { destinations, categories, featured, businessCategories, businesses, offers, error: false };
   } catch {
-    return { destinations: [], categories: [], featured: [], businessCategories, businesses, error: true };
+    return { destinations: [], categories: [], featured: [], businessCategories, businesses, offers, error: true };
   }
 }
 
@@ -66,7 +68,15 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const { destinations, categories, featured, businessCategories, businesses, error } = await loadHome();
+  const { destinations, categories, featured, businessCategories, businesses, offers, error } = await loadHome();
+  // Inicio: hasta 3 ofertas, mezclando experiencias y hospedaje.
+  const ofertasInicio = [
+    ...(offers?.experiences ?? []).slice(0, 2).map((s) => ({ tipo: 'exp' as const, s })),
+    ...(offers?.lodging ?? []).slice(0, 1).map((o) => ({ tipo: 'hos' as const, o })),
+  ];
+  const mayorOferta = Math.max(0, ...(offers?.experiences.map((e) => e.promo?.percent ?? 0) ?? []), ...(offers?.lodging.map((l) => l.promo.percent) ?? []));
+  // Con muchas categorías, el inicio muestra las 10 con más negocios; el resto, en el directorio.
+  const topCategorias = [...businessCategories].sort((a, b) => b._count.businesses - a._count.businesses).slice(0, 10);
   const listaJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -160,6 +170,33 @@ export default async function HomePage() {
           </ul>
         </section>
 
+        {/* ---------- Ofertas vigentes ---------- */}
+        {ofertasInicio.length > 0 && (
+          <section className="container-tc pb-20" aria-labelledby="ofertas">
+            <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-naranja-100 via-crema to-coral-100 p-6 ring-1 ring-naranja-200 sm:p-10">
+              <span aria-hidden className="animate-flotar absolute -top-10 -right-10 h-48 w-48 rounded-full bg-miel-300/60 blur-2xl" />
+              <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="eyebrow">Precios especiales</p>
+                  <h2 id="ofertas" className="text-3xl font-bold text-selva-900 sm:text-4xl">Ofertas de la semana</h2>
+                  <p className="mt-2 max-w-xl text-pizarra">
+                    {mayorOferta > 0 && <strong className="text-coral-600">Hasta {mayorOferta} % de descuento. </strong>}
+                    Precio antes y después, con la fecha en que termina cada oferta.
+                  </p>
+                </div>
+                <Link href="/ofertas" className="btn-primary shrink-0">Ver todas las ofertas <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              </div>
+              <div className="relative mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {ofertasInicio.map((x, i) => (
+                  <div key={x.tipo === 'exp' ? x.s.id : x.o.room.id} className="reveal" style={revealDelay(i * 110)}>
+                    {x.tipo === 'exp' ? <ServiceCard service={x.s} /> : <TarjetaOfertaHospedaje oferta={x.o} />}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ---------- Comercio local por categoría ---------- */}
         <section className="relative bg-arena py-20" aria-labelledby="comercio">
           <TornEdge position="top" color="#fbf0e4" />
@@ -173,7 +210,7 @@ export default async function HomePage() {
               <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
             </div>
             <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {businessCategories.map((c, i) => (
+              {topCategorias.map((c, i) => (
                 <li key={c.slug} className="reveal" data-reveal="zoom" style={revealDelay((i % 5) * 70)}>
                   <Link href={`/negocios?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl shadow-tarjeta">
                     <Foto foto={fotoNegocio(c.slug)} alt="" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
@@ -189,6 +226,13 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
+            {businessCategories.length > topCategorias.length && (
+              <p className="reveal mt-5 text-right">
+                <Link href="/negocios" className="inline-flex items-center gap-1 text-sm font-semibold text-naranja-700 hover:underline">
+                  Ver las {businessCategories.length} categorías <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </p>
+            )}
 
             {businesses.length > 0 && (
               <>
@@ -219,9 +263,9 @@ export default async function HomePage() {
               </div>
               <Link href="/experiencias" className="btn-ghost self-start sm:self-auto">Ver todas las experiencias</Link>
             </div>
-            <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+            <ul className="carrusel-categorias -mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pt-1 pb-8 sm:-mx-6 sm:px-6" aria-label="Categorías de experiencias">
               {categories.map((c, i) => (
-                <li key={c.slug} className="reveal w-40 shrink-0 snap-start sm:w-auto" style={revealDelay(i * 80)}>
+                <li key={c.slug} className="reveal w-40 shrink-0 snap-start sm:w-48" style={revealDelay(Math.min(i, 5) * 80)}>
                   <Link href={`/experiencias?category=${c.slug}`} className="group flex flex-col items-center text-center">
                     <span className="relative block w-full">
                       <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[999px] border-4 border-white bg-selva-100 shadow-tarjeta">

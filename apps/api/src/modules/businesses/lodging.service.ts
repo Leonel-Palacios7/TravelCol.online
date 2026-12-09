@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { z } from 'zod';
 import {
-  addDays, checkInInstant, describeCancellationPolicy, refundPercentFor, daysBetween, LODGING_HORIZON_DAYS, stayNights, toCents, todayInBogota, type CheckoutDto,
+  activePromoPercent, addDays, checkInInstant, describeCancellationPolicy, discounted, promoEndInstant, type promoSetSchema, refundPercentFor, daysBetween, LODGING_HORIZON_DAYS, stayNights, toCents, todayInBogota, type CheckoutDto,
   type calendarQuerySchema, type calendarUpdateSchema, type lodgingBookingCreateSchema, type roomCreateSchema, type roomUpdateSchema,
 } from '@travelcol/contracts';
 import type { CancellationPolicy, Prisma } from '../../generated/prisma/client';
@@ -26,21 +26,36 @@ export const fromDbDate = (d: Date) => d.toISOString().slice(0, 10);
 
 const roomPublicSelect = {
   id: true, name: true, description: true, maxGuests: true, beds: true, units: true, basePriceCop: true, amenities: true,
+  promoPercent: true, promoEndsAt: true,
 } satisfies Prisma.LodgingRoomSelect;
 
 type NightRow = { date: Date; priceCop: number | null; closed: boolean; reservedUnits: number };
 
-/** Precio y disponibilidad de una habitación para cada noche de la estadía. */
-export function quoteStay(room: { units: number; basePriceCop: number }, nights: string[], rows: NightRow[]) {
+type RoomPricing = { units: number; basePriceCop: number; promoPercent?: number | null; promoEndsAt?: Date | null };
+
+/**
+ * Precio y disponibilidad de una habitación para cada noche de la estadía. Si la habitación tiene
+ * una oferta vigente, el % se aplica a cada noche (también a las de precio especial).
+ */
+export function quoteStay(room: RoomPricing, nights: string[], rows: NightRow[], now = new Date()) {
   const byDate = new Map(rows.map((r) => [fromDbDate(r.date), r]));
+  const discountPercent = activePromoPercent({ promoPercent: room.promoPercent ?? null, promoEndsAt: room.promoEndsAt ?? null }, now);
   const detail = nights.map((date) => {
     const r = byDate.get(date);
     const available = r?.closed ? 0 : room.units - (r?.reservedUnits ?? 0);
-    return { date, priceCop: r?.priceCop ?? room.basePriceCop, available: Math.max(0, available) };
+    const listPriceCop = r?.priceCop ?? room.basePriceCop;
+    return { date, priceCop: discounted(listPriceCop, discountPercent), listPriceCop, available: Math.max(0, available) };
   });
   const available = detail.length ? Math.min(...detail.map((d) => d.available)) : 0;
   const totalCop = detail.reduce((s, d) => s + d.priceCop, 0);
-  return { nights: detail, available, totalCop };
+  const listTotalCop = detail.reduce((s, d) => s + d.listPriceCop, 0);
+  return { nights: detail, available, totalCop, listTotalCop, discountPercent };
+}
+
+/** Oferta pública de una habitación (solo si está vigente). */
+export function roomPromo(room: { promoPercent: number | null; promoEndsAt: Date | null; basePriceCop: number }, now = new Date()) {
+  const percent = activePromoPercent(room, now);
+  return percent ? { percent, endsAt: room.promoEndsAt!.toISOString(), priceFromCop: discounted(room.basePriceCop, percent) } : null;
 }
 
 /** Hospedaje: habitaciones, calendario por noche y reservas de hoteles del directorio. */
@@ -85,6 +100,15 @@ export class LodgingService {
     await this.ownedRoom(userId, businessId, roomId);
     const room = await this.prisma.lodgingRoom.update({ where: { id: roomId }, data: input });
     await this.audit.log({ actorId: userId, action: 'LODGING_ROOM_UPDATED', entityType: 'LodgingRoom', entityId: roomId, metadata: { fields: Object.keys(input) } });
+    return room;
+  }
+
+  /** Oferta de la habitación: aplica a nuevas reservas; las ya hechas conservan su precio. */
+  async setRoomPromo(userId: string, businessId: string, roomId: string, input: z.output<typeof promoSetSchema> | null) {
+    await this.ownedRoom(userId, businessId, roomId);
+    const data = input ? { promoPercent: input.percent, promoEndsAt: promoEndInstant(input.endsOn) } : { promoPercent: null, promoEndsAt: null };
+    const room = await this.prisma.lodgingRoom.update({ where: { id: roomId }, data });
+    await this.audit.log({ actorId: userId, action: input ? 'LODGING_PROMO_SET' : 'LODGING_PROMO_CLEARED', entityType: 'LodgingRoom', entityId: roomId, metadata: input ? { percent: input.percent, endsOn: input.endsOn } : {} });
     return room;
   }
 
@@ -136,7 +160,11 @@ export class LodgingService {
     if (!b) throw new NotFoundException('Hospedaje no encontrado o no disponible');
     const rooms = await this.prisma.lodgingRoom.findMany({ where: { businessId: b.id, isActive: true }, orderBy: { sortOrder: 'asc' }, select: roomPublicSelect });
     const cancellation = { policy: b.lodgingCancellationPolicy, description: describeCancellationPolicy(b.lodgingCancellationPolicy) };
-    if (!stay) return { cancellation, rooms: rooms.map((r) => ({ ...r, quote: null })) };
+    const pub = (r: (typeof rooms)[number]) => {
+      const { promoPercent: _p, promoEndsAt: _e, ...rest } = r;
+      return { ...rest, promo: roomPromo(r) };
+    };
+    if (!stay) return { cancellation, rooms: rooms.map((r) => ({ ...pub(r), quote: null })) };
     this.assertBookableDates(stay.checkIn, stay.checkOut);
     const nights = stayNights(stay.checkIn, stay.checkOut);
     const rows = await this.prisma.lodgingNight.findMany({
@@ -147,7 +175,7 @@ export class LodgingService {
       stay: { ...stay, nights: nights.length },
       rooms: rooms.map((r) => {
         const q = quoteStay(r, nights, rows.filter((n) => n.roomId === r.id));
-        return { ...r, quote: { ...q, fitsGuests: stay.guests <= r.maxGuests, bookable: q.available > 0 && stay.guests <= r.maxGuests } };
+        return { ...pub(r), quote: { ...q, fitsGuests: stay.guests <= r.maxGuests, bookable: q.available > 0 && stay.guests <= r.maxGuests } };
       }),
     };
   }
@@ -197,6 +225,7 @@ export class LodgingService {
           checkIn: toDbDate(input.checkIn), checkOut: toDbDate(input.checkOut), nights: nights.length, guests: input.guests,
           roomName: room.name, businessName: room.business.name,
           nightlyPrices: q.nights.map(({ date, priceCop }) => ({ date, priceCop })), totalCop: q.totalCop,
+          discountPercent: q.discountPercent || null,
           contactPhone: input.contactPhone, notes: input.notes,
           cancellationPolicy: room.business.lodgingCancellationPolicy,
           holdExpiresAt: new Date(Date.now() + env().BOOKING_HOLD_MINUTES * 60_000),
@@ -453,7 +482,7 @@ function toBookingDto(b: Prisma.LodgingBookingGetPayload<object> & { user?: { fu
   return {
     id: b.id, code: b.code, status: b.status, roomId: b.roomId, roomName: b.roomName, businessName: b.businessName,
     checkIn: fromDbDate(b.checkIn), checkOut: fromDbDate(b.checkOut), nights: b.nights, guests: b.guests,
-    nightlyPrices: b.nightlyPrices as Array<{ date: string; priceCop: number }>, totalCop: b.totalCop,
+    nightlyPrices: b.nightlyPrices as Array<{ date: string; priceCop: number }>, totalCop: b.totalCop, discountPercent: b.discountPercent,
     contactPhone: b.contactPhone, notes: b.notes,
     holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null, confirmedAt: b.confirmedAt?.toISOString() ?? null,
     cancelledAt: b.cancelledAt?.toISOString() ?? null, createdAt: b.createdAt.toISOString(),

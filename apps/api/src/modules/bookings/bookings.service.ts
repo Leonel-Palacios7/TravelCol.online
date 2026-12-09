@@ -12,6 +12,7 @@ import { addMinutes, hoursBetween } from '../../common/time';
 import { env } from '../../config/env';
 import { quote, refundSplit } from '../../domain/pricing';
 import { canTransitionBooking } from '../../domain/booking-state';
+import { effectivePrice } from '../catalog/catalog.mapper';
 import { NotificationsService } from '../notifications/notifications.service';
 
 export const bookingInclude = {
@@ -39,6 +40,8 @@ export function toBookingDto(b: BookingRow): BookingDto {
       feesCop: b.feesCop,
       totalCop: b.totalCop,
       currency: 'COP',
+      listUnitPriceCop: b.listUnitPriceCop,
+      discountPercent: b.discountPercent,
     },
     cancellationPolicy: b.cancellationPolicy,
     holdExpiresAt: b.status === 'PENDING_PAYMENT' ? (b.holdExpiresAt?.toISOString() ?? null) : null,
@@ -98,7 +101,9 @@ export class BookingsService {
       if (held !== 1) throw new ConflictException('No hay cupos suficientes para este horario');
 
       const bps = await this.settings.commissionBps(tx);
-      const q = quote(service.priceCop, participants, bps);
+      // La oferta se evalúa al crear la reserva: el precio apartado es el que se cobra.
+      const price = effectivePrice(service);
+      const q = quote(price.priceCop, participants, bps);
       const created = await tx.booking.create({
         data: {
           code: `TC-${humanCode(8)}`,
@@ -111,6 +116,8 @@ export class BookingsService {
           serviceTitle: service.title,
           startsAt: slot.startsAt,
           unitPriceCop: q.unitPriceCop,
+          listUnitPriceCop: price.percent ? service.priceCop : null,
+          discountPercent: price.percent || null,
           subtotalCop: q.subtotalCop,
           feesCop: q.feesCop,
           totalCop: q.totalCop,

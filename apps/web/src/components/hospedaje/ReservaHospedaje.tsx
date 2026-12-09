@@ -9,6 +9,7 @@ import { redirectToWompi } from '@/lib/wompi';
 import { formatCOP } from '@/lib/format';
 import type { LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { cn } from '@/lib/cn';
+import { hastaTexto, InsigniaOferta, PrecioAntes } from '@/components/ofertas/Oferta';
 
 interface Props {
   slug: string;
@@ -117,7 +118,11 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
             <li key={r.id} className={cn('rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 transition', elegida?.id === r.id ? 'ring-2 ring-naranja-500' : 'ring-selva-900/5')} data-testid="habitacion">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <h3 className="flex items-center gap-2 text-lg font-semibold text-selva-900"><BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}</h3>
+                  <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-selva-900">
+                    <BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}
+                    {r.promo && <InsigniaOferta percent={r.promo.percent} />}
+                  </h3>
+                  {r.promo && <p className="mt-0.5 text-xs font-medium text-coral-600">Oferta {hastaTexto(r.promo.endsAt).toLowerCase()} en todas las noches</p>}
                   <p className="mt-1 text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} {r.maxGuests === 1 ? 'huésped' : 'huéspedes'}</p>
                   <p className="mt-2 text-sm text-tinta/90">{r.description}</p>
                   {r.amenities.length > 0 && (
@@ -133,7 +138,8 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                 <div className="shrink-0 text-left sm:w-52 sm:text-right">
                   {q ? (
                     <>
-                      <p className="text-2xl font-bold text-selva-900">{formatCOP(q.totalCop)}</p>
+                      {q.discountPercent > 0 && <PrecioAntes cop={q.listTotalCop} />}
+                      <p className={cn('text-2xl font-bold', q.discountPercent > 0 ? 'text-coral-600' : 'text-selva-900')}>{formatCOP(q.totalCop)}</p>
                       <p className="text-xs text-pizarra">{q.nights.length} {q.nights.length === 1 ? 'noche' : 'noches'} · impuestos según el hotel</p>
                       {!q.fitsGuests ? (
                         <p className="mt-2 text-sm font-medium text-coral-600">Máximo {r.maxGuests} huéspedes</p>
@@ -149,7 +155,8 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                   ) : (
                     <>
                       <p className="text-xs text-pizarra">Desde</p>
-                      <p className="text-2xl font-bold text-selva-900">{formatCOP(r.basePriceCop)}</p>
+                      {r.promo && <PrecioAntes cop={r.basePriceCop} />}
+                      <p className={cn('text-2xl font-bold', r.promo ? 'text-coral-600' : 'text-selva-900')}>{formatCOP(r.promo?.priceFromCop ?? r.basePriceCop)}</p>
                       <p className="text-xs text-pizarra">por noche</p>
                     </>
                   )}
@@ -161,7 +168,10 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                   <h4 className="font-semibold text-selva-900">Confirma tu reserva</h4>
                   <ul className="mt-2 space-y-1 text-sm" aria-label="Detalle por noche">
                     {q.nights.map((n) => (
-                      <li key={n.date} className="flex justify-between"><span className="text-pizarra">Noche del {fecha(n.date)}</span><span>{formatCOP(n.priceCop)}</span></li>
+                      <li key={n.date} className="flex justify-between gap-2">
+                        <span className="text-pizarra">Noche del {fecha(n.date)}</span>
+                        <span>{n.listPriceCop > n.priceCop && <PrecioAntes cop={n.listPriceCop} className="mr-2 text-xs" />}{formatCOP(n.priceCop)}</span>
+                      </li>
                     ))}
                     <li className="flex justify-between border-t border-selva-900/10 pt-1 font-semibold"><span>Total</span><span>{formatCOP(q.totalCop)}</span></li>
                   </ul>

@@ -104,8 +104,8 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           },
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
-            { nombre: 'Comercio local', ruta: '/negocios' },
-            { nombre: b.category.name, ruta: `/negocios?category=${b.category.slug}` },
+            { nombre: b.destination.name, ruta: `/destinos/${b.destination.slug}` },
+            { nombre: `${b.category.name} en ${b.destination.name}`, ruta: `/directorio/${b.destination.slug}/${b.category.slug}` },
             { nombre: b.name, ruta: `/negocios/${b.slug}` },
           ]),
         ]}
@@ -118,9 +118,9 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
         </div>
         <div className="entrada container-tc flex min-h-[340px] flex-col justify-end pt-20 pb-10 text-white sm:min-h-[420px]">
           <nav aria-label="Migas de pan" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-white/85">
-            <Link href="/negocios" className="hover:underline">Comercio local</Link>
+            <Link href={`/destinos/${b.destination.slug}`} className="hover:underline">{b.destination.name}</Link>
             <ChevronRight className="h-4 w-4" aria-hidden />
-            <Link href={`/negocios?category=${b.category.slug}`} className="hover:underline">{b.category.name}</Link>
+            <Link href={`/directorio/${b.destination.slug}/${b.category.slug}`} className="hover:underline">{b.category.name} en {b.destination.name}</Link>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-selva-900">

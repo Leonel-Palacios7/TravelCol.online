@@ -6,3 +6,4 @@ export * from './types';
 export * from './hours';
 export * from './lodging';
 export * from './trust';
+export * from './offers';

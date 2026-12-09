@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { paginationSchema, serviceSearchSchema } from '@travelcol/contracts';
+import { offersQuerySchema, paginationSchema, serviceSearchSchema } from '@travelcol/contracts';
 import { Public } from '../../common/auth.decorators';
 import { ApiZodQuery, ZodPipe } from '../../common/zod';
 import { CatalogService } from './catalog.service';
@@ -34,6 +34,13 @@ export class CatalogController {
   @ApiZodQuery(serviceSearchSchema)
   search(@Query(new ZodPipe(serviceSearchSchema)) q: z.output<typeof serviceSearchSchema>) {
     return this.catalog.search(q);
+  }
+
+  @Get('offers')
+  @ApiOperation({ summary: 'Ofertas vigentes en experiencias y hospedaje (mayor descuento primero)' })
+  @ApiZodQuery(offersQuerySchema)
+  offers(@Query(new ZodPipe(offersQuerySchema)) q: z.output<typeof offersQuerySchema>) {
+    return this.catalog.offers(q);
   }
 
   @Get('services/featured')

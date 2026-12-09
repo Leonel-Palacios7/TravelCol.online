@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MapPin, MessageCircle, Sparkles } from 'lucide-react';
+import { Crown, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { SelloVerificado } from '../confianza/SelloVerificado';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
@@ -38,7 +38,12 @@ export function BusinessCard({
             <BusinessIcon icon={b.category.icon} className="h-3.5 w-3.5 text-naranja-600" />
             {b.category.name}
           </span>
-          {b.plan.isFeatured && (
+          {b.plan.slug === 'premium' ? (
+            <span className="insignia-premium inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+              <Crown className="h-3.5 w-3.5 text-miel-300" aria-hidden />
+              Premium
+            </span>
+          ) : b.plan.isFeatured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Destacado
@@ -61,7 +66,11 @@ export function BusinessCard({
             {b.name}
           </Link>
         </h3>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800 ring-1 ring-naranja-200" data-testid="municipio-negocio">
+          <MapPin className="h-3.5 w-3.5" aria-hidden />
+          {b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {b.verified && <SelloVerificado />}
           <ResumenCalificacion rating={b.rating} />
           {b.whatsapp && (

@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import type {
-  availabilityCreateSchema,
-  availabilityUpdateSchema,
-  ProviderServiceRowDto,
-  serviceUpsertSchema,
+import {
+  promoEndInstant,
+  type availabilityCreateSchema,
+  type availabilityUpdateSchema,
+  type ProviderServiceRowDto,
+  type promoSetSchema,
+  type serviceUpsertSchema,
 } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -107,6 +109,7 @@ export class ProviderServicesService {
       cancellationPolicy: s.cancellationPolicy,
       minAge: s.minAge,
       media: s.media.map(toMedia),
+      promo: s.promoPercent && s.promoEndsAt ? { percent: s.promoPercent, endsAt: s.promoEndsAt.toISOString(), active: s.promoEndsAt > new Date() } : null,
     };
   }
 
@@ -145,6 +148,15 @@ export class ProviderServicesService {
     await this.notifications.notifyAdmins({ type: 'SERVICE_IN_REVIEW', title: 'Servicio por revisar', body: service.title, link: '/admin/servicios' });
     await this.audit.log({ actorId: userId, action: 'SERVICE_SUBMITTED', entityType: 'TourismService', entityId: id });
     return { id, status: 'IN_REVIEW' };
+  }
+
+  async setPromo(userId: string, id: string, input: z.output<typeof promoSetSchema> | null) {
+    const { service } = await this.access.ownedService(userId, id);
+    if (service.status === 'ARCHIVED') throw new ConflictException('El servicio está archivado');
+    const data = input ? { promoPercent: input.percent, promoEndsAt: promoEndInstant(input.endsOn) } : { promoPercent: null, promoEndsAt: null };
+    await this.prisma.tourismService.update({ where: { id }, data });
+    await this.audit.log({ actorId: userId, action: input ? 'SERVICE_PROMO_SET' : 'SERVICE_PROMO_CLEARED', entityType: 'TourismService', entityId: id, metadata: input ? { percent: input.percent, endsOn: input.endsOn } : {} });
+    return { id, promoPercent: data.promoPercent, promoEndsAt: data.promoEndsAt?.toISOString() ?? null };
   }
 
   async archive(userId: string, id: string) {

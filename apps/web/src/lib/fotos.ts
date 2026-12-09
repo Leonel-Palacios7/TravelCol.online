@@ -38,6 +38,10 @@ export const FOTOS = {
   calleColonial: u('photo-1534943441045-1009d7cb0bb9', 'Calle angosta con casas coloniales y una torre de iglesia', 'Ricardo Gomez Angel'),
   sendero: u('photo-1562593028-1fe2d15bde36', 'Caminante en un sendero entre árboles', 'Josh Hild'),
   parapente: u('photo-1471247511763-88a722fc9919', 'Parapentista volando cerca de una montaña', 'Tomas Sobek'),
+  cabalgata: u('photo-1632714392887-e10072d37709', 'Dos personas cruzan un río a caballo', 'Colin Lloyd'),
+  glamping: u('photo-1632367294096-4e77d53c4ae9', 'Carpa en un campo con montañas al fondo', 'Li Yang'),
+  bicicleta: u('photo-1633707167682-9068729bc84c', 'Ciclista de montaña en un sendero entre el bosque', 'Axel Brunst'),
+  spa: u('photo-1600334089648-b0d9d3028eb2', 'Persona recibiendo un masaje con piedras calientes', 'engin akyurt'),
   palmas: u('photo-1532185922611-3410b1898a1c', 'Palma solitaria en un potrero verde bajo el cielo nublado', 'Christian Holzinger'),
   // Comercio local (directorio de negocios)
   tiendaBarrio: u('photo-1659283506371-d5c45ab0f4c6', 'Estante de una tienda con verduras frescas', 'Firda Faradiba'),
@@ -61,6 +65,16 @@ export const FOTO_CATEGORIA: Record<string, Foto> = {
   'cultura-y-gastronomia': FOTOS.canaAzucar,
   'fincas-y-turismo-rural': FOTOS.fincaPiscina,
   'naturaleza-y-aves': FOTOS.colibri,
+  'rios-y-balnearios': FOTOS.cascadaTropical,
+  'cafe-y-agroturismo': FOTOS.cafe,
+  cabalgatas: FOTOS.cabalgata,
+  ciclismo: FOTOS.bicicleta,
+  'camping-y-glamping': FOTOS.glamping,
+  'bienestar-y-relax': FOTOS.spa,
+  'vuelo-y-alturas': FOTOS.parapente,
+  'talleres-y-artesanias': FOTOS.calleColonial,
+  'planes-en-familia': FOTOS.fincaPiscina,
+  'fotografia-y-paisaje': FOTOS.atardecerMontanas,
 };
 
 /** Foto de respaldo por categoría de negocio del directorio. */
@@ -74,6 +88,10 @@ export const FOTO_NEGOCIO: Record<string, Foto> = {
   restaurantes: FOTOS.restaurante,
   cafeterias: FOTOS.cafeteria,
   ferreterias: FOTOS.ferreteria,
+  heladerias: FOTOS.cafeteria,
+  'fruterias-y-jugos': FOTOS.tiendaBarrio,
+  'artesanias-y-recuerdos': FOTOS.calleColonial,
+  'bares-y-gastrobares': FOTOS.licorera,
   'otros-negocios': FOTOS.comercio,
 };
 

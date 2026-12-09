@@ -8,18 +8,21 @@ import { CalendarDays, Loader2, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { createBookingSchema, describeCancellationPolicy, type AvailabilitySlotDto, type CancellationPolicy, type CreateBookingInput, type BookingDto } from '@travelcol/contracts';
 import { api, ClientApiError, IdempotencyKey } from '@/lib/api-client';
 import { dayKey, formatCOP, formatDate, formatTime } from '@/lib/format';
+import { hastaTexto, InsigniaOferta, PrecioAntes } from '@/components/ofertas/Oferta';
 
 interface Props {
   serviceId: string;
   slug: string;
   priceCop: number;
+  /** Oferta vigente: el precio de arriba ya trae el descuento. */
+  promo?: { percent: number; endsAt: string; listPriceCop: number } | null;
   minParticipants: number;
   maxParticipants: number;
   policy: CancellationPolicy;
   loggedIn: boolean;
 }
 
-export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxParticipants, policy, loggedIn }: Props) {
+export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipants, maxParticipants, policy, loggedIn }: Props) {
   const router = useRouter();
   const [slots, setSlots] = useState<AvailabilitySlotDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -90,8 +93,12 @@ export function BookingWidget({ serviceId, slug, priceCop, minParticipants, maxP
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="card space-y-5 p-6" noValidate aria-labelledby="reserva-titulo">
       <div>
-        <p className="text-sm text-pizarra">Precio por persona</p>
-        <p className="text-3xl font-bold text-selva-900">{formatCOP(priceCop)}</p>
+        <p className="flex items-center gap-2 text-sm text-pizarra">Precio por persona {promo && <InsigniaOferta percent={promo.percent} />}</p>
+        <p className="flex items-baseline gap-2">
+          <span className={promo ? 'text-3xl font-bold text-coral-600' : 'text-3xl font-bold text-selva-900'}>{formatCOP(priceCop)}</span>
+          {promo && <PrecioAntes cop={promo.listPriceCop} />}
+        </p>
+        {promo && <p className="mt-1 text-xs font-medium text-coral-600" data-testid="vigencia-oferta">Oferta {hastaTexto(promo.endsAt).toLowerCase()}. El descuento se aplica al reservar.</p>}
       </div>
       <h2 id="reserva-titulo" className="sr-only">Reservar</h2>
 

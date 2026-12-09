@@ -24,7 +24,7 @@ describe('Reservas e inventario', () => {
     expect(tampered.status).toBe(400);
     const ok = await tc.post('/bookings', bookingBody(slot.id, 2));
     expect(ok.status).toBe(201);
-    expect(ok.body.price).toEqual({ unitPriceCop: 85_000, participants: 2, subtotalCop: 170_000, feesCop: 0, totalCop: 170_000, currency: 'COP' });
+    expect(ok.body.price).toEqual({ unitPriceCop: 85_000, participants: 2, subtotalCop: 170_000, feesCop: 0, totalCop: 170_000, currency: 'COP', listUnitPriceCop: null, discountPercent: null });
     const db = await ctx.prisma.booking.findUniqueOrThrow({ where: { id: ok.body.id } });
     expect(db.commissionBps).toBe(1200);
     expect(db.commissionCop).toBe(20_400);

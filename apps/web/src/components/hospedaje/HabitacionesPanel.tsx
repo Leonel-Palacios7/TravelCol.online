@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BedDouble, CalendarDays, Pencil, Plus } from 'lucide-react';
+import { BedDouble, CalendarDays, Pencil, Plus, Tag } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { LodgingRoomOwner } from '@/lib/types';
 import { HabitacionForm } from './HabitacionForm';
 import { CalendarioHabitacion } from './CalendarioHabitacion';
+import { EditorOferta } from '../ofertas/EditorOferta';
+import { InsigniaOferta } from '../ofertas/Oferta';
 
 /** Lista de tipos de habitación del dueño con edición y calendario por habitación. */
 export function HabitacionesPanel({ businessId, rooms }: { businessId: string; rooms: LodgingRoomOwner[] }) {
@@ -15,6 +17,8 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
   const [nueva, setNueva] = useState(rooms.length === 0);
   const [editando, setEditando] = useState<string | null>(null);
   const [calendario, setCalendario] = useState<string | null>(rooms[0]?.id ?? null);
+  const [oferta, setOferta] = useState<string | null>(null);
+  const [ahora] = useState(() => Date.now());
 
   return (
     <div className="space-y-4">
@@ -25,12 +29,16 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
               <h3 className="flex items-center gap-2 font-semibold text-selva-900">
                 <BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}
                 {!r.isActive && <span className="rounded-full bg-arena px-2 py-0.5 text-xs text-pizarra">Oculta</span>}
+                {r.promoPercent && r.promoEndsAt && new Date(r.promoEndsAt).getTime() > ahora && <InsigniaOferta percent={r.promoPercent} />}
               </h3>
               <p className="text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} huéspedes · {r.units} {r.units === 1 ? 'habitación' : 'habitaciones'} · {formatCOP(r.basePriceCop)} por noche</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setCalendario(calendario === r.id ? null : r.id)} aria-expanded={calendario === r.id}>
                 <CalendarDays className="h-4 w-4" aria-hidden />Calendario
+              </button>
+              <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setOferta(oferta === r.id ? null : r.id)} aria-expanded={oferta === r.id}>
+                <Tag className="h-4 w-4" aria-hidden />Oferta
               </button>
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setEditando(editando === r.id ? null : r.id)} aria-expanded={editando === r.id}>
                 <Pencil className="h-4 w-4" aria-hidden />Editar
@@ -45,6 +53,16 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
             </div>
           </div>
           {editando === r.id && <div className="mt-4 border-t border-selva-900/10 pt-4"><HabitacionForm businessId={businessId} room={r} onDone={() => setEditando(null)} /></div>}
+          {oferta === r.id && (
+            <div className="mt-4">
+              <EditorOferta
+                endpoint={`/me/businesses/${businessId}/rooms/${r.id}/promo`}
+                precioCop={r.basePriceCop}
+                unidad="por noche (precio base)"
+                actual={r.promoPercent && r.promoEndsAt ? { percent: r.promoPercent, endsAt: r.promoEndsAt } : null}
+              />
+            </div>
+          )}
           {calendario === r.id && <div className="mt-4"><CalendarioHabitacion businessId={businessId} roomId={r.id} /></div>}
         </div>
       ))}

@@ -42,6 +42,11 @@ export const metadata: Metadata = {
     'día de finca',
     'reservar tour en línea',
     'comercios locales',
+    'ofertas Villeta',
+    'glamping Sasaima',
+    'parapente Cundinamarca',
+    'cabalgatas Villeta',
+    'hoteles en La Vega Cundinamarca',
   ],
   category: 'travel',
   creator: SITE_NAME,
@@ -57,6 +62,11 @@ export const metadata: Metadata = {
     description: DESCRIPCION,
   },
   twitter: { card: 'summary_large_image', title: `${SITE_NAME} · Villeta, Sasaima y La Vega`, description: DESCRIPCION },
+  // Verificación de Google Search Console y Bing Webmaster: se configuran por variable de entorno.
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } } : {}),
+  },
   robots: {
     index: true,
     follow: true,

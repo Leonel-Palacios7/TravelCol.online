@@ -1,6 +1,10 @@
-import { Bird, Mountain, Trees, Utensils, Waves, Compass } from 'lucide-react';
+import { Bike, Bird, Camera, Coffee, Compass, Droplets, Footprints, Leaf, Mountain, Palette, Tent, Trees, Users, Utensils, Waves, Wind } from 'lucide-react';
 
-const ICONS = { mountain: Mountain, waves: Waves, utensils: Utensils, trees: Trees, bird: Bird } as const;
+const ICONS = {
+  mountain: Mountain, waves: Waves, utensils: Utensils, trees: Trees, bird: Bird,
+  droplets: Droplets, coffee: Coffee, horse: Footprints, bike: Bike, tent: Tent,
+  leaf: Leaf, wind: Wind, palette: Palette, users: Users, camera: Camera,
+} as const;
 
 export function CategoryIcon({ icon, className }: { icon: string; className?: string }) {
   const Icon = ICONS[icon as keyof typeof ICONS] ?? Compass;

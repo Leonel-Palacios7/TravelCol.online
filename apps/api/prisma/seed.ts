@@ -10,6 +10,8 @@ import type { CancellationPolicy } from '../src/generated/prisma/client';
 import { createPrismaClient } from '../src/common/prisma-client.factory';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
+import { LEGAL_PUBLISHED_AT, LEGAL_VERSION, legalDocs } from './legal-docs';
+import { addDays as addDaysYmd, promoEndInstant, todayInBogota } from '@travelcol/contracts';
 
 const prisma = createPrismaClient();
 const isProd = process.env.NODE_ENV === 'production';
@@ -19,46 +21,22 @@ async function hash(pw: string) {
   return argon2.hash(pw, { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
 }
 
-const LEGAL_NOTICE =
-  '**BORRADOR — pendiente de revisión jurídica.** Este texto es una plantilla técnica y no constituye asesoría legal. Debe ser revisado y aprobado por un profesional del derecho en Colombia antes del lanzamiento.\n\n';
-
-const legalDocs = [
-  {
-    type: 'TERMS' as const,
-    title: 'Términos y condiciones de uso',
-    content:
-      LEGAL_NOTICE +
-      '## 1. Quiénes somos\nTravelCol.online es una plataforma digital que conecta a viajeros con prestadores de servicios turísticos en Colombia. Cada experiencia es prestada por el proveedor identificado en su ficha.\n\n## 2. Reservas y pagos\nEl precio que ves antes de pagar es el total que se cobra. La reserva se confirma únicamente cuando el pago es aprobado y verificado por nuestro sistema. Los pagos se procesan a través de Wompi.\n\n## 3. Cancelaciones\nCada experiencia indica su política de cancelación (flexible, moderada o estricta) antes del pago. La política aplicable es la vigente al momento de reservar.\n\n## 4. Responsabilidades\nEl proveedor es responsable de la prestación del servicio. TravelCol verifica la documentación declarada por los proveedores conforme a su proceso de revisión.\n\n## 5. PQR\nPuedes radicar peticiones, quejas y reclamos desde la página de contacto; recibirás un número de radicado.',
-  },
-  {
-    type: 'PRIVACY' as const,
-    title: 'Política de tratamiento de datos personales',
-    content:
-      LEGAL_NOTICE +
-      '## Responsable\nTravelCol.online (razón social, NIT y datos de contacto por definir antes del lanzamiento).\n\n## Finalidades\nGestionar tu cuenta, tus reservas y pagos; comunicarte información de tus reservas; atender PQR; cumplir obligaciones legales y contables; y, solo si lo autorizas, enviarte comunicaciones comerciales.\n\n## Derechos del titular (Ley 1581 de 2012)\nConocer, actualizar, rectificar y suprimir tus datos, solicitar prueba de la autorización y revocarla. Desde tu cuenta puedes descargar tus datos y solicitar su supresión.\n\n## Datos que NO almacenamos\nNo almacenamos números de tarjeta, códigos de seguridad ni credenciales bancarias: el pago se realiza en el entorno de Wompi.\n\n## Conservación\nLos registros contables y de transacciones se conservan por el término exigido por la ley; los demás datos se suprimen cuando dejan de ser necesarios o cuando lo solicites.',
-  },
-  {
-    type: 'CANCELLATION' as const,
-    title: 'Política de cancelación y reembolsos',
-    content:
-      LEGAL_NOTICE +
-      '## Flexible\nReembolso del 100 % si cancelas con al menos 24 horas de anticipación.\n\n## Moderada\nReembolso del 100 % con 72 horas o más; del 50 % entre 72 y 24 horas; sin reembolso con menos de 24 horas.\n\n## Estricta\nReembolso del 50 % si cancelas con al menos 7 días de anticipación.\n\n## Cancelación por el proveedor\nSi el proveedor cancela, recibes el reembolso del 100 %.\n\n## Ejecución del reembolso\nLos reembolsos se ejecutan por el mismo medio de pago o por transferencia y quedan registrados con su referencia. Los tiempos dependen de la entidad financiera.\n\n> Pendiente: validar con asesoría jurídica la aplicación del derecho de retracto y demás reglas del Estatuto del Consumidor (Ley 1480 de 2011) a servicios turísticos con fecha determinada.',
-  },
-  {
-    type: 'PROVIDER_TERMS' as const,
-    title: 'Condiciones para proveedores',
-    content:
-      LEGAL_NOTICE +
-      '## Requisitos\nPara publicar experiencias debes contar con Registro Nacional de Turismo (RNT) vigente cuando aplique a tu actividad, RUT y demás documentos solicitados. TravelCol verifica la documentación antes de publicar.\n\n## Comisión\nTravelCol cobra una comisión configurable sobre el valor de cada reserva confirmada, informada en tu panel y registrada en cada transacción.\n\n## Liquidaciones\nEl valor neto (ventas menos comisión y reembolsos) se liquida periódicamente por transferencia. Cada pago queda registrado con su referencia.',
-  },
-];
-
 const categories = [
   { slug: 'caminatas-y-tours', name: 'Caminatas y tours', description: 'Senderos, cascadas y recorridos guiados.', icon: 'mountain', sortOrder: 1 },
   { slug: 'aventura', name: 'Aventura', description: 'Experiencias con adrenalina y deportes de naturaleza.', icon: 'waves', sortOrder: 2 },
   { slug: 'cultura-y-gastronomia', name: 'Cultura y gastronomía', description: 'Trapiches, cocina tradicional e historia local.', icon: 'utensils', sortOrder: 3 },
   { slug: 'fincas-y-turismo-rural', name: 'Fincas y turismo rural', description: 'Días de campo y vida en finca.', icon: 'trees', sortOrder: 4 },
   { slug: 'naturaleza-y-aves', name: 'Naturaleza y aves', description: 'Avistamiento de aves y ecoturismo.', icon: 'bird', sortOrder: 5 },
+  { slug: 'rios-y-balnearios', name: 'Ríos, pozos y balnearios', description: 'Charcos naturales, quebradas y piscinas para refrescarte.', icon: 'droplets', sortOrder: 6 },
+  { slug: 'cafe-y-agroturismo', name: 'Café y agroturismo', description: 'Fincas cafeteras, frutales y la vida del campo cundinamarqués.', icon: 'coffee', sortOrder: 7 },
+  { slug: 'cabalgatas', name: 'Cabalgatas', description: 'Recorridos a caballo por caminos reales y veredas.', icon: 'horse', sortOrder: 8 },
+  { slug: 'ciclismo', name: 'Ciclismo y cicloturismo', description: 'Rutas en bicicleta de montaña y de ruta por la región.', icon: 'bike', sortOrder: 9 },
+  { slug: 'camping-y-glamping', name: 'Camping y glamping', description: 'Noches bajo las estrellas, con carpa o con todas las comodidades.', icon: 'tent', sortOrder: 10 },
+  { slug: 'bienestar-y-relax', name: 'Bienestar y relax', description: 'Spa, masajes, yoga y descanso en la naturaleza.', icon: 'leaf', sortOrder: 11 },
+  { slug: 'vuelo-y-alturas', name: 'Vuelo y alturas', description: 'Parapente, canopy y miradores para ver el valle desde arriba.', icon: 'wind', sortOrder: 12 },
+  { slug: 'talleres-y-artesanias', name: 'Talleres y artesanías', description: 'Aprende un oficio local: cocina, artesanía y tradiciones.', icon: 'palette', sortOrder: 13 },
+  { slug: 'planes-en-familia', name: 'Planes en familia', description: 'Actividades seguras y divertidas para niños y adultos.', icon: 'users', sortOrder: 14 },
+  { slug: 'fotografia-y-paisaje', name: 'Fotografía y paisaje', description: 'Salidas guiadas a los mejores miradores y atardeceres.', icon: 'camera', sortOrder: 15 },
 ];
 
 /** Categorías del directorio: cualquier negocio local, sin importar su nicho. */
@@ -72,7 +50,19 @@ const businessCategories = [
   { slug: 'restaurantes', name: 'Restaurantes', description: 'Comida típica, corrientazo, asados y cocina de autor.', icon: 'utensils', sortOrder: 7 },
   { slug: 'cafeterias', name: 'Cafeterías', description: 'Café de origen, jugos naturales y algo para picar.', icon: 'coffee', sortOrder: 8 },
   { slug: 'ferreterias', name: 'Ferreterías', description: 'Herramientas, materiales y repuestos para el hogar.', icon: 'wrench', sortOrder: 9 },
-  { slug: 'otros-negocios', name: 'Otros negocios', description: 'Papelerías, peluquerías, misceláneas y todo comercio local.', icon: 'shop', sortOrder: 10 },
+  { slug: 'heladerias', name: 'Heladerías', description: 'Helados, paletas, cholados y postres para el calor.', icon: 'icecream', sortOrder: 10 },
+  { slug: 'fruterias-y-jugos', name: 'Fruterías y jugos', description: 'Frutas de la región, jugos naturales y ensaladas de fruta.', icon: 'citrus', sortOrder: 11 },
+  { slug: 'carnicerias', name: 'Carnicerías y asaderos', description: 'Carnes frescas, embutidos y lo necesario para el asado.', icon: 'beef', sortOrder: 12 },
+  { slug: 'artesanias-y-recuerdos', name: 'Artesanías y recuerdos', description: 'Productos hechos en la región, panela, café y souvenirs.', icon: 'gift', sortOrder: 13 },
+  { slug: 'bares-y-gastrobares', name: 'Bares y gastrobares', description: 'Música, cócteles y comida para la noche. Solo mayores de edad.', icon: 'beer', adultsOnly: true, sortOrder: 14 },
+  { slug: 'peluquerias-y-belleza', name: 'Peluquerías y belleza', description: 'Peluquería, barbería, uñas y estética.', icon: 'scissors', sortOrder: 15 },
+  { slug: 'veterinarias', name: 'Veterinarias y mascotas', description: 'Consulta veterinaria, concentrados y accesorios para mascotas.', icon: 'paw', sortOrder: 16 },
+  { slug: 'transporte', name: 'Transporte y taxis', description: 'Taxis, transporte intermunicipal, motos y traslados a fincas.', icon: 'car', sortOrder: 17 },
+  { slug: 'talleres-y-montallantas', name: 'Talleres y montallantas', description: 'Mecánica, montallantas y repuestos para carro y moto.', icon: 'cog', sortOrder: 18 },
+  { slug: 'estaciones-de-servicio', name: 'Estaciones de servicio', description: 'Combustible, lavado y tienda de conveniencia.', icon: 'fuel', sortOrder: 19 },
+  { slug: 'papelerias', name: 'Papelerías y misceláneas', description: 'Útiles, fotocopias, regalos y todo lo pequeño.', icon: 'pencil', sortOrder: 20 },
+  { slug: 'ropa-y-calzado', name: 'Ropa y calzado', description: 'Vestidos de baño, sombreros, ropa fresca y calzado.', icon: 'shirt', sortOrder: 21 },
+  { slug: 'otros-negocios', name: 'Otros negocios', description: 'Todo comercio local que no esté en otra categoría.', icon: 'shop', sortOrder: 99 },
 ];
 
 /** Planes mensuales. Precios de REFERENCIA: la administración los define antes del lanzamiento. */
@@ -80,17 +70,37 @@ const subscriptionPlans = [
   {
     slug: 'basico', name: 'Básico', priceCop: 39_900, sortOrder: 1, isFeatured: false,
     description: 'Tu negocio visible en el directorio con lo esencial para que te encuentren.',
-    features: ['Ficha con dirección, horario y teléfono', 'Botón de llamada y WhatsApp', 'Aparición en búsquedas por categoría'],
+    features: [
+      'Ficha con dirección, horario, teléfono y mapa',
+      'Botones de llamada y WhatsApp',
+      'Aparición en búsquedas por categoría y municipio',
+      'Indicador «Abierto ahora» con tu horario',
+      'Reseñas de clientes y mensajes de viajeros',
+    ],
   },
   {
     slug: 'destacado', name: 'Destacado', priceCop: 79_900, sortOrder: 2, isFeatured: true,
     description: 'Aparece primero en tu categoría y gana visibilidad frente a turistas y vecinos.',
-    features: ['Todo lo del plan Básico', 'Posición prioritaria en el directorio', 'Sello «Destacado» en tu ficha', 'Enlace a tu sitio web'],
+    features: [
+      'Todo lo del plan Básico',
+      'Posición prioritaria en el directorio',
+      'Sello «Destacado» en tu ficha',
+      'Enlace a tu sitio web y redes',
+      'Aparición prioritaria en la guía de tu municipio',
+    ],
   },
   {
     slug: 'premium', name: 'Premium', priceCop: 149_900, sortOrder: 3, isFeatured: true,
     description: 'Máxima exposición para hoteles, restaurantes y negocios con alta demanda turística.',
-    features: ['Todo lo del plan Destacado', 'Acompañamiento para optimizar tu ficha', 'Prioridad en campañas del destino', 'Soporte preferente'],
+    features: [
+      'Todo lo del plan Destacado',
+      'Primer lugar en tu categoría y en el inicio',
+      'Insignia «Premium» en tu ficha y tarjeta',
+      'Verificación de documentos en 24 horas hábiles',
+      'Asesor dedicado para optimizar tu ficha',
+      'Prioridad en campañas y redes del destino',
+      'Soporte preferente por WhatsApp',
+    ],
   },
 ];
 
@@ -342,6 +352,135 @@ const demoServices: DemoService[] = [
     hour: 9,
     capacity: 15,
   },
+  {
+    slug: 'demo-charco-natural-quebrada-cune',
+    title: 'Ruta de charcos naturales en la quebrada Cune',
+    summary: 'Caminata corta hasta pozos de agua cristalina para nadar y refrescarte en tierra caliente.',
+    description:
+      'Recorrido suave por la vereda hasta los charcos naturales de la quebrada, con tiempo para nadar y descansar. El guía explica cómo cuidar el agua y la fauna del río. Ideal para un plan de medio día.' +
+      DEMO_NOTE,
+    category: 'rios-y-balnearios',
+    priceCop: 45_000,
+    durationMinutes: 180,
+    maxPerBooking: 10,
+    meetingPoint: 'Parque principal de Villeta',
+    includes: ['Guía local', 'Hidratación', 'Chaleco salvavidas'],
+    excludes: ['Transporte desde Bogotá', 'Almuerzo'],
+    requirements: ['Vestido de baño y toalla', 'Saber nadar o usar chaleco'],
+    policy: 'FLEXIBLE',
+    minAge: 6,
+    photo: { url: 'https://images.unsplash.com/photo-1669694841884-95d35a6bc287?auto=format&fit=crop&w=1600&q=75', alt: 'Cascada en una zona tropical', credit: 'Foto: tatonomusic en Unsplash' },
+    hour: 10,
+    capacity: 14,
+  },
+  {
+    slug: 'demo-cabalgata-camino-real',
+    title: 'Cabalgata por el Camino Real',
+    summary: 'Recorrido a caballo por caminos de herradura y veredas, con parada en un mirador.',
+    description:
+      'Cabalgata guiada por tramos del antiguo Camino Real y caminos veredales. Caballos mansos, adaptados para principiantes, y charla previa sobre cómo montar. Termina con aguapanela en una finca.' +
+      DEMO_NOTE,
+    category: 'cabalgatas',
+    priceCop: 85_000,
+    durationMinutes: 150,
+    maxPerBooking: 6,
+    meetingPoint: 'Finca de partida en la vereda (se envía ubicación al confirmar)',
+    includes: ['Caballo y aperos', 'Guía baquiano', 'Casco', 'Aguapanela'],
+    excludes: ['Transporte a la finca'],
+    requirements: ['Pantalón largo y zapato cerrado', 'Peso máximo 100 kg'],
+    policy: 'MODERATE',
+    minAge: 8,
+    photo: { url: 'https://images.unsplash.com/photo-1632714392887-e10072d37709?auto=format&fit=crop&w=1600&q=75', alt: 'Dos personas cruzan un río a caballo', credit: 'Foto: Colin Lloyd en Unsplash' },
+    hour: 8,
+    capacity: 8,
+  },
+  {
+    slug: 'demo-ruta-mtb-la-vega',
+    title: 'Ruta en bicicleta de montaña por La Vega',
+    summary: 'Rodada guiada por caminos veredales con descensos técnicos y paisaje de frutales.',
+    description:
+      'Ruta de nivel intermedio por caminos destapados de La Vega. Incluye revisión de la bicicleta, charla de seguridad y paradas para hidratación y fruta de la región.' +
+      DEMO_NOTE,
+    category: 'ciclismo',
+    priceCop: 95_000,
+    durationMinutes: 240,
+    maxPerBooking: 6,
+    meetingPoint: 'Parque principal de La Vega',
+    includes: ['Guía ciclista', 'Fruta e hidratación', 'Kit de despinche'],
+    excludes: ['Alquiler de bicicleta', 'Almuerzo'],
+    requirements: ['Bicicleta de montaña en buen estado', 'Casco obligatorio', 'Experiencia previa básica'],
+    policy: 'MODERATE',
+    minAge: 14,
+    destination: 'la-vega',
+    photo: { url: 'https://images.unsplash.com/photo-1633707167682-9068729bc84c?auto=format&fit=crop&w=1600&q=75', alt: 'Ciclista de montaña en un sendero entre el bosque', credit: 'Foto: Axel Brunst en Unsplash' },
+    hour: 7,
+    capacity: 10,
+  },
+  {
+    slug: 'demo-noche-de-glamping-sasaima',
+    title: 'Noche de glamping con fogata en Sasaima',
+    summary: 'Carpa con cama, fogata, cena campesina y cielo estrellado en clima templado.',
+    description:
+      'Experiencia de una noche en carpa tipo glamping con cama, lencería y luz. Incluye fogata con malvaviscos, cena campesina y desayuno. Perfecto para desconectarte a 1 h 30 min de Bogotá.' +
+      DEMO_NOTE,
+    category: 'camping-y-glamping',
+    priceCop: 260_000,
+    durationMinutes: 1080,
+    maxPerBooking: 4,
+    meetingPoint: 'Finca en la vereda (se envía ubicación al confirmar)',
+    includes: ['Carpa glamping con cama', 'Cena y desayuno', 'Fogata'],
+    excludes: ['Transporte', 'Bebidas alcohólicas'],
+    requirements: ['Ropa abrigada para la noche', 'Linterna'],
+    policy: 'STRICT',
+    minAge: null,
+    destination: 'sasaima',
+    photo: { url: 'https://images.unsplash.com/photo-1632367294096-4e77d53c4ae9?auto=format&fit=crop&w=1600&q=75', alt: 'Carpa en un campo con montañas al fondo', credit: 'Foto: Li Yang en Unsplash' },
+    hour: 16,
+    capacity: 6,
+  },
+  {
+    slug: 'demo-dia-de-spa-en-finca',
+    title: 'Día de spa y masaje en finca',
+    summary: 'Masaje relajante, piscina y almuerzo saludable rodeado de naturaleza.',
+    description:
+      'Plan de bienestar de un día: masaje de 60 minutos con terapeuta, acceso a piscina y zonas verdes, y almuerzo saludable. Un descanso real a una hora de Bogotá.' +
+      DEMO_NOTE,
+    category: 'bienestar-y-relax',
+    priceCop: 180_000,
+    durationMinutes: 360,
+    maxPerBooking: 4,
+    meetingPoint: 'Finca en La Vega (se envía ubicación al confirmar)',
+    includes: ['Masaje de 60 minutos', 'Piscina', 'Almuerzo saludable'],
+    excludes: ['Transporte', 'Tratamientos adicionales'],
+    requirements: ['Informar condiciones de salud al reservar'],
+    policy: 'MODERATE',
+    minAge: 16,
+    destination: 'la-vega',
+    photo: { url: 'https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?auto=format&fit=crop&w=1600&q=75', alt: 'Persona recibiendo un masaje con piedras calientes', credit: 'Foto: engin akyurt en Unsplash' },
+    hour: 10,
+    capacity: 6,
+  },
+  {
+    slug: 'demo-parapente-mirador-del-valle',
+    title: 'Vuelo en parapente biplaza sobre el valle',
+    summary: 'Vuela acompañado por un piloto certificado y mira el valle del Gualivá desde el aire.',
+    description:
+      'Vuelo biplaza de 15 a 20 minutos con piloto certificado, según las condiciones del viento. Antes del vuelo recibes la charla de seguridad y el equipo completo. Si el clima no permite volar, reprogramamos o reembolsamos el 100 %.' +
+      DEMO_NOTE,
+    category: 'vuelo-y-alturas',
+    priceCop: 230_000,
+    durationMinutes: 90,
+    maxPerBooking: 3,
+    meetingPoint: 'Punto de despegue (se envía ubicación al confirmar)',
+    includes: ['Piloto certificado', 'Equipo y casco', 'Seguro de la actividad'],
+    excludes: ['Video del vuelo', 'Transporte'],
+    requirements: ['Peso entre 30 y 110 kg', 'No apto para embarazadas', 'Firmar consentimiento'],
+    policy: 'MODERATE',
+    minAge: 12,
+    photo: { url: 'https://images.unsplash.com/photo-1471247511763-88a722fc9919?auto=format&fit=crop&w=1600&q=75', alt: 'Parapentista volando cerca de una montaña', credit: 'Foto: Tomas Sobek en Unsplash' },
+    hour: 9,
+    capacity: 4,
+  },
 ];
 
 async function main() {
@@ -352,8 +491,8 @@ async function main() {
   // ---- Documentos legales (borradores versionados) ----
   for (const doc of legalDocs) {
     await prisma.legalDocumentVersion.upsert({
-      where: { type_version: { type: doc.type, version: '0.1-borrador' } },
-      create: { ...doc, version: '0.1-borrador', publishedAt: new Date('2026-01-01T00:00:00Z') },
+      where: { type_version: { type: doc.type, version: LEGAL_VERSION } },
+      create: { ...doc, version: LEGAL_VERSION, publishedAt: LEGAL_PUBLISHED_AT },
       update: { title: doc.title, content: doc.content },
     });
   }
@@ -376,16 +515,16 @@ async function main() {
       isPilot: true,
       summary: 'La "primavera cundinamarquesa": petroglifos panches, miradores, lagunas y fincas de café y frutales.',
       description:
-        'Sasaima, en la provincia del Gualivá, está a unos 70 km de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
+        'Sasaima, en la provincia del Gualivá, está a 1 h 30 min de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
     },
     {
       slug: 'la-vega',
       name: 'La Vega',
       department: 'Cundinamarca',
       isPilot: true,
-      summary: 'Tierra caliente a hora y media de Bogotá: Laguna El Tabacal, Cascadas del Chupal, aventura y piscinas.',
+      summary: 'Tierra caliente a una hora de Bogotá: Laguna El Tabacal, Cascadas del Chupal, aventura y piscinas.',
       description:
-        'La Vega está a unos 55 km de Bogotá por la Autopista Medellín. Es famosa por la Laguna El Tabacal, sagrada para los panches, las Cascadas del Chupal, los deportes de aventura (canopy, rafting y rappel), el agroturismo con frutas tropicales y café, y sus balnearios y hoteles con piscina.',
+        'La Vega está a una hora de Bogotá por la Autopista Medellín. Es famosa por la Laguna El Tabacal, sagrada para los panches, las Cascadas del Chupal, los deportes de aventura (canopy, rafting y rappel), el agroturismo con frutas tropicales y café, y sus balnearios y hoteles con piscina.',
     },
   ];
   const destIds = new Map<string, string>();
@@ -407,7 +546,8 @@ async function main() {
   const planIds = new Map<string, { id: string; priceCop: number }>();
   for (const p of subscriptionPlans) {
     // update vacío: si la administración ya ajustó los precios, la semilla no los sobrescribe.
-    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: {} });
+    // Precio y nombre los define la administración: la semilla solo actualiza la descripción y beneficios.
+    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: { description: p.description, features: p.features } });
     planIds.set(p.slug, { id: row.id, priceCop: row.priceCop });
   }
 
@@ -521,6 +661,7 @@ async function main() {
   await seedDemoBusinessReviews();
   await seedDemoRooms();
   await seedDemoTrust();
+  await seedDemoPromos();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
 }
 
@@ -545,6 +686,28 @@ async function seedDemoRooms() {
     const b = await prisma.business.findUnique({ where: { slug }, select: { id: true, _count: { select: { rooms: true } } } });
     if (!b || b._count.rooms > 0) continue;
     await prisma.lodgingRoom.createMany({ data: list.map((r, i) => ({ ...r, businessId: b.id, sortOrder: i })) });
+  }
+}
+
+/** Ofertas de DEMOSTRACIÓN: se renuevan en cada ejecución para que siempre estén vigentes (21 días). */
+async function seedDemoPromos() {
+  const endsOn = addDaysYmd(todayInBogota(), 21);
+  const promoEndsAt = promoEndInstant(endsOn);
+  const servicios: Array<[string, number]> = [
+    ['demo-ruta-del-trapiche-panelero', 20],
+    ['demo-laguna-el-tabacal', 15],
+    ['demo-noche-de-glamping-sasaima', 25],
+    ['demo-cabalgata-camino-real', 10],
+  ];
+  for (const [slug, promoPercent] of servicios) {
+    await prisma.tourismService.updateMany({ where: { slug, isDemo: true }, data: { promoPercent, promoEndsAt } });
+  }
+  const habitaciones: Array<[string, string, number]> = [
+    ['demo-hotel-mirador-del-rio', 'Familiar con balcón', 20],
+    ['demo-hotel-hacienda-los-naranjos', 'Habitación de la casona', 15],
+  ];
+  for (const [slug, name, promoPercent] of habitaciones) {
+    await prisma.lodgingRoom.updateMany({ where: { name, business: { slug, isDemo: true } }, data: { promoPercent, promoEndsAt } });
   }
 }
 

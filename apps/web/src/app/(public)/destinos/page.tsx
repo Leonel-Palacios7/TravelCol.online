@@ -6,7 +6,7 @@ import { Foto } from '@/components/ui/Foto';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGetOrNull } from '@/lib/api-server';
-import { destinoEditorial, NOTA_TIEMPO } from '@/lib/destinos';
+import { destinoEditorial } from '@/lib/destinos';
 import { abs, migasJsonLd } from '@/lib/seo';
 import type { DestinationRow } from '@/lib/types';
 
@@ -37,7 +37,6 @@ export default async function DestinosPage() {
       />
       <PageHeader eyebrow="Lo principal" title="Municipios a pocas horas de Bogotá">
         Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.
-        <span className="mt-2 block text-sm opacity-80">Tiempos de viaje: {NOTA_TIEMPO.charAt(0).toLowerCase() + NOTA_TIEMPO.slice(1)}</span>
       </PageHeader>
       <section className="container-tc overflow-x-clip py-12">
         {destinos.length === 0 ? (

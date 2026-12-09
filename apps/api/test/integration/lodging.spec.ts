@@ -108,7 +108,10 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     const again = await c2.post('/lodging-bookings', { ...body, checkIn: d(22), checkOut: d(24) });
     expect(again.status).toBe(201);
     const nights = await ctx.prisma.lodgingNight.findMany({ where: { roomId: r.id }, orderBy: { date: 'asc' } });
-    expect(nights.map((n) => n.reservedUnits)).toEqual([0, 0, 1, 1]);
+    // Según quién ganó la carrera existen o no las filas de las noches 20 y 21: se compara por fecha.
+    const porNoche = Object.fromEntries(nights.map((n) => [n.date.toISOString().slice(0, 10), n.reservedUnits]));
+    expect(porNoche).toMatchObject({ [d(22)]: 1, [d(23)]: 1 });
+    expect(nights.reduce((s, n) => s + n.reservedUnits, 0)).toBe(2);
 
     // El apartado vence: el trabajo periódico lo marca EXPIRED y libera el cupo.
     await ctx.prisma.lodgingBooking.update({ where: { id: again.body.id }, data: { holdExpiresAt: new Date(Date.now() - 1000) } });

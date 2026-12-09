@@ -1,10 +1,10 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors,
+  Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { availabilityCreateSchema, availabilityUpdateSchema, serviceUpsertSchema } from '@travelcol/contracts';
+import { availabilityCreateSchema, availabilityUpdateSchema, promoSetSchema, serviceUpsertSchema } from '@travelcol/contracts';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { ProviderServicesService } from './provider-services.service';
@@ -42,6 +42,18 @@ export class ProviderServicesController {
     @Body(new ZodPipe(serviceUpsertSchema)) body: z.output<typeof serviceUpsertSchema>,
   ) {
     return this.services.update(u.id, id, body);
+  }
+
+  /** Oferta: no requiere nueva revisión porque solo baja el precio por un tiempo. */
+  @Put('services/:id/promo')
+  @ApiZodBody(promoSetSchema)
+  setPromo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(promoSetSchema)) body: z.output<typeof promoSetSchema>) {
+    return this.services.setPromo(u.id, id, body);
+  }
+
+  @Delete('services/:id/promo')
+  clearPromo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.services.setPromo(u.id, id, null);
   }
 
   @Post('services/:id/submit-for-review')

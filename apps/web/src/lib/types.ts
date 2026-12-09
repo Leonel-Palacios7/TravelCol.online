@@ -93,13 +93,30 @@ export interface AdminInvoiceRow extends InvoiceRow {
 
 export interface LodgingRoomPublic {
   id: string; name: string; description: string; maxGuests: number; beds: string; units: number; basePriceCop: number; amenities: string[];
-  quote: { nights: Array<{ date: string; priceCop: number; available: number }>; available: number; totalCop: number; fitsGuests: boolean; bookable: boolean } | null;
+  promo: { percent: number; endsAt: string; priceFromCop: number } | null;
+  quote: {
+    nights: Array<{ date: string; priceCop: number; listPriceCop: number; available: number }>; available: number; totalCop: number;
+    listTotalCop: number; discountPercent: number; fitsGuests: boolean; bookable: boolean;
+  } | null;
 }
-export interface LodgingRoomOwner extends Omit<LodgingRoomPublic, 'quote'> { isActive: boolean; sortOrder: number }
+export interface LodgingRoomOwner extends Omit<LodgingRoomPublic, 'quote' | 'promo'> { isActive: boolean; sortOrder: number; promoPercent: number | null; promoEndsAt: string | null }
+
+/** Respuesta de GET /offers. */
+export interface OffersResponse {
+  experiences: import('@travelcol/contracts').ServiceCardDto[];
+  lodging: Array<{
+    business: {
+      id: string; slug: string; name: string; neighborhood: string | null; isDemo: boolean; verified: boolean; rating: { avg: number; count: number };
+      category: { slug: string; name: string; icon: string }; destination: { slug: string; name: string; department: string };
+    };
+    room: { id: string; name: string; maxGuests: number };
+    promo: { percent: number; endsAt: string; listPriceCop: number; priceFromCop: number };
+  }>;
+}
 export interface LodgingBookingRow {
   id: string; code: string; status: string; roomId: string; roomName: string; businessName: string; businessSlug?: string;
   checkIn: string; checkOut: string; nights: number; guests: number; nightlyPrices: Array<{ date: string; priceCop: number }>;
-  totalCop: number; contactPhone: string; notes: string | null; holdExpiresAt: string | null; confirmedAt: string | null; createdAt: string;
+  totalCop: number; discountPercent?: number | null; contactPhone: string; notes: string | null; holdExpiresAt: string | null; confirmedAt: string | null; createdAt: string;
   guest?: { fullName: string };
   payout?: { status: string; payoutCop: number | null; feeCop?: number | null; reference: string | null; paidAt: string | null };
   business?: { name: string; slug: string; phone: string };

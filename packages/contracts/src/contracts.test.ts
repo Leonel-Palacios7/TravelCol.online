@@ -148,3 +148,19 @@ test('reporte exige detalle y motivo válido', () => {
   assert.equal(reportCreateSchema.safeParse({ reason: 'FRAUD', details: 'Pidió pago por adelantado a otra cuenta' }).success, true);
   assert.equal(verificationReviewSchema.safeParse({ decision: 'REJECTED' }).success, false);
 });
+
+import { activePromoPercent, discounted, promoEndInstant, promoSetSchema } from './offers';
+
+test('ofertas: vigencia, precio con descuento y validación', () => {
+  const now = new Date('2026-12-08T15:00:00Z');
+  assert.equal(activePromoPercent({ promoPercent: 20, promoEndsAt: '2026-12-09T00:00:00Z' }, now), 20);
+  assert.equal(activePromoPercent({ promoPercent: 20, promoEndsAt: '2026-12-08T14:59:59Z' }, now), 0);
+  assert.equal(activePromoPercent({ promoPercent: null, promoEndsAt: null }, now), 0);
+  assert.equal(discounted(65_000, 20), 52_000);
+  assert.equal(discounted(99_990, 15), 84_992);
+  assert.equal(discounted(50_000, 0), 50_000);
+  assert.equal(promoEndInstant('2026-12-31').toISOString(), '2027-01-01T04:59:59.999Z');
+  assert.equal(promoSetSchema.safeParse({ percent: 4, endsOn: '2099-01-01' }).success, false);
+  assert.equal(promoSetSchema.safeParse({ percent: 71, endsOn: '2099-01-01' }).success, false);
+  assert.equal(promoSetSchema.safeParse({ percent: 20, endsOn: '2000-01-01' }).success, false);
+});

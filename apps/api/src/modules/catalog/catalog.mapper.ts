@@ -1,5 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
-import type { MediaDto, ServiceCardDto, ServiceDetailDto } from '@travelcol/contracts';
+import { activePromoPercent, discounted, type MediaDto, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
 
 export const cardInclude = {
   category: { select: { slug: true, name: true } },
@@ -30,13 +30,20 @@ export interface RatingInfo {
   count: number;
 }
 
+/** Precio vigente por persona (con oferta si aplica). Lo usan las tarjetas y la reserva. */
+export function effectivePrice(s: { priceCop: number; promoPercent: number | null; promoEndsAt: Date | null }, now = new Date()) {
+  const percent = activePromoPercent(s, now);
+  return { percent, priceCop: discounted(s.priceCop, percent) };
+}
+
 export function toCard(s: CardRow, rating?: RatingInfo): ServiceCardDto {
+  const price = effectivePrice(s);
   return {
     id: s.id,
     slug: s.slug,
     title: s.title,
     summary: s.summary,
-    priceCop: s.priceCop,
+    priceCop: price.priceCop,
     durationMinutes: s.durationMinutes,
     cancellationPolicy: s.cancellationPolicy,
     isDemo: s.isDemo,
@@ -46,6 +53,7 @@ export function toCard(s: CardRow, rating?: RatingInfo): ServiceCardDto {
     cover: s.media[0] ? toMedia(s.media[0]) : null,
     ratingAverage: rating?.avg ?? null,
     reviewCount: rating?.count ?? 0,
+    promo: price.percent ? { percent: price.percent, endsAt: s.promoEndsAt!.toISOString(), listPriceCop: s.priceCop } : null,
   };
 }
 

@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import {
-  calendarQuerySchema, calendarUpdateSchema, lodgingBookingCreateSchema, lodgingCancelSchema, lodgingPayoutSchema, lodgingPolicySchema, lodgingRefundSchema, roomCreateSchema, roomUpdateSchema, staySearchSchema,
+  calendarQuerySchema, calendarUpdateSchema, lodgingBookingCreateSchema, lodgingCancelSchema, lodgingPayoutSchema, lodgingPolicySchema, lodgingRefundSchema, promoSetSchema, roomCreateSchema, roomUpdateSchema, staySearchSchema,
 } from '@travelcol/contracts';
 import { AuthUser, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
@@ -80,6 +80,19 @@ export class LodgingController {
   @ApiZodBody(roomUpdateSchema)
   updateRoom(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string, @Body(new ZodPipe(roomUpdateSchema)) b: z.output<typeof roomUpdateSchema>) {
     return this.lodging.updateRoom(u.id, id, roomId, b);
+  }
+
+  @Put('me/businesses/:id/rooms/:roomId/promo')
+  @ApiOperation({ summary: 'Crea o cambia la oferta (% y fecha de fin) de una habitación' })
+  @ApiZodBody(promoSetSchema)
+  setRoomPromo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string, @Body(new ZodPipe(promoSetSchema)) b: z.output<typeof promoSetSchema>) {
+    return this.lodging.setRoomPromo(u.id, id, roomId, b);
+  }
+
+  @Delete('me/businesses/:id/rooms/:roomId/promo')
+  @ApiOperation({ summary: 'Termina la oferta de una habitación' })
+  clearRoomPromo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string) {
+    return this.lodging.setRoomPromo(u.id, id, roomId, null);
   }
 
   @Get('me/businesses/:id/rooms/:roomId/calendar')

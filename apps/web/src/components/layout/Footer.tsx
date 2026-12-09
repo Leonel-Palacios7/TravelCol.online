@@ -12,6 +12,7 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
     titulo: 'Explora',
     items: [
       ['/experiencias', 'Experiencias'],
+      ['/ofertas', 'Ofertas y descuentos'],
       ['/destinos', 'Destinos'],
       ['/negocios', 'Comercio local'],
       ['/como-funciona', 'Cómo funciona'],
@@ -33,6 +34,8 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
       ['/legal/terminos', 'Términos y condiciones'],
       ['/legal/privacidad', 'Tratamiento de datos'],
       ['/legal/cancelaciones', 'Cancelaciones y reembolsos'],
+      ['/legal/medios-de-pago', 'Medios de pago y tus derechos'],
+      ['/legal/proveedores', 'Condiciones para anfitriones'],
       ['/contacto?tipo=DATOS_PERSONALES', 'Tus datos personales'],
       ['/creditos', 'Créditos de fotografías'],
     ],
@@ -71,7 +74,7 @@ export function Footer() {
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
               <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a hora y media de Bogotá</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a solo una hora de Bogotá</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
@@ -108,7 +111,9 @@ export function Footer() {
               <a href="mailto:leovanx5@gmail.com" className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">leovanx5@gmail.com</a>
             </p>
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">
+                <Link href="/legal/medios-de-pago" className="transition-colors hover:text-naranja-200">Medios de pago</Link>
+              </p>
               <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
                 {PAGOS.map((p) => (
                   <li key={p.texto} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium">
@@ -167,7 +172,7 @@ export function Footer() {
 
         <div className="relative border-t border-white/10">
           <p className="container-tc py-4 text-xs leading-relaxed text-white/60">
-            TravelCol rechaza la explotación y el abuso sexual de niñas, niños y adolescentes en el turismo (Ley 679 de 2001 y Ley 1336 de 2009). Si conoces un caso, denúncialo en la Línea 141 del ICBF.
+            <strong className="font-semibold text-white/80">Advertencia:</strong> la explotación y el abuso sexual de menores de edad en Colombia son sancionados penal y administrativamente (Ley 679 de 2001, Ley 1336 de 2009 y Ley 2068 de 2020). TravelCol rechaza toda forma de explotación sexual de niñas, niños y adolescentes en el turismo; denuncia en la Línea 141 del ICBF o al 123. Revisamos el Registro Nacional de Turismo (RNT) de los anfitriones antes de publicar sus experiencias.
           </p>
         </div>
         <div className="relative border-t border-white/10">

@@ -403,6 +403,9 @@ model TourismService {
   excludes                  String[]           @default([])
   requirements              String[]           @default([])
   cancellationPolicy        CancellationPolicy @map("cancellation_policy")
+  /// Oferta del anfitrión: % de descuento (5–70) vigente hasta promoEndsAt. Se cobra al reservar.
+  promoPercent              Int?               @map("promo_percent")
+  promoEndsAt               DateTime?          @map("promo_ends_at") @db.Timestamptz(3)
   status                    ServiceStatus      @default(DRAFT)
   rejectionReason           String?            @map("rejection_reason")
   isDemo                    Boolean            @default(false) @map("is_demo")
@@ -422,6 +425,7 @@ model TourismService {
   @@index([status, destinationId, categoryId])
   @@index([status, priceCop])
   @@index([providerId, status])
+  @@index([promoEndsAt])
   @@map("tourism_services")
 }
 
@@ -478,6 +482,9 @@ model Booking {
   serviceTitle       String             @map("service_title") @db.VarChar(120)
   startsAt           DateTime           @map("starts_at") @db.Timestamptz(3)
   unitPriceCop       Int                @map("unit_price_cop")
+  /// Precio por persona antes de la oferta y % aplicado (null si se reservó sin oferta).
+  listUnitPriceCop   Int?               @map("list_unit_price_cop")
+  discountPercent    Int?               @map("discount_percent")
   subtotalCop        Int                @map("subtotal_cop")
   feesCop            Int                @default(0) @map("fees_cop")
   totalCop           Int                @map("total_cop")
@@ -1052,19 +1059,22 @@ model BusinessReviewPhoto {
 /// Tipo de habitación de un hotel u hospedaje del directorio. `units` = cuántas habitaciones
 /// idénticas de este tipo hay (p. ej. 4 dobles estándar).
 model LodgingRoom {
-  id           String   @id @default(uuid()) @db.Uuid
-  businessId   String   @map("business_id") @db.Uuid
-  name         String   @db.VarChar(100)
-  description  String   @db.VarChar(1000)
-  maxGuests    Int      @map("max_guests")
-  beds         String   @db.VarChar(120)
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @map("business_id") @db.Uuid
+  name         String    @db.VarChar(100)
+  description  String    @db.VarChar(1000)
+  maxGuests    Int       @map("max_guests")
+  beds         String    @db.VarChar(120)
   units        Int
-  basePriceCop Int      @map("base_price_cop")
-  amenities    String[] @default([])
-  isActive     Boolean  @default(true) @map("is_active")
-  sortOrder    Int      @default(0) @map("sort_order")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  basePriceCop Int       @map("base_price_cop")
+  amenities    String[]  @default([])
+  /// Oferta del hotel sobre todas las noches de esta habitación, vigente hasta promoEndsAt.
+  promoPercent Int?      @map("promo_percent")
+  promoEndsAt  DateTime? @map("promo_ends_at") @db.Timestamptz(3)
+  isActive     Boolean   @default(true) @map("is_active")
+  sortOrder    Int       @default(0) @map("sort_order")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
   nights   LodgingNight[]
@@ -1107,6 +1117,8 @@ model LodgingBooking {
   businessName       String              @map("business_name") @db.VarChar(120)
   /// [{ date: "AAAA-MM-DD", priceCop }]
   nightlyPrices      Json                @map("nightly_prices")
+  /// % de oferta aplicado a cada noche al reservar (los precios de nightlyPrices ya lo incluyen).
+  discountPercent    Int?                @map("discount_percent")
   totalCop           Int                 @map("total_cop")
   contactPhone       String              @map("contact_phone") @db.VarChar(20)
   notes              String?             @db.VarChar(500)

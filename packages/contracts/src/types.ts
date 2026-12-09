@@ -37,6 +37,8 @@ export interface ServiceCardDto {
   cover: MediaDto | null;
   ratingAverage: number | null;
   reviewCount: number;
+  /** Oferta vigente: `priceCop` ya trae el descuento y `listPriceCop` es el precio antes de la oferta. */
+  promo: { percent: number; endsAt: string; listPriceCop: number } | null;
 }
 
 export interface ServiceDetailDto extends ServiceCardDto {
@@ -103,6 +105,9 @@ export interface PriceBreakdownDto {
   feesCop: number;
   totalCop: number;
   currency: 'COP';
+  /** Si se reservó con oferta: precio por persona antes del descuento y % aplicado. */
+  listUnitPriceCop?: number | null;
+  discountPercent?: number | null;
 }
 
 export interface BookingDto {

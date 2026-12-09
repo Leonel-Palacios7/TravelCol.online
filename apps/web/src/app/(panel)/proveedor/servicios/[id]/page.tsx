@@ -9,8 +9,12 @@ import { ActionDialog } from '@/components/panel/ActionDialog';
 import { ServiceForm, type ServiceFormValues } from '@/components/provider/ServiceForm';
 import { MediaManager } from '@/components/provider/MediaManager';
 import { AvailabilityManager } from '@/components/provider/AvailabilityManager';
+import { EditorOferta } from '@/components/ofertas/EditorOferta';
 
-type Detail = ServiceFormValues & { id: string; slug: string; status: string; rejectionReason: string | null; media: Array<{ id: string; url: string; alt: string }> };
+type Detail = ServiceFormValues & {
+  id: string; slug: string; status: string; rejectionReason: string | null; media: Array<{ id: string; url: string; alt: string }>;
+  priceCop: number; promo: { percent: number; endsAt: string; active: boolean } | null;
+};
 
 export default async function EditarServicio({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nuevo?: string }> }) {
   const { id } = await params;
@@ -45,6 +49,12 @@ export default async function EditarServicio({ params, searchParams }: { params:
       </PanelTitle>
       {sp.nuevo && <div className="mb-4"><FormAlert kind="success">Borrador creado. Ahora agrega fotos y fechas.</FormAlert></div>}
       {s.rejectionReason && <div className="mb-4"><FormAlert>Motivo del último rechazo: {s.rejectionReason}</FormAlert></div>}
+      {editable && (
+        <Section title="Oferta">
+          <EditorOferta endpoint={`/provider/services/${id}/promo`} precioCop={Number(s.priceCop)} actual={s.promo} />
+          {s.status !== 'PUBLISHED' && <p className="mt-2 text-xs text-pizarra">La oferta se verá cuando la experiencia esté publicada.</p>}
+        </Section>
+      )}
       <Section title="Fotografías"><MediaManager serviceId={id} media={s.media} editable={editable} /></Section>
       <Section title="Fechas y cupos"><AvailabilityManager serviceId={id} slots={slots} editable={editable} /></Section>
       <Section title="Información">
