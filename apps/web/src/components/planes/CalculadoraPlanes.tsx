@@ -62,7 +62,7 @@ export function CalculadoraPlanes({ plans }: { plans: Plan[] }) {
       </ul>
       <p className="mt-5 flex items-start gap-2 rounded-xl bg-miel-100 px-4 py-3 text-sm text-tinta">
         <Gift className="mt-0.5 h-4 w-4 shrink-0 text-naranja-700" aria-hidden />
-        <span><strong>Regalo de bienvenida:</strong> si es tu primer negocio en TravelCol, te obsequiamos {mesesTexto(WELCOME_BONUS_MONTHS)} adicional en tu primera cuota, con cualquier plan y cualquier cantidad de meses.</span>
+        <span><strong>Regalo de bienvenida:</strong> si es tu primer negocio en TravelCol, te obsequiamos {mesesTexto(WELCOME_BONUS_MONTHS)} adicional en tu primera cuota, con cualquier plan.</span>
       </p>
     </div>
   );
