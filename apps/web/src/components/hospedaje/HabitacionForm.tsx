@@ -7,6 +7,53 @@ import { AMENITY_LABELS, LODGING_AMENITIES } from '@travelcol/contracts';
 import { api, ClientApiError } from '@/lib/api-client';
 import type { LodgingRoomOwner } from '@/lib/types';
 import { FormAlert } from '@/components/forms/Field';
+import { CAMAS, cop, DESCRIPCIONES, HUESPEDES, PRECIOS, TIPOS_HABITACION, UNIDADES } from './opciones-habitacion';
+
+const OTRO = '__otro__';
+
+/**
+ * Lista desplegable con las opciones habituales y "Otro…" para escribir un valor propio. Si el valor
+ * guardado no está en la lista (habitación editada), arranca directamente en modo "Otro".
+ */
+function SelectConOtro({ id, label, value, onChange, opciones, placeholder, otroLabel = 'Otro… (escribir)', inputMode, error }: {
+  id: string; label: string; value: string; onChange: (v: string) => void;
+  opciones: Array<{ value: string; label: string }>; placeholder: string; otroLabel?: string;
+  inputMode?: 'numeric' | 'text'; error?: React.ReactNode;
+}) {
+  const [otro, setOtro] = useState(() => value !== '' && !opciones.some((o) => o.value === value));
+  return (
+    <div>
+      <label htmlFor={id} className="label">{label}</label>
+      <select
+        id={id}
+        className="input"
+        value={otro ? OTRO : value}
+        onChange={(e) => {
+          if (e.target.value === OTRO) { setOtro(true); onChange(''); }
+          else { setOtro(false); onChange(e.target.value); }
+        }}
+        required={!otro}
+      >
+        <option value="" disabled>{placeholder}</option>
+        {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <option value={OTRO}>{otroLabel}</option>
+      </select>
+      {otro && (
+        <input
+          aria-label={`${label} (otro valor)`}
+          className="input mt-2"
+          value={value}
+          inputMode={inputMode}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Escribe el valor"
+          autoFocus
+          required
+        />
+      )}
+      {error}
+    </div>
+  );
+}
 
 /** Crear o editar un tipo de habitación. */
 export function HabitacionForm({ businessId, room, onDone }: { businessId: string; room?: LodgingRoomOwner; onDone?: () => void }) {
@@ -24,6 +71,14 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const val = (k: keyof typeof v) => (x: string) => setV((p) => ({ ...p, [k]: x }));
+  // Al escoger un tipo conocido se sugieren camas y huéspedes (se pueden cambiar después).
+  const elegirTipo = (nombre: string) => {
+    const t = TIPOS_HABITACION.find((x) => x.nombre === nombre);
+    setV((p) => (t && !room ? { ...p, name: nombre, beds: t.camas, maxGuests: String(t.huespedes) } : { ...p, name: nombre }));
+    setSugerido((n) => n + 1);
+  };
+  const [sugerido, setSugerido] = useState(0);
   const id = (k: string) => `${room?.id ?? 'nueva'}-${k}`;
   const err = (k: string) => fieldErrors[k] && <p className="field-error">{fieldErrors[k]}</p>;
 
@@ -56,35 +111,43 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
         }
       }}
     >
-      <div>
-        <label htmlFor={id('name')} className="label">Nombre</label>
-        <input id={id('name')} className="input" value={v.name} onChange={set('name')} placeholder="Doble estándar" required />
-        {err('name')}
-      </div>
-      <div>
-        <label htmlFor={id('beds')} className="label">Camas</label>
-        <input id={id('beds')} className="input" value={v.beds} onChange={set('beds')} placeholder="1 cama doble y 1 sencilla" required />
-        {err('beds')}
-      </div>
+      <SelectConOtro
+        id={id('name')} label="Tipo de habitación" value={v.name} onChange={elegirTipo} placeholder="Escoge el tipo"
+        opciones={TIPOS_HABITACION.map((t) => ({ value: t.nombre, label: t.nombre }))} error={err('name')}
+      />
+      <SelectConOtro
+        key={`camas-${sugerido}`}
+        id={id('beds')} label="Camas" value={v.beds} onChange={val('beds')} placeholder="Escoge las camas"
+        opciones={CAMAS.map((c) => ({ value: c, label: c }))} error={err('beds')}
+      />
       <div className="sm:col-span-2">
         <label htmlFor={id('description')} className="label">Descripción</label>
+        <select
+          aria-label="Usar una descripción sugerida"
+          className="input mb-2"
+          value=""
+          onChange={(e) => { if (e.target.value) setV((p) => ({ ...p, description: e.target.value })); }}
+        >
+          <option value="">Escoge una descripción sugerida (luego la puedes editar)</option>
+          {DESCRIPCIONES.map((d) => <option key={d} value={d}>{d.length > 90 ? `${d.slice(0, 90)}…` : d}</option>)}
+        </select>
         <textarea id={id('description')} className="input min-h-20" value={v.description} onChange={set('description')} placeholder="Vista, ventilación, baño, lo que la hace especial (mínimo 20 caracteres)" required />
         {err('description')}
       </div>
-      <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-        <div>
-          <label htmlFor={id('maxGuests')} className="label">Huéspedes máx.</label>
-          <input id={id('maxGuests')} type="number" min={1} max={30} className="input" value={v.maxGuests} onChange={set('maxGuests')} required />
-        </div>
-        <div>
-          <label htmlFor={id('units')} className="label">Cuántas hay</label>
-          <input id={id('units')} type="number" min={1} max={200} className="input" value={v.units} onChange={set('units')} required />
-        </div>
-        <div>
-          <label htmlFor={id('price')} className="label">Precio por noche</label>
-          <input id={id('price')} inputMode="numeric" className="input" value={v.basePriceCop} onChange={set('basePriceCop')} placeholder="180000" required />
-          {err('basePriceCop')}
-        </div>
+      <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+        <SelectConOtro
+          key={`huespedes-${sugerido}`}
+          id={id('maxGuests')} label="Huéspedes máx." value={v.maxGuests} onChange={val('maxGuests')} placeholder="Escoge" inputMode="numeric"
+          opciones={HUESPEDES.map((n) => ({ value: String(n), label: n === 1 ? '1 huésped' : `${n} huéspedes` }))} otroLabel="Otro número…"
+        />
+        <SelectConOtro
+          id={id('units')} label="Cuántas hay" value={v.units} onChange={val('units')} placeholder="Escoge" inputMode="numeric"
+          opciones={UNIDADES.map((n) => ({ value: String(n), label: n === 1 ? '1 habitación' : `${n} habitaciones` }))} otroLabel="Otro número…"
+        />
+        <SelectConOtro
+          id={id('price')} label="Precio por noche" value={v.basePriceCop} onChange={val('basePriceCop')} placeholder="Escoge el precio" inputMode="numeric"
+          opciones={PRECIOS.map((n) => ({ value: String(n), label: cop(n) }))} otroLabel="Otro valor…" error={err('basePriceCop')}
+        />
       </div>
       <fieldset className="sm:col-span-2">
         <legend className="label">Servicios incluidos</legend>
