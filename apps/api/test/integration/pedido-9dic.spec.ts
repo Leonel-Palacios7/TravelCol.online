@@ -67,6 +67,29 @@ describe('RNT obligatorio para hospedajes (Ley 2068 de 2020, art. 38)', () => {
     const pub = await anon.get(`/businesses/${ok.body.slug}`);
     expect(pub.status).toBe(200);
     expect(pub.body.rntNumber).toBe('98765');
+    // Con número pero sin certificado verificado: la ficha se ve, las habitaciones no se venden.
+    expect(pub.body.lodgingEnabled).toBe(false);
+    expect((await anon.get(`/businesses/${ok.body.slug}/rooms`)).status).toBe(404);
+  });
+
+  it('las habitaciones se habilitan al verificar el certificado de RNT y vuelven a pendiente si cambia el número', async () => {
+    const { ownerC, adminC } = await dueñoYAdmin();
+    const ok = await ownerC.post('/me/businesses', negocio(refs.hotel, { rntNumber: '55555' }));
+    expect(ok.status).toBe(201);
+    await ctx.prisma.business.update({ where: { id: ok.body.id }, data: { status: 'ACTIVE', paidThrough: new Date(Date.now() + 30 * 86_400_000) } });
+    const doc = await ctx.prisma.businessVerificationDoc.create({
+      data: { businessId: ok.body.id, type: 'RNT', storageKey: `prueba/${uniq()}.pdf`, originalName: 'rnt.pdf', mimeType: 'application/pdf', sizeBytes: 1000, sha256: '0'.repeat(64) },
+    });
+    const anon = await new Client(ctx.app).init();
+    expect((await anon.get(`/businesses/${ok.body.slug}/rooms`)).status).toBe(404);
+    expect((await adminC.patch(`/admin/business-verifications/${doc.id}`, { decision: 'VERIFIED' })).status).toBe(200);
+    const pub = await anon.get(`/businesses/${ok.body.slug}`);
+    expect(pub.body.lodgingEnabled).toBe(true);
+    expect(pub.body.rntVerified).toBe(true);
+    expect((await anon.get(`/businesses/${ok.body.slug}/rooms`)).status).toBe(200);
+
+    expect((await ownerC.patch(`/me/businesses/${ok.body.id}`, { rntNumber: '66666' })).status).toBe(200);
+    expect((await ctx.prisma.business.findUniqueOrThrow({ where: { id: ok.body.id } })).rntVerifiedAt).toBeNull();
   });
 });
 
@@ -137,7 +160,7 @@ describe('Fotos por negocio y por habitación', () => {
     const { owner, ownerC } = await dueñoYAdmin();
     const b = await ctx.prisma.business.create({
       data: {
-        ownerId: owner.id, slug: `f-${uniq()}`, name: 'Hotel Fotos', categoryId: refs.hotel, destinationId: refs.destinationId, planId: refs.planId, rntNumber: '55555',
+        ownerId: owner.id, slug: `f-${uniq()}`, name: 'Hotel Fotos', categoryId: refs.hotel, destinationId: refs.destinationId, planId: refs.planId, rntNumber: '55555', rntVerifiedAt: new Date(),
         description: 'Hotel de prueba con piscina.', address: 'Vereda 2', phone: '+573105551234', status: 'ACTIVE', paidThrough: new Date(Date.now() + 30 * 86_400_000),
       },
     });

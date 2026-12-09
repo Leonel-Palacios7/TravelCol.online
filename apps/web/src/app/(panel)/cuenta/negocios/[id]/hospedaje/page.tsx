@@ -29,6 +29,13 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
       <PanelTitle title={`Hospedaje · ${b.name}`} actions={<Link href="/cuenta/negocios" className="btn-ghost">Volver a mis negocios</Link>}>
         Publica tus habitaciones, ajusta precios por temporada y recibe reservas pagadas. TravelCol no cobra comisión: te transferimos el total menos el costo de Wompi.
       </PanelTitle>
+      {!b.rntVerifiedAt && (
+        <p className="mb-4 rounded-xl bg-coral-600/10 p-3 text-sm text-coral-600" data-testid="aviso-rnt">
+          {b.rntNumber
+            ? <>Tu RNT n.º {b.rntNumber} está pendiente de verificación. Sube el certificado en <Link href={`/cuenta/negocios/${b.id}/verificacion`} className="font-semibold underline">Verificar negocio</Link>: hasta entonces las habitaciones no se muestran ni se pueden reservar (Ley 2068 de 2020, art. 38).</>
+            : <>Para vender habitaciones necesitas el Registro Nacional de Turismo (Ley 2068 de 2020, art. 38). Escríbelo en <Link href={`/cuenta/negocios/${b.id}`} className="font-semibold underline">los datos de tu negocio</Link> y sube el certificado en Verificar negocio.</>}
+        </p>
+      )}
       {b.status !== 'ACTIVE' && (
         <p className="mb-4 rounded-xl bg-miel-100 p-3 text-sm">Tu negocio aún no está publicado: las habitaciones se mostrarán cuando esté al día con su mensualidad.</p>
       )}

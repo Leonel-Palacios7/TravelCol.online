@@ -770,6 +770,8 @@ async function seedDemoMedia() {
   const rnt: Record<string, string> = { 'demo-hotel-mirador-del-rio': '00000001', 'demo-hotel-hacienda-los-naranjos': '00000002' };
   for (const [slug, numero] of Object.entries(rnt)) {
     await prisma.business.updateMany({ where: { slug, rntNumber: null }, data: { rntNumber: numero } });
+    // Hoteles DEMO: RNT verificado para poder probar reservas (la Ley 2068 de 2020 lo exige a los reales).
+    await prisma.business.updateMany({ where: { slug, rntVerifiedAt: null }, data: { rntVerifiedAt: new Date() } });
   }
   for (const [slug, fotos] of Object.entries(negocios)) {
     const b = await prisma.business.findUnique({ where: { slug }, select: { id: true, _count: { select: { media: true } } } });

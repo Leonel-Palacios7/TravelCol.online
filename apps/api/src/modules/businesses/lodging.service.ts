@@ -161,7 +161,7 @@ export class LodgingService {
   /** Habitaciones activas de un hotel publicado; con fechas, cotiza y calcula disponibilidad. */
   async publicRooms(slug: string, stay?: { checkIn: string; checkOut: string; guests: number }) {
     // Sin RNT no se publica ni se vende hospedaje (Ley 2068 de 2020, art. 38).
-    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', rntNumber: { not: null }, category: { supportsLodging: true } }, select: { id: true, lodgingCancellationPolicy: true } });
+    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', rntNumber: { not: null }, rntVerifiedAt: { not: null }, category: { supportsLodging: true } }, select: { id: true, lodgingCancellationPolicy: true } });
     if (!b) throw new NotFoundException('Hospedaje no encontrado o no disponible');
     const rooms = await this.prisma.lodgingRoom.findMany({ where: { businessId: b.id, isActive: true }, orderBy: { sortOrder: 'asc' }, select: roomPublicSelect });
     const cancellation = { policy: b.lodgingCancellationPolicy, description: describeCancellationPolicy(b.lodgingCancellationPolicy) };
@@ -206,9 +206,10 @@ export class LodgingService {
       if (!locked) throw new NotFoundException('Habitación no disponible');
       const room = await tx.lodgingRoom.findUniqueOrThrow({
         where: { id: input.roomId },
-        include: { business: { select: { id: true, name: true, status: true, ownerId: true, rntNumber: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
+        include: { business: { select: { id: true, name: true, status: true, ownerId: true, rntNumber: true, rntVerifiedAt: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
       });
       if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging || !room.business.rntNumber) throw new NotFoundException('Hospedaje no disponible');
+      if (!room.business.rntVerifiedAt) throw new ConflictException('Este hospedaje aún no tiene su RNT verificado y no puede recibir reservas (Ley 2068 de 2020, art. 38).');
       // El dueño SÍ puede reservar en su hotel (Leonel, 9-dic-2026); no puede reseñarse ni ganar el sello.
       if (input.guests > room.maxGuests) throw new BadRequestException(`Esta habitación admite hasta ${room.maxGuests} huéspedes`);
 

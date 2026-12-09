@@ -166,6 +166,11 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </p>
           )}
           </div>
+          {b.category.supportsLodging && !b.lodgingEnabled && (
+            <p className="mt-8 rounded-xl bg-miel-100 p-4 text-sm text-tinta" data-testid="rnt-pendiente">
+              Las reservas en línea de este hospedaje se habilitan cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.
+            </p>
+          )}
           {hospedaje && hospedaje.rooms.length > 0 && (
             <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
           )}
@@ -234,7 +239,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" /></dt><dd>{b.openingHours}{b.weeklyHours?.length ? <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">Ver por día</a> : null}</dd></div>
               )}
               {b.rntNumber && (
-                <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label="Registro Nacional de Turismo" /></dt><dd>RNT n.º {b.rntNumber}<span className="block text-xs text-pizarra">Registro Nacional de Turismo (Ley 2068 de 2020)</span></dd></div>
+                <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label="Registro Nacional de Turismo" /></dt><dd>RNT n.º {b.rntNumber}<span className="block text-xs text-pizarra">Registro Nacional de Turismo (Ley 2068 de 2020){b.rntVerified ? ' · verificado por TravelCol' : ''}</span></dd></div>
               )}
               {b.website && (
                 <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>

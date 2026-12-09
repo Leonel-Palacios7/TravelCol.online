@@ -936,6 +936,8 @@ model Business {
   responseMinutes           Int?               @map("response_minutes")
   /// Número del Registro Nacional de Turismo. Obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38).
   rntNumber                 String?            @map("rnt_number") @db.VarChar(10)
+  /// Cuándo la administración verificó el certificado de RNT. Sin esto no se venden habitaciones.
+  rntVerifiedAt             DateTime?          @map("rnt_verified_at") @db.Timestamptz(3)
   /// Meses que cubre cada cuota (1, 6, 12, 24, 36, 48 o el número que elija, 1–48). Sin descuento.
   billingMonths             Int                @default(1) @map("billing_months")
   createdAt                 DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)

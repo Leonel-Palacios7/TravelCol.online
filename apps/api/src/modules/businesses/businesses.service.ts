@@ -31,7 +31,7 @@ const RNT_REQUIRED = 'Los hoteles y hospedajes deben indicar su número de Regis
 export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
-  verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true,
+  verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true, rntVerifiedAt: true,
   media: { orderBy: { sortOrder: 'asc' }, take: 12, select: { id: true, storageKey: true, alt: true, credit: true } },
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
@@ -46,7 +46,7 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, media, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, media, ...rest } = b;
   const photos = media.map((m) => ({ id: m.id, url: mediaUrl(m.storageKey), alt: m.alt, credit: m.credit }));
   return {
     ...rest,
@@ -57,6 +57,9 @@ export function toPublicBusiness(b: PublicRow) {
     location: latitude != null && longitude != null ? { lat: Number(latitude), lng: Number(longitude) } : null,
     rating: { avg: Number(ratingAvg), count: b.ratingCount },
     verified: verifiedAt != null,
+    /** RNT verificado por la administración: muestra el sello y habilita la venta de habitaciones. */
+    rntVerified: rntVerifiedAt != null,
+    lodgingEnabled: b.category.supportsLodging && rntVerifiedAt != null,
   };
 }
 
@@ -223,8 +226,10 @@ export class BusinessesService {
     if (input.categoryId || input.destinationId || input.planId) await this.assertRefs(input.categoryId, input.destinationId, input.planId);
     const category = await this.prisma.businessCategory.findUnique({ where: { id: input.categoryId ?? b.categoryId }, select: { supportsLodging: true } });
     if (category?.supportsLodging && !(input.rntNumber ?? b.rntNumber)) throw new BadRequestException(RNT_REQUIRED);
+    // Si cambia el número de RNT, hay que volver a verificarlo antes de vender habitaciones.
+    const rntChanged = input.rntNumber !== undefined && (input.rntNumber ?? null) !== b.rntNumber;
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: toBusinessData(input) });
+      await tx.business.update({ where: { id }, data: { ...toBusinessData(input), ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
       if (input.billingMonths && input.billingMonths !== b.billingMonths) await this.repriceOpenInvoices(tx, id, input.billingMonths);
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
     });

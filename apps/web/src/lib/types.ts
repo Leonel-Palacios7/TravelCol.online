@@ -66,6 +66,7 @@ export interface BusinessPublic {
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   lodgingFromCop: number | null;
   verified: boolean; responseRate: number | null; responseMinutes: number | null;
+  /** RNT verificado por la administración; sin él no se venden habitaciones. */ rntVerified?: boolean; lodgingEnabled?: boolean;
   category: { slug: string; name: string; icon: string; adultsOnly: boolean; supportsLodging: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
@@ -81,7 +82,7 @@ export interface MyBusiness {
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
-  rntNumber?: string | null; billingMonths?: number;
+  rntNumber?: string | null; rntVerifiedAt?: string | null; billingMonths?: number;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
