@@ -9,7 +9,7 @@ import type {
 } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
-import { randomToken, sha256 } from '../../common/crypto';
+import { randomToken, sha256, hashIp } from '../../common/crypto';
 import { env } from '../../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from './session.service';
@@ -77,7 +77,7 @@ export class AuthService {
         const doc = latest(type);
         if (doc) {
           await tx.consentRecord.create({
-            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: null },
+            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: hashIp(meta.ip) },
           });
         }
       }

@@ -23,6 +23,12 @@ x-api-env: &api-env
   SWAGGER_ENABLED: "false"
   REDIS_URL: redis://:${VALKEY_PASSWORD}@valkey:6379/0
   MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Define MFA_ENCRYPTION_KEY}
+  # Correo real: resend o postmark (log deja los correos pendientes en producción).
+  MAIL_DRIVER: ${MAIL_DRIVER:-log}
+  MAIL_API_KEY: ${MAIL_API_KEY:-}
+  MAIL_FROM: ${MAIL_FROM:-TravelCol.online <no-responder@travelcol.online>}
+  MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+  OPS_ALERT_WEBHOOK_URL: ${OPS_ALERT_WEBHOOK_URL:-}
 
 
 services:
@@ -114,6 +120,15 @@ services:
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://api:4000
+      EMPRESA_RAZON_SOCIAL: ${EMPRESA_RAZON_SOCIAL:-}
+      EMPRESA_NIT: ${EMPRESA_NIT:-}
+      EMPRESA_RNT: ${EMPRESA_RNT:-}
+      EMPRESA_DOMICILIO: ${EMPRESA_DOMICILIO:-}
+      EMPRESA_CORREO: ${EMPRESA_CORREO:-}
+      EMPRESA_TELEFONO: ${EMPRESA_TELEFONO:-}
+      ANALYTICS_PROVIDER: ${ANALYTICS_PROVIDER:-}
+      ANALYTICS_SCRIPT_URL: ${ANALYTICS_SCRIPT_URL:-}
+      ANALYTICS_SITE_ID: ${ANALYTICS_SITE_ID:-}
     depends_on:
       api: { condition: service_healthy }
     networks: [interna]

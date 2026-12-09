@@ -10,6 +10,7 @@ import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
 import { TrustService } from '../businesses/trust.service';
 import { PayoutsService } from '../payouts/payouts.service';
+import { OpsAlertsService } from './ops-alerts.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -51,6 +52,7 @@ export class JobsService {
     private readonly lodging: LodgingService,
     private readonly trust: TrustService,
     private readonly payouts: PayoutsService,
+    private readonly alerts: OpsAlertsService,
   ) {}
 
   /** Envía a Wompi los pagos a proveedores y hoteles y consulta los que están en el banco. */
@@ -107,5 +109,11 @@ export class JobsService {
       const r = await this.prisma.idempotencyRecord.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - IDEMPOTENCY_TTL_MS) } } });
       return r.count;
     });
+  }
+
+  /** Pagos atascados, firmas inválidas, correos y pagos a proveedores fallidos. */
+  @Interval(15 * 60_000)
+  opsAlerts() {
+    return this.once('alertas-operacion', () => this.alerts.check());
   }
 }

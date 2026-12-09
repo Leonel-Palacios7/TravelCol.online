@@ -86,10 +86,23 @@ const envSchema = z
      */
     PAYMENTS_SIMULATOR: bool.default(false),
     // ---- Correo ----
-    MAIL_DRIVER: z.enum(['log', 'disabled']).default('log'),
+    /** log = solo desarrollo (vista previa en archivos); resend o postmark = envío real por API. */
+    MAIL_DRIVER: z.enum(['log', 'disabled', 'resend', 'postmark']).default('log'),
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),
+    MAIL_API_KEY: z.string().default(''),
+    MAIL_REPLY_TO: z.string().email().optional().or(z.literal('').transform(() => undefined)),
+    // ---- Alertas de operación ----
+    /**
+     * URL de un webhook entrante (Slack, Discord, Google Chat o Microsoft Teams) que recibe
+     * avisos de pagos atascados, firmas de webhook inválidas, correos fallidos y pagos a
+     * proveedores rechazados. Vacía: las alertas solo llegan a las notificaciones de administración.
+     */
+    OPS_ALERT_WEBHOOK_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
+    if ((env.MAIL_DRIVER === 'resend' || env.MAIL_DRIVER === 'postmark') && !env.MAIL_API_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_API_KEY'], message: `Obligatoria con MAIL_DRIVER=${env.MAIL_DRIVER}` });
+    }
     if (env.NODE_ENV !== 'production') return;
     if (env.PAYMENTS_SIMULATOR) {
       ctx.addIssue({ code: 'custom', path: ['PAYMENTS_SIMULATOR'], message: 'El simulador de pagos no se puede usar en producción' });

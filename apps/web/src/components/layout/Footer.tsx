@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, CreditCard, Globe, Headset, Landmark, Lock, Mai
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
+import { empresa, lineaLegal } from '@/lib/empresa';
 import { TornEdge } from '../ui/TornEdge';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
@@ -63,6 +64,7 @@ const GARANTIAS = [
 ];
 
 export function Footer() {
+  const legal = lineaLegal(empresa());
   return (
     <footer className="relative mt-24 text-white/85">
       {/* Llamado a la acción sobre foto */}
@@ -182,7 +184,13 @@ export function Footer() {
         </div>
         <div className="relative border-t border-white/10">
           <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-center text-xs text-white/55 sm:flex-row sm:text-left">
-            <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+            <div>
+              <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+              {legal.length > 0 && <p className="mt-1 text-white/45">{legal.join(' · ')}</p>}
+              <p className="mt-1">
+                <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-naranja-200 hover:underline">Superintendencia de Industria y Comercio</a>
+              </p>
+            </div>
             <p>Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.</p>
             <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
           </div>

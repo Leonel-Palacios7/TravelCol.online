@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Header } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { paginationSchema, serviceSearchSchema } from '@travelcol/contracts';
@@ -14,16 +14,19 @@ const availabilityQuery = z.object({ from: z.iso.date().optional(), days: z.coer
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
+  @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
   @Get('destinations')
   destinations() {
     return this.catalog.destinations();
   }
 
+  @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
   @Get('destinations/:slug')
   destination(@Param('slug') slug: string) {
     return this.catalog.destination(slug);
   }
 
+  @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
   @Get('categories')
   categories() {
     return this.catalog.categories();

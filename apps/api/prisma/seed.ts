@@ -710,7 +710,24 @@ async function main() {
   await seedDemoRooms();
   await seedDemoTrust();
   await seedDemoActivity(prisma, demoPw);
+  await seedDemoConsents();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
+}
+
+/**
+ * Las cuentas demo aceptan la versión vigente de términos y datos (como al registrarse), para que
+ * el panel no les pida aceptarla. Idempotente.
+ */
+async function seedDemoConsents() {
+  const docs = await prisma.legalDocumentVersion.findMany({ where: { version: LEGAL_VERSION } });
+  const users = await prisma.user.findMany({ where: { email: { endsWith: '@travelcol.local' } }, select: { id: true, role: true } });
+  for (const u of users) {
+    for (const d of docs) {
+      if (d.type === 'CANCELLATION' || (d.type === 'PROVIDER_TERMS' && u.role !== 'PROVIDER')) continue;
+      const exists = await prisma.consentRecord.findFirst({ where: { userId: u.id, legalDocumentId: d.id, granted: true }, select: { id: true } });
+      if (!exists) await prisma.consentRecord.create({ data: { userId: u.id, legalDocumentId: d.id, purpose: d.type, granted: true } });
+    }
+  }
 }
 
 /** Campos de descuento de una experiencia demo (vigencia contada desde hoy). */

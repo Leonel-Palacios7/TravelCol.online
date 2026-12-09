@@ -38,7 +38,10 @@ Los archivos de ejemplo son `apps/api/.env.example`, `apps/web/.env.example` y `
 | `WOMPI_API_URL` | `https://sandbox.wompi.co/v1` | | `https://production.wompi.co/v1` en producción |
 | `WOMPI_CHECKOUT_URL` | `https://checkout.wompi.co/p/` | | Web Checkout |
 | `WOMPI_VERIFY_WITH_API` | `false` | | Confirmar cada evento consultando a Wompi (recomendado en producción) |
-| `MAIL_DRIVER` | `log` | | `log` (registro y `email_outbox`) o `disabled`. **Falta un proveedor real** |
+| `MAIL_DRIVER` | `log` | | `resend` o `postmark` envían de verdad por API (sin dependencias). `log` guarda una vista previa (solo desarrollo; en producción deja los correos pendientes). `disabled` no despacha |
+| `MAIL_API_KEY` | | Con `resend`/`postmark` | Llave del proveedor. Antes de enviar, verifica el dominio del remitente (SPF, DKIM y DMARC) |
+| `MAIL_REPLY_TO` | | | Correo de respuesta (por ejemplo, soporte) |
+| `OPS_ALERT_WEBHOOK_URL` | | | Webhook de Slack, Discord, Google Chat o Teams para alertas de operación (cada 15 min: pagos atascados, firmas inválidas, correos y pagos a proveedores fallidos). Sin él, las alertas llegan solo a las notificaciones de administración |
 | `MAIL_FROM` | `TravelCol.online <no-responder@travelcol.online>` | | Remitente |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `admin@travelcol.local` / — | **Sí** | Administrador inicial. La contraseña es obligatoria en producción |
 | `SEED_DEMO` | `false` | | Datos de demostración (prohibidos en producción) |
@@ -60,3 +63,12 @@ Ninguna variable `NEXT_PUBLIC_*` puede contener secretos, porque llegan al naveg
 - No se versionan: `.gitignore` excluye `.env*` salvo los ejemplos, y `.dockerignore` también los excluye.
 - En el servidor se guardan en `infrastructure/.env` con permisos `600`, o mejor en el gestor de secretos del proveedor de nube.
 - Rotación: cambia el secreto en Wompi y en el servidor y reinicia la API. Si cambias `IP_HASH_SALT`, los hashes antiguos dejan de poder correlacionarse, y es aceptable.
+
+## Web: datos de la empresa y analítica
+
+Variables del servidor de la web (no llegan al navegador):
+
+| Variable | Uso |
+|---|---|
+| `EMPRESA_RAZON_SOCIAL`, `EMPRESA_NIT`, `EMPRESA_RNT`, `EMPRESA_DOMICILIO`, `EMPRESA_CORREO`, `EMPRESA_TELEFONO` | Datos legales en el pie de página (Ley 1480, art. 50). Se muestran solo los definidos |
+| `ANALYTICS_PROVIDER` (`plausible` o `umami`), `ANALYTICS_SCRIPT_URL`, `ANALYTICS_SITE_ID` | Analítica sin cookies. Vacías: no se carga ningún script. La CSP permite solo ese origen |

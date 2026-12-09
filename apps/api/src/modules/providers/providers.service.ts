@@ -43,6 +43,15 @@ export class ProvidersService {
           destinationId: destination.id,
         },
       });
+      // La casilla «acepto las condiciones para proveedores» queda registrada con su versión (Ley 527).
+      const terms = await this.prisma.legalDocumentVersion.findFirst({
+        where: { type: 'PROVIDER_TERMS', publishedAt: { lte: new Date() } },
+        orderBy: { publishedAt: 'desc' },
+        select: { id: true },
+      });
+      if (terms) {
+        await this.prisma.consentRecord.create({ data: { userId: user.id, legalDocumentId: terms.id, purpose: 'PROVIDER_TERMS', granted: true } });
+      }
       await this.notifications.notifyAdmins({ type: 'PROVIDER_APPLICATION', title: 'Nueva solicitud de proveedor', body: input.businessName, link: '/admin/proveedores' });
       await this.audit.log({ actorId: user.id, action: 'PROVIDER_APPLICATION_SUBMITTED', entityType: 'ProviderApplication', entityId: app.id });
       return { id: app.id, status: app.status };

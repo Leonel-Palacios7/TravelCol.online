@@ -108,13 +108,13 @@ export function renderSaleEmail(e: SaleEmail, webUrl: string): { html: string; t
         <p style="margin:0;color:${C.tinta};font-size:16px;">Hola, <strong>${esc(e.nombre)}</strong>:</p>
         <p style="margin:12px 0 0;color:${C.tinta};font-size:15px;line-height:1.6;">${esc(e.intro)}</p>
       </td></tr>
-      <tr><td style="padding:16px 32px 24px;">
+      ${filas || total ? `<tr><td style="padding:16px 32px 24px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.naranjaClaro};border-radius:16px;">
           <tr><td style="padding:18px 22px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${filas}${total}</table>
           </td></tr>
         </table>
-      </td></tr>
+      </td></tr>` : '<tr><td style="height:16px;"></td></tr>'}
       ${boton}
       ${notas}
       <tr><td style="padding:22px 32px;background:${C.crema};border-top:1px solid #f3e9df;">
@@ -149,4 +149,40 @@ export function renderSaleEmail(e: SaleEmail, webUrl: string): { html: string; t
   ].join('\n');
 
   return { html, text };
+}
+
+/**
+ * Correos de cuenta y soporte (verificación, contraseña, PQR, mensajes): se arman con la misma
+ * plantilla de marca a partir de la plantilla y los datos guardados en la bandeja de salida.
+ */
+export function renderTransactionalEmail(
+  template: string,
+  subject: string,
+  payload: Record<string, unknown>,
+  webUrl: string,
+): { html: string; text: string } {
+  const str = (k: string) => (typeof payload[k] === 'string' ? (payload[k] as string) : '');
+  const abs = (link: string) => (/^https?:\/\//.test(link) ? link : `${webUrl}${link}`);
+  const base = { nombre: str('nombre') || 'viajero', detalle: [] as [string, string][], motivo: 'Recibes este correo porque tienes una cuenta o una solicitud en TravelCol.online.' };
+  let e: SaleEmail;
+  switch (template) {
+    case 'EMAIL_VERIFICATION':
+      e = { ...base, etiqueta: 'Confirma tu correo', titulo: 'Activa tu cuenta', intro: 'Toca el botón para confirmar tu correo. El enlace vence en 24 horas. Si no creaste una cuenta, ignora este mensaje.', boton: { texto: 'Confirmar mi correo', url: abs(str('link')) } };
+      break;
+    case 'PASSWORD_RESET':
+      e = { ...base, etiqueta: 'Seguridad', titulo: 'Restablece tu contraseña', intro: 'Recibimos una solicitud para cambiar tu contraseña. El enlace vence pronto y solo sirve una vez. Si no fuiste tú, ignora este correo: tu contraseña sigue igual.', boton: { texto: 'Crear una contraseña nueva', url: abs(str('link')) } };
+      break;
+    case 'PQR_RECEIVED':
+      e = { ...base, etiqueta: 'Solicitud recibida', titulo: `Radicado ${str('radicado')}`, intro: 'Recibimos tu petición, queja o reclamo. Guarda el número de radicado: te responderemos dentro de los plazos legales.', detalle: [['Radicado', str('radicado')]] };
+      break;
+    case 'PQR_RESPONSE':
+      e = { ...base, etiqueta: 'Respuesta a tu solicitud', titulo: `Radicado ${str('radicado')}`, intro: str('response'), detalle: [['Radicado', str('radicado')]] };
+      break;
+    case 'business-message':
+      e = { ...base, etiqueta: 'Mensaje nuevo', titulo: subject, intro: `Tienes un mensaje nuevo sobre ${str('business')}. Respóndelo desde tu cuenta.`, boton: { texto: 'Ver el mensaje', url: abs(str('link')) } };
+      break;
+    default:
+      e = { ...base, etiqueta: 'TravelCol.online', titulo: subject, intro: str('mensaje') || subject, ...(str('link') ? { boton: { texto: 'Abrir', url: abs(str('link')) } } : {}) };
+  }
+  return renderSaleEmail(e, webUrl);
 }

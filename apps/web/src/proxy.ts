@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { analyticsConfig } from './lib/analytics';
 
 /**
  * Política de seguridad de contenido (CSP) estricta con un nonce por petición.
@@ -15,7 +16,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 const MAP_TILES_ORIGIN = 'https://tile.openstreetmap.org';
 const WOMPI_CHECKOUT_ORIGIN = process.env.NEXT_PUBLIC_WOMPI_CHECKOUT_ORIGIN ?? 'https://checkout.wompi.co';
 
-export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'development') {
+export function buildCsp(
+  nonce: string,
+  isDev = process.env.NODE_ENV === 'development',
+  analyticsOrigin = analyticsConfig()?.origin,
+) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
@@ -23,7 +28,8 @@ export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'develo
     // Teselas del mapa de negocios (Leaflet + OpenStreetMap). Ver docs/directorio-negocios.md.
     `img-src 'self' data: blob: ${MAP_TILES_ORIGIN}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    // Analítica opcional (src/lib/analytics.ts): el script lleva nonce; aquí solo se permite su envío.
+    `connect-src 'self'${analyticsOrigin ? ` ${analyticsOrigin}` : ''}`,
     `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",

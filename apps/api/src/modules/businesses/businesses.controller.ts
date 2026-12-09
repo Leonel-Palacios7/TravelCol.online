@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFiles, UseInterceptors, Header } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -28,6 +28,7 @@ export class BusinessesController {
     private readonly discovery: BusinessDiscoveryService,
   ) {}
 
+  @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
   @Get('business-categories')
   categories() {
     return this.businesses.categories();

@@ -1,13 +1,51 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { z } from 'zod';
 import type { updateProfileSchema } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
-import { humanCode } from '../../common/crypto';
+import { hashIp, humanCode } from '../../common/crypto';
+import type { UserRole } from '../../generated/prisma/client';
 import { cardInclude, publicServiceWhere, toCard } from '../catalog/catalog.mapper';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Documentos que el usuario debe aceptar según su rol (Ley 1581 y Ley 1480: aceptación vigente). */
+  private legalTypes(role: UserRole) {
+    return role === 'PROVIDER' ? (['TERMS', 'PRIVACY', 'PROVIDER_TERMS'] as const) : (['TERMS', 'PRIVACY'] as const);
+  }
+
+  /**
+   * Versiones vigentes que el usuario aún no ha aceptado. Cuando se publica una versión nueva de
+   * los términos o de la política de datos, aparece aquí y el panel pide aceptarla.
+   */
+  async legalPending(userId: string, role: UserRole) {
+    const types = this.legalTypes(role);
+    const docs = await this.prisma.legalDocumentVersion.findMany({
+      where: { type: { in: [...types] }, publishedAt: { lte: new Date() } },
+      orderBy: { publishedAt: 'desc' },
+      select: { id: true, type: true, version: true, title: true, publishedAt: true },
+    });
+    const latest = types.map((t) => docs.find((d) => d.type === t)).filter((d): d is (typeof docs)[number] => !!d);
+    if (!latest.length) return [];
+    const accepted = await this.prisma.consentRecord.findMany({
+      where: { userId, granted: true, legalDocumentId: { in: latest.map((d) => d.id) } },
+      select: { legalDocumentId: true },
+    });
+    const ok = new Set(accepted.map((a) => a.legalDocumentId));
+    return latest.filter((d) => !ok.has(d.id));
+  }
+
+  /** Registra la aceptación de las versiones vigentes indicadas (con la IP en hash, como en el registro). */
+  async acceptLegal(userId: string, role: UserRole, documentIds: string[], ip?: string) {
+    const pending = await this.legalPending(userId, role);
+    const valid = pending.filter((d) => documentIds.includes(d.id));
+    if (valid.length !== documentIds.length) throw new BadRequestException('Alguno de los documentos no está vigente o ya fue aceptado');
+    await this.prisma.consentRecord.createMany({
+      data: valid.map((d) => ({ userId, legalDocumentId: d.id, purpose: d.type, granted: true, ipHash: hashIp(ip) })),
+    });
+    return { accepted: valid.length };
+  }
 
   async update(userId: string, input: z.output<typeof updateProfileSchema>) {
     await this.prisma.user.update({
