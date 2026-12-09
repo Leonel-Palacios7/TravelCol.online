@@ -101,6 +101,19 @@ describe('Archivos', () => {
     expect((await c.get(`/providers/me/documents/${doc.id}/file`)).status).toBe(200);
   });
 
+  it('los documentos solo se aceptan en PDF, aunque la foto venga renombrada como .pdf', async () => {
+    const { user } = await createProvider(ctx.prisma);
+    const c = await login(ctx.app, user.email);
+    const subir = (buf: Buffer, nombre: string, tipo: string) =>
+      c.agent.post('/api/v1/providers/me/documents').set('X-CSRF-Token', c.csrf).field('type', 'RNT').attach('file', buf, { filename: nombre, contentType: tipo });
+    for (const [buf, nombre, tipo] of [[PNG, 'rnt.png', 'image/png'], [JPEG_CON_GPS, 'cedula.jpg', 'image/jpeg'], [PNG, 'rnt.pdf', 'application/pdf']] as const) {
+      const r = await subir(buf, nombre, tipo);
+      expect(r.status).toBe(400);
+      expect(JSON.stringify(r.body)).toContain('Solo se permiten documentos en PDF');
+    }
+    expect(await ctx.prisma.providerDocument.count({ where: { provider: { userId: user.id } } })).toBe(0);
+  });
+
   it('entrada inválida produce 400 con detalle en español', async () => {
     const { user } = await createProvider(ctx.prisma);
     const c = await login(ctx.app, user.email);

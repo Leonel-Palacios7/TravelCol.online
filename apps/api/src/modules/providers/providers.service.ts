@@ -9,7 +9,6 @@ import { validateUpload } from '../storage/file-validation';
 import { NotificationsService } from '../notifications/notifications.service';
 import { FinanceService } from '../finance/finance.service';
 import { ProviderAccessService } from './provider-access.service';
-import { sanitizeImage } from '../storage/image-sanitizer';
 
 @Injectable()
 export class ProvidersService {
@@ -104,8 +103,8 @@ export class ProvidersService {
     const p = await this.access.provider(userId, { requireApproved: false });
     const detected = validateUpload(file, 'document');
     const key = `private/providers/${p.id}/${randomUUID()}.${detected.ext}`;
-    // Las fotos de documentos (cédula, RNT) también pierden EXIF; los PDF se guardan tal cual.
-    const content = detected.mime === 'application/pdf' ? file!.buffer : await sanitizeImage(file!.buffer, detected.mime);
+    // Solo PDF (validateUpload ya revisó firma y elementos activos): se guarda tal cual.
+    const content = file!.buffer;
     const stored = await this.storage.put(key, content);
     const doc = await this.prisma.providerDocument.create({
       data: {

@@ -98,7 +98,7 @@ test.describe.serial('Proveedor nuevo: habilitación y publicación con revisió
     await login(page, email, password);
     await page.goto('/proveedor/documentos');
     await page.getByLabel('Tipo de documento').selectOption('RNT');
-    await page.locator('#doc-file').setInputFiles(photo);
+    await page.locator('#doc-file').setInputFiles(path.join(__dirname, 'fixtures/documento-prueba.pdf'));
     await page.getByRole('button', { name: 'Subir', exact: true }).click();
     await expect(page.getByText('Documento recibido')).toBeVisible();
     await logout(page);

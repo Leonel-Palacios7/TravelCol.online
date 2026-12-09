@@ -13,7 +13,6 @@ import type { AuthUser } from '../../common/auth.decorators';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
 import { validateUpload } from '../storage/file-validation';
-import { sanitizeImage } from '../storage/image-sanitizer';
 import { nombrePublico } from './business-discovery.service';
 
 const URL_RE = /(https?:\/\/|www\.)/i;
@@ -274,7 +273,8 @@ export class TrustService {
     if (pending >= MAX_PENDING_DOCS) throw new ConflictException('Ya tienes documentos en revisión. Espera la respuesta antes de subir más.');
     const detected = validateUpload(file, 'document');
     const key = `private/business-verification/${businessId}/${randomUUID()}.${detected.ext}`;
-    const content = detected.mime === 'application/pdf' ? file!.buffer : await sanitizeImage(file!.buffer, detected.mime);
+    // Solo PDF (validateUpload ya revisó firma y elementos activos): se guarda tal cual.
+    const content = file!.buffer;
     const stored = await this.storage.put(key, content);
     try {
       const doc = await this.prisma.businessVerificationDoc.create({

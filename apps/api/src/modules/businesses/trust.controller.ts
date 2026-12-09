@@ -95,7 +95,7 @@ export class TrustController {
   @Post('me/businesses/:id/verification')
   @Throttle({ default: { limit: env().AUTH_THROTTLE_LIMIT, ttl: env().THROTTLE_TTL_MS } })
   @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'Sube RUT, Cámara de Comercio o RNT (PDF, JPG o PNG) para verificar el negocio' })
+  @ApiOperation({ summary: 'Sube RUT, Cámara de Comercio o RNT (solo PDF, máx. 10 MB) para verificar el negocio' })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
   upload(
     @CurrentUser() u: AuthUser,

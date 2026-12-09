@@ -22,6 +22,7 @@ export function SubirVerificacion({ businessId }: { businessId: string }) {
         const form = new FormData(e.currentTarget);
         const f = form.get('file');
         if (!(f instanceof File) || !f.size) return setError('Adjunta el documento');
+        if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return setError('Solo se aceptan documentos en PDF');
         if (f.size > MAX_BYTES) return setError('El archivo debe pesar máximo 10 MB');
         setBusy(true);
         try {
@@ -42,8 +43,8 @@ export function SubirVerificacion({ businessId }: { businessId: string }) {
         </select>
       </div>
       <div>
-        <label htmlFor="archivo-doc" className="label">Archivo (PDF, JPG o PNG, máx. 10 MB)</label>
-        <input ref={archivo} id="archivo-doc" name="file" type="file" accept="application/pdf,image/jpeg,image/png" className="input file:mr-3 file:rounded-full file:border-0 file:bg-naranja-100 file:px-3 file:py-1 file:text-sm" required />
+        <label htmlFor="archivo-doc" className="label">Archivo PDF (máx. 10 MB)</label>
+        <input ref={archivo} id="archivo-doc" name="file" type="file" accept="application/pdf,.pdf" className="input file:mr-3 file:rounded-full file:border-0 file:bg-naranja-100 file:px-3 file:py-1 file:text-sm" required />
       </div>
       <button type="submit" className="btn-primary" disabled={busy}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}Enviar

@@ -121,6 +121,10 @@ describe('Verificación y reportes', () => {
     const ajeno = await viajero();
     expect((await up(ajeno.c, 'RUT')).status).toBe(404);
     expect((await up(ownerC, 'PASAPORTE')).status).toBe(400);
+    // Solo PDF: una foto del RUT se rechaza.
+    const foto = await ownerC.agent.post(`/api/v1/me/businesses/${b.id}/verification`).set('X-CSRF-Token', ownerC.csrf).field('type', 'RUT')
+      .attach('file', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]), { filename: 'rut.jpg', contentType: 'image/jpeg' });
+    expect(foto.status).toBe(400);
     const r = await up(ownerC, 'RUT');
     expect(r.status).toBe(201);
     // El archivo es privado: el dueño lo descarga, un tercero no.
