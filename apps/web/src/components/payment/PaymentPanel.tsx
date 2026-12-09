@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import { describeCancellationPolicy, type BookingDto, type CheckoutDto } from '@travelcol/contracts';
 import { api, IdempotencyKey } from '@/lib/api-client';
-import { redirectToWompi } from '@/lib/wompi';
+import { pagarConPaypal, redirectToWompi } from '@/lib/wompi';
 import { formatCOP, formatDateTime } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FormAlert } from '@/components/forms/Field';
@@ -95,6 +95,17 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
     }
   }
 
+  async function payPaypal() {
+    setError(null);
+    setStarting(true);
+    try {
+      await pagarConPaypal(api, 'experiencia', booking.id);
+    } catch (e) {
+      setError((e as Error).message);
+      setStarting(false);
+    }
+  }
+
   const expired = booking.status === 'EXPIRED' || (booking.status === 'PENDING_PAYMENT' && left === 0);
   const mm = left !== null ? String(Math.floor(left / 60000)).padStart(2, '0') : '--';
   const ss = left !== null ? String(Math.floor((left % 60000) / 1000)).padStart(2, '0') : '--';
@@ -155,6 +166,10 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
               {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
               Pagar {formatCOP(booking.price.totalCop)} con Wompi
             </button>
+            <button type="button" onClick={payPaypal} disabled={starting} className="btn mt-3 w-full border border-[#003087]/20 bg-[#ffc439] py-3 text-base font-semibold text-[#003087] hover:bg-[#f2ba36]" data-testid="pagar-paypal">
+              Pagar en dólares con PayPal
+            </button>
+            <p className="mt-2 text-center text-xs text-pizarra">PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.</p>
             <p className="mt-3 flex items-center justify-center gap-2 text-xs text-pizarra">
               <ShieldCheck className="h-4 w-4" aria-hidden />Serás redirigido a Wompi. TravelCol no recibe ni guarda los datos de tu tarjeta.
             </p>

@@ -42,6 +42,9 @@ export function ContactForm({ initialType }: { initialType?: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="fullName" label="Nombre completo" error={e.fullName?.message}><input id="fullName" autoComplete="name" className="input" aria-invalid={!!e.fullName} {...register('fullName')} /></Field>
         <Field id="email" label="Correo electrónico" error={e.email?.message}><input id="email" type="email" autoComplete="email" className="input" aria-invalid={!!e.email} {...register('email')} /></Field>
+        <Field id="phone" label="Celular" error={e.phone?.message} hint="Obligatorio. Te llamamos o escribimos solo para atender esta solicitud.">
+          <input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="300 123 4567" required aria-required="true" className="input" aria-invalid={!!e.phone} {...register('phone')} />
+        </Field>
       </div>
       <Field id="type" label="Tipo de solicitud" error={e.type?.message}>
         <select id="type" className="input" {...register('type')}>{PQR_TYPES.map((t) => <option key={t} value={t}>{LABELS.pqrType[t]}</option>)}</select>

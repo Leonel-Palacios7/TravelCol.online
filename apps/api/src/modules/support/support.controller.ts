@@ -31,6 +31,7 @@ export class SupportController {
         userId: req.user?.id ?? null,
         fullName: body.fullName,
         email: body.email,
+        phone: body.phone,
         type: body.type,
         subject: body.subject,
         message: body.message,

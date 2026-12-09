@@ -13,7 +13,7 @@ export function TarjetaOfertaHospedaje({ oferta: o }: { oferta: OffersResponse['
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave hover:ring-naranja-500" data-testid="oferta-hospedaje">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">
-        <Foto foto={fotoNegocio(o.business.category.slug)} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
+        <Foto foto={o.cover ? undefined : fotoNegocio(o.business.category.slug)} src={o.cover?.url} alt={o.cover?.alt} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-selva-950/55 to-transparent" aria-hidden />
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <InsigniaOferta percent={o.promo.percent} className="text-xs" />

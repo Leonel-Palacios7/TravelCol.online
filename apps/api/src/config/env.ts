@@ -60,10 +60,24 @@ const envSchema = z
     /** Consulta el estado de la transacción en la API de Wompi antes de confirmar. */
     WOMPI_VERIFY_WITH_API: bool.default(false),
     // ---- Correo ----
-    MAIL_DRIVER: z.enum(['log', 'disabled']).default('log'),
+    /** log: solo registra (desarrollo); smtp: envía con SMTP_URL (SES, Brevo, Postmark, Gmail Workspace…). */
+    MAIL_DRIVER: z.enum(['log', 'smtp', 'disabled']).default('log'),
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),
+    /** smtps://usuario:clave@servidor:465 o smtp://usuario:clave@servidor:587 */
+    SMTP_URL: z.string().default(''),
+    /** Carpeta donde, en desarrollo, se guarda el HTML de cada correo para revisarlo en el navegador. */
+    MAIL_PREVIEW_DIR: z.string().default(''),
+    // ---- PayPal (reservas de turistas extranjeros, cobro en USD) ----
+    PAYPAL_CLIENT_ID: z.string().default(''),
+    PAYPAL_CLIENT_SECRET: z.string().default(''),
+    PAYPAL_WEBHOOK_ID: z.string().default(''),
+    PAYPAL_API_URL: z.url().default('https://api-m.sandbox.paypal.com'),
+    PAYPAL_ENV: z.enum(['SANDBOX', 'PRODUCTION']).default('SANDBOX'),
+    /** Pesos por dólar con los que se convierte el total. Actualízalo con la TRM vigente + margen cambiario. */
+    PAYPAL_COP_PER_USD: z.coerce.number().min(1000).max(20000).default(4200),
   })
   .superRefine((env, ctx) => {
+    if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_URL) ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'MAIL_DRIVER=smtp requiere SMTP_URL' });
     if (env.NODE_ENV !== 'production') return;
     const required: Array<keyof typeof env> = [
       'WOMPI_PUBLIC_KEY',

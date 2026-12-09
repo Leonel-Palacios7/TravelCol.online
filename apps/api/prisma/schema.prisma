@@ -560,6 +560,8 @@ model Payment {
   environment           PaymentEnvironment
   amountInCents         BigInt             @map("amount_in_cents")
   currency              String             @default("COP") @db.Char(3)
+  /// Pesos por dólar usados para convertir el total (solo PayPal).
+  fxRateCopPerUsd       Decimal?           @map("fx_rate_cop_per_usd") @db.Decimal(12, 4)
   status                PaymentStatus      @default(CREATED)
   providerTransactionId String?            @unique @map("provider_transaction_id") @db.VarChar(64)
   paymentMethodType     String?            @map("payment_method_type") @db.VarChar(40)
@@ -800,6 +802,7 @@ model SupportTicket {
   userId    String?   @map("user_id") @db.Uuid
   fullName  String    @map("full_name") @db.VarChar(120)
   email     String    @db.VarChar(254)
+  phone     String?   @db.VarChar(20)
   type      PqrType
   subject   String    @db.VarChar(160)
   message   String
@@ -928,6 +931,10 @@ model Business {
   /// Últimos 90 días: % de conversaciones respondidas en 24 h y mediana en minutos de la primera respuesta.
   responseRate              Int?               @map("response_rate")
   responseMinutes           Int?               @map("response_minutes")
+  /// Número del Registro Nacional de Turismo. Obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38).
+  rntNumber                 String?            @map("rnt_number") @db.VarChar(10)
+  /// Meses que cubre cada cuota (1, 6, 12, 24, 36, 48 o el número que elija, 1–48). Sin descuento.
+  billingMonths             Int                @default(1) @map("billing_months")
   createdAt                 DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                 DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -943,6 +950,8 @@ model Business {
   conversations    BusinessConversation[]
   verificationDocs BusinessVerificationDoc[]
   reports          BusinessReport[]
+  media            BusinessMedia[]
+  monthAdjustments BusinessMonthAdjustment[]
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
@@ -967,6 +976,10 @@ model BusinessInvoice {
   paymentReference String?               @map("payment_reference") @db.VarChar(120)
   recordedById     String?               @map("recorded_by_id") @db.Uuid
   notes            String?               @db.VarChar(500)
+  /// Meses que cubre esta cuota (amount = precio mensual × meses, sin descuento).
+  months           Int                   @default(1)
+  /// Mes de regalo de bienvenida (primer pago de un negocio nuevo). No se cobra.
+  bonusMonths      Int                   @default(0) @map("bonus_months")
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
 
   business Business                 @relation(fields: [businessId], references: [id], onDelete: Restrict)
@@ -1001,6 +1014,42 @@ model BusinessInvoicePayment {
 
   @@index([invoiceId, createdAt])
   @@map("business_invoice_payments")
+}
+
+/// Fotos del negocio y de lo que ofrece (la primera es la portada).
+model BusinessMedia {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  /// Clave en el almacenamiento, o "static:<url>" para fotos de la semilla de demostración.
+  storageKey String   @map("storage_key")
+  alt        String   @db.VarChar(200)
+  credit     String?  @db.VarChar(200)
+  mimeType   String   @map("mime_type") @db.VarChar(60)
+  sizeBytes  Int      @default(0) @map("size_bytes")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, sortOrder])
+  @@map("business_media")
+}
+
+/// Ajuste manual de meses pagados (suma o resta) hecho por la administración, con motivo.
+model BusinessMonthAdjustment {
+  id                String   @id @default(uuid()) @db.Uuid
+  businessId        String   @map("business_id") @db.Uuid
+  months            Int
+  reason            String   @db.VarChar(300)
+  actorId           String   @map("actor_id") @db.Uuid
+  paidThroughBefore DateTime? @map("paid_through_before") @db.Timestamptz(3)
+  paidThroughAfter  DateTime  @map("paid_through_after") @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, createdAt])
+  @@map("business_month_adjustments")
 }
 
 /// Negocio guardado en favoritos por un usuario.
@@ -1079,9 +1128,28 @@ model LodgingRoom {
   business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
   nights   LodgingNight[]
   bookings LodgingBooking[]
+  media    LodgingRoomMedia[]
 
   @@index([businessId, isActive, sortOrder])
   @@map("lodging_rooms")
+}
+
+/// Fotos de una habitación (la primera es la portada).
+model LodgingRoomMedia {
+  id         String   @id @default(uuid()) @db.Uuid
+  roomId     String   @map("room_id") @db.Uuid
+  storageKey String   @map("storage_key")
+  alt        String   @db.VarChar(200)
+  credit     String?  @db.VarChar(200)
+  mimeType   String   @map("mime_type") @db.VarChar(60)
+  sizeBytes  Int      @default(0) @map("size_bytes")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  room LodgingRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, sortOrder])
+  @@map("lodging_room_media")
 }
 
 /// Noche de una habitación: precio especial, cierre y unidades reservadas. Si una noche no tiene
@@ -1168,9 +1236,13 @@ model LodgingPayment {
   id                    String             @id @default(uuid()) @db.Uuid
   bookingId             String             @map("booking_id") @db.Uuid
   reference             String             @unique @db.VarChar(64)
+  /// WOMPI (pesos) o PAYPAL (dólares).
+  provider              String             @default("WOMPI") @db.VarChar(20)
   environment           PaymentEnvironment
   amountInCents         BigInt             @map("amount_in_cents")
   currency              String             @default("COP") @db.Char(3)
+  /// Pesos por dólar usados para convertir el total (solo PayPal).
+  fxRateCopPerUsd       Decimal?           @map("fx_rate_cop_per_usd") @db.Decimal(12, 4)
   status                PaymentStatus      @default(CREATED)
   providerTransactionId String?            @unique @map("provider_transaction_id") @db.VarChar(64)
   paymentMethodType     String?            @map("payment_method_type") @db.VarChar(40)

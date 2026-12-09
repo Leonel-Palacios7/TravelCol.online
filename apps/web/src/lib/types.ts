@@ -40,7 +40,7 @@ export interface LedgerRow { id: string; type: string; amountCop: number; descri
 
 // ---------- Directorio de negocios ----------
 export interface BusinessCategoryRow {
-  id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean;
+  id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean; supportsLodging?: boolean;
   _count: { businesses: number };
 }
 export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
@@ -58,7 +58,9 @@ export interface BusinessPin {
   slug: string; name: string; lat: number; lng: number; address: string; rating: { avg: number; count: number };
   category: { slug: string; name: string; icon: string };
 }
+export interface MediaItem { id: string; url: string; alt: string; credit: string | null; sortOrder?: number }
 export interface BusinessPublic {
+  photos: MediaItem[]; cover: MediaItem | null; rntNumber: string | null;
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
@@ -72,18 +74,24 @@ export interface Paged<T> { items: T[]; total: number; page: number; pageSize: n
 export interface InvoiceRow {
   id: string; code: string; periodStart: string; periodEnd: string; amountCop: number; dueAt: string; status: string;
   paidAt: string | null; paymentMethod: string | null; paymentReference: string | null; notes: string | null;
+  months?: number; bonusMonths?: number;
 }
 export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
+  rntNumber?: string | null; billingMonths?: number;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
   invoices: InvoiceRow[];
 }
+export interface MonthAdjustmentRow {
+  id: string; months: number; reason: string; actorId: string; paidThroughBefore: string | null; paidThroughAfter: string; createdAt: string;
+}
 export interface AdminBusinessRow {
+  billingMonths?: number;
   id: string; slug: string; name: string; status: string; paidThrough: string | null; createdAt: string; isDemo: boolean; description: string;
   owner: { fullName: string; email: string }; category: { name: string }; plan: { name: string; priceCop: number }; _count: { invoices: number };
 }
@@ -93,6 +101,7 @@ export interface AdminInvoiceRow extends InvoiceRow {
 
 export interface LodgingRoomPublic {
   id: string; name: string; description: string; maxGuests: number; beds: string; units: number; basePriceCop: number; amenities: string[];
+  photos?: MediaItem[];
   promo: { percent: number; endsAt: string; priceFromCop: number } | null;
   quote: {
     nights: Array<{ date: string; priceCop: number; listPriceCop: number; available: number }>; available: number; totalCop: number;
@@ -110,6 +119,7 @@ export interface OffersResponse {
       category: { slug: string; name: string; icon: string }; destination: { slug: string; name: string; department: string };
     };
     room: { id: string; name: string; maxGuests: number };
+    cover: { url: string; alt: string } | null;
     promo: { percent: number; endsAt: string; listPriceCop: number; priceFromCop: number };
   }>;
 }

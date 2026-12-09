@@ -76,7 +76,7 @@ describe('Ofertas en hospedaje', () => {
     const owner = await createUser(ctx.prisma);
     const b = await ctx.prisma.business.create({
       data: {
-        ownerId: owner.id, slug: `h-${uniq()}`, name: `Hotel ${uniq()}`, categoryId: hotel.id, destinationId: destination.id, planId: plan.id,
+        ownerId: owner.id, slug: `h-${uniq()}`, name: `Hotel ${uniq()}`, categoryId: hotel.id, destinationId: destination.id, planId: plan.id, rntNumber: '12345',
         description: 'Hotel de prueba con piscina y buena atención.', address: 'Calle 1', phone: '+573105551234',
         status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000),
       },

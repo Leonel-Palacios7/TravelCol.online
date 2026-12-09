@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { destinoEditorial } from '@/lib/destinos';
+import { destinoEditorial, TIPOS_SITIO } from '@/lib/destinos';
 import { fotoUrl } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 
@@ -59,6 +59,7 @@ export default async function DestinationPage({ params }: Params) {
             image: ed.fotos.map((f) => fotoUrl(f, 1200)),
             touristType: ['Ecoturismo', 'Turismo rural', 'Turismo de aventura', 'Turismo cultural'],
             containedInPlace: { '@type': 'AdministrativeArea', name: `${d.department}, Colombia` },
+            includesAttraction: ed.sitios.map((x) => ({ '@type': 'TouristAttraction', name: x.nombre, description: x.descripcion })),
           },
           migasJsonLd([
             { nombre: 'Inicio', ruta: '/' },
@@ -132,6 +133,32 @@ export default async function DestinationPage({ params }: Params) {
         </div>
       </section>
 
+      {ed.sitios.length > 0 && (
+        <section className="container-tc pb-16" aria-labelledby="sitios-municipio">
+          <div className="reveal">
+            <p className="eyebrow">Qué visitar</p>
+            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
+            <p className="mt-1 text-pizarra">{ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal.</p>
+          </div>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
+            {ed.sitios.map((sitio, i) => (
+              <li
+                key={sitio.nombre}
+                className="reveal card group flex flex-col p-5 ring-1 ring-selva-900/5 transition duration-300 hover:-translate-y-1 hover:ring-naranja-500"
+                style={{ '--reveal-delay': `${(i % 3) * 90}ms` } as React.CSSProperties}
+              >
+                <span className="inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden />{TIPOS_SITIO[sitio.tipo]}
+                </span>
+                <h3 className="mt-3 font-semibold text-selva-900">{sitio.nombre}</h3>
+                <p className="mt-1 text-sm text-pizarra">{sitio.descripcion}</p>
+                {sitio.dato && <p className="mt-auto pt-3 text-xs font-medium text-selva-700">{sitio.dato}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -142,7 +169,7 @@ export default async function DestinationPage({ params }: Params) {
           <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name}</Link>
         </div>
         {businessCategories && businessCategories.length > 0 && (
-          <nav aria-label={`Tipos de negocio en ${d.name}`} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+          <nav aria-label={`Tipos de negocio en ${d.name}`} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             {businessCategories.map((c) => (
               <Link key={c.slug} href={`/directorio/${d.slug}/${c.slug}`} className="chip">
                 <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" />

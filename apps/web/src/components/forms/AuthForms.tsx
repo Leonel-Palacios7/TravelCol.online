@@ -234,8 +234,8 @@ export function RegisterForm() {
       <Field id="email" label="Correo electrónico" error={e.email?.message}>
         <ConIcono icon={Mail}><input id="email" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" className="input pl-10" aria-invalid={!!e.email} {...register('email')} /></ConIcono>
       </Field>
-      <Field id="phone" label="Celular (opcional)" error={e.phone?.message}>
-        <ConIcono icon={Phone}><input id="phone" type="tel" autoComplete="tel" placeholder="300 123 4567" className="input pl-10" aria-invalid={!!e.phone} {...register('phone', { setValueAs: (v: string) => (v ? v : undefined) })} /></ConIcono>
+      <Field id="phone" label="Celular" error={e.phone?.message} hint="Lo usan los anfitriones para coordinar tu llegada. Puedes cambiarlo en tu perfil.">
+        <ConIcono icon={Phone}><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="300 123 4567" required aria-required="true" className="input pl-10" aria-invalid={!!e.phone} {...register('phone')} /></ConIcono>
       </Field>
       <Field id="password" label="Contraseña" error={e.password?.message} hint="Mínimo 10 caracteres, con letras y números.">
         <ClaveInput id="password" autoComplete="new-password" invalid={!!e.password} {...register('password')} />

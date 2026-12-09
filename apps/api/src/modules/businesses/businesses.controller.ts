@@ -6,8 +6,9 @@ import { z } from 'zod';
 import {
   adminBusinessListSchema, adminBusinessReviewSchema, adminBusinessStatusSchema, adminInvoiceListSchema, businessCreateSchema,
   businessSearchSchema, businessUpdateSchema, invoicePaySchema, invoiceVoidSchema, businessMapSchema, businessReviewCreateSchema,
-  adminBusinessReviewListSchema, reviewModerationSchema,
+  adminBusinessReviewListSchema, reviewModerationSchema, monthAdjustSchema,
 } from '@travelcol/contracts';
+import { BusinessMediaService, MAX_UPLOAD_PER_REQUEST } from './business-media.service';
 import { AuthUser, ClientIp, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
 import { env } from '../../config/env';
@@ -116,7 +117,50 @@ export class BusinessCommunityController {
 @ApiTags('Directorio de negocios')
 @Controller('me/businesses')
 export class MyBusinessesController {
-  constructor(private readonly businesses: BusinessesService) {}
+  constructor(
+    private readonly businesses: BusinessesService,
+    private readonly media: BusinessMediaService,
+  ) {}
+
+  @Get(':id/media')
+  listMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.media.list(u.id, id);
+  }
+
+  @Post(':id/media')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Sube fotos del negocio (JPG, PNG o WebP, máx. 5 MB c/u; se borran datos EXIF/GPS)' })
+  @UseInterceptors(FilesInterceptor('photos', MAX_UPLOAD_PER_REQUEST, { limits: { fileSize: 5 * 1024 * 1024, files: MAX_UPLOAD_PER_REQUEST } }))
+  uploadMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @UploadedFiles() files: Express.Multer.File[] | undefined, @Body() body: { alt?: unknown }) {
+    return this.media.upload(u.id, id, files ?? [], typeof body?.alt === 'string' ? body.alt.trim() : undefined);
+  }
+
+  @Delete(':id/media/:mediaId')
+  removeMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('mediaId', uuid) mediaId: string) {
+    return this.media.remove(u.id, id, mediaId);
+  }
+
+  @Put(':id/media/:mediaId/cover')
+  coverMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('mediaId', uuid) mediaId: string) {
+    return this.media.makeCover(u.id, id, mediaId);
+  }
+
+  @Get(':id/rooms/:roomId/media')
+  listRoomMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string) {
+    return this.media.listRoom(u.id, id, roomId);
+  }
+
+  @Post(':id/rooms/:roomId/media')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FilesInterceptor('photos', MAX_UPLOAD_PER_REQUEST, { limits: { fileSize: 5 * 1024 * 1024, files: MAX_UPLOAD_PER_REQUEST } }))
+  uploadRoomMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string, @UploadedFiles() files: Express.Multer.File[] | undefined) {
+    return this.media.uploadRoom(u.id, id, roomId, files ?? []);
+  }
+
+  @Delete(':id/rooms/:roomId/media/:mediaId')
+  removeRoomMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Param('roomId', uuid) roomId: string, @Param('mediaId', uuid) mediaId: string) {
+    return this.media.removeRoom(u.id, id, roomId, mediaId);
+  }
 
   @Get()
   mine(@CurrentUser() u: AuthUser) {
@@ -203,6 +247,20 @@ export class AdminBusinessesController {
   @ApiZodBody(invoiceVoidSchema)
   void(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(invoiceVoidSchema)) b: z.output<typeof invoiceVoidSchema>) {
     return this.businesses.voidInvoice(u, id, b.reason);
+  }
+
+  @Get('businesses/:id/months')
+  monthHistory(@Param('id', uuid) id: string) {
+    return this.businesses.monthAdjustments(id);
+  }
+
+  @Roles('ADMIN')
+  @Post('businesses/:id/months')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Suma (positivo) o resta (negativo) meses pagados de un negocio, con motivo' })
+  @ApiZodBody(monthAdjustSchema)
+  adjustMonths(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(monthAdjustSchema)) b: z.output<typeof monthAdjustSchema>) {
+    return this.businesses.adjustMonths(u, id, b);
   }
 
   @Roles('ADMIN')

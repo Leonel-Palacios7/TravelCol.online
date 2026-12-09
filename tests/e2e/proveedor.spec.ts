@@ -119,7 +119,7 @@ test.describe.serial('Proveedor nuevo: habilitación y publicación con revisió
     await expect(page.locator('article', { hasText: title })).toHaveCount(0);
     await logout(page);
     await page.goto(`/experiencias?q=${encodeURIComponent(title)}`);
-    await page.getByText(title).first().click();
+    await page.getByTestId('tarjeta-experiencia').getByRole('link', { name: title }).first().click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.getByLabel('Elige la fecha')).toBeVisible();
   });

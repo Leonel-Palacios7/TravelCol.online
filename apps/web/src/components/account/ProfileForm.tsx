@@ -26,7 +26,7 @@ export function ProfileForm({ user }: { user: SessionUserDto }) {
       onSubmit={handleSubmit(async (v) => {
         setMsg(null);
         try {
-          await api('/users/me', { method: 'PATCH', body: { ...v, phone: v.phone ? v.phone : null } });
+          await api('/users/me', { method: 'PATCH', body: { ...v, phone: v.phone ? v.phone : undefined } });
           setMsg({ kind: 'success', text: 'Datos actualizados.' });
           router.refresh();
         } catch (e) {
@@ -40,7 +40,7 @@ export function ProfileForm({ user }: { user: SessionUserDto }) {
       <Field id="email" label="Correo electrónico" hint="Para cambiar tu correo escríbenos desde Contacto.">
         <input id="email" className="input bg-arena/50" value={user.email} readOnly />
       </Field>
-      <Field id="phone" label="Celular" error={formState.errors.phone?.message} hint="Ejemplo: 300 123 4567">
+      <Field id="phone" label="Celular" error={formState.errors.phone?.message} hint="Obligatorio. Puedes cambiarlo cuando quieras; ejemplo: 300 123 4567">
         <input id="phone" className="input" autoComplete="tel" inputMode="tel" {...register('phone')} />
       </Field>
       <label className="flex items-start gap-3 text-sm">

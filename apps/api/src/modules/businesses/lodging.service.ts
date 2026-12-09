@@ -1,3 +1,5 @@
+import { mediaUrl } from '../catalog/catalog.mapper';
+import { saleEmail } from '../notifications/email-templates';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { z } from 'zod';
 import {
@@ -27,6 +29,7 @@ export const fromDbDate = (d: Date) => d.toISOString().slice(0, 10);
 const roomPublicSelect = {
   id: true, name: true, description: true, maxGuests: true, beds: true, units: true, basePriceCop: true, amenities: true,
   promoPercent: true, promoEndsAt: true,
+  media: { orderBy: { sortOrder: 'asc' }, take: 8, select: { id: true, storageKey: true, alt: true, credit: true } },
 } satisfies Prisma.LodgingRoomSelect;
 
 type NightRow = { date: Date; priceCop: number | null; closed: boolean; reservedUnits: number };
@@ -156,13 +159,14 @@ export class LodgingService {
   // ------------------------------------------------------------------ Público
   /** Habitaciones activas de un hotel publicado; con fechas, cotiza y calcula disponibilidad. */
   async publicRooms(slug: string, stay?: { checkIn: string; checkOut: string; guests: number }) {
-    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', category: { supportsLodging: true } }, select: { id: true, lodgingCancellationPolicy: true } });
+    // Sin RNT no se publica ni se vende hospedaje (Ley 2068 de 2020, art. 38).
+    const b = await this.prisma.business.findFirst({ where: { slug, status: 'ACTIVE', rntNumber: { not: null }, category: { supportsLodging: true } }, select: { id: true, lodgingCancellationPolicy: true } });
     if (!b) throw new NotFoundException('Hospedaje no encontrado o no disponible');
     const rooms = await this.prisma.lodgingRoom.findMany({ where: { businessId: b.id, isActive: true }, orderBy: { sortOrder: 'asc' }, select: roomPublicSelect });
     const cancellation = { policy: b.lodgingCancellationPolicy, description: describeCancellationPolicy(b.lodgingCancellationPolicy) };
     const pub = (r: (typeof rooms)[number]) => {
-      const { promoPercent: _p, promoEndsAt: _e, ...rest } = r;
-      return { ...rest, promo: roomPromo(r) };
+      const { promoPercent: _p, promoEndsAt: _e, media, ...rest } = r;
+      return { ...rest, photos: media.map((m) => ({ id: m.id, url: mediaUrl(m.storageKey), alt: m.alt, credit: m.credit })), promo: roomPromo(r) };
     };
     if (!stay) return { cancellation, rooms: rooms.map((r) => ({ ...pub(r), quote: null })) };
     this.assertBookableDates(stay.checkIn, stay.checkOut);
@@ -201,9 +205,9 @@ export class LodgingService {
       if (!locked) throw new NotFoundException('Habitación no disponible');
       const room = await tx.lodgingRoom.findUniqueOrThrow({
         where: { id: input.roomId },
-        include: { business: { select: { id: true, name: true, status: true, ownerId: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
+        include: { business: { select: { id: true, name: true, status: true, ownerId: true, rntNumber: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
       });
-      if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging) throw new NotFoundException('Hospedaje no disponible');
+      if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging || !room.business.rntNumber) throw new NotFoundException('Hospedaje no disponible');
       if (room.business.ownerId === user.id) throw new ForbiddenException('No puedes reservar en tu propio hospedaje');
       if (input.guests > room.maxGuests) throw new BadRequestException(`Esta habitación admite hasta ${room.maxGuests} huéspedes`);
 
@@ -414,8 +418,24 @@ export class LodgingService {
         lapsed = true;
         return;
       }
-      const b = await tx.lodgingBooking.findUniqueOrThrow({ where: { id: attempt.bookingId }, include: { business: { select: { ownerId: true } } } });
+      const b = await tx.lodgingBooking.findUniqueOrThrow({
+        where: { id: attempt.bookingId },
+        include: {
+          business: { select: { ownerId: true, slug: true, address: true, phone: true, rntNumber: true, destination: { select: { name: true } } } },
+          user: { select: { email: true, fullName: true } },
+        },
+      });
       const fechas = `${fromDbDate(b.checkIn)} a ${fromDbDate(b.checkOut)}`;
+      const mail = saleEmail({
+        kind: 'LODGING', code: b.code, customerName: b.user.fullName, paidAt: new Date().toISOString(),
+        paymentMethod: attempt.provider === 'PAYPAL' ? 'PAYPAL' : (t.payment_method_type ?? 'WOMPI'), paymentReference: t.id,
+        totalCop: b.totalCop, chargedAmount: attempt.currency === 'USD' ? { currency: 'USD', amount: Number(attempt.amountInCents) / 100 } : null,
+        businessName: b.businessName, roomName: b.roomName, checkIn: fromDbDate(b.checkIn), checkOut: fromDbDate(b.checkOut),
+        nights: b.nights, guests: b.guests, nightlyPrices: Array.isArray(b.nightlyPrices) ? (b.nightlyPrices as Array<{ date: string; priceCop: number }>) : [],
+        discountPercent: b.discountPercent, address: b.business.address, municipality: b.business.destination.name, businessPhone: b.business.phone,
+        rntNumber: b.business.rntNumber, policyText: describeCancellationPolicy(b.cancellationPolicy), link: '/cuenta/hospedajes',
+      });
+      await this.notifications.queueEmail(b.user.email, mail.template, mail.subject, mail.payload, tx);
       await this.notifications.notify({ userId: b.userId, type: 'LODGING_CONFIRMED', title: 'Reserva de hospedaje confirmada', body: `${b.businessName} · ${b.roomName} · ${fechas} (${b.code})`, link: '/cuenta/hospedajes' }, tx);
       await this.notifications.notify({ userId: b.business.ownerId, type: 'LODGING_BOOKED', title: 'Nueva reserva pagada', body: `${b.roomName} · ${fechas} · ${b.guests} huésped(es) (${b.code})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
       await this.audit.log({ actorId: null, action: 'LODGING_BOOKING_CONFIRMED', entityType: 'LodgingBooking', entityId: b.id, metadata: { reference: attempt.reference, transactionId: t.id } }, tx);

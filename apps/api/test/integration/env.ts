@@ -21,3 +21,7 @@ process.env.WOMPI_VERIFY_WITH_API = 'false';
 process.env.STORAGE_DIR = path.join(os.tmpdir(), 'travelcol-test-storage');
 process.env.DEFAULT_COMMISSION_BPS = '1200';
 process.env.BOOKING_HOLD_MINUTES = '20';
+// PayPal: las llamadas a la API de PayPal se simulan en las pruebas (paypal.client).
+process.env.PAYPAL_CLIENT_ID = 'paypal_client_test';
+process.env.PAYPAL_CLIENT_SECRET = 'paypal_secret_test';
+process.env.PAYPAL_COP_PER_USD = '4000';

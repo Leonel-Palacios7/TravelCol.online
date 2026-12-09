@@ -15,7 +15,31 @@ export const metadata: Metadata = {
 };
 
 type SP = Record<string, string | string[] | undefined>;
-const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date', 'participants', 'sort', 'page'] as const;
+const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date', 'participants', 'duration', 'rating', 'family', 'cancellation', 'offer', 'rnt', 'sort', 'page'] as const;
+
+const DURACIONES = [
+  { v: 'corta', t: 'Hasta 3 horas' },
+  { v: 'medio-dia', t: 'Medio día (3 a 6 h)' },
+  { v: 'dia-completo', t: 'Día completo' },
+  { v: 'varios-dias', t: 'Varios días' },
+] as const;
+const CANCELACION = [
+  { v: 'FLEXIBLE', t: 'Flexible' },
+  { v: 'MODERATE', t: 'Moderada' },
+  { v: 'STRICT', t: 'Estricta' },
+] as const;
+/** Texto de cada filtro activo, para mostrarlos como etiquetas que se pueden quitar. */
+const ETIQUETA: Record<string, (v: string) => string> = {
+  q: (v) => `“${v}”`,
+  minPrice: (v) => `Desde $${Number(v).toLocaleString('es-CO')}`,
+  maxPrice: (v) => `Hasta $${Number(v).toLocaleString('es-CO')}`,
+  duration: (v) => DURACIONES.find((d) => d.v === v)?.t ?? v,
+  rating: (v) => `${v}+ estrellas`,
+  family: () => 'Apta para niños',
+  cancellation: (v) => `Cancelación ${CANCELACION.find((c) => c.v === v)?.t.toLowerCase() ?? v}`,
+  offer: () => 'En oferta',
+  rnt: () => 'RNT verificado',
+};
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -49,6 +73,9 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
     return `/experiencias${p.size ? `?${p}` : ''}`;
   };
   const sort = typeof sp.sort === 'string' ? sp.sort : 'relevance';
+  const val = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
+  const activos = Object.keys(ETIQUETA).filter((k) => val(k));
+  const chip = (activo: boolean) => (activo ? 'chip chip-activo' : 'chip');
 
   return (
     <>
@@ -83,14 +110,45 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
               <fieldset>
                 <legend className="label">Precio por persona (COP)</legend>
                 <div className="flex gap-2">
-                  <input aria-label="Precio mínimo" name="minPrice" type="number" min={0} step={1000} defaultValue={typeof sp.minPrice === 'string' ? sp.minPrice : ''} placeholder="Mín." className="input" />
-                  <input aria-label="Precio máximo" name="maxPrice" type="number" min={0} step={1000} defaultValue={typeof sp.maxPrice === 'string' ? sp.maxPrice : ''} placeholder="Máx." className="input" />
+                  <input aria-label="Precio mínimo" name="minPrice" type="number" min={0} step={1000} defaultValue={val('minPrice')} placeholder="Mín." className="input" />
+                  <input aria-label="Precio máximo" name="maxPrice" type="number" min={0} step={1000} defaultValue={val('maxPrice')} placeholder="Máx." className="input" />
                 </div>
+              </fieldset>
+              <fieldset>
+                <legend className="label">Duración</legend>
+                <div className="space-y-1.5 text-sm">
+                  <label className="flex items-center gap-2"><input type="radio" name="duration" value="" defaultChecked={!val('duration')} className="accent-naranja-600" />Cualquiera</label>
+                  {DURACIONES.map((d) => (
+                    <label key={d.v} className="flex items-center gap-2"><input type="radio" name="duration" value={d.v} defaultChecked={val('duration') === d.v} className="accent-naranja-600" />{d.t}</label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor="rating" className="label">Calificación mínima</label>
+                <select id="rating" name="rating" defaultValue={val('rating')} className="input">
+                  <option value="">Todas</option>
+                  <option value="4">4 estrellas o más</option>
+                  <option value="3">3 estrellas o más</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="cancellation" className="label">Política de cancelación</label>
+                <select id="cancellation" name="cancellation" defaultValue={val('cancellation')} className="input">
+                  <option value="">Cualquiera</option>
+                  {CANCELACION.map((c) => <option key={c.v} value={c.v}>{c.t}</option>)}
+                </select>
+              </div>
+              <fieldset className="space-y-2 text-sm">
+                <legend className="label">Más filtros</legend>
+                <label className="flex items-center gap-2"><input type="checkbox" name="offer" value="1" defaultChecked={val('offer') === '1'} className="h-4 w-4 accent-naranja-600" />Solo en oferta</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="family" value="1" defaultChecked={val('family') === '1'} className="h-4 w-4 accent-naranja-600" />Apta para niños</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="rnt" value="1" defaultChecked={val('rnt') === '1'} className="h-4 w-4 accent-naranja-600" />Anfitrión con RNT verificado</label>
               </fieldset>
               <div>
                 <label htmlFor="sort" className="label">Ordenar por</label>
                 <select id="sort" name="sort" defaultValue={sort} className="input">
                   <option value="relevance">Recomendadas</option>
+                  <option value="rating">Mejor calificadas</option>
                   <option value="price_asc">Menor precio</option>
                   <option value="price_desc">Mayor precio</option>
                   <option value="newest">Más recientes</option>
@@ -101,6 +159,27 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
             </form>
           </aside>
           <div className="flex-1">
+            <nav aria-label="Filtros rápidos" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <Link href={link({ offer: val('offer') ? null : '1', page: null })} className={chip(!!val('offer'))}>En oferta</Link>
+              <Link href={link({ duration: val('duration') === 'corta' ? null : 'corta', page: null })} className={chip(val('duration') === 'corta')}>Hasta 3 horas</Link>
+              <Link href={link({ duration: val('duration') === 'dia-completo' ? null : 'dia-completo', page: null })} className={chip(val('duration') === 'dia-completo')}>Día completo</Link>
+              <Link href={link({ family: val('family') ? null : '1', page: null })} className={chip(!!val('family'))}>Apta para niños</Link>
+              <Link href={link({ rating: val('rating') === '4' ? null : '4', page: null })} className={chip(val('rating') === '4')}>4 estrellas o más</Link>
+              <Link href={link({ cancellation: val('cancellation') === 'FLEXIBLE' ? null : 'FLEXIBLE', page: null })} className={chip(val('cancellation') === 'FLEXIBLE')}>Cancelación flexible</Link>
+              {categories.slice(0, 6).map((c) => (
+                <Link key={c.slug} href={link({ category: val('category') === c.slug ? null : c.slug, page: null })} className={chip(val('category') === c.slug)}>{c.name}</Link>
+              ))}
+            </nav>
+            {activos.length > 0 && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="filtros-activos">
+                <span className="text-pizarra">Filtrando por:</span>
+                {activos.map((k) => (
+                  <Link key={k} href={link({ [k]: null, page: null })} className="inline-flex items-center gap-1 rounded-full bg-naranja-100 px-3 py-1 font-medium text-tinta hover:bg-naranja-200" aria-label={`Quitar filtro ${ETIQUETA[k]?.(val(k))}`}>
+                    {ETIQUETA[k]?.(val(k))} <span aria-hidden>✕</span>
+                  </Link>
+                ))}
+              </div>
+            )}
             {failed ? (
               <EmptyState title="No pudimos cargar las experiencias">Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
             ) : result && result.items.length > 0 ? (

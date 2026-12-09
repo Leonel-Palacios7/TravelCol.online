@@ -1,0 +1,281 @@
+/**
+ * Correos con la marca de TravelCol (colores y tipografía del sitio) para cada venta concretada:
+ * reservas de experiencias, reservas de hospedaje y pago de planes del directorio.
+ *
+ * - `saleEmail()` arma asunto y datos al momento de la venta (dentro de la misma transacción).
+ * - `renderEmail()` produce HTML y texto plano al despachar la bandeja de salida.
+ *
+ * HTML compatible con clientes de correo: tablas, estilos en línea, 600 px y sin imágenes remotas
+ * obligatorias (el logo es texto). Todo dato del usuario se escapa.
+ */
+import type { Prisma } from '../../generated/prisma/client';
+
+const C = {
+  naranja: '#f28c38', naranjaOscuro: '#c2621a', naranjaClaro: '#fde7d3',
+  selva: '#17403c', selvaOscuro: '#10302d', crema: '#fffaf5', arena: '#f6eee4',
+  tinta: '#1f2a28', pizarra: '#5b6664', coral: '#d9534f', menta: '#e3f4ec', borde: '#eadfd2',
+};
+const FUENTE = "Poppins, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+interface SaleBase {
+  code: string;
+  customerName: string;
+  paidAt: string;
+  /** Medio con el que se pagó (CARD, NEQUI, PSE, PAYPAL, CASH, TRANSFER…). */
+  paymentMethod: string;
+  paymentReference: string | null;
+  totalCop: number;
+  /** Si se cobró en otra moneda (PayPal en USD). */
+  chargedAmount?: { currency: string; amount: number } | null;
+  link: string;
+}
+export interface ExperienceSale extends SaleBase {
+  kind: 'EXPERIENCE';
+  title: string;
+  startsAt: string;
+  participants: number;
+  unitPriceCop: number;
+  listUnitPriceCop: number | null;
+  discountPercent: number | null;
+  providerName: string;
+  meetingPoint: string;
+  municipality: string;
+  durationMinutes: number;
+  includes: string[];
+  policyText: string;
+}
+export interface LodgingSale extends SaleBase {
+  kind: 'LODGING';
+  businessName: string;
+  roomName: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  nightlyPrices: Array<{ date: string; priceCop: number }>;
+  discountPercent: number | null;
+  address: string;
+  municipality: string;
+  businessPhone: string;
+  rntNumber: string | null;
+  policyText: string;
+}
+export interface PlanSale extends SaleBase {
+  kind: 'PLAN';
+  businessName: string;
+  planName: string;
+  monthlyCop: number;
+  months: number;
+  bonusMonths: number;
+  coverageUntil: string;
+  active: boolean;
+}
+export type SaleInput = ExperienceSale | LodgingSale | PlanSale;
+
+const TEMPLATE = { EXPERIENCE: 'SALE_EXPERIENCE', LODGING: 'SALE_LODGING', PLAN: 'SALE_PLAN' } as const;
+
+export function saleEmail(input: SaleInput) {
+  const subject =
+    input.kind === 'EXPERIENCE' ? `¡Reserva confirmada! ${input.title} · ${input.code}`
+    : input.kind === 'LODGING' ? `¡Tu hospedaje está confirmado! ${input.businessName} · ${input.code}`
+    : `Pago recibido: plan ${input.planName} de ${input.businessName} · ${input.code}`;
+  return { template: TEMPLATE[input.kind], subject: subject.slice(0, 200), payload: JSON.parse(JSON.stringify(input)) as Prisma.InputJsonObject };
+}
+
+// ------------------------------------------------------------------ Formato
+const esc = (v: unknown) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+export const cop = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`;
+const usd = (n: number) => `US$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fechaHora = (iso: string) =>
+  new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fecha = (iso: string) =>
+  new Date(iso.length === 10 ? `${iso}T12:00:00-05:00` : iso).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const duracion = (min: number) => (min % 60 === 0 ? `${min / 60} h` : min > 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
+
+const MEDIOS: Record<string, string> = {
+  CARD: 'Tarjeta débito o crédito', NEQUI: 'Nequi', PSE: 'PSE (débito bancario)', BANCOLOMBIA_TRANSFER: 'Botón Bancolombia',
+  BANCOLOMBIA_QR: 'QR Bancolombia', DAVIPLATA: 'Daviplata', PAYPAL: 'PayPal', WOMPI: 'Wompi', CASH: 'Efectivo',
+  TRANSFER: 'Transferencia bancaria', BANCOLOMBIA_COLLECT: 'Corresponsal Bancolombia',
+};
+const medio = (m: string) => MEDIOS[m.toUpperCase()] ?? m;
+
+// ------------------------------------------------------------------ Bloques
+const fila = (k: string, v: string, fuerte = false) =>
+  `<tr><td style="padding:7px 0;color:${C.pizarra};font-size:14px;vertical-align:top">${esc(k)}</td>` +
+  `<td style="padding:7px 0;text-align:right;font-size:14px;color:${C.tinta};${fuerte ? 'font-weight:700;' : ''}">${v}</td></tr>`;
+
+const tarjeta = (titulo: string, cuerpo: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#ffffff;border:1px solid ${C.borde};border-radius:16px">` +
+  `<tr><td style="padding:18px 22px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:${C.naranjaOscuro}">${esc(titulo)}</td></tr>` +
+  `<tr><td style="padding:0 22px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${cuerpo}</table></td></tr></table>`;
+
+const boton = (texto: string, href: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px auto 22px"><tr><td style="border-radius:999px;background:${C.naranja}">` +
+  `<a href="${esc(href)}" style="display:inline-block;padding:14px 30px;font-family:${FUENTE};font-size:15px;font-weight:700;color:${C.tinta};text-decoration:none;border-radius:999px">${esc(texto)}</a></td></tr></table>`;
+
+const parrafo = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:${C.tinta}">${t}</p>`;
+
+function layout(opts: { preheader: string; etiqueta: string; titulo: string; cuerpo: string; webUrl: string }) {
+  const { preheader, etiqueta, titulo, cuerpo, webUrl } = opts;
+  const anio = new Date().getFullYear();
+  return `<!DOCTYPE html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>${esc(titulo)}</title></head>
+<body style="margin:0;padding:0;background:${C.arena};font-family:${FUENTE}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.arena}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
+  <tr><td style="padding:0 6px 14px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="font-size:24px;font-weight:800;color:${C.selva};letter-spacing:-.02em">Travel<span style="color:${C.naranja}">Col</span><span style="font-size:13px;font-weight:600;color:${C.pizarra}">.online</span></td>
+      <td style="text-align:right;font-size:12px;color:${C.pizarra}">Turismo local en Cundinamarca</td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:${C.selva};border-radius:22px 22px 0 0;padding:30px 30px 26px;background-image:linear-gradient(135deg,${C.selvaOscuro},${C.selva})">
+    <p style="margin:0 0 10px"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${C.naranja};color:${C.tinta};font-size:12px;font-weight:700">${esc(etiqueta)}</span></p>
+    <h1 style="margin:0;font-size:26px;line-height:1.25;color:#ffffff;font-weight:700">${esc(titulo)}</h1>
+  </td></tr>
+  <tr><td style="height:6px;background:${C.naranja};background-image:linear-gradient(90deg,${C.naranja},#f7b267,${C.naranja})"></td></tr>
+  <tr><td style="background:${C.crema};border-radius:0 0 22px 22px;padding:28px 28px 10px">
+    ${cuerpo}
+  </td></tr>
+  <tr><td style="padding:22px 18px 8px;text-align:center;font-size:12px;line-height:1.6;color:${C.pizarra}">
+    ¿Necesitas ayuda? Escríbenos desde <a href="${esc(webUrl)}/contacto" style="color:${C.naranjaOscuro}">${esc(webUrl.replace(/^https?:\/\//, ''))}/contacto</a> con tu código de reserva.<br>
+    Este correo es el comprobante de tu compra en TravelCol.online. La factura electrónica, cuando aplique, se envía por separado según las normas de la DIAN.<br>
+    Tratamos tus datos conforme a la Ley 1581 de 2012 y nuestra <a href="${esc(webUrl)}/legal/privacidad" style="color:${C.naranjaOscuro}">política de datos</a>.
+    Denuncia la explotación sexual de niñas, niños y adolescentes: Línea 141 del ICBF (Ley 679 de 2001).<br>
+    © ${anio} TravelCol.online · Villeta · Sasaima · La Vega, Cundinamarca, Colombia
+  </td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function pagoBloque(p: SaleBase) {
+  let filas = fila('Fecha del pago', esc(fechaHora(p.paidAt))) + fila('Medio de pago', esc(medio(p.paymentMethod)));
+  if (p.paymentReference) filas += fila('Referencia', `<span style="font-family:monospace">${esc(p.paymentReference)}</span>`);
+  if (p.chargedAmount) filas += fila('Cobrado en tu cuenta', esc(p.chargedAmount.currency === 'USD' ? usd(p.chargedAmount.amount) : `${p.chargedAmount.amount} ${p.chargedAmount.currency}`), true);
+  filas += fila('Total pagado', `<span style="font-size:18px;color:${C.selva}">${esc(cop(p.totalCop))}</span>`, true);
+  return tarjeta('Pago', filas);
+}
+
+// ------------------------------------------------------------------ Plantillas de venta
+function experiencia(p: ExperienceSale, web: string) {
+  const precio = p.listUnitPriceCop && p.discountPercent
+    ? `<span style="text-decoration:line-through;color:${C.pizarra}">${esc(cop(p.listUnitPriceCop))}</span> ${esc(cop(p.unitPriceCop))} <span style="color:${C.coral};font-weight:700">(−${p.discountPercent} %)</span>`
+    : esc(cop(p.unitPriceCop));
+  const cuerpo =
+    parrafo(`Hola, <strong>${esc(p.customerName)}</strong>. Tu pago fue aprobado y tu cupo quedó asegurado. Guarda este correo: es tu comprobante.`) +
+    tarjeta('Tu experiencia',
+      fila('Código de reserva', `<span style="font-family:monospace;font-size:16px;font-weight:700;color:${C.naranjaOscuro}">${esc(p.code)}</span>`) +
+      fila('Experiencia', `<strong>${esc(p.title)}</strong>`) +
+      fila('Fecha y hora', esc(fechaHora(p.startsAt))) +
+      fila('Duración', esc(duracion(p.durationMinutes))) +
+      fila('Personas', String(p.participants)) +
+      fila('Precio por persona', precio) +
+      fila('Anfitrión', esc(p.providerName)) +
+      fila('Municipio', esc(`${p.municipality}, Cundinamarca`)) +
+      fila('Punto de encuentro', esc(p.meetingPoint))) +
+    (p.includes.length
+      ? tarjeta('Incluye', `<tr><td style="font-size:14px;line-height:1.7;color:${C.tinta}">${p.includes.map((i) => `✓ ${esc(i)}`).join('<br>')}</td></tr>`)
+      : '') +
+    pagoBloque(p) +
+    tarjeta('Antes de tu viaje',
+      `<tr><td style="font-size:14px;line-height:1.7;color:${C.tinta}">` +
+      `• Llega 15 minutos antes al punto de encuentro con tu documento de identidad.<br>` +
+      `• Lleva ropa cómoda, protector solar e hidratación; en tierra caliente el sol es fuerte.<br>` +
+      `• Puedes escribirle al anfitrión desde tu cuenta si tienes dudas.<br>` +
+      `• <strong>Cancelación:</strong> ${esc(p.policyText)}</td></tr>`) +
+    boton('Ver mi reserva', `${web}${p.link}`);
+  return { titulo: '¡Tu reserva está confirmada!', etiqueta: 'Experiencia', preheader: `${p.title} · ${fechaHora(p.startsAt)} · ${p.code}`, cuerpo };
+}
+
+function hospedaje(p: LodgingSale, web: string) {
+  const noches = p.nightlyPrices.slice(0, 14).map((n) => fila(fecha(n.date), esc(cop(n.priceCop)))).join('');
+  const cuerpo =
+    parrafo(`Hola, <strong>${esc(p.customerName)}</strong>. ¡Ya tienes dónde descansar! Tu pago fue aprobado y ${esc(p.businessName)} te espera.`) +
+    tarjeta('Tu estadía',
+      fila('Código de reserva', `<span style="font-family:monospace;font-size:16px;font-weight:700;color:${C.naranjaOscuro}">${esc(p.code)}</span>`) +
+      fila('Hospedaje', `<strong>${esc(p.businessName)}</strong>`) +
+      fila('Habitación', esc(p.roomName)) +
+      fila('Llegada', esc(fecha(p.checkIn))) +
+      fila('Salida', esc(fecha(p.checkOut))) +
+      fila('Noches', String(p.nights)) +
+      fila('Huéspedes', String(p.guests)) +
+      fila('Dirección', esc(`${p.address}, ${p.municipality}`)) +
+      fila('Teléfono del hospedaje', esc(p.businessPhone)) +
+      (p.rntNumber ? fila('RNT del prestador', esc(p.rntNumber)) : '')) +
+    (noches ? tarjeta(p.discountPercent ? `Precio por noche (oferta −${p.discountPercent} % aplicada)` : 'Precio por noche', noches) : '') +
+    pagoBloque(p) +
+    tarjeta('Para tu llegada',
+      `<tr><td style="font-size:14px;line-height:1.7;color:${C.tinta}">` +
+      `• Presenta tu documento de identidad y el código de reserva al registrarte.<br>` +
+      `• Por ley, los hospedajes diligencian la tarjeta de registro hotelero de cada huésped.<br>` +
+      `• Los menores de edad deben ir con sus padres o con autorización escrita.<br>` +
+      `• <strong>Cancelación:</strong> ${esc(p.policyText)}</td></tr>`) +
+    boton('Ver mi reserva', `${web}${p.link}`);
+  return { titulo: '¡Tu hospedaje está confirmado!', etiqueta: 'Hospedaje', preheader: `${p.businessName} · ${p.checkIn} a ${p.checkOut} · ${p.code}`, cuerpo };
+}
+
+function plan(p: PlanSale, web: string) {
+  const meses = `${p.months} ${p.months === 1 ? 'mes' : 'meses'}`;
+  const cuerpo =
+    parrafo(`Hola, <strong>${esc(p.customerName)}</strong>. Recibimos el pago del plan de <strong>${esc(p.businessName)}</strong>. Gracias por confiar en TravelCol para mostrar tu negocio.`) +
+    (p.bonusMonths > 0
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:${C.naranjaClaro};border-radius:16px"><tr><td style="padding:16px 20px;font-size:15px;color:${C.tinta}">🎁 <strong>¡Bienvenido!</strong> Por ser negocio nuevo te regalamos <strong>${p.bonusMonths} mes adicional</strong> de publicación, sin costo.</td></tr></table>`
+      : '') +
+    tarjeta('Tu plan',
+      fila('Cuota', `<span style="font-family:monospace;font-weight:700;color:${C.naranjaOscuro}">${esc(p.code)}</span>`) +
+      fila('Negocio', `<strong>${esc(p.businessName)}</strong>`) +
+      fila('Plan', esc(p.planName)) +
+      fila('Precio mensual', esc(cop(p.monthlyCop))) +
+      fila('Meses pagados', esc(meses)) +
+      (p.bonusMonths ? fila('Meses de regalo', `<span style="color:${C.naranjaOscuro};font-weight:700">+${p.bonusMonths}</span>`) : '') +
+      fila('Publicado hasta', `<strong>${esc(fecha(p.coverageUntil))}</strong>`) +
+      fila('Estado', p.active ? `<span style="color:#1b7a52;font-weight:700">Publicado</span>` : `<span style="color:${C.coral};font-weight:700">Con cuotas pendientes</span>`)) +
+    pagoBloque(p) +
+    tarjeta('Tus garantías',
+      `<tr><td style="font-size:14px;line-height:1.7;color:${C.tinta}">` +
+      `• Sin permanencia: puedes dejar de renovar cuando quieras.<br>` +
+      `• 0 % de comisión sobre tus ventas.<br>` +
+      `• Te avisamos antes del vencimiento y tienes días de gracia.<br>` +
+      `• Mejora tu ficha con fotos reales: los negocios con fotos reciben más visitas.</td></tr>`) +
+    boton('Ir a mis negocios', `${web}${p.link}`);
+  return { titulo: 'Pago de tu plan recibido', etiqueta: 'Plan de publicación', preheader: `${p.planName} · ${meses} · publicado hasta ${fecha(p.coverageUntil)}`, cuerpo };
+}
+
+/** Correos que no son de venta (bienvenida, PQR, mensajes…): mismo diseño, texto genérico. */
+function generico(subject: string, payload: Record<string, unknown>, web: string) {
+  const lineas = Object.entries(payload)
+    .filter(([, v]) => typeof v === 'string' || typeof v === 'number')
+    .filter(([k]) => !/token|password|secret/i.test(k))
+    .map(([k, v]) => (k === 'link' ? '' : fila(k, esc(v))))
+    .join('');
+  const link = typeof payload.link === 'string' ? payload.link : null;
+  const cuerpo = parrafo('Tenemos una novedad sobre tu cuenta en TravelCol.') + (lineas ? tarjeta('Detalle', lineas) : '') + (link ? boton('Abrir en TravelCol', link.startsWith('http') ? link : `${web}${link}`) : '');
+  return { titulo: subject, etiqueta: 'TravelCol', preheader: subject, cuerpo };
+}
+
+export function renderEmail(template: string, subject: string, payload: unknown, webUrl: string): { html: string; text: string } {
+  const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+  const web = webUrl.replace(/\/$/, '');
+  const parts =
+    template === 'SALE_EXPERIENCE' ? experiencia(p as unknown as ExperienceSale, web)
+    : template === 'SALE_LODGING' ? hospedaje(p as unknown as LodgingSale, web)
+    : template === 'SALE_PLAN' ? plan(p as unknown as PlanSale, web)
+    : generico(subject, p, web);
+  const html = layout({ ...parts, webUrl: web });
+  return { html, text: toText(html) };
+}
+
+/** Versión en texto plano (clientes sin HTML y filtros antispam). */
+function toText(html: string) {
+  return html
+    .replace(/<head>[\s\S]*?<\/head>/i, '')
+    .replace(/<div style="display:none[^>]*>[\s\S]*?<\/div>/i, '')
+    .replace(/<\/(tr|p|h1|table)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/td>\s*<td[^>]*>/gi, ': ')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, '$2 ($1)')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+}

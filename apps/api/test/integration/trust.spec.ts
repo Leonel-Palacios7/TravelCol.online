@@ -26,7 +26,7 @@ async function negocio(categoryId = refs.shopCat) {
   const owner = await createUser(ctx.prisma);
   const b = await ctx.prisma.business.create({
     data: {
-      ownerId: owner.id, slug: `n-${uniq()}`, name: `Negocio ${uniq()}`, categoryId, destinationId: refs.destinationId, planId: refs.planId,
+      ownerId: owner.id, slug: `n-${uniq()}`, name: `Negocio ${uniq()}`, categoryId, destinationId: refs.destinationId, planId: refs.planId, rntNumber: categoryId === refs.hotelCat ? '12345' : null,
       description: 'Negocio de prueba con buena atención y precios justos.', address: 'Calle 1', phone: '+573105551234',
       status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000),
     },

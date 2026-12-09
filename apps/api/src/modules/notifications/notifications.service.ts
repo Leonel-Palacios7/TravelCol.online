@@ -1,4 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createTransport, type Transporter } from 'nodemailer';
+import { renderEmail } from './email-templates';
 import { Prisma } from '../../generated/prisma/client';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
@@ -13,13 +17,20 @@ interface NotifyInput {
 
 /**
  * Notificaciones internas (persistidas) + bandeja de salida de correo (outbox).
- * El envío real de correo NO está integrado: MAIL_DRIVER=log solo registra en el log
- * del servidor. Integrar un proveedor (SES, SendGrid, Postmark…) es requisito previo a producción.
+ * - MAIL_DRIVER=smtp: envía de verdad por SMTP (cualquier proveedor: SES, Brevo, Postmark…).
+ * - MAIL_DRIVER=log: en desarrollo registra y, con MAIL_PREVIEW_DIR, guarda el HTML para revisarlo.
+ *   En producción con log no se simula el envío: el correo queda pendiente y visible.
  */
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger('Mailer');
+  private transport: Transporter | null = null;
   constructor(private readonly prisma: PrismaService) {}
+
+  private smtp() {
+    this.transport ??= createTransport(env().SMTP_URL);
+    return this.transport;
+  }
 
   async notify(input: NotifyInput, tx?: Tx) {
     const db = tx ?? this.prisma;
@@ -56,19 +67,37 @@ export class NotificationsService {
       take: limit,
     });
     for (const mail of pending) {
-      if (env().NODE_ENV === 'production') {
-        // Sin proveedor configurado: no se simula el envío. Queda pendiente y visible.
+      const { html, text } = renderEmail(mail.template, mail.subject, mail.payload, env().WEB_URL);
+      try {
+        if (env().MAIL_DRIVER === 'smtp') {
+          await this.smtp().sendMail({ from: env().MAIL_FROM, to: mail.toEmail, subject: mail.subject, html, text });
+        } else if (env().NODE_ENV === 'production') {
+          // Sin proveedor configurado: no se simula el envío. Queda pendiente y visible.
+          await this.prisma.emailOutbox.update({
+            where: { id: mail.id },
+            data: { attempts: { increment: 1 }, lastError: 'Proveedor de correo no configurado' },
+          });
+          continue;
+        } else {
+          this.logger.log(`[DEV] Correo "${mail.subject}" para ${mail.toEmail}`);
+          const dir = env().MAIL_PREVIEW_DIR;
+          if (dir) {
+            await mkdir(dir, { recursive: true });
+            await writeFile(join(dir, `${mail.createdAt.toISOString().replace(/[:.]/g, '-')}-${mail.template}.html`), html);
+          }
+        }
         await this.prisma.emailOutbox.update({
           where: { id: mail.id },
-          data: { attempts: { increment: 1 }, lastError: 'Proveedor de correo no configurado' },
+          data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 }, lastError: null },
         });
-        continue;
+      } catch (e) {
+        const attempts = mail.attempts + 1;
+        await this.prisma.emailOutbox.update({
+          where: { id: mail.id },
+          data: { attempts, status: attempts >= 5 ? 'FAILED' : 'PENDING', lastError: String((e as Error).message ?? e).slice(0, 500) },
+        });
+        this.logger.warn(`No se pudo enviar "${mail.subject}": ${(e as Error).message}`);
       }
-      this.logger.log(`[DEV] Correo "${mail.subject}" para ${mail.toEmail}: ${JSON.stringify(mail.payload)}`);
-      await this.prisma.emailOutbox.update({
-        where: { id: mail.id },
-        data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 } },
-      });
     }
     return pending.length;
   }

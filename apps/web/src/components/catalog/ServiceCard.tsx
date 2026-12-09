@@ -32,17 +32,21 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
           {service.isDemo && <DemoBadge />}
           {service.promo && <InsigniaOferta percent={service.promo.percent} />}
         </div>
-        {service.reviewCount > 0 && service.ratingAverage !== null && (
-          <p className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-selva-900 shadow-sm">
-            <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
-            {service.ratingAverage.toFixed(1)}
-            <span className="font-normal text-pizarra">({service.reviewCount} {service.reviewCount === 1 ? 'reseña' : 'reseñas'})</span>
+        {/* Ubicación y calificación comparten una fila: nunca se montan una sobre otra. */}
+        <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1 text-xs font-medium text-white drop-shadow" data-testid="ubicacion-experiencia">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{service.destination.name}, {service.destination.department}</span>
           </p>
-        )}
-        <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
-          <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {service.destination.name}, {service.destination.department}
-        </p>
+          {service.reviewCount > 0 && service.ratingAverage !== null && (
+            <p className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-selva-900 shadow-sm" data-testid="calificacion-experiencia">
+              <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
+              {service.ratingAverage.toFixed(1)}
+              <span className="font-normal text-pizarra">({service.reviewCount})</span>
+              <span className="sr-only">{service.reviewCount === 1 ? 'reseña' : 'reseñas'}</span>
+            </p>
+          )}
+        </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-selva-700">

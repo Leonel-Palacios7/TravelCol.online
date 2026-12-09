@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BedDouble, CalendarDays, Pencil, Plus, Tag } from 'lucide-react';
+import { BedDouble, CalendarDays, Image as ImageIcon, Pencil, Plus, Tag } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { LodgingRoomOwner } from '@/lib/types';
 import { HabitacionForm } from './HabitacionForm';
 import { CalendarioHabitacion } from './CalendarioHabitacion';
 import { EditorOferta } from '../ofertas/EditorOferta';
+import { GestorFotos } from '../negocios/GestorFotos';
 import { InsigniaOferta } from '../ofertas/Oferta';
 
 /** Lista de tipos de habitación del dueño con edición y calendario por habitación. */
@@ -18,6 +19,7 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
   const [editando, setEditando] = useState<string | null>(null);
   const [calendario, setCalendario] = useState<string | null>(rooms[0]?.id ?? null);
   const [oferta, setOferta] = useState<string | null>(null);
+  const [fotos, setFotos] = useState<string | null>(null);
   const [ahora] = useState(() => Date.now());
 
   return (
@@ -36,6 +38,9 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setCalendario(calendario === r.id ? null : r.id)} aria-expanded={calendario === r.id}>
                 <CalendarDays className="h-4 w-4" aria-hidden />Calendario
+              </button>
+              <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setFotos(fotos === r.id ? null : r.id)} aria-expanded={fotos === r.id}>
+                <ImageIcon className="h-4 w-4" aria-hidden />Fotos
               </button>
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setOferta(oferta === r.id ? null : r.id)} aria-expanded={oferta === r.id}>
                 <Tag className="h-4 w-4" aria-hidden />Oferta
@@ -61,6 +66,11 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
                 unidad="por noche (precio base)"
                 actual={r.promoPercent && r.promoEndsAt ? { percent: r.promoPercent, endsAt: r.promoEndsAt } : null}
               />
+            </div>
+          )}
+          {fotos === r.id && (
+            <div className="mt-4">
+              <GestorFotos base={`/me/businesses/${businessId}/rooms/${r.id}/media`} max={8} titulo={`Fotos de ${r.name}`} ayuda="Cama, baño, vista y balcón: que el huésped vea exactamente lo que reserva." />
             </div>
           )}
           {calendario === r.id && <div className="mt-4"><CalendarioHabitacion businessId={businessId} roomId={r.id} /></div>}

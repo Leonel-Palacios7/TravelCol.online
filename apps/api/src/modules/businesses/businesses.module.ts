@@ -4,12 +4,13 @@ import { BusinessDiscoveryService } from './business-discovery.service';
 import { AdminLodgingController, LodgingController } from './lodging.controller';
 import { LodgingService } from './lodging.service';
 import { BusinessesService } from './businesses.service';
+import { BusinessMediaService } from './business-media.service';
 import { AdminTrustController, TrustController } from './trust.controller';
 import { TrustService } from './trust.service';
 
 @Module({
   controllers: [BusinessesController, MyBusinessesController, BusinessCommunityController, AdminBusinessesController, LodgingController, AdminLodgingController, TrustController, AdminTrustController],
-  providers: [BusinessesService, BusinessDiscoveryService, LodgingService, TrustService],
+  providers: [BusinessesService, BusinessMediaService, BusinessDiscoveryService, LodgingService, TrustService],
   exports: [BusinessesService, LodgingService, TrustService],
 })
 export class BusinessesModule {}

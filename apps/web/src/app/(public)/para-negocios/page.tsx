@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PlazoPlanes } from '@/components/negocios/PlazoPlanes';
 import { CalendarClock, Check, CreditCard, Crown, Eye, FileText, Gem, HandCoins, PauseCircle, RefreshCw, ShieldCheck, Store, Unlock } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, PlanRow } from '@/lib/types';
@@ -32,7 +33,7 @@ const GARANTIAS = [
   { icon: RefreshCw, titulo: 'Cambia de plan sin costo', texto: 'Sube o baja de plan; el cambio aplica desde la siguiente cuota.' },
   { icon: PauseCircle, titulo: 'Periodo de gracia', texto: 'Si se te pasa la fecha tienes 5 días para pagar sin perder nada; al pagar te reactivamos al instante.' },
   { icon: ShieldCheck, titulo: 'Tus datos son tuyos', texto: 'Tratamos tu información según la Ley 1581 de 2012 y puedes descargarla desde tu cuenta.' },
-  { icon: FileText, titulo: 'Precio fijo y claro', texto: 'Pagas el valor del plan en pesos, sin cobros ocultos. Recibes comprobante de cada cuota.' },
+  { icon: FileText, titulo: 'Precio fijo y claro', texto: 'Pagas el valor del plan en pesos, sin cobros ocultos. Recibes por correo el comprobante de cada pago.' },
 ];
 
 export default async function ParaNegociosPage() {
@@ -103,7 +104,8 @@ export default async function ParaNegociosPage() {
 
       <section id="planes" className="container-tc scroll-mt-24 py-16">
         <h2 className="reveal text-center text-3xl font-bold text-selva-900">Planes mensuales</h2>
-        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">Precios en pesos colombianos por mes. Puedes cambiar de plan y el cambio aplica desde la siguiente cuota.</p>
+        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">Precios en pesos colombianos por mes. Paga por 1, 6, 12, 24, 36 o 48 meses, o la cantidad que quieras. Puedes cambiar de plan y aplica desde la siguiente cuota.</p>
+        <PlazoPlanes plans={plans} />
         <div className="mt-12 grid items-stretch gap-6 md:grid-cols-3">
           {plans.map((p, i) => {
             const premium = p.slug === 'premium';

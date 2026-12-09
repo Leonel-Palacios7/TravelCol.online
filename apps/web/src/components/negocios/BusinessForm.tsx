@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
-import { businessCreateSchema, businessUpdateSchema, type BusinessCreateInput } from '@travelcol/contracts';
+import { BILLING_TERMS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
@@ -21,11 +21,12 @@ interface Props {
   /** Si viene, el formulario edita ese negocio (PATCH) en lugar de crear uno nuevo. */
   business?: MyBusiness;
   initialPlanSlug?: string;
+  initialMonths?: number;
 }
 
 const opcional = (v: string) => (v === '' ? undefined : v);
 
-export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug }: Props) {
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1 }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -40,12 +41,18 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
           weeklyHours: business.weeklyHours, location: business.location,
+          rntNumber: business.rntNumber ?? '', billingMonths: business.billingMonths ?? 1,
         }
-      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id },
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths },
   });
   const e = formState.errors;
   const destinoId = useWatch({ control, name: 'destinationId' });
   const municipio = destinations.find((d) => d.id === destinoId)?.slug;
+  const categoriaId = useWatch({ control, name: 'categoryId' });
+  const esHospedaje = !!categories.find((c) => c.id === categoriaId)?.supportsLodging;
+  const planId = useWatch({ control, name: 'planId' });
+  const meses = Number(useWatch({ control, name: 'billingMonths' })) || 1;
+  const plan = plans.find((p) => p.id === planId);
   return (
     <form
       noValidate
@@ -87,6 +94,44 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {plans.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCOP(p.priceCop)} al mes</option>)}
         </select>
       </Field>
+      <fieldset className="rounded-2xl bg-naranja-50/60 p-4 ring-1 ring-naranja-200 sm:col-span-2" data-testid="plazo-plan">
+        <legend className="px-1 text-sm font-semibold text-selva-900">¿Por cuántos meses quieres pagar cada vez?</legend>
+        <Controller
+          control={control}
+          name="billingMonths"
+          render={({ field }) => (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {BILLING_TERMS.map((m) => (
+                <button key={m} type="button" onClick={() => field.onChange(m)} aria-pressed={Number(field.value) === m}
+                  className={Number(field.value) === m ? 'chip chip-activo' : 'chip'}>
+                  {m === 1 ? '1 mes' : `${m} meses`}
+                </button>
+              ))}
+              <label className="flex items-center gap-2 text-sm text-pizarra">
+                u otra cantidad:
+                <input type="number" min={1} max={MAX_BILLING_MONTHS} className="input w-24" aria-label="Número de meses"
+                  value={(field.value as number | string | undefined) ?? 1} onChange={(ev) => field.onChange(ev.target.value === '' ? '' : Number(ev.target.value))} />
+              </label>
+            </div>
+          )}
+        />
+        {e.billingMonths && <p className="field-error">{e.billingMonths.message}</p>}
+        {plan && (
+          <p className="mt-3 text-sm text-tinta" aria-live="polite">
+            Pagas <strong>{formatCOP(plan.priceCop * meses)}</strong> por {meses === 1 ? '1 mes' : `${meses} meses`} ({formatCOP(plan.priceCop)} × {meses}, sin descuentos ni cargos ocultos).
+            {!editing && <> <span className="font-semibold text-naranja-800">Y por ser nuevo te regalamos {WELCOME_BONUS_MONTHS} mes adicional.</span></>}
+            {editing && <span className="block text-xs text-pizarra">Si tienes una cuota pendiente sin pagar, se recalcula con el nuevo plazo.</span>}
+          </p>
+        )}
+      </fieldset>
+      {esHospedaje && (
+        <div className="sm:col-span-2">
+          <Field id="rntNumber" label="Número de RNT (Registro Nacional de Turismo)" error={e.rntNumber?.message}
+            hint="Obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38). Lo verificamos en el RUES antes de publicar.">
+            <input id="rntNumber" className="input" inputMode="numeric" placeholder="Ej.: 12345" required aria-required="true" {...register('rntNumber', { setValueAs: opcional })} />
+          </Field>
+        </div>
+      )}
       <Field id="address" label="Dirección" error={e.address?.message}>
         <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address')} />
       </Field>

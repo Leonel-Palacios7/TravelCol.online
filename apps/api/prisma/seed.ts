@@ -660,6 +660,7 @@ async function main() {
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
   await seedDemoBusinessReviews();
   await seedDemoRooms();
+  await seedDemoMedia();
   await seedDemoTrust();
   await seedDemoPromos();
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
@@ -686,6 +687,102 @@ async function seedDemoRooms() {
     const b = await prisma.business.findUnique({ where: { slug }, select: { id: true, _count: { select: { rooms: true } } } });
     if (!b || b._count.rooms > 0) continue;
     await prisma.lodgingRoom.createMany({ data: list.map((r, i) => ({ ...r, businessId: b.id, sortOrder: i })) });
+  }
+}
+
+type Pic = [id: string, alt: string, autor: string];
+const unsplash = (id: string) => `static:https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&q=75`;
+
+/**
+ * Fotos de DEMOSTRACIÓN por negocio y por habitación (Unsplash, uso comercial libre). Cada negocio
+ * tiene su propia portada: ya no se repite la foto de la categoría. Los dueños reales suben las suyas.
+ * También asigna un RNT ficticio a los hoteles demo (sin RNT no se publican hospedajes).
+ */
+async function seedDemoMedia() {
+  const negocios: Record<string, Pic[]> = {
+    'demo-hotel-mirador-del-rio': [
+      ['photo-1549294413-26f195200c16', 'Piscina rodeada de palmas con asoleadoras de madera', 'Christian Lambert'],
+      ['photo-1623718649591-311775a30c43', 'Piscina junto a palmeras en un día soleado', 'Cory Bjork'],
+      ['photo-1606046604972-77cc76aee944', 'Parasol blanco junto a la piscina', 'rakabtw_'],
+    ],
+    'demo-hotel-hacienda-los-naranjos': [
+      ['photo-1611688615716-2c907e3e74f8', 'Casa blanca de hacienda junto a un árbol frondoso', 'José Pablo Domínguez'],
+      ['photo-1579967742648-bcb8bacfee66', 'Puerta de madera antigua con plantas en el corredor', 'Jonathan Beckman'],
+      ['photo-1611688706127-8c7dfdbe7172', 'Casona blanca entre árboles verdes', 'José Pablo Domínguez'],
+    ],
+    'demo-tienda-dona-rosa': [
+      ['photo-1764955307141-056b240923a1', 'Interior de una tienda pequeña con frutas y verduras', 'Bruno BD'],
+      ['photo-1542838132-92c53300491e', 'Verduras frescas en canastas', 'nrd'],
+    ],
+    'demo-tienda-el-cafetal': [
+      ['photo-1760776140488-32fcfab4066a', 'Estantes con bebidas y víveres en una tienda', 'Rap Dela Rea'],
+      ['photo-1447933601403-0c6688de566e', 'Granos de café tostado', 'Mike Kenneally'],
+    ],
+    'demo-drogueria-salud-villeta': [
+      ['photo-1607619056574-7b8d3ee536b2', 'Cápsulas de medicamento blancas, azules y naranjas', 'Myriam Zilles'],
+      ['photo-1631549916768-4119b2e5f926', 'Pastillas sobre una mesa', 'Roberto Sorin'],
+    ],
+    'demo-drogueria-la-vega': [
+      ['photo-1628771065518-0d82f1938462', 'Pastillas de colores saliendo de un frasco naranja', 'Towfiqu barbhuiya'],
+      ['photo-1757800945999-ed0fa905d0f5', 'Productos de cuidado personal en estantes', 'Zoshua Colah'],
+    ],
+    'demo-panaderia-el-trigal': [
+      ['photo-1568254183919-78a4f43a2877', 'Panes recién horneados en una vitrina', 'Yeh Xintong'],
+      ['photo-1623334044303-241021148842', 'Pan recién horneado sobre una mesa', 'Conor Brown'],
+    ],
+    'demo-licorera-la-cosecha': [
+      ['photo-1577695464142-e3a24f4e88f2', 'Vinos y licores exhibidos en estantes', 'Paolo Bendandi'],
+      ['photo-1582819509237-d5b75f20ff7a', 'Botellas de vidrio en un estante de madera', 'Edward Howell'],
+    ],
+    'demo-supermercado-la-economia': [
+      ['photo-1604719312566-8912e9227c6a', 'Pasillo de supermercado con estantes surtidos', 'Franki Chamaki'],
+      ['photo-1578916171728-46686eac8d58', 'Pasillo con cereales y lácteos', 'Nathália Rosa'],
+    ],
+    'demo-cafe-de-la-plaza': [
+      ['photo-1542372147193-a7aca54189cd', 'Café con leche y croissant sobre una mesa', 'Rizky Subagja'],
+      ['photo-1509042239860-f550ce710b93', 'Taza de café con arte latte', 'Nathan Dumlao'],
+    ],
+    'demo-restaurante-el-fogon-de-la-laguna': [
+      ['photo-1676081986290-ac79c2968c3f', 'Mesa servida con varios platos típicos', 'Israel Caballero'],
+      ['photo-1702827495434-629df15aa136', 'Tabla de madera con comida variada para compartir', 'Alfredo Burgos'],
+    ],
+    'demo-ferreteria-el-tornillo': [
+      ['photo-1759200165738-6366977a73c6', 'Pared con herramientas y artículos de ferretería', 'Darien Attridge'],
+      ['photo-1765744893064-dce3184289ef', 'Ferretería con estantes llenos de cajas', 'Artem Korolev'],
+    ],
+  };
+  const habitaciones: Record<string, Pic[]> = {
+    'demo-hotel-mirador-del-rio|Doble estándar': [
+      ['photo-1615529162924-f8605388461d', 'Cama doble con ropa blanca y cabecero de madera', 'Spacejoy'],
+      ['photo-1617198998846-56e8a4c6e7b7', 'Cama tendida con sábanas blancas', 'Erik Mclean'],
+    ],
+    'demo-hotel-mirador-del-rio|Familiar con balcón': [
+      ['photo-1677160353599-5899a79ae439', 'Habitación con balcón y vista a las montañas', 'Oleg'],
+      ['photo-1733829994889-4a224e674c7b', 'Habitación amplia con puerta al balcón', 'Aleksandr Zaitsev'],
+    ],
+    'demo-hotel-hacienda-los-naranjos|Habitación de la casona': [
+      ['photo-1611892440504-42a792e24d32', 'Habitación con cama de madera y vista al jardín', 'visualsofdana'],
+      ['photo-1633836331520-e35c668f1f9d', 'Habitación con plantas y cuadro en la pared', 'Luisa Brimble'],
+    ],
+  };
+  const rnt: Record<string, string> = { 'demo-hotel-mirador-del-rio': '00000001', 'demo-hotel-hacienda-los-naranjos': '00000002' };
+  for (const [slug, numero] of Object.entries(rnt)) {
+    await prisma.business.updateMany({ where: { slug, rntNumber: null }, data: { rntNumber: numero } });
+  }
+  for (const [slug, fotos] of Object.entries(negocios)) {
+    const b = await prisma.business.findUnique({ where: { slug }, select: { id: true, _count: { select: { media: true } } } });
+    if (!b || b._count.media > 0) continue;
+    await prisma.businessMedia.createMany({
+      data: fotos.map(([id, alt, autor], i) => ({ businessId: b.id, storageKey: unsplash(id), alt, credit: `Foto: ${autor} en Unsplash`, mimeType: 'image/jpeg', sortOrder: i })),
+    });
+  }
+  for (const [clave, fotos] of Object.entries(habitaciones)) {
+    const [slug, nombre] = clave.split('|');
+    const r = await prisma.lodgingRoom.findFirst({ where: { name: nombre, business: { slug } }, select: { id: true, _count: { select: { media: true } } } });
+    if (!r || r._count.media > 0) continue;
+    await prisma.lodgingRoomMedia.createMany({
+      data: fotos.map(([id, alt, autor], i) => ({ roomId: r.id, storageKey: unsplash(id), alt, credit: `Foto: ${autor} en Unsplash`, mimeType: 'image/jpeg', sortOrder: i })),
+    });
   }
 }
 

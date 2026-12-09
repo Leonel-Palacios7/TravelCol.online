@@ -1,8 +1,9 @@
+import { saleEmail } from '../notifications/email-templates';
 import {
   BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, type Payment, type PaymentStatus } from '../../generated/prisma/client';
-import { toCents, type CheckoutDto } from '@travelcol/contracts';
+import { describeCancellationPolicy, toCents, type CheckoutDto } from '@travelcol/contracts';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { humanCode, sha256 } from '../../common/crypto';
@@ -189,7 +190,7 @@ export class PaymentsService {
   }
 
   /** Aplica el estado de una transacción verificada, con validaciones de consistencia y transición segura. */
-  private async applyTransaction(t: WompiTransaction, source: string): Promise<{ outcome: WebhookOutcome; paymentId?: string }> {
+  async applyTransaction(t: WompiTransaction, source: string): Promise<{ outcome: WebhookOutcome; paymentId?: string }> {
     const payment = await this.prisma.payment.findUnique({ where: { reference: t.reference } });
     if (!payment) {
       // ¿Es el pago de una cuota del directorio de negocios?
@@ -266,7 +267,19 @@ export class PaymentsService {
     await this.notifications.notify({ userId: booking.userId, type: 'BOOKING_CONFIRMED', title: '¡Reserva confirmada!', body: `${booking.code} · ${booking.serviceTitle}`, link: `/cuenta/reservas/${booking.id}` }, tx);
     await this.notifications.notify({ userId: booking.provider.userId, type: 'BOOKING_RECEIVED', title: 'Nueva reserva confirmada', body: `${booking.code} · ${booking.participantsCount} pers. · ${booking.serviceTitle}`, link: '/proveedor/reservas' }, tx);
     const user = await tx.user.findUniqueOrThrow({ where: { id: booking.userId } });
-    await this.notifications.queueEmail(user.email, 'BOOKING_CONFIRMED', `Reserva confirmada ${booking.code}`, { code: booking.code, title: booking.serviceTitle, startsAt: booking.startsAt.toISOString(), totalCop: booking.totalCop }, tx);
+    const paid = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    const service = await tx.tourismService.findUniqueOrThrow({ where: { id: booking.serviceId }, select: { slug: true, meetingPoint: true, durationMinutes: true, includes: true, destination: { select: { name: true } } } });
+    const mail = saleEmail({
+      kind: 'EXPERIENCE', code: booking.code, customerName: user.fullName, paidAt: new Date().toISOString(),
+      paymentMethod: paid.provider === 'PAYPAL' ? 'PAYPAL' : (paid.paymentMethodType ?? 'WOMPI'), paymentReference: paid.providerTransactionId ?? paid.reference,
+      totalCop: booking.totalCop, chargedAmount: paid.currency === 'USD' ? { currency: 'USD', amount: Number(paid.amountInCents) / 100 } : null,
+      title: booking.serviceTitle, startsAt: booking.startsAt.toISOString(), participants: booking.participantsCount,
+      unitPriceCop: booking.unitPriceCop, listUnitPriceCop: booking.listUnitPriceCop, discountPercent: booking.discountPercent,
+      providerName: booking.provider.businessName, meetingPoint: service.meetingPoint, municipality: service.destination.name,
+      durationMinutes: service.durationMinutes, includes: service.includes.slice(0, 8),
+      policyText: describeCancellationPolicy(booking.cancellationPolicy), link: `/cuenta/reservas/${booking.id}`,
+    });
+    await this.notifications.queueEmail(user.email, mail.template, mail.subject, mail.payload, tx);
   }
 
   private async refundWithoutService(tx: Tx, booking: { id: string; code: string; totalCop: number }, payment: Payment, reason: string) {

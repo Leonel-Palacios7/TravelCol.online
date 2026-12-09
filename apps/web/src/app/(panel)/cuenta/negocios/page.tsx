@@ -78,7 +78,11 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                         <tr key={i.id} className="border-t border-selva-900/5">
                           <td className="py-2 pr-3 font-mono text-xs">{i.code}</td>
                           <td className="pr-3">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
-                          <td className="pr-3 font-semibold">{formatCOP(i.amountCop)}</td>
+                          <td className="pr-3 font-semibold">
+                            {formatCOP(i.amountCop)}
+                            {(i.months ?? 1) > 1 && <span className="block text-xs font-normal text-pizarra">{i.months} meses</span>}
+                            {(i.bonusMonths ?? 0) > 0 && <span className="block text-xs font-semibold text-naranja-800">+{i.bonusMonths} mes de regalo</span>}
+                          </td>
                           <td className="pr-3">{formatDate(i.dueAt)}</td>
                           <td className="pr-3">
                             <StatusBadge status={i.status} kind="invoice" />

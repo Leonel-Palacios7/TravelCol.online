@@ -54,7 +54,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
-                  <p className="text-sm text-pizarra">{b.category.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes)</p>
+                  <p className="text-sm text-pizarra">{b.category.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes){b.billingMonths && b.billingMonths > 1 ? ` · paga cada ${b.billingMonths} meses` : ''}</p>
                   <p className="text-sm text-pizarra">{b.owner.fullName} · {b.owner.email}</p>
                   <p className="text-xs text-pizarra">
                     Registrado el {formatDate(b.createdAt)}{b.paidThrough ? ` · pagado hasta el ${formatDate(b.paidThrough)}` : ''}
@@ -79,6 +79,19 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
                 )}
                 {isAdmin && b.status === 'SUSPENDED' && (
                   <ActionDialog label="Reactivar" variant="primary" title={`Reactivar ${b.name}`} description="Úsalo solo si el negocio está al día o hubo un error. Si tiene cuotas vencidas, se desactivará de nuevo en la siguiente facturación." endpoint={`/admin/businesses/${b.id}/status`} method="PATCH" fixed={{ status: 'ACTIVE' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Reactivar" />
+                )}
+                {isAdmin && b.status !== 'PENDING_REVIEW' && b.status !== 'REJECTED' && (
+                  <ActionDialog
+                    label="Sumar o restar meses"
+                    title={`Ajustar meses de ${b.name}`}
+                    description={`Pagado hasta: ${b.paidThrough ? formatDate(b.paidThrough) : 'sin meses pagados'}. Escribe un número positivo para sumar (cortesía, pago fuera de la plataforma) o negativo para restar (corregir un error). Queda registrado con tu nombre y se avisa al dueño.`}
+                    endpoint={`/admin/businesses/${b.id}/months`}
+                    fields={[
+                      { name: 'months', label: 'Meses (ej.: 3 para sumar, -1 para restar)', type: 'number', required: true, placeholder: '1' },
+                      { name: 'reason', label: 'Motivo', type: 'textarea', required: true, placeholder: 'Ej.: cortesía por apertura / corrección de pago duplicado' },
+                    ]}
+                    submitLabel="Aplicar ajuste"
+                  />
                 )}
                 {(b.status === 'PENDING_PAYMENT' || b.status === 'SUSPENDED') && (
                   <Link href={`/admin/negocios/cuotas?status=${b.status === 'SUSPENDED' ? 'OVERDUE' : 'PENDING'}`} className="btn-ghost px-3.5 py-1.5 text-xs">Ver cuotas</Link>

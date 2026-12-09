@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { BedDouble, CalendarDays, Check, Loader2, Users } from 'lucide-react';
 import { addDays, AMENITY_LABELS, MAX_NIGHTS, todayInBogota, type CheckoutDto } from '@travelcol/contracts';
 import { api, ClientApiError } from '@/lib/api-client';
-import { redirectToWompi } from '@/lib/wompi';
+import { pagarConPaypal, redirectToWompi } from '@/lib/wompi';
+import { GaleriaFotos } from '@/components/negocios/GaleriaFotos';
 import { formatCOP } from '@/lib/format';
 import type { LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -60,12 +61,13 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
     }
   };
 
-  const reservar = async () => {
+  const reservar = async (medio: 'wompi' | 'paypal' = 'wompi') => {
     if (!elegida) return;
     setError(null);
     setReservando(true);
     try {
       const b = await api<{ id: string }>('/lodging-bookings', { body: { roomId: elegida.id, checkIn, checkOut, guests, contactPhone: telefono, notes: notas } });
+      if (medio === 'paypal') return await pagarConPaypal(api, 'hospedaje', b.id);
       const co = await api<CheckoutDto>(`/me/lodging-bookings/${b.id}/checkout`, { method: 'POST' });
       redirectToWompi(co);
     } catch (e) {
@@ -116,6 +118,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
           const disponible = !!q?.bookable;
           return (
             <li key={r.id} className={cn('rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 transition', elegida?.id === r.id ? 'ring-2 ring-naranja-500' : 'ring-selva-900/5')} data-testid="habitacion">
+              {r.photos && r.photos.length > 0 && <GaleriaFotos fotos={r.photos} titulo={r.name} compacta className="mb-4" />}
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-selva-900">
@@ -191,11 +194,14 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                         </p>
                       )}
                       <p className="text-xs text-pizarra sm:col-span-2">
-                        Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando Wompi apruebe el pago (PSE, Nequi, Daviplata o tarjeta).
+                        Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando el pago se apruebe: en pesos con Wompi (PSE, Nequi, Daviplata o tarjeta) o en dólares con PayPal si viajas desde el exterior.
                       </p>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
                         <button type="submit" className="btn-primary" disabled={reservando}>
                           {reservando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Ir a pagar {formatCOP(q.totalCop)}
+                        </button>
+                        <button type="button" className="btn border border-[#003087]/20 bg-[#ffc439] text-[#003087] hover:bg-[#f2ba36]" disabled={reservando} onClick={() => void reservar('paypal')} data-testid="pagar-paypal">
+                          Pagar con PayPal (USD)
                         </button>
                         <button type="button" className="btn-ghost" onClick={() => setElegida(null)}>Cambiar</button>
                       </div>

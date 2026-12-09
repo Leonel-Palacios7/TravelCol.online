@@ -10,7 +10,7 @@ import { fotoNegocio } from '@/lib/fotos';
  * "Vistos recientemente": solo en este navegador (localStorage), sin datos personales.
  * Guarda lo mínimo para pintar la tarjeta; si el negocio cambia, la ficha se actualiza en la siguiente visita.
  */
-export interface Visto { slug: string; nombre: string; categoria: string; categoriaSlug: string; municipio: string }
+export interface Visto { slug: string; nombre: string; categoria: string; categoriaSlug: string; municipio: string; foto?: string }
 
 const CLAVE = 'tc:vistos';
 const MAX = 8;
@@ -20,7 +20,14 @@ let cache: { raw: string | null; lista: Visto[] } = { raw: null, lista: [] };
 function esVisto(v: unknown): v is Visto {
   if (!v || typeof v !== 'object') return false;
   const o = v as Record<string, unknown>;
-  return ['slug', 'nombre', 'categoria', 'categoriaSlug', 'municipio'].every((k) => typeof o[k] === 'string' && (o[k] as string).length <= 200);
+  const fotoOk = o.foto === undefined || (typeof o.foto === 'string' && o.foto.length <= 500 && (o.foto === '' || /^(https:\/\/images\.unsplash\.com\/|\/api\/v1\/media\/public\/)/.test(o.foto)));
+  return fotoOk && ['slug', 'nombre', 'categoria', 'categoriaSlug', 'municipio'].every((k) => typeof o[k] === 'string' && (o[k] as string).length <= 200);
+}
+
+/** Un negocio aparece una sola vez: se conserva su visita más reciente (la primera de la lista). */
+export function sinRepetidos(lista: Visto[]): Visto[] {
+  const vistos = new Set<string>();
+  return lista.filter((v) => (vistos.has(v.slug) ? false : (vistos.add(v.slug), true)));
 }
 
 function leer(): Visto[] {
@@ -30,7 +37,7 @@ function leer(): Visto[] {
   let lista: Visto[] = [];
   try {
     const datos: unknown = raw ? JSON.parse(raw) : [];
-    lista = Array.isArray(datos) ? datos.filter(esVisto).slice(0, MAX) : [];
+    lista = Array.isArray(datos) ? sinRepetidos(datos.filter(esVisto)).slice(0, MAX) : [];
   } catch { lista = []; }
   cache = { raw, lista };
   return lista;
@@ -53,10 +60,10 @@ const useVistos = () => useSyncExternalStore(suscribir, leer, () => vacio);
 
 /** Se monta en la ficha del negocio: lo pone de primero en la lista. */
 export function RegistrarVisto(props: Visto) {
-  const { slug, nombre, categoria, categoriaSlug, municipio } = props;
+  const { slug, nombre, categoria, categoriaSlug, municipio, foto } = props;
   useEffect(() => {
-    escribir([{ slug, nombre, categoria, categoriaSlug, municipio }, ...leer().filter((v) => v.slug !== slug)].slice(0, MAX));
-  }, [slug, nombre, categoria, categoriaSlug, municipio]);
+    escribir(sinRepetidos([{ slug, nombre, categoria, categoriaSlug, municipio, foto }, ...leer()]).slice(0, MAX));
+  }, [slug, nombre, categoria, categoriaSlug, municipio, foto]);
   return null;
 }
 
@@ -74,12 +81,14 @@ export function VistosRecientes({ excluir, className }: { excluir?: string; clas
           <X className="h-4 w-4" aria-hidden />Borrar historial
         </button>
       </div>
-      <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+      <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:px-0">
         {lista.map((v) => (
-          <li key={v.slug} className="w-52 shrink-0 snap-start">
+          <li key={v.slug} className="w-52 shrink-0 snap-start" data-testid="visto-reciente">
             <Link href={`/negocios/${v.slug}`} className="group block overflow-hidden rounded-2xl border border-selva-900/10 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="relative aspect-[4/3] overflow-hidden">
-                <Foto foto={fotoNegocio(v.categoriaSlug)} sizes="208px" className="transition duration-500 group-hover:scale-105" />
+                {v.foto
+                  ? <Foto src={v.foto} alt={v.nombre} sizes="208px" className="transition duration-500 group-hover:scale-105" />
+                  : <Foto foto={fotoNegocio(v.categoriaSlug)} sizes="208px" className="transition duration-500 group-hover:scale-105" />}
               </div>
               <div className="p-3">
                 <p className="truncate font-semibold text-selva-900">{v.nombre}</p>

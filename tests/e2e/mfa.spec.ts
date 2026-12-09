@@ -13,6 +13,7 @@ test.describe('Verificación en dos pasos', () => {
     await page.goto('/registro');
     await page.getByLabel('Nombre completo').fill('Turista MFA');
     await page.getByLabel('Correo electrónico').fill(email);
+    await page.getByLabel('Celular').fill('3105551234');
     await page.getByLabel('Contraseña').fill(password);
     await page.getByLabel(/Acepto los/).check();
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click();

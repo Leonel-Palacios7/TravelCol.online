@@ -24,7 +24,9 @@ export function BusinessCard({
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">
         <Foto
-          foto={foto}
+          foto={b.cover ? undefined : foto}
+          src={b.cover?.url}
+          alt={b.cover?.alt ?? foto.alt}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           prioridad={prioridad}
           className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110"

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { ChevronRight, Clock, Globe, MapPin, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
+import { ChevronRight, Clock, Globe, MapPin, MessageCircle, Phone, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { apiGetOrNull } from '@/lib/api-server';
 import type { BusinessPublic, BusinessReviewPage, LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { ReservaHospedaje } from '@/components/hospedaje/ReservaHospedaje';
@@ -23,6 +23,7 @@ import { fotoNegocio, fotoUrl } from '@/lib/fotos';
 import { formatCOP, formatPhone } from '@/lib/format';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { Foto } from '@/components/ui/Foto';
+import { GaleriaFotos } from '@/components/negocios/GaleriaFotos';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!b) return { title: 'Negocio no disponible', robots: { index: false } };
   const titulo = `${b.name} · ${b.category.name} en ${b.destination.name}`;
   const descripcion = b.description.slice(0, 155);
-  const imagen = fotoUrl(fotoNegocio(b.category.slug), 1200);
+  const imagen = b.cover ? (b.cover.url.startsWith('http') ? b.cover.url : abs(b.cover.url)) : fotoUrl(fotoNegocio(b.category.slug), 1200);
   return {
     title: titulo,
     description: descripcion,
@@ -70,6 +71,9 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       : Promise.resolve(null),
   ]);
   const foto = fotoNegocio(b.category.slug);
+  // Portada propia del negocio; si aún no sube fotos, la ilustrativa de su categoría.
+  const portada = b.cover;
+  const imagenUrl = portada ? (portada.url.startsWith('http') ? portada.url : abs(portada.url)) : fotoUrl(foto, 1200);
   const tel = `+57${digitos(b.phone)}`;
   const wa = b.whatsapp ? `https://wa.me/57${digitos(b.whatsapp)}?text=${encodeURIComponent(`Hola, los encontré en TravelCol.online. Quisiera información sobre ${b.name}.`)}` : null;
   const direccion = [b.address, b.neighborhood, `${b.destination.name}, ${b.destination.department}`].filter(Boolean).join(' · ');
@@ -87,7 +91,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             name: b.name,
             description: b.description,
             url: abs(`/negocios/${b.slug}`),
-            image: fotoUrl(foto, 1200),
+            image: b.photos.length ? b.photos.map((f) => (f.url.startsWith('http') ? f.url : abs(f.url))) : imagenUrl,
             telephone: tel,
             address: {
               '@type': 'PostalAddress',
@@ -110,10 +114,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           ]),
         ]}
       />
-      <RegistrarVisto slug={b.slug} nombre={b.name} categoria={b.category.name} categoriaSlug={b.category.slug} municipio={b.destination.name} />
+      <RegistrarVisto slug={b.slug} nombre={b.name} categoria={b.category.name} categoriaSlug={b.category.slug} municipio={b.destination.name} foto={portada?.url ?? ''} />
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
-          <Foto foto={foto} sizes="100vw" prioridad className="animate-acercamiento" />
+          {portada
+            ? <Foto src={portada.url} alt={portada.alt} sizes="100vw" prioridad className="animate-acercamiento" />
+            : <Foto foto={foto} sizes="100vw" prioridad className="animate-acercamiento" />}
           <div className="absolute inset-0 bg-gradient-to-t from-selva-950/80 via-selva-950/35 to-selva-950/10" aria-hidden />
         </div>
         <div className="entrada container-tc flex min-h-[340px] flex-col justify-end pt-20 pb-10 text-white sm:min-h-[420px]">
@@ -142,6 +148,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
       <section className="container-tc grid gap-8 overflow-x-clip py-10 lg:grid-cols-[1fr_360px]">
         <div className="reveal">
+          {b.photos.length > 0 ? (
+            <section className="mb-10" aria-labelledby="fotos-titulo">
+              <h2 id="fotos-titulo" className="text-xl font-semibold text-selva-900">Fotos de {b.name}</h2>
+              <p className="mt-1 text-sm text-pizarra">Lo que encuentras en el lugar{b.category.supportsLodging ? ': instalaciones y zonas comunes' : ''}.</p>
+              <GaleriaFotos fotos={b.photos} titulo={b.name} className="mt-4" />
+            </section>
+          ) : null}
           <h2 className="text-xl font-semibold text-selva-900">Sobre el negocio</h2>
           <p className="mt-3 leading-relaxed whitespace-pre-line text-tinta/90">{b.description}</p>
           {b.category.adultsOnly && (
@@ -214,6 +227,9 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               </div>
               {b.openingHours && (
                 <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" /></dt><dd>{b.openingHours}{b.weeklyHours?.length ? <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">Ver por día</a> : null}</dd></div>
+              )}
+              {b.rntNumber && (
+                <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label="Registro Nacional de Turismo" /></dt><dd>RNT n.º {b.rntNumber}<span className="block text-xs text-pizarra">Registro Nacional de Turismo (Ley 2068 de 2020)</span></dd></div>
               )}
               {b.website && (
                 <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>

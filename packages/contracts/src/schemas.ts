@@ -45,7 +45,8 @@ export const registerSchema = z
     fullName: trimmed(3, 120),
     email,
     password: passwordSchema,
-    phone: colombianPhone.optional(),
+    /** Obligatorio: lo usan los anfitriones y soporte para contactar al viajero. */
+    phone: colombianPhone,
     acceptTerms: z.literal(true, { message: 'Debes aceptar los términos y la política de privacidad' }),
     marketingOptIn: z.boolean().default(false),
   })
@@ -79,7 +80,8 @@ export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) }
 export const updateProfileSchema = z
   .object({
     fullName: trimmed(3, 120).optional(),
-    phone: colombianPhone.nullable().optional(),
+    /** Se puede cambiar, no borrar: el celular es obligatorio en la cuenta. */
+    phone: colombianPhone.optional(),
     marketingOptIn: z.boolean().optional(),
   })
   .strict();
@@ -120,6 +122,16 @@ export const updateProviderSchema = z
 export const providerDocumentTypeSchema = z.enum(PROVIDER_DOCUMENT_TYPES);
 
 // ---------- Catálogo ----------
+export const SERVICE_DURATIONS = ['corta', 'medio-dia', 'dia-completo', 'varios-dias'] as const;
+export type ServiceDuration = (typeof SERVICE_DURATIONS)[number];
+/** Rango en minutos de cada filtro de duración [mín, máx). */
+export const SERVICE_DURATION_RANGES: Record<ServiceDuration, [number, number]> = {
+  corta: [0, 180],
+  'medio-dia': [180, 361],
+  'dia-completo': [361, 1440],
+  'varios-dias': [1440, 60 * 24 * 15],
+};
+
 export const serviceSearchSchema = z
   .object({
     q: z.string().trim().max(80).optional(),
@@ -129,7 +141,19 @@ export const serviceSearchSchema = z
     maxPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
     date: z.iso.date().optional(),
     participants: z.coerce.number().int().min(1).max(50).optional(),
-    sort: z.enum(['relevance', 'price_asc', 'price_desc', 'newest']).default('relevance'),
+    /** Duración: hasta 3 h, de 3 a 6 h, más de 6 h en un día, o varios días. */
+    duration: z.enum(SERVICE_DURATIONS).optional(),
+    /** Calificación mínima (promedio de reseñas publicadas). */
+    rating: z.coerce.number().int().min(1).max(5).optional(),
+    /** "1" = apta para niños (sin edad mínima o desde 12 años o menos). */
+    family: z.enum(['1']).optional(),
+    /** Solo estas políticas de cancelación. */
+    cancellation: z.enum(CANCELLATION_POLICIES).optional(),
+    /** "1" = solo experiencias con oferta vigente. */
+    offer: z.enum(['1']).optional(),
+    /** "1" = solo anfitriones con RNT verificado. */
+    rnt: z.enum(['1']).optional(),
+    sort: z.enum(['relevance', 'price_asc', 'price_desc', 'rating', 'newest']).default('relevance'),
     page: z.coerce.number().int().min(1).max(500).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(12),
   })
@@ -266,6 +290,20 @@ const optionalPhone = z.preprocess((v) => (typeof v === 'string' && v.trim() ===
 
 export const BUSINESS_SORTS = ['destacados', 'calificacion', 'nombre', 'recientes'] as const;
 
+/** Plazos sugeridos de pago del plan; también se acepta cualquier número de 1 a 48. */
+export const BILLING_TERMS = [1, 6, 12, 24, 36, 48] as const;
+export const MAX_BILLING_MONTHS = 48;
+/** Meses de regalo en el primer pago de un negocio nuevo. */
+export const WELCOME_BONUS_MONTHS = 1;
+
+/** Ajuste manual de meses pagados por la administración (negativo = restar). */
+export const monthAdjustSchema = z
+  .object({
+    months: z.coerce.number().int().min(-MAX_BILLING_MONTHS).max(MAX_BILLING_MONTHS).refine((n) => n !== 0, 'Indica cuántos meses sumar o restar'),
+    reason: trimmed(5, 300),
+  })
+  .strict();
+
 const businessFields = {
   name: trimmed(3, 120),
   categoryId: z.uuid(),
@@ -289,6 +327,13 @@ const businessFields = {
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.url({ protocol: /^https$/, message: 'Usa una dirección https:// válida' }).max(200).optional(),
   ),
+  /** Registro Nacional de Turismo: obligatorio para hoteles y hospedajes (lo valida la API según la categoría). */
+  rntNumber: z.preprocess(
+    (v) => (typeof v === 'string' ? (v.replace(/\D/g, '') || undefined) : v),
+    z.string().regex(/^\d{3,10}$/, 'El RNT tiene entre 3 y 10 dígitos').optional(),
+  ),
+  /** Meses que cubre cada cuota: 1, 6, 12, 24, 36, 48 o el número que quieras (1–48). */
+  billingMonths: z.coerce.number().int('Meses enteros').min(1, 'Mínimo 1 mes').max(MAX_BILLING_MONTHS, `Máximo ${MAX_BILLING_MONTHS} meses`).optional(),
 };
 
 /** Registro de un negocio por su dueño: queda en revisión hasta que la administración lo apruebe. */
@@ -376,6 +421,7 @@ export const contactSchema = z
   .object({
     fullName: trimmed(3, 120),
     email,
+    phone: colombianPhone,
     type: z.enum(PQR_TYPES),
     subject: trimmed(5, 160),
     message: trimmed(20, 4000),
