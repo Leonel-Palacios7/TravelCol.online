@@ -1,3 +1,4 @@
+import { PayoutsService } from '../payouts/payouts.service';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { z } from 'zod';
 import {
@@ -51,6 +52,7 @@ export class LodgingService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   // ------------------------------------------------------------------ Dueño
@@ -387,6 +389,8 @@ export class LodgingService {
         lapsed = true;
         return;
       }
+      // El hotel recibe su dinero apenas se aprueba el cobro (ver PayoutsService).
+      await this.payouts.queueForLodging(tx, await tx.lodgingBooking.findUniqueOrThrow({ where: { id: attempt.bookingId } }));
       const b = await tx.lodgingBooking.findUniqueOrThrow({
         where: { id: attempt.bookingId },
         include: { business: { select: { ownerId: true, address: true, phone: true, owner: { select: { email: true, fullName: true } } } }, user: { select: { email: true, fullName: true } } },

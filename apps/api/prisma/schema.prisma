@@ -312,13 +312,15 @@ model ProviderProfile {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
-  destination Destination          @relation(fields: [destinationId], references: [id])
-  documents   ProviderDocument[]
-  services    TourismService[]
-  bookings    Booking[]
-  ledger      LedgerEntry[]
-  settlements ProviderSettlement[]
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  destination   Destination          @relation(fields: [destinationId], references: [id])
+  documents     ProviderDocument[]
+  services      TourismService[]
+  bookings      Booking[]
+  ledger        LedgerEntry[]
+  settlements   ProviderSettlement[]
+  payoutAccount PayoutAccount?
+  disbursements Disbursement[]
 
   @@index([status])
   @@map("provider_profiles")
@@ -511,6 +513,7 @@ model Booking {
   refunds       Refund[]
   ledger        LedgerEntry[]
   review        Review?
+  disbursement  Disbursement?
 
   @@index([userId, createdAt])
   @@index([providerId, startsAt])
@@ -679,6 +682,116 @@ model ProviderSettlement {
 }
 
 /// Configuración comercial del servidor (p. ej. commission_bps). Cambios auditados.
+// ============================ Pagos a proveedores y negocios ============================
+
+enum PayoutAccountType {
+  AHORROS
+  CORRIENTE
+  DEPOSITO_ELECTRONICO
+}
+
+enum PayoutAccountStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum PayoutLegalIdType {
+  CC
+  CE
+  NIT
+  PP
+}
+
+enum PayoutPersonType {
+  NATURAL
+  JURIDICA
+}
+
+/// Cuenta donde un proveedor de experiencias o un negocio recibe su dinero. El número de cuenta y
+/// el documento del titular se guardan cifrados (AES-256-GCM); solo se muestran los últimos 4 dígitos.
+/// La administración la verifica antes del primer pago; si el dueño la cambia vuelve a revisión.
+model PayoutAccount {
+  id               String              @id @default(uuid()) @db.Uuid
+  providerId       String?             @unique @map("provider_id") @db.Uuid
+  businessId       String?             @unique @map("business_id") @db.Uuid
+  bankCode         String              @map("bank_code") @db.VarChar(10)
+  bankName         String              @map("bank_name") @db.VarChar(80)
+  accountType      PayoutAccountType   @map("account_type")
+  accountNumberEnc String              @map("account_number_enc")
+  accountLast4     String              @map("account_last4") @db.VarChar(4)
+  holderName       String              @map("holder_name") @db.VarChar(120)
+  holderEmail      String              @map("holder_email") @db.VarChar(254)
+  personType       PayoutPersonType    @map("person_type")
+  legalIdType      PayoutLegalIdType   @map("legal_id_type")
+  legalIdEnc       String              @map("legal_id_enc")
+  legalIdLast4     String              @map("legal_id_last4") @db.VarChar(4)
+  status           PayoutAccountStatus @default(PENDING)
+  reviewNotes      String?             @map("review_notes") @db.VarChar(500)
+  reviewedById     String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider ProviderProfile? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  business Business?        @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@index([status, updatedAt])
+  @@map("payout_accounts")
+}
+
+enum DisbursementStatus {
+  /// Esperando a que el dueño registre o la administración verifique la cuenta.
+  WAITING_ACCOUNT
+  /// Lista para enviarse a Wompi en la próxima ronda.
+  QUEUED
+  /// Enviada a Wompi; esperando la respuesta del banco.
+  SENT
+  PAID
+  FAILED
+  /// Sin llaves de Wompi: la administración transfiere y registra la referencia.
+  MANUAL
+  /// La venta se canceló o el saldo quedó compensado con reembolsos anteriores.
+  CANCELLED
+}
+
+/// Dinero que TravelCol transfiere a un proveedor o negocio por una venta aprobada.
+model Disbursement {
+  id               String             @id @default(uuid()) @db.Uuid
+  reference        String             @unique @db.VarChar(64)
+  providerId       String?            @map("provider_id") @db.Uuid
+  businessId       String?            @map("business_id") @db.Uuid
+  bookingId        String?            @unique @map("booking_id") @db.Uuid
+  lodgingBookingId String?            @unique @map("lodging_booking_id") @db.Uuid
+  grossCop         Int                @map("gross_cop")
+  feeCop           Int                @default(0) @map("fee_cop")
+  amountCop        Int                @map("amount_cop")
+  status           DisbursementStatus @default(QUEUED)
+  attempts         Int                @default(0) @db.SmallInt
+  wompiPayoutId    String?            @map("wompi_payout_id") @db.VarChar(64)
+  wompiTxId        String?            @map("wompi_tx_id") @db.VarChar(64)
+  lastError        String?            @map("last_error") @db.VarChar(300)
+  accountLast4     String?            @map("account_last4") @db.VarChar(4)
+  bankName         String?            @map("bank_name") @db.VarChar(80)
+  manualReference  String?            @map("manual_reference") @db.VarChar(120)
+  settlementId     String?            @unique @map("settlement_id") @db.Uuid
+  sentAt           DateTime?          @map("sent_at") @db.Timestamptz(3)
+  paidAt           DateTime?          @map("paid_at") @db.Timestamptz(3)
+  nextAttemptAt    DateTime           @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider       ProviderProfile? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  business       Business?        @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  booking        Booking?         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  lodgingBooking LodgingBooking?  @relation(fields: [lodgingBookingId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([providerId, createdAt])
+  @@index([businessId, createdAt])
+  @@map("disbursements")
+}
+
 model PlatformSetting {
   key         String   @id @db.VarChar(60)
   value       Json
@@ -947,6 +1060,8 @@ model Business {
   conversations    BusinessConversation[]
   verificationDocs BusinessVerificationDoc[]
   reports          BusinessReport[]
+  payoutAccount    PayoutAccount?
+  disbursements    Disbursement[]
   planAdjustments  BusinessPlanAdjustment[]
 
   @@index([status, categoryId, destinationId])
@@ -991,14 +1106,14 @@ model BusinessInvoice {
 /// Ajuste manual de la cobertura del plan hecho por la administración: suma o resta meses
 /// (p. ej. una cortesía o la corrección de un error). Queda la fecha antes y después.
 model BusinessPlanAdjustment {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessId  String   @map("business_id") @db.Uuid
-  months      Int      @db.SmallInt
-  reason      String   @db.VarChar(500)
-  actorId     String   @map("actor_id") @db.Uuid
-  paidBefore  DateTime? @map("paid_before") @db.Timestamptz(3)
-  paidAfter   DateTime @map("paid_after") @db.Timestamptz(3)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @map("business_id") @db.Uuid
+  months     Int       @db.SmallInt
+  reason     String    @db.VarChar(500)
+  actorId    String    @map("actor_id") @db.Uuid
+  paidBefore DateTime? @map("paid_before") @db.Timestamptz(3)
+  paidAfter  DateTime  @map("paid_after") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
@@ -1166,10 +1281,11 @@ model LodgingBooking {
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  business Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  room     LodgingRoom      @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  payments LodgingPayment[]
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  business     Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  room         LodgingRoom      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  payments     LodgingPayment[]
+  disbursement Disbursement?
 
   @@index([userId, createdAt])
   @@index([businessId, checkIn])

@@ -9,6 +9,7 @@ const NAV: PanelNavItem[] = [
   { href: '/proveedor/servicios', label: 'Experiencias', icon: 'services' },
   { href: '/proveedor/reservas', label: 'Reservas', icon: 'bookings' },
   { href: '/proveedor/finanzas', label: 'Finanzas', icon: 'money' },
+  { href: '/proveedor/cobros', label: 'Cobros', icon: 'payments' },
   { href: '/proveedor/documentos', label: 'Documentos', icon: 'docs' },
   { href: '/proveedor/perfil', label: 'Perfil público', icon: 'store' },
   { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },

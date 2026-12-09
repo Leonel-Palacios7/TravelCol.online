@@ -138,3 +138,21 @@ export interface AdminReportRow {
   business: { id: string; name: string; slug: string; status: string; verified: boolean; openReports: number };
   reporter: { fullName: string; email: string };
 }
+
+// ---------- Pagos a proveedores y negocios ----------
+export interface PayoutAccountView {
+  id: string; bankCode: string; bankName: string; accountType: 'AHORROS' | 'CORRIENTE' | 'DEPOSITO_ELECTRONICO'; accountLast4: string;
+  holderName: string; holderEmail: string; personType: 'NATURAL' | 'JURIDICA'; legalIdType: 'CC' | 'CE' | 'NIT' | 'PP'; legalIdLast4: string;
+  status: 'PENDING' | 'VERIFIED' | 'REJECTED'; reviewNotes: string | null; reviewedAt: string | null; updatedAt: string;
+}
+export type DisbursementStatusName = 'WAITING_ACCOUNT' | 'QUEUED' | 'SENT' | 'PAID' | 'FAILED' | 'MANUAL' | 'CANCELLED';
+export interface DisbursementView {
+  id: string; reference: string; status: DisbursementStatusName; grossCop: number; feeCop: number; amountCop: number;
+  bankName: string | null; accountLast4: string | null; lastError: string | null; attempts: number; manualReference: string | null;
+  sentAt: string | null; paidAt: string | null; createdAt: string;
+}
+export interface MyPayouts { account: PayoutAccountView | null; automatic: boolean; release: 'INMEDIATO' | 'DESPUES_DEL_SERVICIO'; disbursements: DisbursementView[] }
+export interface AdminPayoutAccount extends PayoutAccountView {
+  owner: { kind: 'PROVIDER' | 'BUSINESS'; name: string; legalName?: string; taxId?: string; slug?: string; user: { fullName: string; email: string } };
+}
+export interface AdminDisbursement extends DisbursementView { owner: string; kind: 'EXPERIENCIA' | 'HOSPEDAJE'; bookingCode: string | null }

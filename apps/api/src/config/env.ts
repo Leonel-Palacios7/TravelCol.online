@@ -60,6 +60,17 @@ const envSchema = z
     /** Consulta el estado de la transacción en la API de Wompi antes de confirmar. */
     WOMPI_VERIFY_WITH_API: bool.default(false),
     // ---- PayPal (opcional: pago de planes de negocios) ----
+    /** Wompi "Pagos a terceros": dispersión automática a proveedores y negocios. Sin llaves, los pagos quedan para transferencia manual. */
+    WOMPI_PAYOUTS_ENV: z.enum(['SANDBOX', 'PRODUCTION']).default('SANDBOX'),
+    WOMPI_PAYOUTS_API_KEY: z.string().default(''),
+    WOMPI_PAYOUTS_USER_ID: z.string().default(''),
+    /** Cuenta origen (GET /accounts). Si se deja vacía se usa la primera cuenta activa. */
+    WOMPI_PAYOUTS_ACCOUNT_ID: z.string().default(''),
+    /** INMEDIATO: se paga apenas se aprueba el cobro. DESPUES_DEL_SERVICIO: el día de la experiencia o de la llegada. */
+    PAYOUT_RELEASE: z.enum(['INMEDIATO', 'DESPUES_DEL_SERVICIO']).default('INMEDIATO'),
+    /** Costo estimado de la pasarela que se descuenta a los hoteles (sin comisión de TravelCol): % en puntos básicos + fijo, más IVA. */
+    WOMPI_FEE_BPS: z.coerce.number().int().min(0).max(1000).default(265),
+    WOMPI_FEE_FIXED_COP: z.coerce.number().int().min(0).max(10_000).default(700),
     PAYPAL_ENV: z.enum(['SANDBOX', 'LIVE']).default('SANDBOX'),
     PAYPAL_CLIENT_ID: z.string().default(''),
     PAYPAL_CLIENT_SECRET: z.string().default(''),

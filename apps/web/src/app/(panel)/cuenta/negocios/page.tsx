@@ -65,6 +65,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                     {b.status === 'ACTIVE' && <Link href={`/negocios/${b.slug}`} className="text-naranja-700 hover:underline">Ver ficha</Link>}
                     <Link href={`/cuenta/negocios/${b.id}`} className="text-naranja-700 hover:underline">Editar</Link>
                     <Link href={`/cuenta/negocios/${b.id}/verificacion`} className="text-naranja-700 hover:underline">{b.verifiedAt ? 'Verificado ✓' : 'Verificar negocio'}</Link>
+                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/cobros`} className="text-naranja-700 hover:underline">Cuenta de cobro</Link>}
                     {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/hospedaje`} className="font-semibold text-naranja-700 hover:underline">Habitaciones y reservas</Link>}
                   </div>
                 </div>

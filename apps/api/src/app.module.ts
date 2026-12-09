@@ -12,6 +12,7 @@ import { AllExceptionsFilter } from './common/http-exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { PayoutsModule } from './modules/payouts/payouts.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
@@ -51,6 +52,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
     StorageModule,
     AuthModule,
     FinanceModule,
+    PayoutsModule,
     ReviewsModule,
     BookingsModule,
     // ProvidersModule antes que CatalogModule: /providers/me debe registrarse antes de /providers/:slug.

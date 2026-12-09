@@ -12,6 +12,7 @@ import { integritySignature, verifyEventChecksum, type WompiEvent } from '../../
 import { BookingsService } from '../bookings/bookings.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
+import { PayoutsService } from '../payouts/payouts.service';
 import { LedgerService } from '../finance/ledger.service';
 import { fechaLarga, medioPago, pesos } from '../notifications/mail-template';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -40,6 +41,7 @@ export class PaymentsService {
     private readonly wompi: WompiClient,
     private readonly businesses: BusinessesService,
     private readonly lodging: LodgingService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   private configured() {
@@ -264,6 +266,8 @@ export class PaymentsService {
       return;
     }
     await this.ledger.recordSale(tx, booking, payment.id);
+    // El proveedor recibe su parte apenas se aprueba el cobro (ver PayoutsService).
+    await this.payouts.queueForBooking(tx, booking);
     await this.notifications.notify({ userId: booking.userId, type: 'BOOKING_CONFIRMED', title: '¡Reserva confirmada!', body: `${booking.code} · ${booking.serviceTitle}`, link: `/cuenta/reservas/${booking.id}` }, tx);
     await this.notifications.notify({ userId: booking.provider.userId, type: 'BOOKING_RECEIVED', title: 'Nueva reserva confirmada', body: `${booking.code} · ${booking.participantsCount} pers. · ${booking.serviceTitle}`, link: '/proveedor/reservas' }, tx);
     const user = await tx.user.findUniqueOrThrow({ where: { id: booking.userId } });

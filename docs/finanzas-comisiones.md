@@ -52,6 +52,10 @@ Garantías:
 | Estricta | ≥ 7 días | 50 % |
 | Cancelación por el proveedor o el admin | cualquier momento | 100 % |
 
+## Pago automático al aprobarse el cobro
+
+Desde el 09-dic-2026 la parte del proveedor (o del hotel) se envía sola a su cuenta de cobro verificada apenas Wompi aprueba el pago. Ver [ADR-0010](adr/0010-pagos-automaticos-a-proveedores.md). Las liquidaciones manuales de abajo siguen disponibles para saldos que no se pagaron solos.
+
 ## Liquidaciones a proveedores
 
 1. Administración, Liquidaciones muestra por proveedor:
