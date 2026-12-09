@@ -44,14 +44,14 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
               </button>
             </div>
           </div>
-          {editando === r.id && <div className="mt-4 border-t border-selva-900/10 pt-4"><HabitacionForm businessId={businessId} room={r} onDone={() => setEditando(null)} /></div>}
+          {editando === r.id && <div className="mt-4 border-t border-selva-900/10 pt-4"><HabitacionForm businessId={businessId} room={r} rooms={rooms} onDone={() => setEditando(null)} /></div>}
           {calendario === r.id && <div className="mt-4"><CalendarioHabitacion businessId={businessId} roomId={r.id} /></div>}
         </div>
       ))}
       {nueva ? (
         <div className="card p-5">
           <h3 className="mb-3 font-semibold text-selva-900">Nueva habitación</h3>
-          <HabitacionForm businessId={businessId} onDone={() => setNueva(false)} />
+          <HabitacionForm businessId={businessId} rooms={rooms} onDone={() => setNueva(false)} />
         </div>
       ) : (
         <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Plus className="h-4 w-4" aria-hidden />Agregar tipo de habitación</button>

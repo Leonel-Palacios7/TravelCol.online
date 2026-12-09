@@ -10,6 +10,9 @@ import { FormAlert } from '@/components/forms/Field';
 
 const OTRA = '__otra__';
 
+type Opcion = { value: string; label: string };
+const unicos = (xs: string[]) => [...new Set(xs.filter((x) => x.trim() !== ''))];
+
 const NOMBRES = [
   'Sencilla', 'Doble estándar', 'Doble superior', 'Doble con vista', 'Twin (2 camas sencillas)', 'Triple', 'Cuádruple',
   'Familiar', 'Suite', 'Suite con jacuzzi', 'Cabaña', 'Cabaña familiar', 'Glamping', 'Habitación compartida (hostal)', 'Apartamento',
@@ -37,11 +40,13 @@ const DESCRIPCIONES = [
  * Si el valor guardado no está en la lista, se muestra directamente como «Otra».
  */
 function ElegirOEscribir({
-  id, value, onChange, opciones, placeholder, inputMode,
+  id, value, onChange, opciones, propias = [], placeholder, inputMode,
 }: {
-  id: string; value: string; onChange: (v: string) => void; opciones: Array<{ value: string; label: string }>; placeholder: string; inputMode?: 'numeric' | 'text';
+  id: string; value: string; onChange: (v: string) => void; opciones: Opcion[]; propias?: Opcion[]; placeholder: string; inputMode?: 'numeric' | 'text';
 }) {
-  const enLista = opciones.some((o) => o.value === value);
+  // Lo que el hotel ya usa va primero; las opciones típicas no repiten esos valores.
+  const tipicas = opciones.filter((o) => !propias.some((x) => x.value === o.value));
+  const enLista = propias.some((o) => o.value === value) || tipicas.some((o) => o.value === value);
   const [otra, setOtra] = useState(value !== '' && !enLista);
   return (
     <div className="grid gap-2">
@@ -56,7 +61,18 @@ function ElegirOEscribir({
         required={!otra}
       >
         <option value="" disabled>Elige una opción…</option>
-        {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {propias.length > 0 ? (
+          <>
+            <optgroup label="Usadas en tu hotel">
+              {propias.map((o) => <option key={`p-${o.value}`} value={o.value}>{o.label}</option>)}
+            </optgroup>
+            <optgroup label="Opciones típicas">
+              {tipicas.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </optgroup>
+          </>
+        ) : (
+          tipicas.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+        )}
         <option value={OTRA}>Otra… (escribir)</option>
       </select>
       {otra && (
@@ -76,7 +92,7 @@ function ElegirOEscribir({
 }
 
 /** Crear o editar un tipo de habitación. */
-export function HabitacionForm({ businessId, room, onDone }: { businessId: string; room?: LodgingRoomOwner; onDone?: () => void }) {
+export function HabitacionForm({ businessId, room, rooms = [], onDone }: { businessId: string; room?: LodgingRoomOwner; rooms?: LodgingRoomOwner[]; onDone?: () => void }) {
   const router = useRouter();
   const [v, setV] = useState({
     name: room?.name ?? '',
@@ -95,6 +111,23 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
   const put = (k: keyof typeof v) => (x: string) => setV((p) => ({ ...p, [k]: x }));
   const numeros = (desde: number, hasta: number, nombre: (n: number) => string) =>
     Array.from({ length: hasta - desde + 1 }, (_, i) => ({ value: String(desde + i), label: nombre(desde + i) }));
+  const huespedes = (n: number) => `${n} ${n === 1 ? 'huésped' : 'huéspedes'}`;
+  const cuantas = (n: number) => `${n} ${n === 1 ? 'habitación' : 'habitaciones'}`;
+
+  // Lo que este hotel ya configuró en sus otras habitaciones.
+  const otras = rooms.filter((r) => r.id !== room?.id);
+  const deHotel = {
+    name: unicos(otras.map((r) => r.name)).map((x) => ({ value: x, label: x })),
+    beds: unicos(otras.map((r) => r.beds)).map((x) => ({ value: x, label: x })),
+    maxGuests: unicos(otras.map((r) => String(r.maxGuests))).sort((a, b) => +a - +b).map((x) => ({ value: x, label: huespedes(+x) })),
+    units: unicos(otras.map((r) => String(r.units))).sort((a, b) => +a - +b).map((x) => ({ value: x, label: cuantas(+x) })),
+    price: unicos(otras.map((r) => String(r.basePriceCop))).sort((a, b) => +a - +b).map((x) => ({ value: x, label: pesos(+x) })),
+    descriptions: unicos(otras.map((r) => r.description)),
+  };
+  const serviciosHotel = new Set(otras.flatMap((r) => r.amenities));
+  // Servicios que el hotel ya ofrece van primero.
+  const servicios = [...LODGING_AMENITIES].sort((a, b) => Number(serviciosHotel.has(b)) - Number(serviciosHotel.has(a)));
+  const sugeridas = [...deHotel.descriptions, ...DESCRIPCIONES.filter((d) => !deHotel.descriptions.includes(d))];
   const err = (k: string) => fieldErrors[k] && <p className="field-error">{fieldErrors[k]}</p>;
 
   return (
@@ -126,14 +159,31 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
         }
       }}
     >
+      {!room && otras.length > 0 && (
+        <div className="sm:col-span-2">
+          <label htmlFor={id('copiar')} className="label">Partir de una habitación de tu hotel</label>
+          <select
+            id={id('copiar')}
+            className="input"
+            value=""
+            onChange={(e) => {
+              const r = otras.find((x) => x.id === e.target.value);
+              if (r) setV({ name: '', description: r.description, maxGuests: String(r.maxGuests), beds: r.beds, units: String(r.units), basePriceCop: String(r.basePriceCop), amenities: new Set(r.amenities) });
+            }}
+          >
+            <option value="" disabled>Copiar camas, precio y servicios de…</option>
+            {otras.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.beds} · {pesos(r.basePriceCop)}</option>)}
+          </select>
+        </div>
+      )}
       <div>
         <label htmlFor={id('name')} className="label">Nombre</label>
-        <ElegirOEscribir id={id('name')} value={v.name} onChange={put('name')} opciones={NOMBRES.map((n) => ({ value: n, label: n }))} placeholder="Ej. Habitación del jardín" />
+        <ElegirOEscribir id={id('name')} value={v.name} onChange={put('name')} opciones={NOMBRES.map((n) => ({ value: n, label: n }))} propias={deHotel.name} placeholder="Ej. Habitación del jardín" />
         {err('name')}
       </div>
       <div>
         <label htmlFor={id('beds')} className="label">Camas</label>
-        <ElegirOEscribir id={id('beds')} value={v.beds} onChange={put('beds')} opciones={CAMAS.map((n) => ({ value: n, label: n }))} placeholder="Ej. 1 cama doble y 1 sofá cama" />
+        <ElegirOEscribir id={id('beds')} value={v.beds} onChange={put('beds')} opciones={CAMAS.map((n) => ({ value: n, label: n }))} propias={deHotel.beds} placeholder="Ej. 1 cama doble y 1 sofá cama" />
         {err('beds')}
       </div>
       <div className="sm:col-span-2">
@@ -143,10 +193,10 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
             className="input mb-1 w-auto max-w-full py-1.5 text-sm"
             aria-label="Usar una descripción sugerida"
             value=""
-            onChange={(e) => { const d = DESCRIPCIONES[Number(e.target.value)]; if (d) setV((p) => ({ ...p, description: d })); }}
+            onChange={(e) => { const d = sugeridas[Number(e.target.value)]; if (d) setV((p) => ({ ...p, description: d })); }}
           >
             <option value="" disabled>Usar una descripción sugerida…</option>
-            {DESCRIPCIONES.map((d, i) => <option key={i} value={i}>{d.length > 70 ? `${d.slice(0, 70)}…` : d}</option>)}
+            {sugeridas.map((d, i) => <option key={i} value={i}>{i < deHotel.descriptions.length ? 'De tu hotel: ' : ''}{d.length > 70 ? `${d.slice(0, 70)}…` : d}</option>)}
           </select>
         </div>
         <textarea id={id('description')} className="input min-h-20" value={v.description} onChange={set('description')} placeholder="Vista, ventilación, baño, lo que la hace especial (mínimo 20 caracteres)" required />
@@ -155,22 +205,22 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
       <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
         <div>
           <label htmlFor={id('maxGuests')} className="label">Huéspedes máx.</label>
-          <ElegirOEscribir id={id('maxGuests')} value={v.maxGuests} onChange={put('maxGuests')} opciones={numeros(1, 12, (n) => `${n} ${n === 1 ? 'huésped' : 'huéspedes'}`)} placeholder="Máximo 30" inputMode="numeric" />
+          <ElegirOEscribir id={id('maxGuests')} value={v.maxGuests} onChange={put('maxGuests')} opciones={numeros(1, 12, huespedes)} propias={deHotel.maxGuests} placeholder="Máximo 30" inputMode="numeric" />
         </div>
         <div>
           <label htmlFor={id('units')} className="label">Cuántas hay</label>
-          <ElegirOEscribir id={id('units')} value={v.units} onChange={put('units')} opciones={numeros(1, 20, (n) => `${n} ${n === 1 ? 'habitación' : 'habitaciones'}`)} placeholder="Máximo 200" inputMode="numeric" />
+          <ElegirOEscribir id={id('units')} value={v.units} onChange={put('units')} opciones={numeros(1, 20, cuantas)} propias={deHotel.units} placeholder="Máximo 200" inputMode="numeric" />
         </div>
         <div>
           <label htmlFor={id('price')} className="label">Precio por noche</label>
-          <ElegirOEscribir id={id('price')} value={v.basePriceCop} onChange={put('basePriceCop')} opciones={PRECIOS.map((n) => ({ value: String(n), label: pesos(n) }))} placeholder="Ej. 165000" inputMode="numeric" />
+          <ElegirOEscribir id={id('price')} value={v.basePriceCop} onChange={put('basePriceCop')} opciones={PRECIOS.map((n) => ({ value: String(n), label: pesos(n) }))} propias={deHotel.price} placeholder="Ej. 165000" inputMode="numeric" />
           {err('basePriceCop')}
         </div>
       </div>
       <fieldset className="sm:col-span-2">
-        <legend className="label">Servicios incluidos</legend>
+        <legend className="label">Servicios incluidos{serviciosHotel.size > 0 && <span className="font-normal text-pizarra"> · primero los que ya ofrece tu hotel</span>}</legend>
         <div className="flex flex-wrap gap-2">
-          {LODGING_AMENITIES.map((a) => (
+          {servicios.map((a) => (
             <label key={a} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-arena px-3 py-1 text-sm has-[:checked]:bg-naranja-100 has-[:checked]:text-selva-900">
               <input
                 type="checkbox"
