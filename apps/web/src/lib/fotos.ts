@@ -192,3 +192,14 @@ export function todasLasFotos(): Foto[] {
   }
   return [...vistas.values()];
 }
+
+/**
+ * Galería ampliada de un negocio (hasta 10 fotos, sin repetir): las de su categoría, las de
+ * habitaciones si es hospedaje y las del municipio para dar contexto del lugar.
+ */
+export function galeriaAmpliadaNegocio(categoria: string, slug: string, fotosMunicipio: Foto[] = []): Foto[] {
+  const extra = categoria === 'hoteles-y-hospedajes' ? FOTOS_HABITACION : [];
+  const vistas = new Map<string, Foto>();
+  for (const f of [...galeriaNegocio(categoria, slug), ...extra, ...fotosMunicipio]) if (!vistas.has(f.id)) vistas.set(f.id, f);
+  return [...vistas.values()].slice(0, 10);
+}
