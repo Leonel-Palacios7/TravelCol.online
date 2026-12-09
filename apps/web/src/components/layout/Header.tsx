@@ -4,11 +4,12 @@ import { HeaderShell } from './HeaderShell';
 import { Logo } from './Logo';
 import { MobileMenu } from './MobileMenu';
 import { LogoutButton } from './LogoutButton';
+import { moduloActivo } from '@/lib/modulos';
 
-const NAV = [
+const NAV_TODO: Array<{ href: string; label: string; modulo?: 'experiencias' }> = [
   { href: '/destinos', label: 'Municipios' },
   { href: '/negocios', label: 'Comercios' },
-  { href: '/experiencias', label: 'Experiencias' },
+  { href: '/experiencias', label: 'Experiencias', modulo: 'experiencias' as const },
   { href: '/para-negocios', label: 'Publica tu negocio' },
   { href: '/contacto', label: 'Contacto' },
 ];
@@ -22,6 +23,7 @@ export function panelFor(role: string) {
 export async function Header({ overlay = false }: { overlay?: boolean }) {
   const user = await getSession();
   const panel = user ? panelFor(user.role) : null;
+  const NAV = NAV_TODO.filter((n) => !n.modulo || moduloActivo(n.modulo)).map(({ href, label }) => ({ href, label }));
   return (
     <HeaderShell overlay={overlay}>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">

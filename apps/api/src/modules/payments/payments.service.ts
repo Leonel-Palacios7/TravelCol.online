@@ -16,6 +16,7 @@ import { LodgingService } from '../businesses/lodging.service';
 import { LedgerService } from '../finance/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WompiClient, type WompiTransaction } from './wompi.client';
+import { AlertsService } from '../notifications/alerts.service';
 
 export type WebhookOutcome =
   | 'INVALID_SIGNATURE'
@@ -40,6 +41,7 @@ export class PaymentsService {
     private readonly wompi: WompiClient,
     private readonly businesses: BusinessesService,
     private readonly lodging: LodgingService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private configured() {
@@ -192,6 +194,7 @@ export class PaymentsService {
 
     if (!signatureValid) {
       this.logger.warn(`Webhook con firma inválida (evento ${stored.id})`);
+      await this.alerts.enviar('webhook-firma', 'Webhook de Wompi con firma inválida', `Evento ${stored.id}. Si se repite, revisa WOMPI_EVENTS_SECRET o un posible intento de fraude.`, 'critica').catch(() => undefined);
       return finish('INVALID_SIGNATURE', 401);
     }
     if (event.event !== 'transaction.updated') return finish('IGNORED_EVENT', 200);
@@ -335,5 +338,6 @@ export class PaymentsService {
     await this.prisma.payment.update({ where: { id: payment.id }, data: { statusMessage: message.slice(0, 300) } });
     await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Discrepancia de pago', body: `${payment.reference}: ${message}`, link: '/admin/pagos' });
     await this.audit.log({ action: 'PAYMENT_DISCREPANCY', entityType: 'Payment', entityId: payment.id, metadata: { message } });
+    await this.alerts.enviar(`discrepancia:${payment.id}`, 'Discrepancia de pago', `${payment.reference}: ${message}`, 'critica').catch(() => undefined);
   }
 }

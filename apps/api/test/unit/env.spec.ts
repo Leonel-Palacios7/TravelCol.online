@@ -19,3 +19,33 @@ describe('Configuración de producción', () => {
     expect(issues({})).not.toContain('COOKIE_SECURE');
   });
 });
+
+describe('Configuración de módulos, archivos y alertas', () => {
+  const base = { NODE_ENV: 'development', DATABASE_URL: 'postgresql://x@localhost/x' } as NodeJS.ProcessEnv;
+  const issues = (extra: NodeJS.ProcessEnv): string => {
+    try {
+      loadEnv({ ...base, ...extra });
+      return '';
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+
+  it('los módulos vienen encendidos y se apagan con false', () => {
+    const e = loadEnv(base);
+    expect([e.MODULO_EXPERIENCIAS, e.MODULO_HOSPEDAJE, e.MODULO_PAYPAL]).toEqual([true, true, true]);
+    expect(loadEnv({ ...base, MODULO_EXPERIENCIAS: 'false' }).MODULO_EXPERIENCIAS).toBe(false);
+  });
+
+  it('STORAGE_DRIVER=s3 exige bucket y credenciales', () => {
+    const m = issues({ STORAGE_DRIVER: 's3' });
+    expect(m).toContain('S3_BUCKET');
+    expect(m).toContain('S3_ACCESS_KEY_ID');
+    expect(issues({ STORAGE_DRIVER: 's3', S3_BUCKET: 'b', S3_ACCESS_KEY_ID: 'a', S3_SECRET_ACCESS_KEY: 's' })).toBe('');
+  });
+
+  it('Telegram necesita token y chat a la vez', () => {
+    expect(issues({ TELEGRAM_BOT_TOKEN: '123:abc' })).toContain('TELEGRAM_CHAT_ID');
+    expect(issues({ TELEGRAM_BOT_TOKEN: '123:abc', TELEGRAM_CHAT_ID: '-100' })).toBe('');
+  });
+});

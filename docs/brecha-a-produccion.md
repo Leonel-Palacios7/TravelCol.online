@@ -10,23 +10,23 @@ Prioridad: **P0** bloquea el lanzamiento con dinero real, **P1** debe resolverse
 |---|---|---|---|---|
 | 1 | Pagos no probados contra **Wompi Sandbox real** | Las firmas y el webhook están probados con eventos firmados localmente, pero no hubo una transacción de extremo a extremo con Wompi ni se probó `WOMPI_VERIFY_WITH_API` contra su API | Seguir la lista de [pagos-wompi.md](pagos-wompi.md#prueba-manual-en-sandbox-lista-de-verificación): aprobada, rechazada, pendiente, anulada, evento repetido y pago tardío | Desarrollo |
 | 2 | Llaves y secretos de producción sin configurar | Ningún secreto real está en el repositorio, como debe ser | Cuenta Wompi de producción y su verificación comercial; secretos en un gestor; `IP_HASH_SALT` y contraseña de base nuevas | Negocio + operaciones |
-| 3 | Sin proveedor de correo | El controlador `log` escribe los correos en el registro: los turistas no reciben verificación, confirmación ni recuperación | Implementar el controlador SMTP o de API (Amazon SES, Postmark…) en `MailService`; SPF, DKIM y DMARC del dominio | Desarrollo |
-| 4 | Textos legales en borrador y matriz normativa sin validar | Términos, privacidad, cancelaciones y términos de proveedor son la versión `0.1-borrador` | Revisión jurídica de [cumplimiento.md](cumplimiento.md) y publicación de versiones definitivas. Hoy el consentimiento queda ligado a la versión aceptada, pero la plataforma no pide aceptar de nuevo cuando sale una versión nueva: hay que agregar ese paso | Asesoría jurídica |
+| 3 | Proveedor de correo sin contratar | Ya existe `MAIL_DRIVER=smtp`, pero falta la cuenta: sin ella los turistas no reciben verificación, confirmación ni recuperación | Contratar el proveedor (Amazon SES, Brevo, Postmark…), definir `SMTP_URL`; SPF, DKIM y DMARC del dominio | Operaciones |
+| 4 | Textos legales en borrador y matriz normativa sin validar | Términos, privacidad, cancelaciones y términos de proveedor son la versión `0.1-borrador` | Revisión jurídica de [cumplimiento.md](cumplimiento.md) y publicación de versiones definitivas. El consentimiento queda ligado a la versión aceptada y, al publicar una versión nueva, «Mi cuenta» pide aceptarla (ver [manual-operacion.md](manual-operacion.md#documentos-legales-nuevos)) | Asesoría jurídica |
 | 5 | Facturación electrónica, impuestos y costos de la pasarela no modelados | La comisión se debe facturar y el neto del proveedor cambia con IVA, retenciones y la tarifa de Wompi | Definir el modelo tributario con contabilidad e integrar un proveedor tecnológico de la DIAN | Contabilidad + desarrollo |
 | 6 | Sin revisión de seguridad externa | Solo hay autoevaluación y pruebas automatizadas ([seguridad.md](seguridad.md)) | Prueba de penetración enfocada en autenticación, permisos, pagos y archivos; `pnpm audit` sin vulnerabilidades altas | Seguridad |
-| 7 | Despliegue completo no ensayado | Las imágenes de API y web se probaron por separado; el `docker compose` con PostgreSQL y Caddy no se ejecutó completo en este entorno (límite de descargas de Docker Hub) | Ensayo en un servidor de pruebas con dominio real: despliegue, actualización, rollback y restauración de respaldo | Operaciones |
-| 8 | Sin monitoreo ni alertas | Un webhook rechazado o un pago atascado pasaría inadvertido | Registros centralizados, monitor de `/health/ready` y alertas por `INVALID_SIGNATURE`, `MISMATCH` y `stalePendingPayments > 0` | Operaciones |
+| 7 | Despliegue completo no ensayado | Guía en [staging.md](staging.md). Las imágenes de API y web se probaron por separado; el `docker compose` con PostgreSQL y Caddy no se ejecutó completo en este entorno (límite de descargas de Docker Hub) | Ensayo en un servidor de pruebas con dominio real: despliegue, actualización, rollback y restauración de respaldo | Operaciones |
+| 8 | Monitoreo externo sin configurar | Las alertas internas ya existen (firma inválida, discrepancias, pagos atascados, correos y tareas fallidas, por correo y Telegram) y la conciliación con Wompi corre cada 15 min; falta el monitor externo | Definir `ALERTAS_CORREO` o Telegram y un monitor de `/health/ready` ([manual-operacion.md](manual-operacion.md#monitoreo-externo)) | Operaciones |
 | 9 | Proveedores reales sin incorporar | El catálogo actual es **DEMO** | Incorporar operadores de Villeta, Sasaima y La Vega con RNT verificado, fotos propias y precios reales; cargar con `SEED_DEMO=false` | Negocio |
 
 ## P1: antes de crecer
 
 | Brecha | Qué hacer |
 |---|---|
-| Archivos en disco local | Implementar `StorageService` sobre S3 o compatible ([ADR 0008](adr/0008-archivos.md)) |
+| Archivos en disco local | Ya existe `STORAGE_DRIVER=s3` (S3, R2, MinIO): crear el bucket privado y migrar ([manual-operacion.md](manual-operacion.md#archivos)) |
 | Sin antivirus de documentos | ClamAV o servicio equivalente |
 | Imagen de la API de 773 MB | Etapa final más delgada (copiar solo `dist`, `prisma` y dependencias de producción) |
 | Aviso de Prisma «OpenSSL no detectado» | Instalar `openssl` en la imagen; aquí no fue posible porque el proxy del entorno bloqueaba `apt` |
-| Accesibilidad sin auditoría formal | Pruebas con lector de pantalla y `axe` en el CI contra WCAG 2.2 AA |
+| Accesibilidad sin auditoría manual | `axe` ya corre en el CI sobre 10 páginas (WCAG 2.1 AA, falla ante problemas graves); falta la revisión con lector de pantalla y teclado |
 | Pruebas en Safari y Firefox, y de carga | Agregar proyectos de Playwright y una prueba de carga del flujo de reserva |
 | Base de datos sin PITR | Base administrada o archivado WAL ([respaldos.md](respaldos.md)) |
 

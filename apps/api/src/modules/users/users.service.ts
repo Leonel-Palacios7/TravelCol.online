@@ -22,12 +22,15 @@ export class UsersService {
    * versión actual. Cuando se publica una versión nueva, aparece aquí hasta que la acepte.
    */
   async legalPending(userId: string, now = new Date()) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { role: true } });
+    // Los anfitriones además deben aceptar la versión vigente de las condiciones para proveedores.
+    const tipos = user.role === 'PROVIDER' ? (['TERMS', 'PRIVACY', 'PROVIDER_TERMS'] as const) : (['TERMS', 'PRIVACY'] as const);
     const docs = await this.prisma.legalDocumentVersion.findMany({
-      where: { type: { in: ['TERMS', 'PRIVACY'] }, publishedAt: { lte: now } },
+      where: { type: { in: [...tipos] }, publishedAt: { lte: now } },
       orderBy: { publishedAt: 'desc' },
       select: { id: true, type: true, version: true, title: true, publishedAt: true },
     });
-    const latest = (['TERMS', 'PRIVACY'] as const).map((t) => docs.find((d) => d.type === t)).filter((d) => d !== undefined);
+    const latest = tipos.map((t) => docs.find((d) => d.type === t)).filter((d) => d !== undefined);
     if (latest.length === 0) return { pending: [] };
     const accepted = await this.prisma.consentRecord.findMany({
       where: { userId, granted: true, legalDocumentId: { in: latest.map((d) => d.id) } },

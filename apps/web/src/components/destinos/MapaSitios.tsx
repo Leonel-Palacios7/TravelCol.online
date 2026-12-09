@@ -236,7 +236,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
             </p>
           </div>
         )}
-        <p className="mt-3 text-[11px] text-pizarra/80">Ubicaciones aproximadas para orientarte; confirma la ruta con un guía local.</p>
+        <p className="mt-3 text-[11px] text-pizarra">Ubicaciones aproximadas para orientarte; confirma la ruta con un guía local.</p>
       </aside>
     </div>
   );

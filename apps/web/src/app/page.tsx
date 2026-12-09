@@ -19,6 +19,7 @@ import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
 import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, OffersResponse, Paged } from '@/lib/types';
 import { TarjetaOfertaHospedaje } from '@/components/ofertas/TarjetaOfertaHospedaje';
+import { moduloActivo } from '@/lib/modulos';
 
 const HEROE: Diapositiva[] = [
   { foto: FOTOS.heroe, titulo: 'Valles y montañas de Cundinamarca' },
@@ -43,7 +44,7 @@ async function loadHome() {
     const [destinations, categories, featured] = await Promise.all([
       apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }),
       apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
-      apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }),
+      moduloActivo('experiencias') ? apiGet<ServiceCardDto[]>('/services/featured', { auth: false, revalidate: 60 }) : Promise.resolve([]),
     ]);
     return { destinations, categories, featured, businessCategories, businesses, offers, error: false };
   } catch {
@@ -69,6 +70,7 @@ const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.C
 
 export default async function HomePage() {
   const { destinations, categories, featured, businessCategories, businesses, offers, error } = await loadHome();
+  const conExperiencias = moduloActivo('experiencias');
   // Inicio: hasta 3 ofertas, mezclando experiencias y hospedaje.
   const ofertasInicio = [
     ...(offers?.experiences ?? []).slice(0, 2).map((s) => ({ tipo: 'exp' as const, s })),
@@ -128,7 +130,7 @@ export default async function HomePage() {
 
         {/* ---------- Buscador superpuesto (negocios primero) ---------- */}
         <div className="animate-subir container-tc relative z-10 -mt-28 lg:-mt-32" style={delay(650)}>
-          <HomeSearch destinations={destinations} businessCategories={businessCategories} experienceCategories={categories} />
+          <HomeSearch destinations={destinations} businessCategories={businessCategories} experienceCategories={categories} conExperiencias={conExperiencias} />
           {error && (
             <p role="alert" className="mt-3 rounded-xl bg-coral-100 px-4 py-2 text-sm text-coral-600">
               No pudimos cargar el catálogo en este momento. Inténtalo de nuevo en unos minutos.
@@ -253,6 +255,8 @@ export default async function HomePage() {
           <TornEdge position="bottom" color="#fffaf5" />
         </section>
 
+        {conExperiencias && (
+          <>
         {/* ---------- Experiencias (segundo plano): categorías ---------- */}
         <section className="py-20" aria-labelledby="categorias">
           <div className="container-tc">
@@ -314,6 +318,9 @@ export default async function HomePage() {
           )}
         </section>
 
+          </>
+        )}
+
         {/* ---------- Pasos ---------- */}
         <section className="relative bg-selva-50 py-20" aria-labelledby="pasos">
           <TornEdge position="top" color="#eaf7f1" />
@@ -369,6 +376,8 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {conExperiencias && (
+          <>
         {/* ---------- Anfitriones ---------- */}
         <section className="container-tc" aria-labelledby="anfitriones">
           <div className="reveal relative isolate overflow-hidden rounded-[2rem] px-6 py-14 text-white sm:px-12" data-reveal="zoom">
@@ -386,6 +395,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+          </>
+        )}
 
         {/* ---------- Contacto ---------- */}
         <section className="container-tc mt-16">

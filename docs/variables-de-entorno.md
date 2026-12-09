@@ -45,6 +45,18 @@ Los archivos de ejemplo son `apps/api/.env.example`, `apps/web/.env.example` y `
 
 Reglas de producción: las cuatro variables de Wompi son obligatorias, `IP_HASH_SALT` debe ser propia, no se pueden mezclar llaves de Sandbox y producción, Swagger se desactiva y las cookies son `Secure`.
 
+## API: módulos, empresa, archivos y alertas
+
+| Variable | Por defecto | Descripción |
+|---|---|---|
+| `MODULO_EXPERIENCIAS`, `MODULO_HOSPEDAJE`, `MODULO_PAYPAL` | `true` | Interruptores de lanzamiento. Mismo valor en la web |
+| `EMPRESA_RAZON_SOCIAL`, `EMPRESA_NIT`, `EMPRESA_RNT`, `EMPRESA_DIRECCION`, `EMPRESA_CORREO`, `EMPRESA_TELEFONO` | vacío | Datos legales (pie de página y `GET /config/publica`) |
+| `STORAGE_DRIVER` | `local` | `local` o `s3` |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | — | Obligatorias (las tres primeras de credenciales y bucket) con `s3`. `S3_ENDPOINT` vacío para AWS |
+| `ALERTAS_CORREO` | vacío | Recibe las alertas de operación |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | vacío | Alertas por Telegram (ambas o ninguna) |
+| `CONCILIACION_PAGOS` | `true` | Conciliación con Wompi cada 15 min |
+
 ## Web
 
 | Variable | Momento | Descripción |
@@ -52,6 +64,9 @@ Reglas de producción: las cuatro variables de Wompi son obligatorias, `IP_HASH_
 | `API_INTERNAL_URL` | compilación y ejecución | URL interna de la API, para reescrituras y SSR. Se fija al compilar la imagen |
 | `NEXT_PUBLIC_SITE_URL` | compilación | Origen público (`robots.txt`, `sitemap.xml`, metadatos) |
 | `NEXT_PUBLIC_WOMPI_CHECKOUT_ORIGIN` | compilación | Origen permitido en la directiva CSP `form-action` |
+
+| `MODULO_*`, `EMPRESA_*` | ejecución | Iguales a los de la API |
+| `NEXT_PUBLIC_ANALYTICS_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_SRC`, `NEXT_PUBLIC_ANALYTICS_SITE_ID` | compilación | Analítica sin cookies (Plausible o Umami). Vacío = apagada |
 
 Ninguna variable `NEXT_PUBLIC_*` puede contener secretos, porque llegan al navegador.
 

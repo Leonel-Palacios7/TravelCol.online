@@ -15,6 +15,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from './session.service';
 import { MfaService, STAFF_ROLES } from './mfa.service';
 import { PasswordBreachService } from './password-breach.service';
+import { hashIp } from '../../common/crypto';
 
 const ARGON_OPTS: argon2.HashOptions = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 const MAX_FAILED = 5;
@@ -77,7 +78,7 @@ export class AuthService {
         const doc = latest(type);
         if (doc) {
           await tx.consentRecord.create({
-            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: null },
+            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: hashIp(meta.ip) },
           });
         }
       }

@@ -85,6 +85,8 @@ nav:
   - Operación:
       - Despliegue: despliegue.md
       - Respaldos: respaldos.md
+      - Staging: staging.md
+      - Manual de operación: manual-operacion.md
   - Seguridad y cumplimiento:
       - Seguridad: seguridad.md
       - Cumplimiento normativo: cumplimiento.md

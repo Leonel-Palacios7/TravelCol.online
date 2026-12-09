@@ -131,3 +131,31 @@ describe('Alertas de operación', () => {
     expect(notifs).toBe(2);
   });
 });
+
+describe('Constancias de aceptación', () => {
+  it('el registro guarda la IP cifrada y la solicitud de proveedor registra sus condiciones', async () => {
+    const v = `c-${Date.now()}`;
+    const [terms, prov] = await Promise.all([
+      ctx.prisma.legalDocumentVersion.create({ data: { type: 'TERMS', version: v, title: 'T', content: '.', publishedAt: new Date(Date.now() - 1000) } }),
+      ctx.prisma.legalDocumentVersion.create({ data: { type: 'PROVIDER_TERMS', version: v, title: 'P', content: '.', publishedAt: new Date(Date.now() - 1000) } }),
+    ]);
+    const anon = await new Client(ctx.app).init();
+    const email = `reg-${Date.now()}@prueba.test`;
+    expect((await anon.post('/auth/register', { fullName: 'Ana Prueba', email, password: 'Segura-12345', phone: '3105551234', acceptTerms: true })).status).toBe(201);
+    const u = await ctx.prisma.user.findUniqueOrThrow({ where: { email } });
+    const reg = await ctx.prisma.consentRecord.findFirstOrThrow({ where: { userId: u.id, legalDocumentId: terms.id } });
+    expect(reg.ipHash).toMatch(/^[a-f0-9]{64}$/);
+
+    const t = await createUser(ctx.prisma);
+    const c = await login(ctx.app, t.email);
+    const app = await c.post('/provider-applications', {
+      businessName: 'Caminatas Gualivá', legalName: 'Caminatas Gualivá SAS', taxId: `90${Date.now().toString().slice(-7)}-1`, rntNumber: '12345',
+      contactPhone: '3109876543', description: 'Operador local de caminatas y experiencias rurales en Villeta y alrededores.', destinationSlug: 'villeta', acceptProviderTerms: true,
+    });
+    expect(app.status).toBe(201);
+    const pc = await ctx.prisma.consentRecord.findFirst({ where: { userId: t.id, legalDocumentId: prov.id } });
+    expect(pc?.purpose).toBe('PROVIDER_TERMS');
+    await ctx.prisma.consentRecord.deleteMany({ where: { legalDocumentId: { in: [terms.id, prov.id] } } });
+    await ctx.prisma.legalDocumentVersion.deleteMany({ where: { id: { in: [terms.id, prov.id] } } });
+  });
+});

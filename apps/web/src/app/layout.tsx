@@ -13,6 +13,7 @@ import { RevealObserver } from '@/components/motion/RevealObserver';
 import { BackToTop } from '@/components/motion/BackToTop';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
+import { Analitica } from '@/components/layout/Analitica';
 
 const DESCRIPCION =
   'Villeta, Sasaima y La Vega (Cundinamarca) en un solo lugar: droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes con horario y WhatsApp, más experiencias con anfitriones locales y pago seguro.';
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
         <JsonLd data={[organizacionJsonLd(), sitioJsonLd()]} nonce={nonce} />
+        <Analitica nonce={nonce} />
       </head>
       {/* Algunas extensiones del navegador agregan atributos al body antes de hidratar. */}
       <body className="min-h-dvh" suppressHydrationWarning>

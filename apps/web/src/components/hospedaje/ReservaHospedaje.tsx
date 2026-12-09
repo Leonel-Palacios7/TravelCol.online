@@ -21,6 +21,8 @@ interface Props {
   rooms: LodgingRoomPublic[];
   /** Política de cancelación que eligió el hotel (se muestra antes de pagar). */
   cancelacion?: LodgingCancellation;
+  /** Muestra el botón de PayPal (MODULO_PAYPAL). */
+  conPaypal?: boolean;
 }
 
 const NOMBRE_POLITICA = { FLEXIBLE: 'Flexible', MODERATE: 'Moderada', STRICT: 'Estricta' } as const;
@@ -31,7 +33,7 @@ const fecha = (d: string) => new Intl.DateTimeFormat('es-CO', { weekday: 'short'
  * Busca disponibilidad por fechas, cotiza cada habitación y aparta la elegida. El pago va por
  * Wompi (PSE, Nequi, Daviplata o tarjeta) y la reserva se confirma cuando Wompi avisa.
  */
-export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, cancelacion }: Props) {
+export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, cancelacion, conPaypal = true }: Props) {
   const router = useRouter();
   const hoy = todayInBogota();
   const [checkIn, setCheckIn] = useState(addDays(hoy, 1));
@@ -195,17 +197,19 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                         </p>
                       )}
                       <p className="text-xs text-pizarra sm:col-span-2">
-                        Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando el pago se apruebe: en pesos con Wompi (PSE, Nequi, Daviplata o tarjeta) o en dólares con PayPal si viajas desde el exterior.
+                        Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando el pago se apruebe: en pesos con Wompi (PSE, Nequi, Daviplata o tarjeta){conPaypal ? ' o en dólares con PayPal si viajas desde el exterior.' : '.'}
                       </p>
                       <LogosPago className="sm:col-span-2" />
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
                         <button type="submit" className="btn-primary" disabled={reservando}>
                           {reservando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Ir a pagar {formatCOP(q.totalCop)}
                         </button>
-                        <button type="button" className="btn border border-[#003087]/20 bg-[#ffc439] text-[#003087] hover:bg-[#f2ba36]" disabled={reservando} onClick={() => void reservar('paypal')} data-testid="pagar-paypal">
-                          <LogoMarca medio="paypal" color="#003087" className="h-4 w-auto" />
-                          Pagar con PayPal (USD)
-                        </button>
+                        {conPaypal && (
+                          <button type="button" className="btn border border-[#003087]/20 bg-[#ffc439] text-[#003087] hover:bg-[#f2ba36]" disabled={reservando} onClick={() => void reservar('paypal')} data-testid="pagar-paypal">
+                            <LogoMarca medio="paypal" color="#003087" className="h-4 w-auto" />
+                            Pagar con PayPal (USD)
+                          </button>
+                        )}
                         <button type="button" className="btn-ghost" onClick={() => setElegida(null)}>Cambiar</button>
                       </div>
                     </form>

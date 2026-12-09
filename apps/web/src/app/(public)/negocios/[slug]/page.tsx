@@ -28,6 +28,7 @@ import { GaleriaFotos } from '@/components/negocios/GaleriaFotos';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
+import { moduloActivo } from '@/lib/modulos';
 
 /** Tipo schema.org más preciso por categoría, para resultados enriquecidos de negocio local. */
 const TIPO_SCHEMA: Record<string, string> = {
@@ -67,7 +68,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
   const [user, resenas, hospedaje] = await Promise.all([
     getSession(),
     apiGetOrNull<BusinessReviewPage>(`/businesses/${encodeURIComponent(b.slug)}/reviews?pageSize=20`, { auth: false }),
-    b.category.supportsLodging
+    b.category.supportsLodging && moduloActivo('hospedaje')
       ? apiGetOrNull<{ rooms: LodgingRoomPublic[]; cancellation: LodgingCancellation }>(`/businesses/${encodeURIComponent(b.slug)}/rooms`, { auth: false, revalidate: 60 })
       : Promise.resolve(null),
   ]);
@@ -166,13 +167,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </p>
           )}
           </div>
-          {b.category.supportsLodging && !b.lodgingEnabled && (
+          {b.category.supportsLodging && !b.lodgingEnabled && moduloActivo('hospedaje') && (
             <p className="mt-8 rounded-xl bg-miel-100 p-4 text-sm text-tinta" data-testid="rnt-pendiente">
               Las reservas en línea de este hospedaje se habilitan cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.
             </p>
           )}
           {hospedaje && hospedaje.rooms.length > 0 && (
-            <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
+            <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} conPaypal={moduloActivo('paypal')} />
           )}
 
           {b.weeklyHours?.length ? (
@@ -215,7 +216,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
         <aside className="reveal" data-reveal="right">
           <div className="card space-y-4 p-6 lg:sticky lg:top-24">
             <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />
-            {b.lodgingFromCop && (
+            {b.lodgingFromCop && moduloActivo('hospedaje') && (
               <a href="#hospedaje" className="block rounded-xl bg-naranja-50 p-3 text-center ring-1 ring-naranja-200 transition hover:bg-naranja-100">
                 <span className="block text-xs text-pizarra">Habitaciones desde</span>
                 <span className="text-xl font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span>

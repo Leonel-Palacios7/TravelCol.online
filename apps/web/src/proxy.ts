@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { rutaApagada } from './lib/modulos';
 
 /**
  * Política de seguridad de contenido (CSP) estricta con un nonce por petición.
@@ -15,7 +16,17 @@ import { NextResponse, type NextRequest } from 'next/server';
 const MAP_TILES_ORIGIN = 'https://tile.openstreetmap.org';
 const WOMPI_CHECKOUT_ORIGIN = process.env.NEXT_PUBLIC_WOMPI_CHECKOUT_ORIGIN ?? 'https://checkout.wompi.co';
 
+/** Origen de la analítica sin cookies (Plausible/Umami), si está configurada. */
+export function analyticsOrigin(src = process.env.NEXT_PUBLIC_ANALYTICS_SRC) {
+  try {
+    return src ? new URL(src).origin : '';
+  } catch {
+    return '';
+  }
+}
+
 export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'development') {
+  const analytics = analyticsOrigin();
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
@@ -23,7 +34,7 @@ export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'develo
     // Teselas del mapa de negocios (Leaflet + OpenStreetMap). Ver docs/directorio-negocios.md.
     `img-src 'self' data: blob: ${MAP_TILES_ORIGIN}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${analytics ? ` ${analytics}` : ''}`,
     `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -42,7 +53,10 @@ export function proxy(request: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // Módulo apagado (MODULO_*=false): sus páginas responden 404 como si no existieran.
+  const response = rutaApagada(request.nextUrl.pathname)
+    ? NextResponse.rewrite(new URL('/_modulo-no-disponible', request.url), { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   // Áreas privadas: sin caché del navegador. Así, tras cerrar sesión, el botón "Atrás" vuelve a pedir
   // la página al servidor, que ya no ve la sesión y manda a iniciar sesión.

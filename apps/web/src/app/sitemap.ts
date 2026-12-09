@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { apiGet } from '@/lib/api-server';
+import { rutaApagada } from '@/lib/modulos';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const revalidate = 3600;
@@ -16,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   // Las fichas de comercios llegan de su propio endpoint; si falla, el resto del mapa sigue.
   const businesses = await apiGet<Array<{ slug: string; updatedAt: string; destination?: { slug: string }; category?: { slug: string } }>>('/businesses/sitemap-entries', { auth: false, revalidate: 3600 }).catch(() => []);
-  return [
+  const todo: MetadataRoute.Sitemap = [
     ...fixed.map((p) => ({ url: `${SITE}${p}`, changeFrequency: 'weekly' as const, priority: p === '' ? 1 : p === '/experiencias' || p === '/destinos' ? 0.9 : p === '/negocios' ? 0.8 : 0.5 })),
     ...e.destinations.map((slug) => ({ url: `${SITE}/destinos/${slug}`, changeFrequency: 'weekly' as const, priority: 0.8 })),
     ...e.services.map((s) => ({ url: `${SITE}/experiencias/${s.slug}`, lastModified: s.updatedAt, changeFrequency: 'daily' as const, priority: 0.8 })),
@@ -27,4 +28,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE}${ruta}`, changeFrequency: 'weekly' as const, priority: 0.7,
     })),
   ];
+  // Sin las páginas de módulos apagados (MODULO_*=false).
+  return todo.filter((x) => !rutaApagada(new URL(x.url).pathname));
 }

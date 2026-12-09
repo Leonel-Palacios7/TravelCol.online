@@ -5,6 +5,8 @@ import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
 import { TornEdge } from '../ui/TornEdge';
 import { LogosPago } from '@/components/pagos/LogosPago';
+import { moduloActivo } from '@/lib/modulos';
+import { empresa } from '@/lib/empresa';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
 
@@ -56,7 +58,13 @@ const GARANTIAS = [
   { icon: Headset, titulo: 'Te acompañamos', texto: 'Ayuda y PQR en línea' },
 ];
 
+/** Enlaces que pertenecen al módulo de experiencias (se ocultan si está apagado). */
+const DE_EXPERIENCIAS = new Set(['/experiencias', '/proveedores', '/legal/proveedores']);
+
 export function Footer() {
+  const experiencias = moduloActivo('experiencias');
+  const columnas = COLUMNAS.map((c) => ({ ...c, items: c.items.filter(([href]) => experiencias || !DE_EXPERIENCIAS.has(href)) }));
+  const datos = empresa();
   return (
     <footer className="relative mt-24 text-white/85">
       {/* Llamado a la acción sobre foto */}
@@ -72,8 +80,8 @@ export function Footer() {
               <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a solo una hora de Bogotá</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
-                Ver experiencias <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link href={experiencias ? '/experiencias' : '/destinos'} className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
+                {experiencias ? 'Ver experiencias' : 'Ver municipios'} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">
                 <Store className="h-4 w-4" aria-hidden /> Publica tu negocio
@@ -106,7 +114,7 @@ export function Footer() {
               <a href="mailto:leovanx5@gmail.com" className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">leovanx5@gmail.com</a>
             </p>
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">
+              <p className="mb-2 text-xs font-semibold tracking-wide text-white/75 uppercase">
                 <Link href="/legal/medios-de-pago" className="transition-colors hover:text-naranja-200">Medios de pago</Link>
               </p>
               <LogosPago />
@@ -114,7 +122,7 @@ export function Footer() {
           </div>
 
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {COLUMNAS.map((c) => (
+            {columnas.map((c) => (
               <nav key={c.titulo} aria-label={c.titulo}>
                 <h2 className="mb-4 text-sm font-semibold text-naranja-300">{c.titulo}</h2>
                 <ul className="space-y-2.5 text-sm">
@@ -165,8 +173,20 @@ export function Footer() {
         </div>
         <div className="relative border-t border-white/10">
           <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-center text-xs text-white/55 sm:flex-row sm:text-left">
-            <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
-            <p>Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.</p>
+            <div>
+              <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+              {datos && (
+                <p className="mt-1 text-white/50" data-testid="datos-empresa">
+                  {datos.razonSocial} · NIT {datos.nit}
+                  {datos.rnt && <> · RNT {datos.rnt}</>}
+                  {datos.direccion && <> · {datos.direccion}</>}
+                </p>
+              )}
+            </div>
+            <p>
+              Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas. ·{' '}
+              <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-naranja-200 hover:underline">Superintendencia de Industria y Comercio</a>
+            </p>
             <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
           </div>
         </div>

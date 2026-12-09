@@ -14,7 +14,7 @@ interface Option {
  * Buscador del inicio con pestañas (como Booking): primero los negocios de cada municipio y,
  * en segundo plano, las experiencias turísticas.
  */
-export function HomeSearch({ destinations, businessCategories, experienceCategories }: { destinations: Option[]; businessCategories: Option[]; experienceCategories: Option[] }) {
+export function HomeSearch({ destinations, businessCategories, experienceCategories, conExperiencias = true }: { destinations: Option[]; businessCategories: Option[]; experienceCategories: Option[]; conExperiencias?: boolean }) {
   const [tab, setTab] = useState<'negocios' | 'experiencias'>('negocios');
   const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-naranja-50 focus-within:bg-naranja-50';
   const control = 'w-full bg-transparent text-sm font-medium text-selva-900 focus:outline-none';
@@ -39,10 +39,12 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
   return (
     // Una sola tarjeta: pestañas tipo "segmento" arriba y el buscador debajo, con bordes alineados.
     <div className="rounded-[1.75rem] bg-white p-2 shadow-suave lg:p-3">
-      <div role="tablist" aria-label="Qué quieres buscar" className="mb-1 flex gap-1 rounded-full bg-arena p-1 sm:inline-flex">
-        {pestana('negocios', 'Negocios y servicios', Store)}
-        {pestana('experiencias', 'Experiencias', Compass)}
-      </div>
+      {conExperiencias && (
+        <div role="tablist" aria-label="Qué quieres buscar" className="mb-1 flex gap-1 rounded-full bg-arena p-1 sm:inline-flex">
+          {pestana('negocios', 'Negocios y servicios', Store)}
+          {pestana('experiencias', 'Experiencias', Compass)}
+        </div>
+      )}
       <div id="panel-negocios" role="tabpanel" aria-labelledby="tab-negocios" hidden={tab !== 'negocios'}>
         <form action="/negocios" role="search" aria-label="Buscar negocios" className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]">
           <label className={field}>
@@ -77,9 +79,11 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
           </button>
         </form>
       </div>
-      <div id="panel-experiencias" role="tabpanel" aria-labelledby="tab-experiencias" hidden={tab !== 'experiencias'}>
-        <SearchBar destinations={destinations} categories={experienceCategories} embebido />
-      </div>
+      {conExperiencias && (
+        <div id="panel-experiencias" role="tabpanel" aria-labelledby="tab-experiencias" hidden={tab !== 'experiencias'}>
+          <SearchBar destinations={destinations} categories={experienceCategories} embebido />
+        </div>
+      )}
     </div>
   );
 }

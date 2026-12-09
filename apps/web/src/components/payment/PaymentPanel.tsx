@@ -35,7 +35,7 @@ function useCountdown(until: string | null) {
 }
 
 /** Envía al navegador a Wompi con un formulario GET (Web Checkout); los parámetros vienen firmados del backend. */
-export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransactionId }: { initialBooking: BookingDto; returnedPaymentId: string | null; wompiTransactionId: string | null }) {
+export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransactionId, conPaypal = true }: { initialBooking: BookingDto; returnedPaymentId: string | null; wompiTransactionId: string | null; conPaypal?: boolean }) {
   const [booking, setBooking] = useState(initialBooking);
   const [payment, setPayment] = useState<PaymentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -168,11 +168,15 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
               Pagar {formatCOP(booking.price.totalCop)} con Wompi
             </button>
             <LogosPago metodos={MEDIOS_WOMPI} etiqueta="Medios de pago con Wompi" className="mt-3 justify-center" />
-            <button type="button" onClick={payPaypal} disabled={starting} className="btn mt-3 w-full border border-[#003087]/20 bg-[#ffc439] py-3 text-base font-semibold text-[#003087] hover:bg-[#f2ba36]" data-testid="pagar-paypal">
-              <LogoMarca medio="paypal" color="#003087" />
-              Pagar en dólares con PayPal
-            </button>
-            <p className="mt-2 text-center text-xs text-pizarra">PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.</p>
+            {conPaypal && (
+              <>
+                <button type="button" onClick={payPaypal} disabled={starting} className="btn mt-3 w-full border border-[#003087]/20 bg-[#ffc439] py-3 text-base font-semibold text-[#003087] hover:bg-[#f2ba36]" data-testid="pagar-paypal">
+                  <LogoMarca medio="paypal" color="#003087" />
+                  Pagar en dólares con PayPal
+                </button>
+                <p className="mt-2 text-center text-xs text-pizarra">PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.</p>
+              </>
+            )}
             <p className="mt-3 flex items-center justify-center gap-2 text-xs text-pizarra">
               <ShieldCheck className="h-4 w-4" aria-hidden />Serás redirigido a Wompi. TravelCol no recibe ni guarda los datos de tu tarjeta.
             </p>

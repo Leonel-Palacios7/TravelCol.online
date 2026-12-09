@@ -665,6 +665,12 @@ async function main() {
   await seedDemoTrust();
   await seedDemoPromos();
   await seedDemoActivity(prisma, demoPw);
+  // Las cuentas demo se dan por registradas con la versión legal vigente (como un registro real).
+  const vigentes = await prisma.legalDocumentVersion.findMany({ where: { version: LEGAL_VERSION, type: { in: ['TERMS', 'PRIVACY', 'PROVIDER_TERMS'] } } });
+  for (const doc of vigentes) {
+    const sin = await prisma.user.findMany({ where: { email: { endsWith: '@travelcol.local' }, consents: { none: { legalDocumentId: doc.id } } }, select: { id: true } });
+    if (sin.length) await prisma.consentRecord.createMany({ data: sin.map((u) => ({ userId: u.id, legalDocumentId: doc.id, purpose: doc.type, granted: true })) });
+  }
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
 }
 

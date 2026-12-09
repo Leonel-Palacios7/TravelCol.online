@@ -19,7 +19,7 @@
   --color-naranja-400: #f9a05a;
   --color-naranja-500: #f28c38;
   --color-naranja-600: #e0762a;
-  --color-naranja-700: #c2561a;
+  --color-naranja-700: #b14d15; /* AA: 4,5:1 sobre crema y naranja-100 */
   --color-naranja-800: #9a4316;
 
   /* Selva: verde petróleo profundo para texto y fondos oscuros; 50/100 son menta pastel. */
@@ -53,7 +53,7 @@
   --color-cielo-300: #b5daf4;
 
   /* Coral: errores y acciones destructivas. */
-  --color-coral-600: #b9473a;
+  --color-coral-600: #ad4033; /* AA sobre coral-100 */
   --color-coral-500: #d4604f;
   --color-coral-100: #fde8e4;
 
