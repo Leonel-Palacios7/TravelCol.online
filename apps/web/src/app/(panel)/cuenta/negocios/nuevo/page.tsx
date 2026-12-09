@@ -5,9 +5,9 @@ import type { BusinessCategoryRow, DestinationRow, PlanRow } from '@/lib/types';
 import { PanelTitle } from '@/components/panel/PanelShell';
 import { BusinessForm } from '@/components/negocios/BusinessForm';
 
-export default async function NuevoNegocioPage({ searchParams }: { searchParams: Promise<{ plan?: string; meses?: string }> }) {
+export default async function NuevoNegocioPage({ searchParams }: { searchParams: Promise<{ plan?: string; meses?: string; virtual?: string }> }) {
   const user = await requireSession('/cuenta/negocios/nuevo');
-  const { plan, meses } = await searchParams;
+  const { plan, meses, virtual } = await searchParams;
   const n = Math.trunc(Number(meses));
   const initialMonths = n >= 1 && n <= 60 ? n : 1;
   const [categories, destinations, plans] = await Promise.all([
@@ -22,7 +22,7 @@ export default async function NuevoNegocioPage({ searchParams }: { searchParams:
         <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">Volver a mis negocios</Link>
       </PanelTitle>
       {!user.emailVerified && <p className="mb-4 rounded-xl bg-miel-100 px-4 py-3 text-sm">Debes verificar tu correo antes de registrar un negocio.</p>}
-      <BusinessForm categories={categories} destinations={destinations} plans={plans} initialPlanSlug={plan} initialMonths={initialMonths} />
+      <BusinessForm categories={categories} destinations={destinations} plans={plans} initialPlanSlug={plan} initialMonths={initialMonths} initialOnline={virtual === '1'} />
     </>
   );
 }

@@ -30,7 +30,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
       </a>
       <div className="container-tc flex h-18 items-center justify-between gap-4 py-3">
         <Logo light={overlay} />
-        <nav aria-label="Principal" className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-0.5 xl:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -41,7 +41,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap xl:flex">
           {user && panel ? (
             <>
               <Link href={panel.href} className={overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'}>

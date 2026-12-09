@@ -182,3 +182,35 @@ describe('Directorio de negocios con suscripción mensual', () => {
     expect((await ownerC.post(`/me/businesses/invoices/${inv.id}/checkout`)).status).toBe(409);
   });
 });
+
+describe('Negocios en línea (con su propio dominio)', () => {
+  it('exige el dominio, permite omitir la dirección y aparece en el filtro «en línea»', async () => {
+    const { ownerC, adminC } = await ownerAndAdmin();
+    const base = { ...body(`Tienda virtual ${uniq()}`), address: '', isOnline: true };
+    // Sin sitio web no se registra.
+    const sinWeb = await ownerC.post('/me/businesses', base);
+    expect(sinWeb.status).toBe(400);
+    // Presencial sin dirección tampoco.
+    expect((await ownerC.post('/me/businesses', { ...base, isOnline: false, website: 'https://tienda.example.com' })).status).toBe(400);
+
+    const created = await ownerC.post('/me/businesses', { ...base, website: 'https://tienda.example.com' });
+    expect(created.status).toBe(201);
+    const id: string = created.body.id;
+    expect((await adminC.post(`/admin/businesses/${id}/review`, { decision: 'APPROVE', notes: 'Dominio verificado' })).status).toBe(200);
+    const inv = await ctx.prisma.businessInvoice.findFirstOrThrow({ where: { businessId: id } });
+    expect((await adminC.post(`/admin/business-invoices/${inv.id}/pay`, { method: 'TRANSFERENCIA', reference: `TRX-${uniq()}` })).status).toBe(200);
+
+    const anon = await new Client(ctx.app).init();
+    const online = await anon.get('/businesses?enLinea=1&pageSize=48');
+    expect(online.status).toBe(200);
+    const hit = online.body.items.find((b: { id: string }) => b.id === id);
+    expect(hit).toMatchObject({ isOnline: true, website: 'https://tienda.example.com' });
+    expect(online.body.items.every((b: { isOnline: boolean }) => b.isOnline)).toBe(true);
+
+    // Al pasarlo a presencial, la dirección se vuelve obligatoria.
+    const r = await ownerC.patch(`/me/businesses/${id}`, { isOnline: false });
+    expect(r.status).toBe(400);
+    expect(r.body.message).toMatch(/dirección/);
+  });
+});
+

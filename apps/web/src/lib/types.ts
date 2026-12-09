@@ -61,6 +61,7 @@ export interface BusinessPin {
 export interface BusinessPublic {
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
+  /** Negocio virtual: vende en línea desde su dominio. */ isOnline?: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   lodgingFromCop: number | null;
   verified: boolean; responseRate: number | null; responseMinutes: number | null;
@@ -77,7 +78,7 @@ export interface InvoiceRow {
 }
 export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
-  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
+  phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isOnline?: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string; billingMonths: number; rntNumber?: string | null; rntVerifiedAt?: string | null;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;

@@ -14,7 +14,15 @@ import {
   MAX_BILLING_MONTHS,
 } from './enums';
 
-const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+// Mensajes de validación en español en toda la plataforma (web y API).
+z.config(z.locales.es());
+
+const trimmed = (min: number, max: number) =>
+  z
+    .string({ message: 'Este campo es obligatorio' })
+    .trim()
+    .min(min, min <= 1 ? 'Este campo es obligatorio' : `Escribe al menos ${min} caracteres`)
+    .max(max, `Máximo ${max} caracteres`);
 const email = z
   .string()
   .trim()
@@ -294,8 +302,11 @@ const businessFields = {
     (v) => (typeof v === 'string' ? (v.replace(/\D/g, '') === '' ? null : v.replace(/\D/g, '')) : v),
     z.string().regex(/^\d{4,10}$/, 'El RNT tiene entre 4 y 10 dígitos').nullable().optional(),
   ),
-  address: trimmed(5, 200),
+  /** Dirección física. En un negocio virtual es opcional (puede quedar vacía). */
+  address: z.string({ message: 'Este campo es obligatorio' }).trim().max(200, 'Máximo 200 caracteres'),
   neighborhood: optionalText(2, 120),
+  /** Negocio virtual: vende o atiende en línea desde su propio dominio (exige website). */
+  isOnline: z.boolean().optional(),
   phone: colombianPhone,
   whatsapp: optionalPhone,
   openingHours: optionalText(3, 200),
@@ -319,7 +330,19 @@ export const businessCreateSchema = z
     ...businessFields,
     acceptTerms: z.literal(true, { message: 'Debes aceptar las condiciones de la suscripción mensual' }),
   })
-  .strict();
+  .strict()
+  // Presencial: dirección obligatoria. Virtual: dominio propio obligatorio. `when` hace que estas
+  // reglas se muestren junto con los demás errores del formulario y no solo al final.
+  .refine((v) => !v.isOnline || !!v.website, {
+    path: ['website'],
+    message: 'Un negocio en línea necesita la dirección de su sitio web (https://…)',
+    when: () => true,
+  })
+  .refine((v) => !!v.isOnline || (typeof v.address === 'string' && v.address.trim().length >= 5), {
+    path: ['address'],
+    message: 'Escribe la dirección del negocio (al menos 5 caracteres)',
+    when: () => true,
+  });
 export type BusinessCreateInput = z.input<typeof businessCreateSchema>;
 
 /** Edición por el dueño (el plan se cambia desde la próxima cuota). */
@@ -334,6 +357,8 @@ export const businessSearchSchema = z
     abierto: z.enum(['1']).optional(),
     /** "1" = solo negocios con WhatsApp. */
     whatsapp: z.enum(['1']).optional(),
+    /** "1" = solo negocios virtuales (venden en línea desde su dominio). */
+    enLinea: z.enum(['1']).optional(),
     /** Calificación mínima (promedio de reseñas publicadas). */
     calificacion: z.coerce.number().int().min(1).max(5).optional(),
     /** "1" = solo negocios verificados por la administración. */
@@ -414,3 +439,16 @@ export const contactSchema = z
   })
   .strict();
 export type ContactInput = z.input<typeof contactSchema>;
+
+/** Consulta pública del estado de un radicado: exige el radicado y el correo con que se radicó. */
+export const ticketLookupSchema = z
+  .object({
+    radicado: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^PQR-[A-Z0-9]{6,12}$/, 'El radicado tiene la forma PQR-XXXXXXXX'),
+    email,
+  })
+  .strict();
+export type TicketLookupInput = z.input<typeof ticketLookupSchema>;

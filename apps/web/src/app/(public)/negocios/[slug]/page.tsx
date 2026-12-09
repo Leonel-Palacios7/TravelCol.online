@@ -41,6 +41,7 @@ import { GaleriaNegocio } from '@/components/negocios/GaleriaNegocio';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
+import { dominio } from '@/lib/dominio';
 
 /** Tipo schema.org más preciso por categoría, para resultados enriquecidos de negocio local. */
 const TIPO_SCHEMA: Record<string, string> = {
@@ -114,6 +115,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
   const wa = b.whatsapp
     ? `https://wa.me/57${digitos(b.whatsapp)}?text=${encodeURIComponent(`Hola, los encontré en TravelCol.online. Quisiera información sobre ${b.name}.`)}`
     : null;
+  const web = b.isOnline ? dominio(b.website) : null;
   const direccion = [
     b.address,
     b.neighborhood,
@@ -219,6 +221,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 {b.neighborhood ? `${b.neighborhood}, ` : ''}
                 {b.destination.name}
               </span>
+              {web && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-anil-100 px-2.5 py-0.5 text-xs font-semibold text-anil-700">
+                  <Globe className="h-3.5 w-3.5" aria-hidden />
+                  En línea · {web}
+                </span>
+              )}
               <ResumenCalificacion rating={b.rating} />
               {b.verified && <SelloVerificado className="px-2.5 py-0.5" />}
               {b.rnt && (
@@ -373,6 +381,17 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 </span>
               </a>
             )}
+            {web && b.website && (
+              <a
+                href={b.website}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="btn w-full bg-anil-600 text-white hover:bg-anil-700"
+              >
+                <Globe className="h-4 w-4" aria-hidden />
+                Visitar {web}
+              </a>
+            )}
             <a href={`tel:${tel}`} className="btn-primary w-full">
               <Phone className="h-4 w-4" aria-hidden />
               Llamar {formatPhone(b.phone)}
@@ -397,33 +416,35 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               responseRate={b.responseRate}
             />
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
-              <div className="flex gap-2">
-                <dt>
-                  <MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" />
-                </dt>
-                <dd>
-                  {direccion}
-                  <br />
-                  <span className="mt-1 flex flex-wrap gap-x-3">
-                    <a
-                      href={mapa}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-naranja-700 underline"
-                    >
-                      Ver en el mapa
-                    </a>
-                    <a
-                      href={comoLlegar}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-naranja-700 underline"
-                    >
-                      Cómo llegar
-                    </a>
-                  </span>
-                </dd>
-              </div>
+              {(!b.isOnline || b.address) && (
+                <div className="flex gap-2">
+                  <dt>
+                    <MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" />
+                  </dt>
+                  <dd>
+                    {direccion}
+                    <br />
+                    <span className="mt-1 flex flex-wrap gap-x-3">
+                      <a
+                        href={mapa}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-naranja-700 underline"
+                      >
+                        Ver en el mapa
+                      </a>
+                      <a
+                        href={comoLlegar}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-naranja-700 underline"
+                      >
+                        Cómo llegar
+                      </a>
+                    </span>
+                  </dd>
+                </div>
+              )}
               {b.openingHours && (
                 <div className="flex gap-2">
                   <dt>

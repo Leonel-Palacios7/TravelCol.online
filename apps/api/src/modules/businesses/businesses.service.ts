@@ -29,7 +29,7 @@ const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
 /** Campos públicos: nunca se exponen datos del dueño, notas internas ni pagos. */
 export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
-  openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
+  openingHours: true, website: true, isOnline: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
   verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true, rntVerifiedAt: true,
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
@@ -123,6 +123,7 @@ export class BusinessesService {
       category: q.category ? { slug: q.category } : undefined,
       destination: q.destination ? { slug: q.destination } : undefined,
       whatsapp: q.whatsapp ? { not: null } : undefined,
+      isOnline: q.enLinea ? true : undefined,
       ratingAvg: q.calificacion ? { gte: q.calificacion } : undefined,
       OR: q.q
         ? [
@@ -213,6 +214,12 @@ export class BusinessesService {
     if (input.categoryId || input.rntNumber !== undefined) {
       await this.assertRnt(input.categoryId ?? b.categoryId, input.rntNumber === undefined ? b.rntNumber : input.rntNumber);
     }
+    // Presencial o virtual con los datos ya guardados: el virtual necesita su sitio web; el presencial, dirección.
+    const online = input.isOnline ?? b.isOnline;
+    const website = input.website !== undefined ? input.website : b.website;
+    const address = input.address ?? b.address;
+    if (online && !website) throw new BadRequestException('Un negocio en línea necesita la dirección de su sitio web (https://…)');
+    if (!online && address.trim().length < 5) throw new BadRequestException('Escribe la dirección del negocio (al menos 5 caracteres)');
     // Si cambia el número de RNT, hay que volver a verificarlo antes de vender habitaciones.
     const rntChanged = input.rntNumber !== undefined && (input.rntNumber ?? null) !== b.rntNumber;
     await this.prisma.$transaction(async (tx) => {

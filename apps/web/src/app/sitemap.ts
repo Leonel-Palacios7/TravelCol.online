@@ -7,7 +7,7 @@ export const revalidate = 3600;
 interface Entries { services: Array<{ slug: string; updatedAt: string }>; destinations: string[]; providers: Array<{ slug: string }> }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed = ['', '/experiencias', '/descuentos', '/destinos', '/como-funciona', '/preguntas-frecuentes', '/proveedores', '/contacto', '/legal', '/legal/tus-datos', '/legal/medios-de-pago', '/legal/terminos', '/legal/privacidad', '/legal/cancelaciones', '/legal/proveedores', '/creditos', '/negocios', '/para-negocios'];
+  const fixed = ['', '/experiencias', '/descuentos', '/destinos', '/como-funciona', '/preguntas-frecuentes', '/proveedores', '/contacto', '/legal', '/legal/tus-datos', '/legal/medios-de-pago', '/legal/terminos', '/legal/privacidad', '/legal/cancelaciones', '/legal/proveedores', '/creditos', '/negocios', '/negocios/en-linea', '/para-negocios'];
   let e: Entries = { services: [], destinations: [], providers: [] };
   try {
     e = await apiGet<Entries>('/sitemap-entries', { auth: false, revalidate: 3600 });

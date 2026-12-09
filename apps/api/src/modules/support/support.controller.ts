@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Post, Query, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { contactSchema } from '@travelcol/contracts';
+import { contactSchema, ticketLookupSchema } from '@travelcol/contracts';
 import { AppRequest, Public } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { humanCode } from '../../common/crypto';
@@ -39,6 +39,24 @@ export class SupportController {
     await this.notifications.notifyAdmins({ type: 'TICKET_CREATED', title: 'Nuevo radicado PQR', body: `${ticket.radicado} · ${body.subject}`, link: '/admin/pqr' });
     await this.notifications.queueEmail(body.email, 'PQR_RECEIVED', `Recibimos tu solicitud ${ticket.radicado}`, { radicado: ticket.radicado });
     return { radicado: ticket.radicado };
+  }
+
+  /**
+   * Estado de un radicado. Pide el radicado y el correo: sin los dos no se revela nada
+   * (el mismo mensaje para «no existe» y «no coincide», para no confirmar radicados ajenos).
+   */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('support/tickets/lookup')
+  @HttpCode(200)
+  @ApiZodBody(ticketLookupSchema)
+  async lookup(@Body(new ZodPipe(ticketLookupSchema)) body: z.output<typeof ticketLookupSchema>) {
+    const t = await this.prisma.supportTicket.findUnique({
+      where: { radicado: body.radicado },
+      select: { radicado: true, email: true, type: true, subject: true, status: true, response: true, createdAt: true, closedAt: true },
+    });
+    if (!t || t.email.toLowerCase() !== body.email) throw new NotFoundException('No encontramos un radicado con esos datos');
+    const { email: _email, ...pub } = t;
+    return pub;
   }
 
   @Get('legal/current')

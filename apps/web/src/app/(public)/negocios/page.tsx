@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { todayInBogota } from '@travelcol/contracts';
 import Link from 'next/link';
-import { List, Map as MapIcon, Store } from 'lucide-react';
+import { Globe, List, Map as MapIcon, Store } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, BusinessPin, BusinessPublic, DestinationRow, Paged } from '@/lib/types';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
@@ -39,6 +39,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Number(str(sp.page)) || 1);
   const abierto = str(sp.abierto) === '1' ? '1' : '';
   const whatsapp = str(sp.whatsapp) === '1' ? '1' : '';
+  const enLinea = str(sp.enLinea) === '1' ? '1' : '';
   const calificacion = ['3', '4', '5'].includes(str(sp.calificacion)) ? str(sp.calificacion) : '';
   const orden = ORDENES.some((o) => o.v === str(sp.orden)) ? str(sp.orden) : '';
   const verificado = str(sp.verificado) === '1' ? '1' : '';
@@ -49,7 +50,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const huespedes = /^([1-9]|[12]\d|30)$/.test(str(sp.huespedes)) ? str(sp.huespedes) : '';
   const hoy = todayInBogota();
   const vista = str(sp.vista) === 'mapa' ? 'mapa' : '';
-  const filtrosActivos = [abierto, whatsapp, calificacion, orden, verificado, llegada].filter(Boolean).length;
+  const filtrosActivos = [abierto, whatsapp, enLinea, calificacion, orden, verificado, llegada].filter(Boolean).length;
 
   const params = new URLSearchParams({ page: String(page), pageSize: '12' });
   if (q) params.set('q', q);
@@ -57,6 +58,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   if (destination) params.set('destination', destination);
   if (abierto) params.set('abierto', '1');
   if (whatsapp) params.set('whatsapp', '1');
+  if (enLinea) params.set('enLinea', '1');
   if (calificacion) params.set('calificacion', calificacion);
   if (orden) params.set('orden', orden);
   if (verificado) params.set('verificado', '1');
@@ -74,7 +76,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const pages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
   const link = (o: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, calificacion, orden, vista, verificado, llegada, salida, huespedes };
+    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, enLinea, calificacion, orden, vista, verificado, llegada, salida, huespedes };
     for (const [k, v] of Object.entries({ ...base, ...o })) if (v) p.set(k, v);
     return `/negocios${p.size ? `?${p}` : ''}`;
   };
@@ -127,6 +129,10 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
                 Atiende por WhatsApp
               </label>
               <label className="flex items-center gap-2 rounded-xl bg-selva-50 px-3 py-2.5 text-sm font-medium text-selva-900">
+                <input type="checkbox" name="enLinea" value="1" defaultChecked={!!enLinea} className="h-4 w-4 accent-naranja-600" />
+                Venden en línea
+              </label>
+              <label className="flex items-center gap-2 rounded-xl bg-selva-50 px-3 py-2.5 text-sm font-medium text-selva-900">
                 <input type="checkbox" name="verificado" value="1" defaultChecked={!!verificado} className="h-4 w-4 accent-naranja-600" />
                 Solo verificados
               </label>
@@ -170,6 +176,9 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
         <nav aria-label="Categorías de comercio" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
           <Link href={link({ category: null, page: null })} className={cn('chip', !category && 'chip-activo')}>
             <Store className="h-4 w-4" aria-hidden />Todos
+          </Link>
+          <Link href="/negocios/en-linea" className="chip ring-1 ring-anil-500/40">
+            <Globe className="h-4 w-4 text-anil-600" aria-hidden />En línea
           </Link>
           {categories.map((c) => (
             <Link key={c.slug} href={link({ category: c.slug, page: null })} className={cn('chip', category === c.slug && 'chip-activo')} aria-current={category === c.slug ? 'page' : undefined}>

@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { MapPin, MessageCircle, Sparkles } from 'lucide-react';
+import { Globe, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { SelloVerificado } from '../confianza/SelloVerificado';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
 import { formatCOP } from '@/lib/format';
+import { dominio } from '@/lib/dominio';
 import { DemoBadge } from '../ui/DemoBadge';
 import { Foto } from '../ui/Foto';
 import { BusinessIcon } from './BusinessIcon';
@@ -20,6 +21,7 @@ export function BusinessCard({
   prioridad?: boolean;
 }) {
   const foto = fotoNegocio(b.category.slug, b.slug);
+  const web = b.isOnline ? dominio(b.website) : null;
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">
@@ -42,6 +44,12 @@ export function BusinessCard({
             <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Destacado
+            </span>
+          )}
+          {b.isOnline && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-anil-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+              <Globe className="h-3.5 w-3.5" aria-hidden />
+              En línea
             </span>
           )}
           {b.isDemo && <DemoBadge />}
@@ -70,6 +78,12 @@ export function BusinessCard({
             </span>
           )}
         </div>
+        {web && (
+          <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-anil-700">
+            <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{web}</span>
+          </p>
+        )}
         <p className="mt-1.5 flex items-center gap-1 text-xs text-pizarra">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-naranja-600" aria-hidden />
           <span>

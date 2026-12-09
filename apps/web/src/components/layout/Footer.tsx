@@ -16,6 +16,7 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
       ['/descuentos', 'Descuentos'],
       ['/destinos', 'Destinos'],
       ['/negocios', 'Comercio local'],
+      ['/negocios/en-linea', 'Negocios en línea'],
       ['/como-funciona', 'Cómo funciona'],
       ['/preguntas-frecuentes', 'Preguntas frecuentes'],
     ],

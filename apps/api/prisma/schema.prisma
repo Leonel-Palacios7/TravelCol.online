@@ -1025,6 +1025,8 @@ model Business {
   ratingAvg                 Decimal            @default(0) @map("rating_avg") @db.Decimal(3, 2)
   ratingCount               Int                @default(0) @map("rating_count")
   website                   String?            @db.VarChar(200)
+  /// Negocio virtual: vende o atiende en línea desde su propio dominio (website obligatorio, dirección opcional).
+  isOnline                  Boolean            @default(false) @map("is_online")
   status                    BusinessStatus     @default(PENDING_REVIEW)
   paidThrough               DateTime?          @map("paid_through") @db.Timestamptz(3)
   suspendedAt               DateTime?          @map("suspended_at") @db.Timestamptz(3)
@@ -1067,6 +1069,7 @@ model Business {
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
   @@index([status, paidThrough])
+  @@index([status, isOnline])
   @@map("businesses")
 }
 

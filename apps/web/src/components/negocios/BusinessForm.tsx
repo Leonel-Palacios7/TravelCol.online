@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Gift, Loader2 } from 'lucide-react';
+import { Gift, Globe, Loader2, Store } from 'lucide-react';
 import { BILLING_MONTH_OPTIONS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api-client';
@@ -24,11 +24,13 @@ interface Props {
   initialPlanSlug?: string;
   /** Meses por cuota elegidos en /para-negocios. */
   initialMonths?: number;
+  /** Llega desde /negocios/en-linea: el formulario empieza como negocio virtual. */
+  initialOnline?: boolean;
 }
 
 const opcional = (v: string) => (v === '' ? undefined : v);
 
-export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1 }: Props) {
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1, initialOnline = false }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -41,10 +43,10 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       ? {
           name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId, billingMonths: business.billingMonths, rntNumber: business.rntNumber ?? '',
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
-          phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
+          phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '', isOnline: business.isOnline ?? false,
           weeklyHours: business.weeklyHours, location: business.location,
         }
-      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths },
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths, isOnline: initialOnline, address: '' },
   });
   const e = formState.errors;
   const destinoId = useWatch({ control, name: 'destinationId' });
@@ -54,6 +56,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const planElegido = plans.find((p) => p.id === planId);
   const categoriaId = useWatch({ control, name: 'categoryId' });
   const esHospedaje = !!categories.find((c) => c.id === categoriaId)?.supportsLodging;
+  const enLinea = !!useWatch({ control, name: 'isOnline' });
   return (
     <form
       noValidate
@@ -77,6 +80,42 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         }
       })}
     >
+      <fieldset className="sm:col-span-2">
+        <legend className="label">¿Cómo atiende tu negocio?</legend>
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup">
+          {([
+            [false, Store, 'Presencial', 'Tienes un local, oficina o punto de atención en el municipio.'],
+            [true, Globe, 'En línea', 'Vendes o atiendes desde tu propio sitio web o tienda virtual.'],
+          ] as const).map(([valor, Icono, titulo, texto]) => (
+            <button
+              key={titulo}
+              type="button"
+              role="radio"
+              aria-checked={enLinea === valor}
+              onClick={() => setValue('isOnline', valor, { shouldDirty: true, shouldValidate: formState.isSubmitted })}
+              className={cn(
+                'flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition',
+                enLinea === valor ? 'bg-naranja-50 ring-2 ring-naranja-400' : 'bg-white ring-selva-900/10 hover:bg-crema',
+              )}
+            >
+              <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl', enLinea === valor ? 'bg-naranja-500 text-tinta' : 'bg-selva-50 text-selva-700')}>
+                <Icono className="h-5 w-5" aria-hidden />
+              </span>
+              <span>
+                <span className="block font-semibold text-selva-900">{titulo}</span>
+                <span className="text-sm text-pizarra">{texto}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {enLinea && (
+        <div className="sm:col-span-2">
+          <Field id="website" label="Dominio de tu negocio en línea" error={e.website?.message} hint="La dirección completa de tu sitio, por ejemplo https://mitienda.com.co. La revisamos antes de publicar.">
+            <input id="website" className="input" inputMode="url" autoComplete="url" placeholder="https://mitienda.com.co" aria-invalid={!!e.website} {...register('website', { setValueAs: opcional })} />
+          </Field>
+        </div>
+      )}
       <Field id="name" label="Nombre del negocio" error={e.name?.message}>
         <input id="name" className="input" autoComplete="organization" {...register('name')} />
       </Field>
@@ -85,7 +124,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </Field>
-      <Field id="destinationId" label="Municipio" error={e.destinationId?.message}>
+      <Field id="destinationId" label={enLinea ? 'Municipio desde donde operas' : 'Municipio'} error={e.destinationId?.message}>
         <select id="destinationId" className="input" {...register('destinationId')}>
           {destinations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
@@ -137,7 +176,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           </p>
         )}
       </fieldset>
-      <Field id="address" label="Dirección" error={e.address?.message}>
+      <Field id="address" label={enLinea ? 'Dirección física (opcional)' : 'Dirección'} error={e.address?.message} hint={enLinea ? 'Si tienes punto de entrega o bodega. Si no, déjala vacía.' : undefined}>
         <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address')} />
       </Field>
       <Field id="neighborhood" label="Barrio o vereda (opcional)" error={e.neighborhood?.message}>
@@ -162,9 +201,11 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       <Field id="openingHours" label="Horario en texto (opcional)" error={e.openingHours?.message} hint="Resumen corto, ej.: Lunes a sábado 7 a. m. a 8 p. m. El detalle va abajo.">
         <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
       </Field>
-      <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
-        <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
-      </Field>
+      {!enLinea && (
+        <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
+          <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
+        </Field>
+      )}
       <div className="sm:col-span-2">
         <Field id="description" label="Describe tu negocio" error={e.description?.message} hint="Qué vendes o qué servicios ofreces, domicilios, medios de pago. Mínimo 30 caracteres.">
           <textarea id="description" rows={5} className="input" {...register('description')} />
@@ -176,7 +217,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         <Controller control={control} name="weeklyHours" render={({ field }) => <EditorHorario value={field.value} onChange={field.onChange} />} />
         {e.weeklyHours && <p className="field-error mt-2">Revisa el horario: {e.weeklyHours.message ?? 'hay una franja con apertura y cierre iguales o más de tres franjas en un día'}</p>}
       </fieldset>
-      <fieldset className="sm:col-span-2">
+      <fieldset className={cn('sm:col-span-2', enLinea && 'hidden')}>
         <legend className="text-base font-semibold text-selva-900">Ubicación en el mapa (opcional)</legend>
         <p className="mb-3 text-sm text-pizarra">Los viajeros verán tu negocio en el mapa del municipio y podrán pedir cómo llegar.</p>
         <Controller control={control} name="location" render={({ field }) => <SelectorUbicacion value={field.value} onChange={field.onChange} municipio={municipio} />} />
