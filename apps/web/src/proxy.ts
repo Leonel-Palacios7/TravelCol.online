@@ -32,6 +32,8 @@ export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'develo
   ].join('; ');
 }
 
+const PRIVADAS = /^\/(cuenta|proveedor|admin|reservas)(\/|$)/;
+
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = buildCsp(nonce);
@@ -42,6 +44,11 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
+  // Áreas privadas: sin caché del navegador. Así, tras cerrar sesión, el botón "Atrás" vuelve a pedir
+  // la página al servidor, que ya no ve la sesión y manda a iniciar sesión.
+  if (PRIVADAS.test(request.nextUrl.pathname)) {
+    response.headers.set('Cache-Control', 'private, no-store, no-cache, max-age=0, must-revalidate');
+  }
   return response;
 }
 

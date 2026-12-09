@@ -27,8 +27,8 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
       aria-controls={`panel-${id}`}
       onClick={() => setTab(id)}
       className={cn(
-        'inline-flex items-center gap-2 rounded-t-2xl px-5 py-2.5 text-sm font-semibold transition-colors',
-        tab === id ? 'bg-white text-selva-900' : 'bg-white/20 text-white backdrop-blur hover:bg-white/35',
+        'inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 sm:flex-none sm:px-5',
+        tab === id ? 'bg-white text-selva-900 shadow-sm ring-1 ring-selva-900/5' : 'text-pizarra hover:text-selva-900',
       )}
     >
       <Icon className="h-4 w-4" aria-hidden />
@@ -37,13 +37,14 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
   );
 
   return (
-    <div>
-      <div role="tablist" aria-label="Qué quieres buscar" className="flex gap-1 pl-4">
+    // Una sola tarjeta: pestañas tipo "segmento" arriba y el buscador debajo, con bordes alineados.
+    <div className="rounded-[1.75rem] bg-white p-2 shadow-suave lg:p-3">
+      <div role="tablist" aria-label="Qué quieres buscar" className="mb-1 flex gap-1 rounded-full bg-arena p-1 sm:inline-flex">
         {pestana('negocios', 'Negocios y servicios', Store)}
         {pestana('experiencias', 'Experiencias', Compass)}
       </div>
       <div id="panel-negocios" role="tabpanel" aria-labelledby="tab-negocios" hidden={tab !== 'negocios'}>
-        <form action="/negocios" role="search" aria-label="Buscar negocios" className="grid gap-1 rounded-3xl bg-white p-2 shadow-suave sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:p-3">
+        <form action="/negocios" role="search" aria-label="Buscar negocios" className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]">
           <label className={field}>
             <Search className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
             <span className="flex-1">
@@ -77,7 +78,7 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
         </form>
       </div>
       <div id="panel-experiencias" role="tabpanel" aria-labelledby="tab-experiencias" hidden={tab !== 'experiencias'}>
-        <SearchBar destinations={destinations} categories={experienceCategories} />
+        <SearchBar destinations={destinations} categories={experienceCategories} embebido />
       </div>
     </div>
   );

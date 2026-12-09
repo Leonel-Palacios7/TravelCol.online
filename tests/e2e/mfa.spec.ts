@@ -17,9 +17,9 @@ test.describe('Verificación en dos pasos', () => {
     await page.getByLabel('Contraseña').fill(password);
     await page.getByLabel(/Acepto los/).check();
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
-    await page.waitForURL(/\/cuenta/);
-
-    await page.getByRole('link', { name: 'Seguridad' }).first().click();
+    // Tras registrarse se llega al inicio; Seguridad está en la cuenta.
+    await page.waitForURL((u) => u.pathname === '/');
+    await page.goto('/cuenta/seguridad');
     await page.getByRole('button', { name: 'Activar verificación en dos pasos' }).click();
     await expect(page.getByAltText('Código QR para la app autenticadora')).toBeVisible();
     const secreto = (await page.getByTestId('mfa-secreto').textContent())!.trim();

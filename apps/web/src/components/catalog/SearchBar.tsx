@@ -15,11 +15,14 @@ export function SearchBar({
   categories,
   initial = {},
   compact = false,
+  embebido = false,
 }: {
   destinations: Option[];
   categories: Option[];
   initial?: { destination?: string; category?: string; date?: string; participants?: string; q?: string };
   compact?: boolean;
+  /** Dentro de otra tarjeta (buscador del inicio): sin fondo ni sombra propios. */
+  embebido?: boolean;
 }) {
   const router = useRouter();
   const [destination, setDestination] = useState(initial.destination ?? '');
@@ -46,7 +49,7 @@ export function SearchBar({
       onSubmit={submit}
       role="search"
       aria-label="Buscar experiencias"
-      className={`grid gap-1 rounded-3xl bg-white p-2 shadow-suave sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_0.8fr_auto] ${compact ? '' : 'lg:p-3'}`}
+      className={`grid gap-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_0.8fr_auto] ${embebido ? '' : `rounded-3xl bg-white p-2 shadow-suave ${compact ? '' : 'lg:p-3'}`}`}
     >
       <label className={field}>
         <MapPin className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />

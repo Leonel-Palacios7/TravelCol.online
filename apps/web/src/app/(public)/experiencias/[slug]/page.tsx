@@ -129,7 +129,7 @@ export default async function ServiceDetail({ params }: Params) {
               <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} reseñas verificadas)</span>
             )}
           </div>
-          <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} /></div>
+          <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={{ slug: s.destination.slug, name: s.destination.name }} slug={s.slug} /></div>
 
           <section className="mt-8">
             <h2 className="text-xl font-semibold text-selva-900">Sobre la experiencia</h2>

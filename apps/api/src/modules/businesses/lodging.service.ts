@@ -209,7 +209,7 @@ export class LodgingService {
         include: { business: { select: { id: true, name: true, status: true, ownerId: true, rntNumber: true, lodgingCancellationPolicy: true, category: { select: { supportsLodging: true } } } } },
       });
       if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging || !room.business.rntNumber) throw new NotFoundException('Hospedaje no disponible');
-      if (room.business.ownerId === user.id) throw new ForbiddenException('No puedes reservar en tu propio hospedaje');
+      // El dueño SÍ puede reservar en su hotel (Leonel, 9-dic-2026); no puede reseñarse ni ganar el sello.
       if (input.guests > room.maxGuests) throw new BadRequestException(`Esta habitación admite hasta ${room.maxGuests} huéspedes`);
 
       const dates = nights.map(toDbDate);

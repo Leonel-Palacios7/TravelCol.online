@@ -5,8 +5,8 @@ import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /**
- * Botón "volver arriba" en 3D: esfera naranja con brillo, canto inferior que se hunde al
- * presionar, inclinación que sigue al puntero y anillo de progreso de lectura. Aparece al bajar
+ * Botón "volver arriba": baldosa verde selva con relieve leve, flecha naranja, inclinación suave
+ * con el puntero y marco naranja que se llena con el progreso de lectura. Aparece al bajar
  * más de 600 px. Respeta "reducir movimiento" (sin inclinación ni desplazamiento suave).
  */
 export function BackToTop() {
@@ -42,8 +42,8 @@ export function BackToTop() {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty('--rx', `${(-y * 28).toFixed(1)}deg`);
-    el.style.setProperty('--ry', `${(x * 28).toFixed(1)}deg`);
+    el.style.setProperty('--rx', `${(-y * 10).toFixed(1)}deg`);
+    el.style.setProperty('--ry', `${(x * 10).toFixed(1)}deg`);
     el.style.setProperty('--lx', `${(x + 0.5) * 100}%`);
     el.style.setProperty('--ly', `${(y + 0.5) * 100}%`);
   };

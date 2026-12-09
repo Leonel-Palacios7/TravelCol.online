@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException,
+  BadRequestException, ConflictException, Injectable, Logger, NotFoundException,
 } from '@nestjs/common';
 import type { Booking, BookingStatus, Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
@@ -82,7 +82,7 @@ export class BookingsService {
     if (service.status !== 'PUBLISHED' || service.provider.status !== 'APPROVED') {
       throw new BadRequestException('Esta experiencia no está disponible para reservas');
     }
-    if (service.provider.userId === userId) throw new ForbiddenException('No puedes reservar tus propios servicios');
+    // El proveedor SÍ puede reservar su propia experiencia (Leonel, 9-dic-2026); no puede reseñarla.
     if (slot.status !== 'OPEN' || slot.startsAt <= addMinutes(new Date(), 60)) {
       throw new BadRequestException('Este horario ya no admite reservas');
     }

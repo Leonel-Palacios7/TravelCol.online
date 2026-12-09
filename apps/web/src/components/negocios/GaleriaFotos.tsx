@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
  * Galería del negocio o de una habitación, estilo portales de viaje: mosaico con la portada grande
  * y visor a pantalla completa (teclado ← → y Esc). Sin dependencias externas.
  */
-export function GaleriaFotos({ fotos, titulo, compacta = false, className }: { fotos: MediaItem[]; titulo: string; compacta?: boolean; className?: string }) {
+export function GaleriaFotos({ fotos, titulo, compacta = false, grande = false, className }: { fotos: MediaItem[]; titulo: string; compacta?: boolean; grande?: boolean; className?: string }) {
   const [abierta, setAbierta] = useState<number | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
 
@@ -27,11 +27,11 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, className }: { f
   const actual = abierta === null ? null : fotos[abierta];
 
   return (
-    <div className={className}>
+    <div className={cn('relative', className)}>
       <div
         className={cn(
           'grid gap-2 overflow-hidden rounded-2xl',
-          compacta ? 'h-40 grid-cols-3' : 'h-64 grid-cols-2 sm:h-80 sm:grid-cols-4 sm:grid-rows-2',
+          compacta ? 'h-40 grid-cols-3' : grande ? 'h-72 grid-cols-2 sm:h-[460px] sm:grid-cols-4 sm:grid-rows-2' : 'h-64 grid-cols-2 sm:h-80 sm:grid-cols-4 sm:grid-rows-2',
         )}
         data-testid="galeria-fotos"
       >
@@ -47,7 +47,8 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, className }: { f
             )}
             aria-label={`Ver foto ${i + 1} de ${fotos.length}: ${f.alt}`}
           >
-            <Foto src={f.url} alt={f.alt} sizes={i === 0 && !compacta ? '(min-width: 640px) 50vw, 100vw' : '(min-width: 640px) 25vw, 50vw'} className="transition-transform duration-500 group-hover:scale-105" />
+            <Foto src={f.url} alt={f.alt} prioridad={grande && i === 0} sizes={i === 0 && !compacta ? '(min-width: 640px) 50vw, 100vw' : '(min-width: 640px) 25vw, 50vw'} className="transition-transform duration-500 group-hover:scale-105" />
+            <span className="absolute inset-0 bg-selva-950/0 transition-colors duration-300 group-hover:bg-selva-950/10" aria-hidden />
             {i === visibles.length - 1 && fotos.length > visibles.length && (
               <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-selva-950/55 text-sm font-semibold text-white">
                 <Images className="h-4 w-4" aria-hidden />+{fotos.length - visibles.length} fotos
@@ -56,6 +57,16 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, className }: { f
           </button>
         ))}
       </div>
+
+      {!compacta && fotos.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setAbierta(0)}
+          className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-selva-900 shadow-md ring-1 ring-selva-900/10 transition hover:bg-white"
+        >
+          <Images className="h-4 w-4" aria-hidden />Ver las {fotos.length} fotos
+        </button>
+      )}
 
       <dialog
         ref={dialogo}
@@ -79,7 +90,23 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, className }: { f
                 </>
               )}
             </div>
-            <p className="px-4 py-3 text-xs text-white/75">{actual.alt}{actual.credit ? ` · ${actual.credit}` : ''}</p>
+            <p className="px-4 pt-3 text-xs text-white/75">{actual.alt}{actual.credit ? ` · ${actual.credit}` : ''}</p>
+            {fotos.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto px-4 py-3" aria-label="Miniaturas">
+                {fotos.map((f, i) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setAbierta(i)}
+                    aria-label={`Ver foto ${i + 1}`}
+                    aria-current={i === abierta}
+                    className={cn('relative h-14 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition', i === abierta ? 'ring-naranja-400' : 'opacity-60 ring-transparent hover:opacity-100')}
+                  >
+                    <Foto src={f.url} alt="" sizes="80px" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </dialog>

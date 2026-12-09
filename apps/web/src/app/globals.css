@@ -383,8 +383,8 @@
 .boton-3d-sombra {
   position: absolute;
   left: 50%;
-  bottom: -10px;
-  width: 46px;
+  bottom: -8px;
+  width: 40px;
   height: 10px;
   translate: -50% 0;
   border-radius: 50%;
@@ -404,7 +404,7 @@
   place-items: center;
   width: 62px;
   height: 62px;
-  border-radius: 9999px;
+  border-radius: 20px;
   transform-style: preserve-3d;
   transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
   transition:
@@ -419,51 +419,45 @@
   outline: 3px solid #ffd36b;
   outline-offset: 4px;
 }
-/* Anillo de progreso: degradado cónico recortado como aro. */
+/* Anillo de progreso: marco cónico detrás de la cara (forma de baldosa redondeada). */
 .boton-3d-anillo {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background:
-    conic-gradient(from -90deg, #5f59b5 0turn, #f28c38 calc(var(--progreso) * 1turn), rgb(255 255 255 / 0.55) 0),
-    #fff;
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-  box-shadow: 0 10px 24px -8px rgb(42 30 23 / 0.45);
+  border-radius: 20px;
+  background: conic-gradient(from -90deg, var(--color-naranja-500) 0turn, var(--color-naranja-400) calc(var(--progreso) * 1turn), rgb(255 255 255 / 0.9) 0);
+  box-shadow: 0 8px 20px -10px rgb(20 40 35 / 0.45);
 }
-/* Cara de la esfera: brillo especular que sigue al puntero y canto inferior (profundidad). */
+/* Cara: verde selva, canto inferior corto (relieve leve, menos 3D que la esfera anterior). */
 .boton-3d-cara {
   position: relative;
   display: grid;
   place-items: center;
   width: 50px;
   height: 50px;
-  border-radius: 9999px;
-  color: #2a1e17;
-  background:
-    radial-gradient(circle at var(--lx, 32%) var(--ly, 26%), rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 42%),
-    radial-gradient(circle at 50% 120%, #c2611b, transparent 60%),
-    linear-gradient(160deg, #ffb878, #f28c38 55%, #d9711f);
+  border-radius: 16px;
+  color: var(--color-naranja-300, #ffb878);
+  background: linear-gradient(165deg, var(--color-selva-700), var(--color-selva-900));
   box-shadow:
-    inset 0 -6px 10px rgb(122 54 8 / 0.45),
-    inset 0 4px 8px rgb(255 255 255 / 0.5),
-    0 5px 0 #b85a14,
-    0 9px 14px rgb(42 30 23 / 0.35);
-  transform: translateZ(14px);
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 3px 0 rgb(10 30 26 / 0.9),
+    0 6px 12px rgb(20 40 35 / 0.25);
+  transform: translateZ(6px);
   transition:
     box-shadow 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    color 0.2s ease;
+}
+.boton-3d:hover .boton-3d-cara {
+  color: #fff;
 }
 .boton-3d:active .boton-3d-cara {
-  transform: translateZ(6px) translateY(4px);
+  transform: translateZ(3px) translateY(2px);
   box-shadow:
-    inset 0 -4px 8px rgb(122 54 8 / 0.45),
-    inset 0 3px 6px rgb(255 255 255 / 0.45),
-    0 1px 0 #b85a14,
-    0 3px 6px rgb(42 30 23 / 0.3);
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 0 rgb(10 30 26 / 0.9),
+    0 3px 6px rgb(20 40 35 / 0.25);
 }
 .boton-3d-flecha {
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6));
   animation: flecha-flota 1.8s ease-in-out infinite;
 }
 .boton-3d.despega .boton-3d-flecha {

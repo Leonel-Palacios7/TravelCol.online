@@ -1,12 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { api } from '@/lib/api-client';
 
 export function LogoutButton({ light = false }: { light?: boolean }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -17,8 +15,8 @@ export function LogoutButton({ light = false }: { light?: boolean }) {
         try {
           await api('/auth/logout', { method: 'POST' });
         } finally {
-          router.push('/');
-          router.refresh();
+          // replace: la página privada sale del historial; "Atrás" ya no la muestra sin sesión.
+          window.location.replace('/ingresar');
         }
       }}
       className={`btn ${light ? 'text-white hover:bg-white/10' : 'text-selva-900 hover:bg-selva-50'}`}

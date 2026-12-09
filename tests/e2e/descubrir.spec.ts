@@ -79,6 +79,12 @@ test.describe.serial('Favoritos y reseñas de un visitante', () => {
     await expect(corazon).toBeEnabled();
     await corazon.click();
     await expect(corazon).toHaveAttribute('aria-pressed', 'true');
+    // Al guardar se sugieren descuentos del mismo municipio en una ventana.
+    const modal = page.getByTestId('modal-ofertas');
+    await expect(modal.getByRole('heading', { name: /Descuentos en Villeta|Descuentos cerca de ti/ })).toBeVisible();
+    await expect(modal.getByRole('link').filter({ hasText: /-\d+%/ }).first()).toBeVisible();
+    await modal.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(modal).not.toBeVisible();
     await page.goto('/cuenta/favoritos');
     await expect(page.getByTestId('favoritos-negocios').getByText('Tienda Doña Rosa (DEMO)')).toBeVisible();
   });

@@ -83,7 +83,8 @@ export async function registerAndVerify(page: Page, fullName: string, email: str
   await page.getByLabel('Contraseña').fill(password);
   await page.getByLabel(/Acepto los/).check();
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
-  await page.waitForURL(/\/cuenta/);
+  // Tras registrarse se llega al inicio.
+  await page.waitForURL((u) => u.pathname === '/');
   const [mail] = await dbQuery<{ payload: { link: string } }>(
     `SELECT payload FROM email_outbox WHERE to_email = $1 AND template = 'EMAIL_VERIFICATION' ORDER BY created_at DESC LIMIT 1`,
     [email],

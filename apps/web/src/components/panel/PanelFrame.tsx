@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/layout/Header';
+import { GuardiaSesion } from './GuardiaSesion';
 
 /** Marco de las áreas privadas: cabecera del sitio y pie compacto. */
 export function PanelFrame({ children }: { children: ReactNode }) {
   return (
     <>
+      <GuardiaSesion />
       <Header />
       <main id="contenido" tabIndex={-1} className="min-h-[70vh] outline-none">{children}</main>
       <footer className="border-t border-selva-900/10 py-6 text-center text-xs text-pizarra">

@@ -19,10 +19,11 @@ import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { ResenaForm } from '@/components/negocios/ResenaForm';
 import { Resenas } from '@/components/negocios/Resenas';
 import { ResumenCalificacion } from '@/components/negocios/Estrellas';
-import { fotoNegocio, fotoUrl } from '@/lib/fotos';
+import { FOTOS, fotoNegocio, fotoUrl } from '@/lib/fotos';
+import { destinoEditorial } from '@/lib/destinos';
+import type { MediaItem } from '@/lib/types';
 import { formatCOP, formatPhone } from '@/lib/format';
 import { abs, migasJsonLd } from '@/lib/seo';
-import { Foto } from '@/components/ui/Foto';
 import { GaleriaFotos } from '@/components/negocios/GaleriaFotos';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -71,6 +72,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       : Promise.resolve(null),
   ]);
   const foto = fotoNegocio(b.category.slug);
+  // Galería: las fotos propias primero; si el negocio aún no sube, fotos de referencia de su
+  // categoría y de su municipio para que la ficha no quede vacía.
+  const referencia = [foto, ...destinoEditorial(b.destination.slug).fotos, FOTOS.pueblo, FOTOS.palmas]
+    .filter((f, i, arr) => arr.findIndex((x) => x.id === f.id) === i)
+    .map((f): MediaItem => ({ id: f.id, url: fotoUrl(f, 1600), alt: f.alt, credit: `Foto de referencia: ${f.autor} (Unsplash)` }));
+  const galeria = b.photos.length >= 5 ? b.photos : [...b.photos, ...referencia].slice(0, Math.max(5, b.photos.length));
   // Portada propia del negocio; si aún no sube fotos, la ilustrativa de su categoría.
   const portada = b.cover;
   const imagenUrl = portada ? (portada.url.startsWith('http') ? portada.url : abs(portada.url)) : fotoUrl(foto, 1200);
@@ -115,46 +122,41 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
         ]}
       />
       <RegistrarVisto slug={b.slug} nombre={b.name} categoria={b.category.name} categoriaSlug={b.category.slug} municipio={b.destination.name} foto={portada?.url ?? ''} />
-      <section className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10">
-          {portada
-            ? <Foto src={portada.url} alt={portada.alt} sizes="100vw" prioridad className="animate-acercamiento" />
-            : <Foto foto={foto} sizes="100vw" prioridad className="animate-acercamiento" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-selva-950/80 via-selva-950/35 to-selva-950/10" aria-hidden />
-        </div>
-        <div className="entrada container-tc flex min-h-[340px] flex-col justify-end pt-20 pb-10 text-white sm:min-h-[420px]">
-          <nav aria-label="Migas de pan" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-white/85">
-            <Link href={`/destinos/${b.destination.slug}`} className="hover:underline">{b.destination.name}</Link>
-            <ChevronRight className="h-4 w-4" aria-hidden />
-            <Link href={`/directorio/${b.destination.slug}/${b.category.slug}`} className="hover:underline">{b.category.name} en {b.destination.name}</Link>
-          </nav>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-selva-900">
-              <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
-            </span>
-            {b.verified && <SelloVerificado className="bg-white/95 px-3 py-1" />}
-            {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
-            {b.isDemo && <DemoBadge />}
+      {/* Cabecera sobria y galería protagonista (estilo portales de viaje). */}
+      <section className="container-tc pt-8 pb-6">
+        <nav aria-label="Migas de pan" className="flex flex-wrap items-center gap-1 text-sm text-pizarra">
+          <Link href={`/destinos/${b.destination.slug}`} className="hover:text-naranja-700 hover:underline">{b.destination.name}</Link>
+          <ChevronRight className="h-4 w-4" aria-hidden />
+          <Link href={`/directorio/${b.destination.slug}/${b.category.slug}`} className="hover:text-naranja-700 hover:underline">{b.category.name} en {b.destination.name}</Link>
+        </nav>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-naranja-50 px-3 py-1 text-xs font-semibold text-selva-900">
+                <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
+              </span>
+              {b.verified && <SelloVerificado className="px-3 py-1" />}
+              {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
+              {b.isDemo && <DemoBadge />}
+            </div>
+            <h1 className="mt-2 text-3xl font-bold text-selva-900 sm:text-4xl">{b.name}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-pizarra">
+              <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4 text-naranja-600" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}{b.destination.name}, {b.destination.department}</span>
+              <ResumenCalificacion rating={b.rating} />
+            </p>
           </div>
-          <h1 className="mt-3 text-3xl font-bold drop-shadow sm:text-5xl">{b.name}</h1>
-          <p className="mt-2 flex items-center gap-1.5 text-white/90"><MapPin className="h-4 w-4" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}{b.destination.name}, {b.destination.department}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <ResumenCalificacion rating={b.rating} className="rounded-full bg-white/95 px-3 py-1" />
-            <FavoritoNegocio businessId={b.id} nombre={b.name} />
+          <div className="flex items-center gap-2">
+            <FavoritoNegocio businessId={b.id} nombre={b.name} conTexto municipio={{ slug: b.destination.slug, name: b.destination.name }} slug={b.slug} />
             <CompartirNegocio nombre={b.name} />
           </div>
         </div>
+        <GaleriaFotos fotos={galeria} titulo={b.name} className="mt-6" grande />
+        {!b.photos.length && <p className="mt-2 text-xs text-pizarra">Fotos de referencia de la categoría y del municipio: el negocio aún no sube las suyas. Créditos en /creditos.</p>}
       </section>
 
-      <section className="container-tc grid gap-8 overflow-x-clip py-10 lg:grid-cols-[1fr_360px]">
-        <div className="reveal">
-          {b.photos.length > 0 ? (
-            <section className="mb-10" aria-labelledby="fotos-titulo">
-              <h2 id="fotos-titulo" className="text-xl font-semibold text-selva-900">Fotos de {b.name}</h2>
-              <p className="mt-1 text-sm text-pizarra">Lo que encuentras en el lugar{b.category.supportsLodging ? ': instalaciones y zonas comunes' : ''}.</p>
-              <GaleriaFotos fotos={b.photos} titulo={b.name} className="mt-4" />
-            </section>
-          ) : null}
+      <section className="container-tc grid gap-10 overflow-x-clip pb-12 lg:grid-cols-[1fr_360px]">
+        <div className="reveal divide-y divide-selva-900/10 [&>*]:py-8 [&>*:first-child]:pt-2">
+          <div>
           <h2 className="text-xl font-semibold text-selva-900">Sobre el negocio</h2>
           <p className="mt-3 leading-relaxed whitespace-pre-line text-tinta/90">{b.description}</p>
           {b.category.adultsOnly && (
@@ -163,20 +165,21 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).
             </p>
           )}
+          </div>
           {hospedaje && hospedaje.rooms.length > 0 && (
             <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
           )}
 
           {b.weeklyHours?.length ? (
-            <section className="mt-10" aria-labelledby="horario-titulo">
+            <section aria-labelledby="horario-titulo">
               <h2 id="horario-titulo" className="text-xl font-semibold text-selva-900">Horario de atención</h2>
               <p className="mt-1 text-xs text-pizarra">Hora de Colombia. Festivos: confirma con el negocio.</p>
-              <div className="mt-3 overflow-hidden rounded-xl2 bg-white p-2 shadow-tarjeta ring-1 ring-selva-900/5"><HoursWeek hours={b.weeklyHours} /></div>
+              <div className="mt-3 max-w-md"><HoursWeek hours={b.weeklyHours} /></div>
             </section>
           ) : null}
 
           {b.location && (
-            <section className="mt-10" aria-labelledby="ubicacion-titulo">
+            <section aria-labelledby="ubicacion-titulo">
               <h2 id="ubicacion-titulo" className="text-xl font-semibold text-selva-900">Ubicación</h2>
               <MapaNegocios
                 className="mt-3"
@@ -187,7 +190,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </section>
           )}
 
-          <section className="mt-10" aria-labelledby="resenas-titulo" id="resenas">
+          <section aria-labelledby="resenas-titulo" id="resenas">
             <h2 id="resenas-titulo" className="text-xl font-semibold text-selva-900">Reseñas de visitantes</h2>
             <div className="mt-4 space-y-6">
               {resenas && <Resenas data={resenas} rating={b.rating} />}
@@ -195,11 +198,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </div>
           </section>
 
-          <p className="mt-8 text-xs text-pizarra">
+          <div>
+          <p className="text-xs text-pizarra">
             La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.
             {b.verified ? ' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).' : ''}
           </p>
           <div className="mt-3"><ReportarNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} /></div>
+          </div>
         </div>
 
         <aside className="reveal" data-reveal="right">
