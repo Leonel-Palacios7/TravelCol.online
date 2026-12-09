@@ -6,12 +6,15 @@ import { Foto } from '@/components/ui/Foto';
 import { FOTOS } from '@/lib/fotos';
 import { ConsultarRadicado } from '@/components/forms/ConsultarRadicado';
 import { correoContacto } from '@/lib/empresa';
+import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Contacto y PQR', description: 'Radica peticiones, quejas, reclamos o solicitudes sobre tus datos personales.' };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const { tipo } = await searchParams;
   const correo = correoContacto();
+  const yo = await getSession().catch(() => null);
+  const prellenado = yo ? { fullName: yo.fullName, email: yo.email, phone: yo.phone ?? '' } : undefined;
   return (
     <>
       <PageHeader eyebrow="Estamos para ayudarte" title="Contacto y PQR">
@@ -37,7 +40,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <span className="relative mt-8 block aspect-[4/3] w-full overflow-hidden rounded-2xl"><Foto foto={FOTOS.colibri} alt="" sizes="(min-width: 1024px) 40vw, 100vw" /></span>
         </div>
         <div className="space-y-8">
-          <ContactForm initialType={tipo} correo={correo} />
+          <ContactForm initialType={tipo} correo={correo} prellenado={prellenado} />
           <ConsultarRadicado correo={correo} />
         </div>
       </section>

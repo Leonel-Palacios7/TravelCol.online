@@ -14,6 +14,7 @@ import { BackToTop } from '@/components/motion/BackToTop';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
 import { Analitica } from '@/components/layout/Analitica';
+import { ZodEspanol } from '@/components/layout/ZodEspanol';
 
 const DESCRIPCION =
   'Villeta, Sasaima y La Vega (Cundinamarca) en un solo lugar: droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes con horario y WhatsApp, más experiencias con anfitriones locales y pago seguro.';
@@ -107,6 +108,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       {/* Algunas extensiones del navegador agregan atributos al body antes de hidratar. */}
       <body className="min-h-dvh" suppressHydrationWarning>
+        <ZodEspanol />
         <Splash />
         <RevealObserver />
         <ViewTransition default="pagina">{children}</ViewTransition>

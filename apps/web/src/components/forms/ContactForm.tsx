@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import { contactSchema, LABELS, PQR_TYPES, type ContactInput, type PqrType } from '@travelcol/contracts';
@@ -23,12 +23,13 @@ export function mensajeError(err: unknown, correo: string) {
   return 'No fue posible enviar tu solicitud.';
 }
 
-export function ContactForm({ initialType, correo }: { initialType?: string; correo: string }) {
+export function ContactForm({ initialType, correo, prellenado }: { initialType?: string; correo: string; prellenado?: { fullName: string; email: string; phone: string } }) {
   const [hecho, setHecho] = useState<{ radicado: string; dueDate: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const type = (PQR_TYPES as readonly string[]).includes(initialType ?? '') ? (initialType as PqrType) : 'PETICION';
-  const { register, handleSubmit, formState, reset, setError: setFieldError, setFocus } = useForm<ContactInput>({ resolver: zodResolver(contactSchema), defaultValues: { type } });
+  const { register, handleSubmit, formState, reset, control, setError: setFieldError, setFocus } = useForm<ContactInput>({ resolver: zodResolver(contactSchema), defaultValues: { type, ...prellenado } });
+  const largo = (useWatch({ control, name: 'message' }) ?? '').length;
   const e = formState.errors;
 
   if (hecho) {
@@ -52,7 +53,7 @@ export function ContactForm({ initialType, correo }: { initialType?: string; cor
           <p className="mt-2 text-sm text-tinta">Te responderemos a más tardar el <strong>{formatFechaCivil(hecho.dueDate)}</strong> (días hábiles, según la ley colombiana).</p>
         </div>
         <p className="text-sm text-pizarra">Te enviamos una copia al correo. Guarda el radicado: con él y tu correo puedes consultar el estado más abajo.</p>
-        <button className="btn-ghost" onClick={() => { setHecho(null); setCopiado(false); reset(); }}>Enviar otra solicitud</button>
+        <button className="btn-ghost" onClick={() => { setHecho(null); setCopiado(false); reset({ type, ...prellenado }); }}>Enviar otra solicitud</button>
       </div>
     );
   }
@@ -98,7 +99,10 @@ export function ContactForm({ initialType, correo }: { initialType?: string; cor
       </div>
       <Field id="subject" label="Asunto" error={e.subject?.message}><input id="subject" className="input" maxLength={160} aria-invalid={!!e.subject} {...register('subject')} /></Field>
       <Field id="message" label="Mensaje" error={e.message?.message} hint="Cuéntanos con detalle (mínimo 20 caracteres). Si es sobre una reserva, incluye su código.">
-        <textarea id="message" rows={5} maxLength={4000} className="input" aria-invalid={!!e.message} {...register('message')} />
+        <textarea id="message" rows={5} maxLength={4000} className="input" aria-invalid={!!e.message} aria-describedby={`message-contador ${e.message ? 'message-error' : 'message-hint'}`} {...register('message')} />
+        <p id="message-contador" className={`mt-1 text-right text-xs ${largo < 20 ? 'text-pizarra' : 'text-selva-700'}`} aria-live="polite" data-testid="contador-mensaje">
+          {largo < 20 ? `${largo}/20 caracteres mínimo` : `${largo}/4000`}
+        </p>
       </Field>
       <label className="flex gap-2 text-sm text-pizarra">
         <input type="checkbox" className="mt-1" {...register('acceptPrivacy')} />

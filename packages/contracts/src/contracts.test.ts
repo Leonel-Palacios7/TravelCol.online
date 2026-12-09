@@ -197,3 +197,15 @@ test('festivos de Colombia 2026 (Ley Emiliani y Pascua)', async () => {
   // Radicado un viernes a las 11 p. m. de Colombia (sábado en UTC) cuenta desde el viernes.
   assert.equal(sumarDiasHabiles(new Date('2026-12-05T04:00:00Z'), 1), '2026-12-07');
 });
+
+test('zodEnEspanol: mensajes de validación en español', async () => {
+  const { z } = await import('zod');
+  const { zodEnEspanol } = await import('./zod-es');
+  zodEnEspanol();
+  const r = z.object({ nombre: z.string().min(3), correo: z.email() }).safeParse({ nombre: 'a', correo: 'x' });
+  assert.ok(!r.success);
+  assert.equal(r.error.issues[0]!.message, 'Escribe al menos 3 caracteres');
+  assert.match(r.error.issues[1]!.message, /correo válido/);
+  const sinCampo = z.object({ n: z.string() }).safeParse({});
+  assert.equal(sinCampo.error!.issues[0]!.message, 'Este campo es obligatorio');
+});

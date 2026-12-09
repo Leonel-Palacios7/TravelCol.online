@@ -56,4 +56,26 @@ test.describe('Contacto y PQR', () => {
     await expect(page.getByTestId('estado-radicado')).toContainText('Recibida');
     await expect(page.getByTestId('estado-radicado')).toContainText('Consulta general');
   });
+
+  test('muestra errores en español, cuenta caracteres y prellena los datos con sesión', async ({ page }) => {
+    await page.goto('/contacto');
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    const errores = page.locator('.field-error');
+    await expect(errores.first()).toBeVisible();
+    await expect(page.getByText(/Too small|expected string|Invalid/)).toHaveCount(0);
+    await page.getByLabel('Mensaje').fill('Hola');
+    await expect(page.getByTestId('contador-mensaje')).toHaveText('4/20 caracteres mínimo');
+
+    await login(page, DEMO.tourist.email, DEMO.tourist.password);
+    await page.goto('/contacto');
+    await expect(page.getByLabel('Correo electrónico')).toHaveValue(DEMO.tourist.email);
+    await expect(page.getByLabel('Nombre completo')).not.toHaveValue('');
+  });
+});
+
+test('el directorio filtra los comercios que venden en línea', async ({ page }) => {
+  await page.goto('/negocios?enLinea=1');
+  await expect(page.getByText(/venden en línea/).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Café Sasaima en Casa (DEMO)' }).first()).toBeVisible();
+  await expect(page.getByTestId('filtro-en-linea')).toBeChecked();
 });

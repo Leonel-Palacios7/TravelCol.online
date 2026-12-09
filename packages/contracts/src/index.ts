@@ -13,3 +13,4 @@ export * from './trust';
 export * from './promo';
 export * from './offers';
 export * from './festivos';
+export * from './zod-es';

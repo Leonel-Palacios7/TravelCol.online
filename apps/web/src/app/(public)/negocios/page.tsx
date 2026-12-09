@@ -42,6 +42,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const calificacion = ['3', '4', '5'].includes(str(sp.calificacion)) ? str(sp.calificacion) : '';
   const orden = ORDENES.some((o) => o.v === str(sp.orden)) ? str(sp.orden) : '';
   const verificado = str(sp.verificado) === '1' ? '1' : '';
+  const enLinea = str(sp.enLinea) === '1' ? '1' : '';
   const fecha = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
   let llegada = fecha(str(sp.llegada));
   let salida = fecha(str(sp.salida));
@@ -49,7 +50,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const huespedes = /^([1-9]|[12]\d|30)$/.test(str(sp.huespedes)) ? str(sp.huespedes) : '';
   const hoy = todayInBogota();
   const vista = str(sp.vista) === 'mapa' ? 'mapa' : '';
-  const filtrosActivos = [abierto, whatsapp, calificacion, orden, verificado, llegada].filter(Boolean).length;
+  const filtrosActivos = [abierto, whatsapp, calificacion, orden, verificado, enLinea, llegada].filter(Boolean).length;
 
   const params = new URLSearchParams({ page: String(page), pageSize: '12' });
   if (q) params.set('q', q);
@@ -60,6 +61,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   if (calificacion) params.set('calificacion', calificacion);
   if (orden) params.set('orden', orden);
   if (verificado) params.set('verificado', '1');
+  if (enLinea) params.set('enLinea', '1');
   if (llegada) { params.set('llegada', llegada); params.set('salida', salida); if (huespedes) params.set('huespedes', huespedes); }
   const mapaParams = new URLSearchParams();
   if (category) mapaParams.set('category', category);
@@ -74,7 +76,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const pages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
   const link = (o: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, calificacion, orden, vista, verificado, llegada, salida, huespedes };
+    const base: Record<string, string> = { q, category, destination, abierto, whatsapp, calificacion, orden, vista, verificado, enLinea, llegada, salida, huespedes };
     for (const [k, v] of Object.entries({ ...base, ...o })) if (v) p.set(k, v);
     return `/negocios${p.size ? `?${p}` : ''}`;
   };
@@ -129,6 +131,10 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
               <label className="flex items-center gap-2 rounded-xl bg-selva-50 px-3 py-2.5 text-sm font-medium text-selva-900">
                 <input type="checkbox" name="verificado" value="1" defaultChecked={!!verificado} className="h-4 w-4 accent-naranja-600" />
                 Solo verificados
+              </label>
+              <label className="flex items-center gap-2 rounded-xl bg-selva-50 px-3 py-2.5 text-sm font-medium text-selva-900">
+                <input type="checkbox" name="enLinea" value="1" defaultChecked={!!enLinea} className="h-4 w-4 accent-naranja-600" data-testid="filtro-en-linea" />
+                Venden en línea
               </label>
               <div>
                 <label htmlFor="calificacion" className="sr-only">Calificación mínima</label>
@@ -193,6 +199,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
                 <p className="text-sm text-pizarra" aria-live="polite">
                   {result.total} {result.total === 1 ? 'comercio encontrado' : 'comercios encontrados'}
                   {abierto && ' · abiertos ahora'}
+                  {enLinea && ' · venden en línea'}
                 </p>
                 <div className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-selva-900/10" role="group" aria-label="Vista">
                   <Link href={link({ vista: null, page: null })} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition', !vista ? 'bg-naranja-500 text-tinta' : 'text-pizarra hover:text-selva-900')} aria-current={!vista ? 'true' : undefined}>
