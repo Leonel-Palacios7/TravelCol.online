@@ -30,7 +30,7 @@ const OPEN_INVOICE: BusinessInvoiceStatus[] = ['PENDING', 'OVERDUE'];
 export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
-  verifiedAt: true, responseRate: true, responseMinutes: true,
+  verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true, rntVerifiedAt: true,
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
   plan: { select: { slug: true, name: true, isFeatured: true } },
@@ -44,7 +44,7 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntNumber, rntVerifiedAt, ...rest } = b;
   return {
     ...rest,
     lodgingFromCop: rooms[0]?.basePriceCop ?? null,
@@ -52,6 +52,9 @@ export function toPublicBusiness(b: PublicRow) {
     location: latitude != null && longitude != null ? { lat: Number(latitude), lng: Number(longitude) } : null,
     rating: { avg: Number(ratingAvg), count: b.ratingCount },
     verified: verifiedAt != null,
+    /** Número de RNT solo si la administración lo verificó. */
+    rnt: rntVerifiedAt && rntNumber ? rntNumber : null,
+    lodgingEnabled: b.category.supportsLodging && rntVerifiedAt != null,
   };
 }
 
@@ -83,7 +86,7 @@ export class BusinessesService {
       where: { isActive: true },
       orderBy: { sortOrder: 'asc' },
       select: {
-        id: true, slug: true, name: true, description: true, icon: true, adultsOnly: true,
+        id: true, slug: true, name: true, description: true, icon: true, adultsOnly: true, supportsLodging: true,
         _count: { select: { businesses: { where: { status: 'ACTIVE' } } } },
       },
     });
@@ -189,6 +192,7 @@ export class BusinessesService {
     const count = await this.prisma.business.count({ where: { ownerId: user.id } });
     if (count >= MAX_BUSINESSES_PER_OWNER) throw new ConflictException(`Puedes registrar hasta ${MAX_BUSINESSES_PER_OWNER} negocios por cuenta`);
     await this.assertRefs(input.categoryId, input.destinationId, input.planId);
+    await this.assertRnt(input.categoryId, input.rntNumber);
     const { acceptTerms: _accepted, ...fields } = input;
     const data = toBusinessData(fields);
     const business = await this.prisma.$transaction(async (tx) => {
@@ -206,11 +210,24 @@ export class BusinessesService {
     if (!b || b.ownerId !== user.id) throw new NotFoundException('Negocio no encontrado');
     if (b.status === 'REJECTED') throw new ConflictException('Este negocio no fue aprobado; registra uno nuevo con los datos corregidos');
     if (input.categoryId || input.destinationId || input.planId) await this.assertRefs(input.categoryId, input.destinationId, input.planId);
+    if (input.categoryId || input.rntNumber !== undefined) {
+      await this.assertRnt(input.categoryId ?? b.categoryId, input.rntNumber === undefined ? b.rntNumber : input.rntNumber);
+    }
+    // Si cambia el número de RNT, hay que volver a verificarlo antes de vender habitaciones.
+    const rntChanged = input.rntNumber !== undefined && (input.rntNumber ?? null) !== b.rntNumber;
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: toBusinessData(input) });
+      await tx.business.update({ where: { id }, data: { ...toBusinessData(input), ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
     });
     return { ok: true };
+  }
+
+  /** Ley 2068 de 2020, art. 38: los hoteles y hospedajes deben tener RNT para anunciarse. */
+  private async assertRnt(categoryId: string, rntNumber: string | null | undefined) {
+    const cat = await this.prisma.businessCategory.findUnique({ where: { id: categoryId }, select: { supportsLodging: true } });
+    if (cat?.supportsLodging && !rntNumber) {
+      throw new BadRequestException('Los hoteles y hospedajes deben registrar su número de RNT (Ley 2068 de 2020, art. 38).');
+    }
   }
 
   private async assertRefs(categoryId?: string, destinationId?: string, planId?: string) {
@@ -266,8 +283,11 @@ export class BusinessesService {
   /** Aprobación: emite la primera cuota. El negocio se publica cuando esa cuota se paga. */
   async review(actor: Actor, id: string, decision: 'APPROVE' | 'REJECT', notes: string) {
     return this.prisma.$transaction(async (tx) => {
-      const b = await tx.business.findUnique({ where: { id }, include: { plan: true } });
+      const b = await tx.business.findUnique({ where: { id }, include: { plan: true, category: { select: { supportsLodging: true } } } });
       if (!b) throw new NotFoundException('Negocio no encontrado');
+      if (decision === 'APPROVE' && b.category.supportsLodging && !b.rntNumber) {
+        throw new ConflictException('Este hospedaje no tiene número de RNT: pídeselo al dueño antes de aprobarlo (Ley 2068 de 2020, art. 38).');
+      }
       const res = await tx.business.updateMany({
         where: { id, status: 'PENDING_REVIEW' },
         data: { status: decision === 'APPROVE' ? 'PENDING_PAYMENT' : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },

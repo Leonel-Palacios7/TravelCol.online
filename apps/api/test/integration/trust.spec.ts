@@ -28,7 +28,7 @@ async function negocio(categoryId = refs.shopCat) {
     data: {
       ownerId: owner.id, slug: `n-${uniq()}`, name: `Negocio ${uniq()}`, categoryId, destinationId: refs.destinationId, planId: refs.planId,
       description: 'Negocio de prueba con buena atención y precios justos.', address: 'Calle 1', phone: '+573105551234',
-      status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000),
+      status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000), rntNumber: '12345', rntVerifiedAt: new Date(),
     },
   });
   return { b, owner, ownerC: await login(ctx.app, owner.email) };

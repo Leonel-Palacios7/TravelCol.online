@@ -289,6 +289,11 @@ const businessFields = {
   /** Meses por cuota: 1, 6, 12, 24, 36, 48 o la cantidad que elija (máximo 60). */
   billingMonths: z.coerce.number().int('Escribe un número entero de meses').min(1, 'Mínimo 1 mes').max(MAX_BILLING_MONTHS, `Máximo ${MAX_BILLING_MONTHS} meses`).optional(),
   description: trimmed(30, 2000),
+  /** Registro Nacional de Turismo: obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38). */
+  rntNumber: z.preprocess(
+    (v) => (typeof v === 'string' ? (v.replace(/\D/g, '') === '' ? null : v.replace(/\D/g, '')) : v),
+    z.string().regex(/^\d{4,10}$/, 'El RNT tiene entre 4 y 10 dígitos').nullable().optional(),
+  ),
   address: trimmed(5, 200),
   neighborhood: optionalText(2, 120),
   phone: colombianPhone,

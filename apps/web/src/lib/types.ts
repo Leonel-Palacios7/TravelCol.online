@@ -40,7 +40,7 @@ export interface LedgerRow { id: string; type: string; amountCop: number; descri
 
 // ---------- Directorio de negocios ----------
 export interface BusinessCategoryRow {
-  id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean;
+  id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean; supportsLodging?: boolean;
   _count: { businesses: number };
 }
 export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
@@ -64,6 +64,7 @@ export interface BusinessPublic {
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   lodgingFromCop: number | null;
   verified: boolean; responseRate: number | null; responseMinutes: number | null;
+  /** RNT verificado (null si no tiene o está en verificación). */ rnt?: string | null; lodgingEnabled?: boolean;
   category: { slug: string; name: string; icon: string; adultsOnly: boolean; supportsLodging: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
@@ -78,7 +79,7 @@ export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
-  categoryId: string; destinationId: string; planId: string; billingMonths: number;
+  categoryId: string; destinationId: string; planId: string; billingMonths: number; rntNumber?: string | null; rntVerifiedAt?: string | null;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };

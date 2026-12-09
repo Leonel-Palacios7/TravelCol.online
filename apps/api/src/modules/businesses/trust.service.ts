@@ -329,18 +329,20 @@ export class TrustService {
 
   async reviewVerification(actor: Actor, id: string, input: z.output<typeof verificationReviewSchema>) {
     return this.prisma.$transaction(async (tx) => {
-      const doc = await tx.businessVerificationDoc.findUnique({ where: { id }, include: { business: { select: { id: true, name: true, slug: true, ownerId: true } } } });
+      const doc = await tx.businessVerificationDoc.findUnique({ where: { id }, include: { business: { select: { id: true, name: true, slug: true, ownerId: true, rntNumber: true } } } });
       if (!doc) throw new NotFoundException('Documento no encontrado');
       if (doc.status !== 'PENDING') throw new ConflictException('Este documento ya fue revisado');
       const now = new Date();
       await tx.businessVerificationDoc.update({ where: { id }, data: { status: input.decision, reviewNotes: input.notes ?? null, reviewedById: actor.id, reviewedAt: now } });
-      if (input.decision === 'VERIFIED') await tx.business.update({ where: { id: doc.businessId }, data: { verifiedAt: now } });
+      // Un certificado de RNT verificado (y con número registrado) habilita además la venta de habitaciones.
+      const rntOk = input.decision === 'VERIFIED' && doc.type === 'RNT' && !!doc.business.rntNumber;
+      if (input.decision === 'VERIFIED') await tx.business.update({ where: { id: doc.businessId }, data: { verifiedAt: now, ...(rntOk ? { rntVerifiedAt: now } : {}) } });
       await this.audit.log({ actorId: actor.id, action: `BUSINESS_VERIFICATION_${input.decision}`, entityType: 'Business', entityId: doc.businessId, metadata: { docId: id, type: doc.type } }, tx);
       await this.notifications.notify({
         userId: doc.business.ownerId,
         type: 'BUSINESS_VERIFICATION',
         title: input.decision === 'VERIFIED' ? `${doc.business.name} ya es un negocio verificado` : `No pudimos verificar ${doc.business.name}`,
-        body: input.decision === 'VERIFIED' ? 'Tu ficha ahora muestra el sello de verificado.' : (input.notes ?? 'Revisa el documento y vuelve a subirlo.'),
+        body: input.decision === 'VERIFIED' ? `Tu ficha ahora muestra el sello de verificado.${rntOk ? ' Tu RNT quedó verificado: ya puedes recibir reservas de hospedaje.' : ''}` : (input.notes ?? 'Revisa el documento y vuelve a subirlo.'),
         link: `/cuenta/negocios/${doc.businessId}/verificacion`,
       }, tx);
       return { status: input.decision };
@@ -352,7 +354,8 @@ export class TrustService {
     const b = await this.prisma.business.findUnique({ where: { id: businessId }, select: { id: true, verifiedAt: true } });
     if (!b) throw new NotFoundException('Negocio no encontrado');
     if (!b.verifiedAt) return { verified: false };
-    await this.prisma.business.update({ where: { id: businessId }, data: { verifiedAt: null } });
+    // Al quitar el sello también se suspende la venta de habitaciones hasta volver a verificar el RNT.
+    await this.prisma.business.update({ where: { id: businessId }, data: { verifiedAt: null, rntVerifiedAt: null } });
     await this.audit.log({ actorId: actor.id, action: 'BUSINESS_VERIFICATION_REVOKED', entityType: 'Business', entityId: businessId, metadata: { reason } });
     return { verified: false };
   }

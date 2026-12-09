@@ -853,6 +853,8 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
         phone: '+573000000001', whatsapp: sinWhatsapp(d.cat) ? null : '+573000000001', openingHours: d.hours,
         weeklyHours: d.week, ...coords,
         status, isDemo: true,
+        // Hoteles DEMO: RNT verificado para poder probar reservas (Ley 2068 de 2020 lo exige a los reales).
+        ...(d.cat === 'hoteles-y-hospedajes' ? { rntVerifiedAt: new Date() } : {}),
         paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
         suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,
       },

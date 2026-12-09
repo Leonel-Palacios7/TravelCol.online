@@ -921,6 +921,10 @@ model Business {
   isDemo                    Boolean            @default(false) @map("is_demo")
   /// Verificación de existencia legal (RUT, Cámara de Comercio o RNT) revisada por la administración.
   verifiedAt                DateTime?          @map("verified_at") @db.Timestamptz(3)
+  /// Registro Nacional de Turismo. Obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38):
+  /// sin RNT verificado no se publican ni se venden habitaciones.
+  rntNumber                 String?            @map("rnt_number") @db.VarChar(10)
+  rntVerifiedAt             DateTime?          @map("rnt_verified_at") @db.Timestamptz(3)
   /// Política de cancelación de sus reservas de hospedaje (elige el hotel).
   lodgingCancellationPolicy CancellationPolicy @default(MODERATE) @map("lodging_cancellation_policy")
   /// Cuántos meses paga en cada cuota (1 a 60): 1, 6, 12, 24, 36, 48 o la cantidad que elija.

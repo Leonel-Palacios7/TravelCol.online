@@ -25,7 +25,7 @@ async function hotel(categoryId = refs.hotelCat) {
     data: {
       ownerId: owner.id, slug: `h-${uniq()}`, name: `Hotel ${uniq()}`, categoryId, destinationId: refs.destinationId, planId: refs.planId,
       description: 'Hotel de prueba con piscina y zonas verdes para descansar.', address: 'Vereda 1', phone: '+573105551234',
-      status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000),
+      status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000), rntNumber: '12345', rntVerifiedAt: new Date(),
     },
   });
   return { b, owner, ownerC: await login(ctx.app, owner.email) };

@@ -128,6 +128,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
             </span>
             {b.verified && <SelloVerificado className="bg-white/95 px-3 py-1" />}
+            {b.rnt && <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-selva-900" title="Registro Nacional de Turismo verificado">RNT {b.rnt}</span>}
             {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
             {b.isDemo && <DemoBadge />}
           </div>
@@ -152,6 +153,11 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             </p>
           )}
           <GaleriaNegocio categoria={b.category.slug} slug={b.slug} nombre={b.name} className="mt-10" />
+          {b.category.supportsLodging && !b.lodgingEnabled && (
+            <p className="mt-8 rounded-xl bg-miel-100 p-4 text-sm text-tinta">
+              Las reservas en línea de este hospedaje estarán disponibles cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.
+            </p>
+          )}
           {hospedaje && hospedaje.rooms.length > 0 && (
             <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
           )}

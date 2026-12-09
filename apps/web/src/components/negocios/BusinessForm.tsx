@@ -39,7 +39,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
     resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
     defaultValues: business
       ? {
-          name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId, billingMonths: business.billingMonths,
+          name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId, billingMonths: business.billingMonths, rntNumber: business.rntNumber ?? '',
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
           weeklyHours: business.weeklyHours, location: business.location,
@@ -52,6 +52,8 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const planId = useWatch({ control, name: 'planId' });
   const meses = Number(useWatch({ control, name: 'billingMonths' })) || 1;
   const planElegido = plans.find((p) => p.id === planId);
+  const categoriaId = useWatch({ control, name: 'categoryId' });
+  const esHospedaje = !!categories.find((c) => c.id === categoriaId)?.supportsLodging;
   return (
     <form
       noValidate
@@ -140,6 +142,16 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       </Field>
       <Field id="neighborhood" label="Barrio o vereda (opcional)" error={e.neighborhood?.message}>
         <input id="neighborhood" className="input" {...register('neighborhood', { setValueAs: opcional })} />
+      </Field>
+      <Field
+        id="rntNumber"
+        label={esHospedaje ? 'Registro Nacional de Turismo (RNT)' : 'RNT (opcional)'}
+        error={e.rntNumber?.message}
+        hint={esHospedaje
+          ? 'Obligatorio para hoteles y hospedajes (Ley 2068 de 2020, art. 38). Luego sube el certificado en «Verificar negocio»: con el RNT verificado se habilitan las reservas.'
+          : 'Si tu negocio presta servicios turísticos, escribe tu número de RNT.'}
+      >
+        <input id="rntNumber" className="input" inputMode="numeric" placeholder="Ej. 123456" required={esHospedaje} aria-invalid={!!e.rntNumber} {...register('rntNumber')} />
       </Field>
       <Field id="phone" label="Teléfono o celular" error={e.phone?.message}>
         <input id="phone" className="input" inputMode="tel" autoComplete="tel" {...register('phone')} />
