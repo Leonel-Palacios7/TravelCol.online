@@ -708,3 +708,31 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ Barra de desplazamiento
+   Colores de la marca: riel crema y barra selva que se vuelve naranja al pasar el mouse. */
+/* Firefox usa scrollbar-color; Chrome/Edge/Safari usan ::-webkit-scrollbar (si se fija
+   scrollbar-color, Chromium ignora el estilo webkit, por eso va solo donde no lo hay). */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-color: var(--color-selva-700) var(--color-crema); }
+}
+::-webkit-scrollbar { width: 12px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-crema); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-selva-700), var(--color-selva-900));
+  border: 3px solid var(--color-crema);
+  border-radius: 999px;
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-naranja-500); }
+::-webkit-scrollbar-thumb:active { background: #d9741f; }
+::-webkit-scrollbar-corner { background: var(--color-crema); }
+/* Listas y paneles internos con desplazamiento: barra más delgada y discreta. */
+main *::-webkit-scrollbar, aside *::-webkit-scrollbar, dialog *::-webkit-scrollbar { width: 8px; height: 6px; }
+main *::-webkit-scrollbar-track, aside *::-webkit-scrollbar-track, dialog *::-webkit-scrollbar-track { background: transparent; }
+main *::-webkit-scrollbar-thumb, aside *::-webkit-scrollbar-thumb, dialog *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-selva-700) 45%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, dialog *::-webkit-scrollbar-thumb:hover { background-color: var(--color-naranja-500); }
