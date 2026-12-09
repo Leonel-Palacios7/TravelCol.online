@@ -6,7 +6,7 @@ import { AuthTabs } from '@/components/forms/AuthTabs';
 import { CountUp } from '@/components/motion/CountUp';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
-import type { BusinessCategoryRow, CategoryRow, DestinationRow } from '@/lib/types';
+import type { BusinessCategoryRow, DestinationRow } from '@/lib/types';
 
 /** Cada foto del panel derecho va con el municipio que representa. */
 const FONDO: Array<{ foto: FotoDatos; lugar: string; frase: string }> = [
@@ -30,14 +30,12 @@ const FLOTANTES = [
 /** Cifras reales del catálogo; si la API no responde, el panel se muestra sin ellas. */
 async function cifras() {
   try {
-    const [destinos, categorias, negocios] = await Promise.all([
+    const [destinos, negocios] = await Promise.all([
       apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }),
-      apiGet<CategoryRow[]>('/categories', { auth: false, revalidate: 300 }),
       apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }),
     ]);
     return [
       { valor: negocios.reduce((n, c) => n + c._count.businesses, 0), texto: 'negocios locales' },
-      { valor: categorias.reduce((n, c) => n + c._count.services, 0), texto: 'experiencias' },
       { valor: destinos.length, texto: 'municipios' },
     ];
   } catch {
@@ -81,7 +79,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             {children}
           </div>
           {numeros.length > 0 && (
-            <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
+            <dl className="mx-auto mt-6 grid w-full max-w-xs grid-cols-2 gap-3 text-center">
               {numeros.map((n, i) => (
                 <div key={n.texto} className="animate-subir flex flex-col rounded-2xl bg-white/70 px-2 py-3 ring-1 ring-naranja-100 backdrop-blur" style={{ '--delay': `${500 + i * 120}ms` } as React.CSSProperties}>
                   <dt className="order-2 text-[11px] text-pizarra">{n.texto}</dt>

@@ -4,6 +4,7 @@ import { BadgeCheck, CreditCard, FileCheck2, Landmark, Lock, Receipt, RotateCcw,
 import { PageHeader } from '@/components/ui/PageHeader';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { abs } from '@/lib/seo';
+import { LogosPago, MEDIOS_WOMPI } from '@/components/pagos/LogosPago';
 
 export const metadata: Metadata = {
   title: 'Medios de pago, seguridad y tus derechos',
@@ -94,6 +95,7 @@ export default function MediosDePagoPage() {
         <section aria-labelledby="medios">
           <h2 id="medios" className="text-2xl font-bold text-selva-900">Medios aceptados</h2>
           <p className="mt-2 text-pizarra">Todos en pesos colombianos (COP), a través de la pasarela Wompi.</p>
+          <LogosPago metodos={MEDIOS_WOMPI} tamano="md" className="mt-4" etiqueta="Medios de pago con Wompi" />
           <ul className="mt-6 grid gap-5 sm:grid-cols-2">
             {MEDIOS.map((m, i) => (
               <li key={m.nombre} className="reveal rounded-2xl bg-white p-6 shadow-tarjeta ring-1 ring-selva-900/5 transition duration-300 hover:-translate-y-1 hover:ring-naranja-400" style={{ '--reveal-delay': `${i * 80}ms` } as React.CSSProperties}>

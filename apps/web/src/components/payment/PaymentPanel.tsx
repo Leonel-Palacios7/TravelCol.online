@@ -9,6 +9,7 @@ import { pagarConPaypal, redirectToWompi } from '@/lib/wompi';
 import { formatCOP, formatDateTime } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FormAlert } from '@/components/forms/Field';
+import { LogoMarca, LogosPago, MEDIOS_WOMPI } from '@/components/pagos/LogosPago';
 
 interface PaymentView {
   id: string;
@@ -166,7 +167,9 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
               {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
               Pagar {formatCOP(booking.price.totalCop)} con Wompi
             </button>
+            <LogosPago metodos={MEDIOS_WOMPI} etiqueta="Medios de pago con Wompi" className="mt-3 justify-center" />
             <button type="button" onClick={payPaypal} disabled={starting} className="btn mt-3 w-full border border-[#003087]/20 bg-[#ffc439] py-3 text-base font-semibold text-[#003087] hover:bg-[#f2ba36]" data-testid="pagar-paypal">
+              <LogoMarca medio="paypal" color="#003087" />
               Pagar en dólares con PayPal
             </button>
             <p className="mt-2 text-center text-xs text-pizarra">PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.</p>

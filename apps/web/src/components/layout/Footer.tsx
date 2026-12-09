@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, Mail, MapPin, Smartphone, Store, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Headset, Lock, Mail, MapPin, Store } from 'lucide-react';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
 import { TornEdge } from '../ui/TornEdge';
+import { LogosPago } from '@/components/pagos/LogosPago';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
 
@@ -46,13 +47,6 @@ const DESTINOS: Array<{ slug: string; nombre: string; foto: FotoDatos }> = [
   { slug: 'villeta', nombre: 'Villeta', foto: FOTOS.cascada },
   { slug: 'sasaima', nombre: 'Sasaima', foto: FOTOS.cafe },
   { slug: 'la-vega', nombre: 'La Vega', foto: FOTOS.fincaPiscina },
-];
-
-const PAGOS = [
-  { icon: Landmark, texto: 'PSE' },
-  { icon: Smartphone, texto: 'Nequi' },
-  { icon: Wallet, texto: 'Daviplata' },
-  { icon: CreditCard, texto: 'Tarjetas' },
 ];
 
 const GARANTIAS = [
@@ -114,14 +108,7 @@ export function Footer() {
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">
                 <Link href="/legal/medios-de-pago" className="transition-colors hover:text-naranja-200">Medios de pago</Link>
               </p>
-              <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
-                {PAGOS.map((p) => (
-                  <li key={p.texto} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium">
-                    <p.icon className="h-3.5 w-3.5 text-naranja-300" aria-hidden />
-                    {p.texto}
-                  </li>
-                ))}
-              </ul>
+              <LogosPago />
             </div>
           </div>
 

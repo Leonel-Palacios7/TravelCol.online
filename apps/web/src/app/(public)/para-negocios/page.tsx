@@ -11,6 +11,7 @@ import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { cn } from '@/lib/cn';
+import { LogosPago, MEDIOS_WOMPI } from '@/components/pagos/LogosPago';
 
 export const metadata: Metadata = {
   title: 'Publica tu negocio: planes para comercios locales',
@@ -184,6 +185,7 @@ export default async function ParaNegociosPage() {
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-tinta/90">
               <li>La cuota se genera cada mes y te avisamos 7 días antes del vencimiento.</li>
               <li>Pagas en línea con Wompi (PSE, Nequi, Daviplata, tarjeta) o en efectivo con la administración.</li>
+              <li className="list-none"><LogosPago metodos={MEDIOS_WOMPI} etiqueta="Medios de pago de la cuota" className="-ml-5 mt-1" /></li>
               <li>Si la cuota no se paga, tienes <strong>5 días de gracia</strong>. Después, el negocio se desactiva del directorio.</li>
               <li>Al ponerte al día, el negocio se reactiva automáticamente. No pierdes tu ficha ni tu información.</li>
             </ul>
