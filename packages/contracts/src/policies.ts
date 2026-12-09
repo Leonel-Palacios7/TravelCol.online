@@ -36,3 +36,12 @@ export function refundPercentFor(policy: CancellationPolicy, hoursBeforeStart: n
   }
   return 0;
 }
+
+/**
+ * Momento en que ya no cabe ningún reembolso según la política (inicio menos la menor anticipación
+ * que todavía devuelve dinero). Desde ahí el dinero ya es del prestador.
+ */
+export function refundWindowClosesAt(policy: CancellationPolicy, startsAt: Date): Date {
+  const minHours = Math.min(...CANCELLATION_RULES[policy].filter((r) => r.refundPercent > 0).map((r) => r.minHoursBefore));
+  return new Date(startsAt.getTime() - minHours * 3_600_000);
+}

@@ -75,9 +75,33 @@ const envSchema = z
     PAYPAL_ENV: z.enum(['SANDBOX', 'PRODUCTION']).default('SANDBOX'),
     /** Pesos por dólar con los que se convierte el total. Actualízalo con la TRM vigente + margen cambiario. */
     PAYPAL_COP_PER_USD: z.coerce.number().min(1000).max(20000).default(4200),
+    // ---- Pago directo a negocios y proveedores (Wompi Pagos a terceros) ----
+    /** disabled: las transferencias quedan programadas y la administración las registra a mano; wompi: se envían solas. */
+    PAYOUTS_DRIVER: z.enum(['disabled', 'wompi']).default('disabled'),
+    WOMPI_PAYOUTS_API_URL: z.url().default('https://api.sandbox.payouts.wompi.co/v1'),
+    WOMPI_PAYOUTS_API_KEY: z.string().default(''),
+    WOMPI_PAYOUTS_PRINCIPAL_ID: z.string().default(''),
+    /** Cuenta de origen en Wompi (GET /accounts). */
+    WOMPI_PAYOUTS_ACCOUNT_ID: z.string().default(''),
+    /** Secreto de integración técnica de Pagos a terceros (firma de eventos). */
+    WOMPI_PAYOUTS_EVENTS_SECRET: z.string().default(''),
+    /**
+     * Cuándo se transfiere: AFTER_SERVICE (24 h después de la experiencia o de la llegada al hotel),
+     * ON_APPROVAL (apenas se aprueba el pago) o AFTER_CANCEL_WINDOW (al cerrar el plazo de reembolso).
+     */
+    PAYOUT_TIMING: z.enum(['AFTER_SERVICE', 'ON_APPROVAL', 'AFTER_CANCEL_WINDOW']).default('AFTER_SERVICE'),
+    /** Costo estimado de la pasarela que se descuenta al hotel (tarifa Wompi: % + fijo, más IVA). */
+    GATEWAY_FEE_BPS: z.coerce.number().int().min(0).max(1000).default(265),
+    GATEWAY_FEE_FIXED_COP: z.coerce.number().int().min(0).max(10000).default(700),
+    GATEWAY_FEE_VAT_BPS: z.coerce.number().int().min(0).max(3000).default(1900),
   })
   .superRefine((env, ctx) => {
     if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_URL) ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'MAIL_DRIVER=smtp requiere SMTP_URL' });
+    if (env.PAYOUTS_DRIVER === 'wompi') {
+      for (const key of ['WOMPI_PAYOUTS_API_KEY', 'WOMPI_PAYOUTS_PRINCIPAL_ID', 'WOMPI_PAYOUTS_ACCOUNT_ID', 'WOMPI_PAYOUTS_EVENTS_SECRET'] as const) {
+        if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'PAYOUTS_DRIVER=wompi la requiere' });
+      }
+    }
     if (env.NODE_ENV !== 'production') return;
     const required: Array<keyof typeof env> = [
       'WOMPI_PUBLIC_KEY',

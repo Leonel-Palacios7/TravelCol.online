@@ -9,6 +9,7 @@ import { SessionService } from '../auth/session.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
 import { TrustService } from '../businesses/trust.service';
+import { PayoutsService } from '../payouts/payouts.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -49,6 +50,7 @@ export class JobsService {
     private readonly businesses: BusinessesService,
     private readonly lodging: LodgingService,
     private readonly trust: TrustService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   @Interval(60_000)
@@ -69,6 +71,12 @@ export class JobsService {
       const b = await this.lodging.completePast();
       return (typeof a === 'number' ? a : 0) + b;
     });
+  }
+
+  /** Pago a terceros: crea las transferencias vencidas y las envía a Wompi. */
+  @Interval(5 * 60_000)
+  payoutsRun() {
+    return this.once('pagos-a-terceros', async () => (await this.payouts.schedule()) + (await this.payouts.sendDue()));
   }
 
   @Interval(30_000)

@@ -31,6 +31,9 @@ const TONES: Record<string, string> = {
   EXPIRED: 'bg-arena text-pizarra',
   ARCHIVED: 'bg-arena text-pizarra',
   HIDDEN: 'bg-arena text-pizarra',
+  SCHEDULED: 'bg-anil-100 text-anil-700',
+  SENT: 'bg-miel-100 text-[#7a5600]',
+  FAILED: 'bg-red-50 text-coral-600',
 };
 
 const EXTRA: Record<string, string> = {
@@ -47,10 +50,12 @@ const EXTRA: Record<string, string> = {
 };
 
 /** Los negocios y sus cuotas reutilizan códigos (ACTIVE, PAID…) con otro significado: se rotulan aparte. */
-export type StatusKind = 'business' | 'invoice';
+export type StatusKind = 'business' | 'invoice' | 'payout' | 'payoutAccount';
 const BY_KIND: Record<StatusKind, Record<string, string>> = {
   business: LABELS.businessStatus,
   invoice: LABELS.businessInvoiceStatus,
+  payout: { SCHEDULED: 'Programada', SENT: 'Enviada a Wompi', PAID: 'Transferida', FAILED: 'Fallida', CANCELLED: 'Cancelada' },
+  payoutAccount: { PENDING_REVIEW: 'En revisión', VERIFIED: 'Verificada', REJECTED: 'Rechazada' },
 };
 
 export function statusLabel(status: string, kind?: StatusKind) {

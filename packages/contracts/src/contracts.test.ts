@@ -164,3 +164,19 @@ test('ofertas: vigencia, precio con descuento y validación', () => {
   assert.equal(promoSetSchema.safeParse({ percent: 71, endsOn: '2099-01-01' }).success, false);
   assert.equal(promoSetSchema.safeParse({ percent: 20, endsOn: '2000-01-01' }).success, false);
 });
+
+test('pago a terceros: cuenta válida, Nequi exige celular y el plazo de reembolso cierra según la política', async () => {
+  const { payoutAccountSchema, refundWindowClosesAt } = await import('./index');
+  const base = { method: 'BANK', bankId: 'b1', bankName: 'Bancolombia', accountType: 'AHORROS', accountNumber: '001-122 33', holderName: 'Ana Pérez', legalIdType: 'CC', legalId: '1.020.304', email: 'a@b.co' };
+  const ok = payoutAccountSchema.safeParse(base);
+  assert.equal(ok.success, true);
+  assert.equal(ok.success && ok.data.accountNumber, '00112233');
+  assert.equal(payoutAccountSchema.safeParse({ ...base, method: 'NEQUI', accountNumber: '00112233' }).success, false);
+  assert.equal(payoutAccountSchema.safeParse({ ...base, method: 'NEQUI', accountNumber: '310 555 1234' }).success, true);
+  assert.equal(payoutAccountSchema.safeParse({ ...base, accountNumber: '12ab' }).success, false);
+  assert.equal(payoutAccountSchema.safeParse({ ...base, extra: 1 }).success, false);
+  const start = new Date('2027-01-10T15:00:00-05:00');
+  assert.equal(refundWindowClosesAt('FLEXIBLE', start).toISOString(), '2027-01-09T20:00:00.000Z');
+  assert.equal(refundWindowClosesAt('MODERATE', start).toISOString(), '2027-01-09T20:00:00.000Z');
+  assert.equal(refundWindowClosesAt('STRICT', start).toISOString(), '2027-01-03T20:00:00.000Z');
+});

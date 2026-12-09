@@ -7,6 +7,7 @@ import { PanelTitle } from '@/components/panel/PanelShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { BusinessForm } from '@/components/negocios/BusinessForm';
 import { GestorFotos } from '@/components/negocios/GestorFotos';
+import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 
 export default async function EditarNegocioPage({ params }: { params: Promise<{ id: string }> }) {
   await requireSession('/cuenta/negocios');
@@ -29,6 +30,9 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
           ayuda={business.category.supportsLodging ? 'Fachada, piscina, zonas comunes y desayuno. Las fotos de cada habitación se suben en Hospedaje.' : 'Fachada, interior, productos o servicios que ofreces. La primera es la portada.'} />
       </div>
       <BusinessForm categories={categories} destinations={destinations} plans={plans} business={business} />
+      <div className="mt-6">
+        <CuentaDePagos base={`/me/businesses/${business.id}/payout-account`} quien={business.name} />
+      </div>
     </>
   );
 }

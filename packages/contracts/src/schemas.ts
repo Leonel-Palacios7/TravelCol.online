@@ -429,3 +429,44 @@ export const contactSchema = z
   })
   .strict();
 export type ContactInput = z.input<typeof contactSchema>;
+
+// ---------------------------------------------------------------- Pago directo (Wompi Pagos a terceros)
+export const PAYOUT_METHODS = ['BANK', 'NEQUI', 'DAVIPLATA'] as const;
+export const PAYOUT_ACCOUNT_TYPES = ['AHORROS', 'CORRIENTE'] as const;
+/** CC cédula, CE cédula de extranjería, NIT, PP pasaporte. */
+export const PAYOUT_LEGAL_ID_TYPES = ['CC', 'CE', 'NIT', 'PP'] as const;
+export const PAYOUT_TIMINGS = ['AFTER_SERVICE', 'ON_APPROVAL', 'AFTER_CANCEL_WINDOW'] as const;
+
+/** Cuenta donde un negocio o proveedor recibe sus ventas. Nequi y Daviplata usan el celular como número. */
+export const payoutAccountSchema = z
+  .object({
+    method: z.enum(PAYOUT_METHODS),
+    bankId: z.string().trim().min(1).max(64),
+    bankName: trimmed(2, 80),
+    accountType: z.enum(PAYOUT_ACCOUNT_TYPES),
+    accountNumber: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/[\s-]/g, ''))
+      .pipe(z.string().regex(/^\d{6,20}$/, 'Escribe solo los números de la cuenta (6 a 20 dígitos)')),
+    holderName: trimmed(3, 120),
+    legalIdType: z.enum(PAYOUT_LEGAL_ID_TYPES),
+    legalId: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/[\s.-]/g, ''))
+      .pipe(z.string().regex(/^[0-9A-Za-z]{5,15}$/, 'Documento no válido')),
+    email: z.email().max(254),
+  })
+  .strict()
+  .superRefine((v, ctx) => {
+    if (v.method !== 'BANK' && !/^3\d{9}$/.test(v.accountNumber)) {
+      ctx.addIssue({ code: 'custom', path: ['accountNumber'], message: 'Para Nequi o Daviplata escribe el celular de 10 dígitos' });
+    }
+  });
+export type PayoutAccountInput = z.infer<typeof payoutAccountSchema>;
+
+export const payoutAccountReviewSchema = z
+  .object({ decision: z.enum(['VERIFY', 'REJECT']), notes: z.string().trim().max(300).optional() })
+  .strict()
+  .refine((v) => v.decision === 'VERIFY' || (v.notes?.length ?? 0) >= 5, { path: ['notes'], message: 'Explica por qué la rechazas' });

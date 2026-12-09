@@ -4,6 +4,7 @@ import type { LedgerRow } from '@/lib/types';
 import { PanelTitle, Section, StatCard, TableCard } from '@/components/panel/PanelShell';
 import { Pager } from '@/components/panel/Pager';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 
 interface Summary {
   grossSalesCop: number; commissionCop: number; refundsCop: number; paidOutCop: number; adjustmentsCop: number; pendingSettlementCop: number;
@@ -26,6 +27,7 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
         <StatCard label="Pagado a ti" value={formatCOP(Math.abs(s.paidOutCop))} tone="sol" />
         <StatCard label="Por liquidar" value={formatCOP(s.pendingSettlementCop)} tone="neutral" hint={s.refundsCop ? `Reembolsos: ${formatCOP(Math.abs(s.refundsCop))}` : undefined} />
       </div>
+      <div className="mt-6"><CuentaDePagos base="/providers/me/payout-account" quien="tus experiencias" /></div>
       <Section title="Liquidaciones">
         <TableCard>
           <thead><tr><th>Corte</th><th>Ventas</th><th>Comisión</th><th>Reembolsos</th><th>Neto</th><th>Estado</th><th>Referencia de pago</th></tr></thead>

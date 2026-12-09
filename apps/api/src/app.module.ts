@@ -24,6 +24,7 @@ import { SupportModule } from './modules/support/support.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BusinessesModule } from './modules/businesses/businesses.module';
+import { PayoutsModule } from './modules/payouts/payouts.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { BusinessesModule } from './modules/businesses/businesses.module';
     BookingsModule,
     // ProvidersModule antes que CatalogModule: /providers/me debe registrarse antes de /providers/:slug.
     ProvidersModule,
+    PayoutsModule,
     CatalogModule,
     PaymentsModule,
     UsersModule,

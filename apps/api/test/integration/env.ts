@@ -25,3 +25,9 @@ process.env.BOOKING_HOLD_MINUTES = '20';
 process.env.PAYPAL_CLIENT_ID = 'paypal_client_test';
 process.env.PAYPAL_CLIENT_SECRET = 'paypal_secret_test';
 process.env.PAYPAL_COP_PER_USD = '4000';
+// Pago a terceros: cliente de Wompi simulado en las pruebas (jest.spyOn sobre fetch del cliente).
+process.env.PAYOUTS_DRIVER = 'wompi';
+process.env.WOMPI_PAYOUTS_API_KEY = 'payouts_key_test';
+process.env.WOMPI_PAYOUTS_PRINCIPAL_ID = 'principal_test';
+process.env.WOMPI_PAYOUTS_ACCOUNT_ID = 'acct_test';
+process.env.WOMPI_PAYOUTS_EVENTS_SECRET = 'payouts_events_secret_test';

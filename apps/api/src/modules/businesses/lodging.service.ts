@@ -12,6 +12,7 @@ import { AuditService } from '../../common/audit.service';
 import { humanCode } from '../../common/crypto';
 import { env } from '../../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PayoutsService } from '../payouts/payouts.service';
 import type { AuthUser } from '../../common/auth.decorators';
 import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
 import { integritySignature } from '../../domain/wompi-signature';
@@ -276,6 +277,8 @@ export class LodgingService {
     const q = cancellationQuote(b, now);
     if (q.started) throw new ConflictException('La estadía ya empezó; habla directamente con el hotel.');
     await this.prisma.$transaction(async (tx) => {
+      // Si la transferencia al hotel aún no salió, se retira y el trabajo la recrea por lo que no se devuelve.
+      await PayoutsService.releaseLodgingPayout(tx, id);
       const ok = await tx.lodgingBooking.updateMany({
         where: { id, status: 'CONFIRMED', payoutStatus: { not: 'PAID' } },
         data: {
@@ -472,6 +475,7 @@ export class LodgingService {
       const retained = b.totalCop - (b.refundCop ?? 0);
       if (input.feeCop > retained) throw new BadRequestException('El costo de Wompi no puede superar lo que corresponde al hotel');
       const payoutCop = retained - input.feeCop;
+      await PayoutsService.releaseLodgingPayout(tx, id);
       const ok = await tx.lodgingBooking.updateMany({
         where: { id, payoutStatus: 'PENDING', status: { in: ['CONFIRMED', 'COMPLETED', 'CANCELLED'] } },
         data: { payoutStatus: 'PAID', payoutFeeCop: input.feeCop, payoutCop, payoutReference: input.reference, payoutPaidAt: new Date(), payoutById: actorId },
