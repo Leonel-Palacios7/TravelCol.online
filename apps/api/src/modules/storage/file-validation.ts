@@ -26,7 +26,8 @@ export function detectFileType(buf: Buffer): Detected | null {
 
 const LIMITS: Record<AllowedKind, { maxBytes: number; mimes: string[] }> = {
   image: { maxBytes: 5 * 1024 * 1024, mimes: ['image/jpeg', 'image/png', 'image/webp'] },
-  document: { maxBytes: 10 * 1024 * 1024, mimes: ['application/pdf', 'image/jpeg', 'image/png'] },
+  // Documentos (RUT, RNT, Cámara de Comercio, cédula…): solo PDF en todo el proyecto.
+  document: { maxBytes: 10 * 1024 * 1024, mimes: ['application/pdf'] },
 };
 
 export function validateUpload(file: Express.Multer.File | undefined, kind: AllowedKind): Detected {
@@ -38,7 +39,7 @@ export function validateUpload(file: Express.Multer.File | undefined, kind: Allo
   const detected = detectFileType(file.buffer);
   if (!detected || !limit.mimes.includes(detected.mime)) {
     throw new BadRequestException(
-      kind === 'image' ? 'Solo se permiten imágenes JPG, PNG o WebP' : 'Solo se permiten documentos PDF, JPG o PNG',
+      kind === 'image' ? 'Solo se permiten imágenes JPG, PNG o WebP' : 'Solo se permiten documentos en PDF',
     );
   }
   if (detected.mime === 'application/pdf') {

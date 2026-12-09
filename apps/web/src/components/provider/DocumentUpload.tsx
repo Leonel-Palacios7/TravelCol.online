@@ -18,7 +18,7 @@ export function DocumentUpload() {
         e.preventDefault();
         const form = e.currentTarget;
         const fd = new FormData(form);
-        if (!(fd.get('file') instanceof File) || !(fd.get('file') as File).size) return setMsg({ kind: 'error', text: 'Selecciona un archivo PDF, JPG o PNG (máximo 10 MB).' });
+        if (!(fd.get('file') instanceof File) || !(fd.get('file') as File).size) return setMsg({ kind: 'error', text: 'Selecciona un archivo PDF (máximo 10 MB).' });
         setBusy(true);
         setMsg(null);
         try {
@@ -40,8 +40,8 @@ export function DocumentUpload() {
         </select>
       </div>
       <div>
-        <label htmlFor="doc-file" className="label">Archivo (PDF, JPG o PNG · máx. 10 MB)</label>
-        <input id="doc-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" className="input file:mr-3 file:rounded-full file:border-0 file:bg-selva-50 file:px-3 file:py-1 file:text-selva-800" />
+        <label htmlFor="doc-file" className="label">Archivo PDF (máx. 10 MB)</label>
+        <input id="doc-file" name="file" type="file" accept="application/pdf,.pdf" className="input file:mr-3 file:rounded-full file:border-0 file:bg-selva-50 file:px-3 file:py-1 file:text-selva-800" />
       </div>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}Subir</button>
       {msg && <div className="sm:col-span-3"><FormAlert kind={msg.kind}>{msg.text}</FormAlert></div>}

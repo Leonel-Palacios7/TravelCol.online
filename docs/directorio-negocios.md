@@ -156,7 +156,7 @@ planes). En **Administración → Pagos a hoteles** se registra la transferencia
 
 ### Negocio verificado
 
-- El dueño sube **RUT**, **certificado de Cámara de Comercio** o **RNT** (PDF, JPG o PNG, máx. 10 MB) en *Mis negocios → Verificar negocio*. El archivo es privado (`private/business-verification/…`); a las imágenes se les quita EXIF y los PDF con JavaScript se rechazan.
+- El dueño sube **RUT**, **certificado de Cámara de Comercio** o **RNT** (solo PDF, máx. 10 MB) en *Mis negocios → Verificar negocio*. El archivo es privado (`private/business-verification/…`); los PDF con JavaScript se rechazan.
 - Soporte o administración lo revisa en **/admin/negocios/verificacion** (cada descarga queda en la auditoría). Al aprobar, la ficha y las tarjetas muestran el sello **Verificado** y el directorio permite filtrar «Solo verificados». Solo ADMIN puede quitar el sello.
 
 ### Reportes de negocios

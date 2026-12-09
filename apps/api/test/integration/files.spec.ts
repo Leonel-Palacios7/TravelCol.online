@@ -84,6 +84,11 @@ describe('Archivos', () => {
     const evil = Buffer.from('%PDF-1.7\n1 0 obj << /OpenAction << /JS (app.alert(1)) >> >>\n%%EOF');
     const bad = await c.agent.post('/api/v1/providers/me/documents').set('X-CSRF-Token', c.csrf).field('type', 'RNT').attach('file', evil, 'rnt.pdf');
     expect(bad.status).toBe(400);
+    // Los documentos solo se aceptan en PDF: una imagen real (JPG) se rechaza.
+    const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+    const foto = await c.agent.post('/api/v1/providers/me/documents').set('X-CSRF-Token', c.csrf).field('type', 'RNT').attach('file', jpg, 'rnt.jpg');
+    expect(foto.status).toBe(400);
+    expect(foto.body.detail).toMatch(/PDF/);
     const good = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF');
     const ok = await c.agent.post('/api/v1/providers/me/documents').set('X-CSRF-Token', c.csrf).field('type', 'RNT').attach('file', good, 'rnt.pdf');
     expect(ok.status).toBe(201);
