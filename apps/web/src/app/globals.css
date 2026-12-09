@@ -79,10 +79,10 @@
     @apply bg-naranja-200 text-tinta;
   }
 
-  /* Barra de desplazamiento de la marca: fina, naranja sobre crema y más visible al pasar el cursor. */
+  /* Barra de desplazamiento de la marca: verde selva sobre crema; naranja al pasar el cursor. */
   html {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-naranja-400) var(--color-crema);
+    scrollbar-color: var(--color-selva-700) var(--color-crema);
   }
   ::-webkit-scrollbar {
     width: 12px;
@@ -94,13 +94,13 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid var(--color-crema);
     border-radius: 9999px;
-    background: linear-gradient(180deg, var(--color-naranja-300), var(--color-naranja-500));
+    background: var(--color-selva-700);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, var(--color-naranja-400), var(--color-naranja-600));
+    background: var(--color-naranja-500);
   }
   ::-webkit-scrollbar-thumb:active {
-    background: var(--color-naranja-700);
+    background: var(--color-naranja-600);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
