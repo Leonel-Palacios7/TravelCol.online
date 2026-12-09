@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { env } from '../../config/env';
+import { env, simulatorActive } from '../../config/env';
+import { findSimulated } from './wompi-simulator';
 
 export interface WompiTransaction {
   id: string;
@@ -21,6 +22,7 @@ export class WompiClient {
 
   async getTransaction(transactionId: string): Promise<WompiTransaction | null> {
     if (!/^[A-Za-z0-9-]{3,64}$/.test(transactionId)) return null;
+    if (simulatorActive()) return findSimulated(transactionId);
     const url = `${env().WOMPI_API_URL}/transactions/${encodeURIComponent(transactionId)}`;
     try {
       const res = await fetch(url, {

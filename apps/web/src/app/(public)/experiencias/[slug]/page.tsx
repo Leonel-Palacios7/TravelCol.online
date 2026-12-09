@@ -5,18 +5,47 @@ import { AlertTriangle, Check, Clock, MapPin, ShieldCheck, Star, Users, X } from
 import { LABELS, describeCancellationPolicy, type Paginated, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { getSession } from '@/lib/session';
-import { formatCOP, formatDate, formatDuration } from '@/lib/format';
-import type { ReviewRow } from '@/lib/types';
+import { formatCOP, formatDuration } from '@/lib/format';
 import { BookingWidget } from '@/components/booking/BookingWidget';
 import { FavoriteButton } from '@/components/booking/FavoriteButton';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FOTO_CATEGORIA } from '@/lib/fotos';
-import { destinoEditorial } from '@/lib/destinos';
+import { DESTINOS, destinoEditorial } from '@/lib/destinos';
+import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { abs, migasJsonLd } from '@/lib/seo';
 
 type Params = { params: Promise<{ slug: string }> };
+
+const MAX_OTRAS = 4;
+
+/** Distancia aproximada en km entre dos puntos (haversine). */
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (x: number) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 12_742 * Math.asin(Math.sqrt(h));
+}
+
+/** Otras experiencias del mismo municipio; si no alcanzan, las de los municipios más cercanos. */
+async function otrasExperiencias(s: ServiceDetailDto): Promise<ServiceCardDto[]> {
+  const centro = destinoEditorial(s.destination.slug).geo;
+  const cercanos = centro
+    ? Object.entries(DESTINOS)
+        .filter(([slug, d]) => slug !== s.destination.slug && d.geo)
+        .sort(([, a], [, b]) => km(centro, a.geo!) - km(centro, b.geo!))
+        .map(([slug]) => slug)
+    : [];
+  const out: ServiceCardDto[] = [];
+  for (const slug of [s.destination.slug, ...cercanos]) {
+    if (out.length >= MAX_OTRAS) break;
+    const r = await apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${slug}&pageSize=8`, { auth: false, revalidate: 60 });
+    for (const x of r?.items ?? []) {
+      if (x.id !== s.id && !out.some((o) => o.id === x.id) && out.length < MAX_OTRAS) out.push(x);
+    }
+  }
+  return out;
+}
 
 async function load(slug: string) {
   if (!/^[a-z0-9-]{3,140}$/.test(slug)) return null;
@@ -39,10 +68,7 @@ export default async function ServiceDetail({ params }: Params) {
   const { slug } = await params;
   const s = await load(slug);
   if (!s) notFound();
-  const [user, reviews] = await Promise.all([
-    getSession(),
-    apiGetOrNull<Paginated<ReviewRow>>(`/services/${s.id}/reviews?pageSize=10`, { auth: false, revalidate: 60 }),
-  ]);
+  const [user, otras] = await Promise.all([getSession(), otrasExperiencias(s)]);
   const favorites = user ? await apiGetOrNull<ServiceCardDto[]>('/users/me/favorites') : null;
   const isFav = !!favorites?.some((f) => f.id === s.id);
 
@@ -181,27 +207,18 @@ export default async function ServiceDetail({ params }: Params) {
             </p>
           </section>
 
-          <section className="mt-10" aria-labelledby="resenas">
-            <h2 id="resenas" className="text-xl font-semibold text-selva-900">Reseñas verificadas</h2>
-            {reviews && reviews.items.length > 0 ? (
-              <ul className="mt-4 space-y-4">
-                {reviews.items.map((r) => (
-                  <li key={r.id} className="card p-5">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold text-selva-900">{r.authorName}</p>
-                      <p className="flex" aria-label={`${r.rating} de 5 estrellas`}>
-                        {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-miel-500 text-miel-500' : 'text-selva-900/20'}`} aria-hidden />)}
-                      </p>
-                    </div>
-                    <p className="mt-2 text-sm text-pizarra">{r.comment}</p>
-                    <p className="mt-2 text-xs text-pizarra">{formatDate(r.createdAt)} · Reserva verificada</p>
-                  </li>
+          {otras.length > 0 && (
+            <section className="mt-10" aria-labelledby="otras-experiencias">
+              <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">Otras experiencias en {s.destination.name} y alrededores</h2>
+              <p className="mt-1 text-sm text-pizarra">Planes en el mismo municipio y en los pueblos más cercanos.</p>
+              <ul className="mt-4 grid gap-5 sm:grid-cols-2">
+                {otras.map((o) => (
+                  <li key={o.id}><ServiceCard service={o} /></li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-3 text-sm text-pizarra">Aún no hay reseñas. Solo quienes completan una reserva pueden opinar.</p>
-            )}
-          </section>
+              <Link href={`/experiencias?destination=${s.destination.slug}`} className="btn-ghost mt-5 inline-flex">Ver todas en {s.destination.name}</Link>
+            </section>
+          )}
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <BookingWidget

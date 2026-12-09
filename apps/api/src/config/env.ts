@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 /**
@@ -78,12 +79,21 @@ const envSchema = z
     PAYPAL_CURRENCY: z.enum(['USD', 'COP']).default('USD'),
     /** Pesos por dólar que se usan para cobrar en USD (ajústala a la tasa del día). */
     PAYPAL_COP_PER_USD: z.coerce.number().positive().default(4000),
+    /**
+     * SOLO DESARROLLO: simulador de pagos de prueba cuando no hay llaves de Wompi Sandbox.
+     * Muestra una pasarela de prueba propia (/pago-prueba) con las tarjetas de prueba de Wompi.
+     * Prohibido en producción.
+     */
+    PAYMENTS_SIMULATOR: bool.default(false),
     // ---- Correo ----
     MAIL_DRIVER: z.enum(['log', 'disabled']).default('log'),
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
+    if (env.PAYMENTS_SIMULATOR) {
+      ctx.addIssue({ code: 'custom', path: ['PAYMENTS_SIMULATOR'], message: 'El simulador de pagos no se puede usar en producción' });
+    }
     const required: Array<keyof typeof env> = [
       'WOMPI_PUBLIC_KEY',
       'WOMPI_PRIVATE_KEY',
@@ -127,7 +137,28 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
     throw new Error(`Configuración inválida:\n  ${issues}`);
   }
-  return parsed.data;
+  return withSimulator(parsed.data);
+}
+
+/** Secretos del simulador: aleatorios y solo en memoria (nunca son llaves reales de Wompi). */
+const SIM_SECRET = randomBytes(24).toString('hex');
+
+/** ¿Está activo el simulador de pagos? (desarrollo, sandbox y sin llaves reales). */
+export function simulatorActive(e: Env = env()): boolean {
+  return e.PAYMENTS_SIMULATOR && e.NODE_ENV !== 'production' && e.WOMPI_ENV === 'SANDBOX' && e.WOMPI_PUBLIC_KEY === SIM_PUBLIC_KEY;
+}
+export const SIM_PUBLIC_KEY = 'pub_test_simulador_travelcol';
+
+function withSimulator(e: Env): Env {
+  if (!e.PAYMENTS_SIMULATOR || e.NODE_ENV === 'production' || e.WOMPI_ENV !== 'SANDBOX' || e.WOMPI_PUBLIC_KEY) return e;
+  return {
+    ...e,
+    WOMPI_PUBLIC_KEY: SIM_PUBLIC_KEY,
+    WOMPI_PRIVATE_KEY: 'prv_test_simulador',
+    WOMPI_INTEGRITY_SECRET: `sim_integrity_${SIM_SECRET}`,
+    WOMPI_EVENTS_SECRET: `sim_events_${SIM_SECRET}`,
+    WOMPI_CHECKOUT_URL: `${e.WEB_URL.replace(/\/$/, '')}/pago-prueba`,
+  };
 }
 
 export function env(): Env {
