@@ -573,6 +573,46 @@
   font-weight: 600;
 }
 
+/* Pines de sitios turísticos: mismo dibujo que los de negocios, color según el tipo de sitio. */
+.pin-sitio span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgb(20 40 30 / 0.35);
+  transition: transform 0.25s var(--ease-viaje, ease);
+  background: var(--pin, var(--color-naranja-500));
+}
+.pin-sitio:hover span,
+.pin-sitio:focus span { transform: rotate(-45deg) scale(1.18); }
+.pin-sitio--agua { --pin: var(--color-sky-500, #0ea5e9); }
+.pin-sitio--naturaleza { --pin: var(--color-selva-600); }
+.pin-sitio--historia { --pin: var(--color-miel-500); }
+.pin-sitio--aventura { --pin: var(--color-coral-500); }
+.pin-sitio--cultura { --pin: var(--color-anil-500); }
+.pin-sitio--mirador { --pin: var(--color-naranja-500); }
+.pin-popup strong { display: block; margin: 0.1rem 0; color: var(--color-selva-900); font-size: 0.85rem; }
+.pin-popup .pin-popup-fuente { font-size: 0.65rem; opacity: 0.75; }
+/* Punto azul "estás aquí" con un pulso suave (sin pulso si se piden menos animaciones). */
+.pin-yo span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 0 rgb(37 99 235 / 0.5);
+  animation: pulso-yo 1.8s ease-out infinite;
+}
+@keyframes pulso-yo {
+  to { box-shadow: 0 0 0 14px rgb(37 99 235 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-yo span { animation: none; }
+}
+
 /* ---------- Logotipo de la barra de navegación ----------
  * Entrada breve al cargar (montañas se levantan, sale el sol, el río se dibuja) y microinteracción
  * al pasar el cursor o enfocar: el sol sube con un halo, el río fluye y «Col» se subraya.

@@ -7,6 +7,7 @@ import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
+import { MapaSitios } from '@/components/destinos/MapaSitios';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import type { BusinessCategoryRow, BusinessPublic, Paged, BusinessPin } from '@/lib/types';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -138,8 +139,9 @@ export default async function DestinationPage({ params }: Params) {
           <div className="reveal">
             <p className="eyebrow">Qué visitar</p>
             <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
-            <p className="mt-1 text-pizarra">{ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal.</p>
+            <p className="mt-1 text-pizarra">{ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal. Míralos en el mapa y activa tu ubicación para saber qué tienes más cerca.</p>
           </div>
+          <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} />
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
             {ed.sitios.map((sitio, i) => (
               <li
