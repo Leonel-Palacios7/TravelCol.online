@@ -75,7 +75,8 @@ test('pago de cuota: medio permitido y referencia obligatoria', () => {
 });
 
 // ---------- Horario estructurado ----------
-import { isOpenAt, openStatus, hoursTable, weeklyHoursSchema, type WeeklyHours } from './hours';
+import { isOpenAt, openStatus, hoursTable, type WeeklyHours } from './hours';
+import { weeklyHoursSchema } from './hours-schema';
 
 /** Fecha en hora de Colombia (UTC−5): 2026-12-07 es lunes. */
 const co = (dia: number, hhmm: string) => new Date(`2026-12-${String(dia).padStart(2, '0')}T${hhmm}:00-05:00`);
@@ -121,7 +122,8 @@ test('horario: 00:00–23:59 todos los días cuenta como 24 horas', () => {
   assert.equal(openStatus(h, t)?.label, 'Abierto las 24 horas');
 });
 
-import { stayNights, staySearchSchema, todayInBogota, calendarUpdateSchema, addDays } from './lodging';
+import { staySearchSchema, calendarUpdateSchema } from './lodging';
+import { stayNights, todayInBogota, addDays } from './dates';
 test('hospedaje: noches de una estadía, límites y día de hoy en Colombia', () => {
   assert.deepEqual(stayNights('2026-12-30', '2027-01-02'), ['2026-12-30', '2026-12-31', '2027-01-01']);
   assert.equal(addDays('2028-02-28', 1), '2028-02-29');
@@ -149,7 +151,8 @@ test('reporte exige detalle y motivo válido', () => {
   assert.equal(verificationReviewSchema.safeParse({ decision: 'REJECTED' }).success, false);
 });
 
-import { activePromoPercent, discounted, promoEndInstant, promoSetSchema } from './offers';
+import { promoSetSchema } from './offers';
+import { activePromoPercent, discounted, promoEndInstant } from './promo';
 
 test('ofertas: vigencia, precio con descuento y validación', () => {
   const now = new Date('2026-12-08T15:00:00Z');
