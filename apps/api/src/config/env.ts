@@ -59,6 +59,12 @@ const envSchema = z
     WOMPI_CHECKOUT_URL: z.url().default('https://checkout.wompi.co/p/'),
     /** Consulta el estado de la transacción en la API de Wompi antes de confirmar. */
     WOMPI_VERIFY_WITH_API: bool.default(false),
+    /**
+     * Pasarela simulada SOLO para desarrollo: si está en true y no hay llaves de Wompi, el botón
+     * "Pagar con Wompi" lleva a /pago-simulado (tarjetas de prueba de Wompi, sin cobro real).
+     * Prohibida con NODE_ENV=production o WOMPI_ENV=PRODUCTION.
+     */
+    WOMPI_SIMULATOR: bool.default(false),
     // ---- Correo ----
     /** log: solo registra (desarrollo); smtp: envía con SMTP_URL (SES, Brevo, Postmark, Gmail Workspace…). */
     MAIL_DRIVER: z.enum(['log', 'smtp', 'disabled']).default('log'),
@@ -101,6 +107,9 @@ const envSchema = z
       for (const key of ['WOMPI_PAYOUTS_API_KEY', 'WOMPI_PAYOUTS_PRINCIPAL_ID', 'WOMPI_PAYOUTS_ACCOUNT_ID', 'WOMPI_PAYOUTS_EVENTS_SECRET'] as const) {
         if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'PAYOUTS_DRIVER=wompi la requiere' });
       }
+    }
+    if (env.WOMPI_SIMULATOR && (env.NODE_ENV === 'production' || env.WOMPI_ENV === 'PRODUCTION')) {
+      ctx.addIssue({ code: 'custom', path: ['WOMPI_SIMULATOR'], message: 'La pasarela simulada solo se permite en desarrollo y pruebas' });
     }
     if (env.NODE_ENV !== 'production') return;
     const required: Array<keyof typeof env> = [
@@ -146,8 +155,32 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
     throw new Error(`Configuración inválida:\n  ${issues}`);
   }
-  return parsed.data;
+  return withSimulator(parsed.data);
 }
+
+/** Llaves fijas de la pasarela simulada (no son secretas: solo sirven en local, sin dinero). */
+export const SIMULATOR_KEYS = {
+  public: 'pub_test_SIMULADOR_LOCAL',
+  private: 'prv_test_SIMULADOR_LOCAL',
+  integrity: 'test_integrity_SIMULADOR_LOCAL',
+  events: 'test_events_SIMULADOR_LOCAL',
+} as const;
+
+function withSimulator(e: Env): Env {
+  if (!e.WOMPI_SIMULATOR || e.WOMPI_PUBLIC_KEY) return e;
+  return {
+    ...e,
+    WOMPI_PUBLIC_KEY: SIMULATOR_KEYS.public,
+    WOMPI_PRIVATE_KEY: SIMULATOR_KEYS.private,
+    WOMPI_INTEGRITY_SECRET: SIMULATOR_KEYS.integrity,
+    WOMPI_EVENTS_SECRET: SIMULATOR_KEYS.events,
+    WOMPI_CHECKOUT_URL: `${e.WEB_URL.replace(/\/$/, '')}/pago-simulado`,
+    WOMPI_VERIFY_WITH_API: false,
+  };
+}
+
+/** true cuando los pagos Wompi van a la pasarela simulada local. */
+export const simulatorActive = () => env().WOMPI_PUBLIC_KEY === SIMULATOR_KEYS.public;
 
 export function env(): Env {
   if (!cached) cached = loadEnv();

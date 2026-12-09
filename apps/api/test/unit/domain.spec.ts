@@ -1,3 +1,4 @@
+import { loadEnv } from '../../src/config/env';
 import { createHash } from 'node:crypto';
 import { quote, refundSplit } from '../../src/domain/pricing';
 import { canTransitionBooking } from '../../src/domain/booking-state';
@@ -129,5 +130,18 @@ describe('Suscripción mensual de negocios', () => {
     expect(shouldSuspendForDebt('ACTIVE', true)).toBe(true);
     expect(shouldSuspendForDebt('ACTIVE', false)).toBe(false);
     expect(shouldSuspendForDebt('PENDING_PAYMENT', true)).toBe(false);
+  });
+});
+
+describe('Pasarela simulada (configuración)', () => {
+  it('sin llaves usa la pasarela local; con llaves reales no se activa', () => {
+    const e = loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true' });
+    expect(e.WOMPI_PUBLIC_KEY).toBe('pub_test_SIMULADOR_LOCAL');
+    expect(e.WOMPI_CHECKOUT_URL).toBe('http://localhost:3000/pago-simulado');
+    const real = loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true', WOMPI_PUBLIC_KEY: 'pub_test_abc' });
+    expect(real.WOMPI_CHECKOUT_URL).toBe('https://checkout.wompi.co/p/');
+  });
+  it('está prohibida en producción', () => {
+    expect(() => loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true', NODE_ENV: 'production' })).toThrow(/WOMPI_SIMULATOR/);
   });
 });

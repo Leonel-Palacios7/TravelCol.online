@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { env } from '../../config/env';
+import { env, simulatorActive } from '../../config/env';
 
 export interface WompiTransaction {
   id: string;
@@ -11,6 +11,9 @@ export interface WompiTransaction {
   status_message?: string | null;
 }
 
+/** Transacciones de la pasarela simulada local (WOMPI_SIMULATOR), en memoria. */
+export const simulatedTransactions = new Map<string, WompiTransaction>();
+
 /**
  * Cliente mínimo de la API de Wompi (consulta de transacciones desde el backend).
  * Nunca se usa desde el navegador; la llave privada no sale del servidor.
@@ -21,6 +24,7 @@ export class WompiClient {
 
   async getTransaction(transactionId: string): Promise<WompiTransaction | null> {
     if (!/^[A-Za-z0-9-]{3,64}$/.test(transactionId)) return null;
+    if (simulatorActive()) return simulatedTransactions.get(transactionId) ?? null;
     const url = `${env().WOMPI_API_URL}/transactions/${encodeURIComponent(transactionId)}`;
     try {
       const res = await fetch(url, {

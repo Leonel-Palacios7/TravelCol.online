@@ -8,6 +8,9 @@ test('el hotel crea una habitación escogiendo cada dato de listas desplegables'
   await page.getByRole('button', { name: 'Agregar tipo de habitación' }).click();
   const form = page.getByRole('form', { name: 'Nueva habitación' });
 
+  // Lo que el hotel ya usa en otras habitaciones sale primero.
+  await expect(form.getByLabel('Tipo de habitación').locator('optgroup[label="Usadas en tu hotel"] option', { hasText: 'Doble estándar' })).toHaveCount(1);
+
   // Escoger "Familiar" sugiere camas y huéspedes.
   await form.getByLabel('Tipo de habitación').selectOption('Familiar');
   await expect(form.getByLabel('Camas', { exact: true })).toHaveValue('1 cama doble y 2 sencillas');
@@ -17,7 +20,7 @@ test('el hotel crea una habitación escogiendo cada dato de listas desplegables'
   await form.getByLabel('Camas', { exact: true }).selectOption({ label: 'Otro… (escribir)' });
   await form.getByLabel('Camas (otro valor)').fill('1 cama doble y 3 sencillas');
 
-  await form.getByLabel('Usar una descripción sugerida').selectOption({ index: 4 });
+  await form.getByLabel('Usar una descripción sugerida').selectOption('Espacio pensado para familias: camas para todos, baño privado y espacio para guardar el equipaje.');
   await expect(form.getByLabel('Descripción', { exact: true })).toHaveValue(/familias/);
   await form.getByLabel('Cuántas hay', { exact: true }).selectOption('3');
   await form.getByLabel('Precio por noche', { exact: true }).selectOption({ label: '$250.000' });

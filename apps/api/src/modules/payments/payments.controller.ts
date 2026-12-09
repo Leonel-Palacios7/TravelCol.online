@@ -8,6 +8,7 @@ import { ZodPipe } from '../../common/zod';
 import { PaymentsService } from './payments.service';
 import { PaypalService } from './paypal.service';
 import { Idempotent } from '../../common/idempotency';
+import { simulatedPaymentSchema, WompiSimulatorService, type SimulatedPaymentInput } from './wompi-simulator';
 
 const uuid = new ParseUUIDPipe();
 const paypalOrderSchema = z.object({ tipo: z.enum(['experiencia', 'hospedaje']), reservaId: z.uuid() }).strict();
@@ -20,7 +21,16 @@ export class PaymentsController {
   constructor(
     private readonly payments: PaymentsService,
     private readonly paypal: PaypalService,
+    private readonly simulator: WompiSimulatorService,
   ) {}
+
+  /** Pasarela simulada (solo desarrollo, WOMPI_SIMULATOR=true sin llaves). En otro caso responde 404. */
+  @Post('payments/simulador')
+  @HttpCode(200)
+  @ApiExcludeEndpoint()
+  simulate(@Body(new ZodPipe(simulatedPaymentSchema)) b: SimulatedPaymentInput) {
+    return this.simulator.pay(b);
+  }
 
   @Post('payments/paypal/orders')
   @Idempotent()

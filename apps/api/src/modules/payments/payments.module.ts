@@ -1,3 +1,4 @@
+import { WompiSimulatorService } from './wompi-simulator';
 import { Module } from '@nestjs/common';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
@@ -6,5 +7,5 @@ import { PaypalClient } from './paypal.client';
 import { PaypalService } from './paypal.service';
 import { BusinessesModule } from '../businesses/businesses.module';
 
-@Module({ imports: [BusinessesModule], controllers: [PaymentsController], providers: [PaymentsService, WompiClient, PaypalClient, PaypalService], exports: [PaymentsService] })
+@Module({ imports: [BusinessesModule], controllers: [PaymentsController], providers: [PaymentsService, WompiClient, PaypalClient, PaypalService, WompiSimulatorService], exports: [PaymentsService] })
 export class PaymentsModule {}

@@ -15,12 +15,16 @@ const OTRO = '__otro__';
  * Lista desplegable con las opciones habituales y "Otro…" para escribir un valor propio. Si el valor
  * guardado no está en la lista (habitación editada), arranca directamente en modo "Otro".
  */
-function SelectConOtro({ id, label, value, onChange, opciones, placeholder, otroLabel = 'Otro… (escribir)', inputMode, error }: {
+type Opcion = { value: string; label: string };
+
+function SelectConOtro({ id, label, value, onChange, opciones, propias = [], placeholder, otroLabel = 'Otro… (escribir)', inputMode, error }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
-  opciones: Array<{ value: string; label: string }>; placeholder: string; otroLabel?: string;
+  opciones: Opcion[]; propias?: Opcion[]; placeholder: string; otroLabel?: string;
   inputMode?: 'numeric' | 'text'; error?: React.ReactNode;
 }) {
-  const [otro, setOtro] = useState(() => value !== '' && !opciones.some((o) => o.value === value));
+  // Primero lo que el hotel ya usa en sus habitaciones; luego las opciones comunes sin repetir.
+  const comunes = opciones.filter((o) => !propias.some((p) => p.value === o.value));
+  const [otro, setOtro] = useState(() => value !== '' && ![...propias, ...comunes].some((o) => o.value === value));
   return (
     <div>
       <label htmlFor={id} className="label">{label}</label>
@@ -35,7 +39,18 @@ function SelectConOtro({ id, label, value, onChange, opciones, placeholder, otro
         required={!otro}
       >
         <option value="" disabled>{placeholder}</option>
-        {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {propias.length > 0 ? (
+          <>
+            <optgroup label="Usadas en tu hotel">
+              {propias.map((o) => <option key={`p-${o.value}`} value={o.value}>{o.label}</option>)}
+            </optgroup>
+            <optgroup label="Opciones comunes">
+              {comunes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </optgroup>
+          </>
+        ) : (
+          comunes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+        )}
         <option value={OTRO}>{otroLabel}</option>
       </select>
       {otro && (
@@ -56,7 +71,19 @@ function SelectConOtro({ id, label, value, onChange, opciones, placeholder, otro
 }
 
 /** Crear o editar un tipo de habitación. */
-export function HabitacionForm({ businessId, room, onDone }: { businessId: string; room?: LodgingRoomOwner; onDone?: () => void }) {
+/** Valores distintos que el hotel ya usa en sus habitaciones (para ofrecerlos primero en cada lista). */
+function usados<T extends string | number>(rooms: LodgingRoomOwner[], campo: (r: LodgingRoomOwner) => T, etiqueta: (v: T) => string): Opcion[] {
+  const vistos = new Set<string>();
+  const out: Opcion[] = [];
+  for (const r of rooms) {
+    const v = campo(r);
+    const k = String(v);
+    if (k && !vistos.has(k)) { vistos.add(k); out.push({ value: k, label: etiqueta(v) }); }
+  }
+  return out;
+}
+
+export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { businessId: string; room?: LodgingRoomOwner; onDone?: () => void; rooms?: LodgingRoomOwner[] }) {
   const router = useRouter();
   const [v, setV] = useState({
     name: room?.name ?? '',
@@ -79,6 +106,15 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
     setSugerido((n) => n + 1);
   };
   const [sugerido, setSugerido] = useState(0);
+  const otras = rooms.filter((r) => r.id !== room?.id);
+  const propias = {
+    nombre: usados(otras, (r) => r.name, (v) => v),
+    camas: usados(otras, (r) => r.beds, (v) => v),
+    huespedes: usados(otras, (r) => r.maxGuests, (n) => (n === 1 ? '1 huésped' : `${n} huéspedes`)),
+    unidades: usados(otras, (r) => r.units, (n) => (n === 1 ? '1 habitación' : `${n} habitaciones`)),
+    precios: usados(otras, (r) => r.basePriceCop, (n) => cop(n)),
+    descripciones: usados(otras, (r) => r.description, (v) => v),
+  };
   const id = (k: string) => `${room?.id ?? 'nueva'}-${k}`;
   const err = (k: string) => fieldErrors[k] && <p className="field-error">{fieldErrors[k]}</p>;
 
@@ -113,12 +149,12 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
     >
       <SelectConOtro
         id={id('name')} label="Tipo de habitación" value={v.name} onChange={elegirTipo} placeholder="Escoge el tipo"
-        opciones={TIPOS_HABITACION.map((t) => ({ value: t.nombre, label: t.nombre }))} error={err('name')}
+        opciones={TIPOS_HABITACION.map((t) => ({ value: t.nombre, label: t.nombre }))} propias={propias.nombre} error={err('name')}
       />
       <SelectConOtro
         key={`camas-${sugerido}`}
         id={id('beds')} label="Camas" value={v.beds} onChange={val('beds')} placeholder="Escoge las camas"
-        opciones={CAMAS.map((c) => ({ value: c, label: c }))} error={err('beds')}
+        opciones={CAMAS.map((c) => ({ value: c, label: c }))} propias={propias.camas} error={err('beds')}
       />
       <div className="sm:col-span-2">
         <label htmlFor={id('description')} className="label">Descripción</label>
@@ -129,7 +165,14 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
           onChange={(e) => { if (e.target.value) setV((p) => ({ ...p, description: e.target.value })); }}
         >
           <option value="">Escoge una descripción sugerida (luego la puedes editar)</option>
-          {DESCRIPCIONES.map((d) => <option key={d} value={d}>{d.length > 90 ? `${d.slice(0, 90)}…` : d}</option>)}
+          {propias.descripciones.length > 0 && (
+            <optgroup label="Usadas en tu hotel">
+              {propias.descripciones.map((d) => <option key={`p-${d.value}`} value={d.value}>{d.label.length > 90 ? `${d.label.slice(0, 90)}…` : d.label}</option>)}
+            </optgroup>
+          )}
+          <optgroup label="Sugeridas">
+            {DESCRIPCIONES.map((d) => <option key={d} value={d}>{d.length > 90 ? `${d.slice(0, 90)}…` : d}</option>)}
+          </optgroup>
         </select>
         <textarea id={id('description')} className="input min-h-20" value={v.description} onChange={set('description')} placeholder="Vista, ventilación, baño, lo que la hace especial (mínimo 20 caracteres)" required />
         {err('description')}
@@ -138,15 +181,15 @@ export function HabitacionForm({ businessId, room, onDone }: { businessId: strin
         <SelectConOtro
           key={`huespedes-${sugerido}`}
           id={id('maxGuests')} label="Huéspedes máx." value={v.maxGuests} onChange={val('maxGuests')} placeholder="Escoge" inputMode="numeric"
-          opciones={HUESPEDES.map((n) => ({ value: String(n), label: n === 1 ? '1 huésped' : `${n} huéspedes` }))} otroLabel="Otro número…"
+          opciones={HUESPEDES.map((n) => ({ value: String(n), label: n === 1 ? '1 huésped' : `${n} huéspedes` }))} otroLabel="Otro número…" propias={propias.huespedes}
         />
         <SelectConOtro
           id={id('units')} label="Cuántas hay" value={v.units} onChange={val('units')} placeholder="Escoge" inputMode="numeric"
-          opciones={UNIDADES.map((n) => ({ value: String(n), label: n === 1 ? '1 habitación' : `${n} habitaciones` }))} otroLabel="Otro número…"
+          opciones={UNIDADES.map((n) => ({ value: String(n), label: n === 1 ? '1 habitación' : `${n} habitaciones` }))} otroLabel="Otro número…" propias={propias.unidades}
         />
         <SelectConOtro
           id={id('price')} label="Precio por noche" value={v.basePriceCop} onChange={val('basePriceCop')} placeholder="Escoge el precio" inputMode="numeric"
-          opciones={PRECIOS.map((n) => ({ value: String(n), label: cop(n) }))} otroLabel="Otro valor…" error={err('basePriceCop')}
+          opciones={PRECIOS.map((n) => ({ value: String(n), label: cop(n) }))} otroLabel="Otro valor…" propias={propias.precios} error={err('basePriceCop')}
         />
       </div>
       <fieldset className="sm:col-span-2">

@@ -1,19 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertTriangle, Check, Clock, MapPin, ShieldCheck, Star, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Clock, MapPin, ShieldCheck, Star, Users, X } from 'lucide-react';
 import { LABELS, describeCancellationPolicy, type Paginated, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { getSession } from '@/lib/session';
-import { formatCOP, formatDate, formatDuration } from '@/lib/format';
-import type { ReviewRow } from '@/lib/types';
+import { formatCOP, formatDuration } from '@/lib/format';
+import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { BookingWidget } from '@/components/booking/BookingWidget';
 import { FavoriteButton } from '@/components/booking/FavoriteButton';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FOTO_CATEGORIA } from '@/lib/fotos';
-import { destinoEditorial } from '@/lib/destinos';
+import { destinoEditorial, municipiosCercanos } from '@/lib/destinos';
 import { abs, migasJsonLd } from '@/lib/seo';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -39,10 +39,13 @@ export default async function ServiceDetail({ params }: Params) {
   const { slug } = await params;
   const s = await load(slug);
   if (!s) notFound();
-  const [user, reviews] = await Promise.all([
+  // Otras experiencias: primero las del mismo municipio y luego las de los municipios vecinos.
+  const municipios = [s.destination.slug, ...municipiosCercanos(s.destination.slug)];
+  const [user, ...listas] = await Promise.all([
     getSession(),
-    apiGetOrNull<Paginated<ReviewRow>>(`/services/${s.id}/reviews?pageSize=10`, { auth: false, revalidate: 60 }),
+    ...municipios.map((m) => apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${m}&pageSize=7`, { auth: false, revalidate: 60 })),
   ]);
+  const otras = listas.flatMap((l) => l?.items ?? []).filter((x) => x.id !== s.id).slice(0, 6);
   const favorites = user ? await apiGetOrNull<ServiceCardDto[]>('/users/me/favorites') : null;
   const isFav = !!favorites?.some((f) => f.id === s.id);
 
@@ -177,27 +180,19 @@ export default async function ServiceDetail({ params }: Params) {
             </p>
           </section>
 
-          <section className="mt-10" aria-labelledby="resenas">
-            <h2 id="resenas" className="text-xl font-semibold text-selva-900">Reseñas verificadas</h2>
-            {reviews && reviews.items.length > 0 ? (
-              <ul className="mt-4 space-y-4">
-                {reviews.items.map((r) => (
-                  <li key={r.id} className="card p-5">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold text-selva-900">{r.authorName}</p>
-                      <p className="flex" aria-label={`${r.rating} de 5 estrellas`}>
-                        {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-miel-500 text-miel-500' : 'text-selva-900/20'}`} aria-hidden />)}
-                      </p>
-                    </div>
-                    <p className="mt-2 text-sm text-pizarra">{r.comment}</p>
-                    <p className="mt-2 text-xs text-pizarra">{formatDate(r.createdAt)} · Reserva verificada</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-pizarra">Aún no hay reseñas. Solo quienes completan una reserva pueden opinar.</p>
-            )}
-          </section>
+          {otras.length > 0 && (
+            <section className="mt-10" aria-labelledby="otras-experiencias" data-testid="otras-experiencias">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">Otras experiencias en {s.destination.name} y cerca</h2>
+                <Link href={`/destinos/${s.destination.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-naranja-700 hover:underline">
+                  Ver todo en {s.destination.name}<ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                {otras.map((o) => <ServiceCard key={o.id} service={o} />)}
+              </div>
+            </section>
+          )}
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <BookingWidget

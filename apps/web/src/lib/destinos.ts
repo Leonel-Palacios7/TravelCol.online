@@ -90,3 +90,11 @@ export const DESTINOS: Record<string, DestinoEditorial> = {
 
 export const destinoEditorial = (slug: string): DestinoEditorial =>
   DESTINOS[slug] ?? { fotos: [FOTOS.heroe, FOTOS.sendero, FOTOS.pueblo], desdeBogota: '', clima: '', imperdibles: [], sitios: [] };
+
+/** Municipios vecinos (piloto Gualivá), del más cercano al más lejano por carretera. */
+const CERCANOS: Record<string, string[]> = {
+  villeta: ['sasaima', 'la-vega'],
+  sasaima: ['villeta', 'la-vega'],
+  'la-vega': ['sasaima', 'villeta'],
+};
+export const municipiosCercanos = (slug: string): string[] => CERCANOS[slug] ?? [];
