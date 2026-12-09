@@ -6,7 +6,7 @@ import { Logo } from './Logo';
 import { TornEdge } from '../ui/TornEdge';
 import { LogosPago } from '@/components/pagos/LogosPago';
 import { moduloActivo } from '@/lib/modulos';
-import { empresa } from '@/lib/empresa';
+import { correoContacto, empresa } from '@/lib/empresa';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
 
@@ -18,6 +18,7 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
       ['/ofertas', 'Ofertas y descuentos'],
       ['/destinos', 'Destinos'],
       ['/negocios', 'Comercio local'],
+      ['/negocios-en-linea', 'Negocios en línea'],
       ['/como-funciona', 'Cómo funciona'],
       ['/preguntas-frecuentes', 'Preguntas frecuentes'],
     ],
@@ -65,6 +66,7 @@ export function Footer() {
   const experiencias = moduloActivo('experiencias');
   const columnas = COLUMNAS.map((c) => ({ ...c, items: c.items.filter(([href]) => experiencias || !DE_EXPERIENCIAS.has(href)) }));
   const datos = empresa();
+  const correo = correoContacto();
   return (
     <footer className="relative mt-24 text-white/85">
       {/* Llamado a la acción sobre foto */}
@@ -93,10 +95,18 @@ export function Footer() {
 
       <div className="relative overflow-hidden bg-selva-900 pt-28">
         <TornEdge position="top" color="#17403c" />
-        {/* Sol y montañas decorativas */}
-        <svg aria-hidden viewBox="0 0 1200 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-[0.07]">
+        {/* Sol, globo, palmeras y río decorativos */}
+        <svg aria-hidden viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-[0.08]">
           <circle cx="930" cy="80" r="46" fill="#f28c38" />
-          <path d="M0 220 L180 90 L300 160 L470 40 L640 150 L760 100 L900 170 L1050 70 L1200 150 L1200 220Z" fill="#fff" />
+          <path d="M760 40c-16 0-28 12-28 28 0 15 14 28 21 37h14c7-9 21-22 21-37 0-16-12-28-28-28z" fill="#fff" />
+          <rect x="753" y="108" width="14" height="9" rx="2" fill="#fff" />
+          <g fill="#fff">
+            <path d="M120 220c3-40 9-70 22-96l6 2c-11 26-17 56-19 94z" />
+            <path d="M146 124c-20-10-42-8-56 5 18-5 36-3 56-5zM146 124c-4-20-20-31-38-31 16 7 27 18 38 31zM146 124c11-18 31-24 49-18-18 2-33 9-49 18zM146 124c20-2 36 9 42 24-13-11-27-18-42-24z" />
+            <path d="M1060 220c-2-32-8-58-19-82l6-2c11 24 18 52 20 84z" />
+            <path d="M1043 138c-16-9-34-7-46 3 15-4 30-2 46-3zM1043 138c-3-16-15-25-30-25 13 6 22 15 30 25zM1043 138c9-15 25-19 40-14-15 1-27 7-40 14zM1043 138c16-1 29 8 34 20-10-9-22-15-34-20z" />
+          </g>
+          <path d="M0 205c40-10 80 10 120 0s80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0 80 10 120 0" stroke="#fff" strokeWidth="6" fill="none" />
         </svg>
 
         <div className="container-tc relative grid gap-12 pb-12 lg:grid-cols-[1.3fr_2fr]">
@@ -111,7 +121,7 @@ export function Footer() {
             </p>
             <p className="flex items-center gap-2 text-sm">
               <Mail className="h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
-              <a href="mailto:leovanx5@gmail.com" className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">leovanx5@gmail.com</a>
+              <a href={`mailto:${correo}`} className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">{correo}</a>
             </p>
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/75 uppercase">

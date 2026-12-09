@@ -16,3 +16,8 @@ export function empresa(): Empresa | null {
   // Solo se muestra cuando al menos razón social y NIT están definidos (sin datos a medias).
   return e.razonSocial && e.nit ? e : null;
 }
+
+/** Correo público de contacto (EMPRESA_CORREO o, mientras no esté, el que pidió publicar el dueño). */
+export function correoContacto(): string {
+  return (process.env.EMPRESA_CORREO ?? '').trim() || 'leovanx5@gmail.com';
+}

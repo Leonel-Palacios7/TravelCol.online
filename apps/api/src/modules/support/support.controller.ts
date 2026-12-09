@@ -1,14 +1,18 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Post, Query, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { contactSchema } from '@travelcol/contracts';
+import { contactSchema, PLAZO_PQR_DIAS, sumarDiasHabiles, LABELS } from '@travelcol/contracts';
+import { env } from '../../config/env';
 import { AppRequest, Public } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { humanCode } from '../../common/crypto';
 import { PrismaService } from '../../common/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
+const ticketStatusSchema = z
+  .object({ radicado: z.string().trim().toUpperCase().regex(/^PQR-[A-Z0-9]{6,12}$/, 'Radicado inválido'), email: z.email().trim().toLowerCase() })
+  .strict();
 const legalQuery = z.object({ type: z.enum(['TERMS', 'PRIVACY', 'CANCELLATION', 'PROVIDER_TERMS']) }).strict();
 
 @ApiTags('Soporte y legal')
@@ -38,8 +42,34 @@ export class SupportController {
       },
     });
     await this.notifications.notifyAdmins({ type: 'TICKET_CREATED', title: 'Nuevo radicado PQR', body: `${ticket.radicado} · ${body.subject}`, link: '/admin/pqr' });
-    await this.notifications.queueEmail(body.email, 'PQR_RECEIVED', `Recibimos tu solicitud ${ticket.radicado}`, { radicado: ticket.radicado });
-    return { radicado: ticket.radicado };
+    const dueDate = sumarDiasHabiles(ticket.createdAt, PLAZO_PQR_DIAS[body.type]);
+    const tipo = LABELS.pqrType[body.type];
+    await this.notifications.queueEmail(body.email, 'PQR_RECEIVED', `Recibimos tu solicitud ${ticket.radicado}`, {
+      Radicado: ticket.radicado, Tipo: tipo, Asunto: body.subject, 'Respuesta a más tardar': dueDate, link: '/contacto#consultar',
+    });
+    // Copia al equipo (correo público de la empresa o el de alertas), para no depender de entrar al panel.
+    const equipo = env().EMPRESA_CORREO || env().ALERTAS_CORREO;
+    if (equipo) {
+      await this.notifications.queueEmail(equipo, 'PQR_TEAM', `[PQR] ${ticket.radicado} · ${tipo}: ${body.subject}`.slice(0, 200), {
+        Radicado: ticket.radicado, Tipo: tipo, Nombre: body.fullName, Correo: body.email, Celular: body.phone, Asunto: body.subject,
+        Mensaje: body.message.slice(0, 1500), 'Responder a más tardar': dueDate, link: '/admin/pqr',
+      });
+    }
+    return { radicado: ticket.radicado, dueDate };
+  }
+
+  /** Estado de un radicado. Exige el correo con que se radicó (evita que se consulten radicados ajenos). */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('support/tickets/status')
+  @HttpCode(200)
+  @ApiZodBody(ticketStatusSchema)
+  async status(@Body(new ZodPipe(ticketStatusSchema)) q: z.output<typeof ticketStatusSchema>) {
+    const t = await this.prisma.supportTicket.findUnique({ where: { radicado: q.radicado } });
+    if (!t || t.email.toLowerCase() !== q.email) throw new NotFoundException('No encontramos un radicado con ese número y correo');
+    return {
+      radicado: t.radicado, type: t.type, subject: t.subject, status: t.status, response: t.response,
+      createdAt: t.createdAt, closedAt: t.closedAt, dueDate: sumarDiasHabiles(t.createdAt, PLAZO_PQR_DIAS[t.type]),
+    };
   }
 
   @Get('legal/current')

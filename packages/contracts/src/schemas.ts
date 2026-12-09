@@ -8,6 +8,8 @@ import {
   PAYOUT_METHODS,
   PAYOUT_ACCOUNT_TYPES,
   PAYOUT_LEGAL_ID_TYPES,
+  ONLINE_COVERAGE,
+  dominioDe,
 } from './catalog';
 import {
   CANCELLATION_POLICIES,
@@ -304,8 +306,12 @@ const businessFields = {
   destinationId: z.uuid(),
   planId: z.uuid(),
   description: trimmed(30, 2000),
-  address: trimmed(5, 200),
+  /** Obligatoria para negocios con local; los negocios en línea pueden dejarla vacía. */
+  address: optionalText(5, 200),
   neighborhood: optionalText(2, 120),
+  /** Negocio que vende o atiende solo por internet, con su propio dominio (website). */
+  isOnline: z.boolean().optional(),
+  onlineCoverage: z.enum(ONLINE_COVERAGE).optional(),
   phone: colombianPhone,
   whatsapp: optionalPhone,
   openingHours: optionalText(3, 200),
@@ -336,7 +342,14 @@ export const businessCreateSchema = z
     ...businessFields,
     acceptTerms: z.literal(true, { message: 'Debes aceptar las condiciones de la suscripción mensual' }),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    if (v.isOnline) {
+      if (!dominioDe(v.website)) ctx.addIssue({ code: 'custom', path: ['website'], message: 'Escribe la dirección de tu tienda en línea con tu dominio (https://tudominio.com)' });
+    } else if (!v.address) {
+      ctx.addIssue({ code: 'custom', path: ['address'], message: 'Escribe la dirección del local' });
+    }
+  });
 export type BusinessCreateInput = z.input<typeof businessCreateSchema>;
 
 /** Edición por el dueño (el plan se cambia desde la próxima cuota). */
@@ -355,6 +368,10 @@ export const businessSearchSchema = z
     calificacion: z.coerce.number().int().min(1).max(5).optional(),
     /** "1" = solo negocios verificados por la administración. */
     verificado: z.enum(['1']).optional(),
+    /** "1" = solo negocios en línea (con su dominio); "0" = solo con local. */
+    enLinea: z.enum(['0', '1']).optional(),
+    /** "1" = solo negocios en línea con dominio verificado. */
+    dominio: z.enum(['1']).optional(),
     /** Hospedaje con cupo para estas fechas (AAAA-MM-DD; noches de llegada a salida − 1). */
     llegada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida').optional(),
     salida: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida').optional(),

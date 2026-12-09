@@ -19,6 +19,7 @@ ${destinos}
 - [Experiencias](${SITE}/experiencias): caminatas, aventura, parapente, café y panela, ríos y pozos, bienestar, historia, planes en familia y más.
 - [Ofertas](${SITE}/ofertas): experiencias y hospedajes con descuento vigente; el descuento se aplica al pagar.
 - [Comercios](${SITE}/negocios): droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes.
+- [Negocios en línea](${SITE}/negocios-en-linea): tiendas virtuales de la región con dominio propio verificado y envíos.
 - [Publica tu negocio](${SITE}/para-negocios): planes mensuales sin permanencia ni comisión por venta.
 - [Preguntas frecuentes](${SITE}/preguntas-frecuentes)
 - [Centro legal](${SITE}/legal): términos, datos personales, cancelaciones, retracto, reversión y medios de pago según la ley colombiana.

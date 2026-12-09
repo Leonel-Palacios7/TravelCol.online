@@ -1,3 +1,4 @@
+import { DomainVerifier } from './domain-verifier';
 import { Module } from '@nestjs/common';
 import { AdminBusinessesController, BusinessCommunityController, BusinessesController, MyBusinessesController } from './businesses.controller';
 import { BusinessDiscoveryService } from './business-discovery.service';
@@ -10,7 +11,7 @@ import { TrustService } from './trust.service';
 
 @Module({
   controllers: [BusinessesController, MyBusinessesController, BusinessCommunityController, AdminBusinessesController, LodgingController, AdminLodgingController, TrustController, AdminTrustController],
-  providers: [BusinessesService, BusinessMediaService, BusinessDiscoveryService, LodgingService, TrustService],
+  providers: [BusinessesService, BusinessMediaService, BusinessDiscoveryService, LodgingService, TrustService, DomainVerifier],
   exports: [BusinessesService, LodgingService, TrustService],
 })
 export class BusinessesModule {}

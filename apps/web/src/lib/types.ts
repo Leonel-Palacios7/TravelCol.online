@@ -70,6 +70,8 @@ export interface BusinessPublic {
   category: { slug: string; name: string; icon: string; adultsOnly: boolean; supportsLodging: boolean };
   destination: { slug: string; name: string; department: string };
   plan: { slug: string; name: string; isFeatured: boolean };
+  /** Negocio en línea con dominio propio. */
+  isOnline?: boolean; domain?: string | null; domainVerified?: boolean; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' | null;
 }
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
 export interface InvoiceRow {
@@ -83,6 +85,7 @@ export interface MyBusiness {
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
   categoryId: string; destinationId: string; planId: string;
   rntNumber?: string | null; rntVerifiedAt?: string | null; billingMonths?: number;
+  isOnline?: boolean; domain?: string | null; domainVerifiedAt?: string | null; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' | null;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
@@ -92,7 +95,7 @@ export interface MonthAdjustmentRow {
   id: string; months: number; reason: string; actorId: string; paidThroughBefore: string | null; paidThroughAfter: string; createdAt: string;
 }
 export interface AdminBusinessRow {
-  billingMonths?: number;
+  billingMonths?: number; isOnline?: boolean; domain?: string | null; domainVerifiedAt?: string | null;
   id: string; slug: string; name: string; status: string; paidThrough: string | null; createdAt: string; isDemo: boolean; description: string;
   owner: { fullName: string; email: string }; category: { name: string }; plan: { name: string; priceCop: number }; _count: { invoices: number };
 }

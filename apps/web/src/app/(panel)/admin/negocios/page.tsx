@@ -54,6 +54,11 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
+                  {b.isOnline && b.domain && (
+                    <p className="text-sm text-anil-700" data-testid="admin-en-linea">
+                      En línea · <a href={`https://${b.domain}`} target="_blank" rel="noopener noreferrer" className="underline">{b.domain}</a> · {b.domainVerifiedAt ? 'dominio verificado' : 'dominio sin verificar'}
+                    </p>
+                  )}
                   <p className="text-sm text-pizarra">{b.category.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes){b.billingMonths && b.billingMonths > 1 ? ` · paga cada ${b.billingMonths} meses` : ''}</p>
                   <p className="text-sm text-pizarra">{b.owner.fullName} · {b.owner.email}</p>
                   <p className="text-xs text-pizarra">

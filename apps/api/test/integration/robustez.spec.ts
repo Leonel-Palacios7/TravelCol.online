@@ -159,3 +159,17 @@ describe('Constancias de aceptación', () => {
     await ctx.prisma.legalDocumentVersion.deleteMany({ where: { id: { in: [terms.id, prov.id] } } });
   });
 });
+
+describe('PQR: plazo legal y consulta de radicado', () => {
+  it('devuelve la fecha límite y permite consultar el estado solo con el correo correcto', async () => {
+    const anon = await new Client(ctx.app).init();
+    const email = `pqr-${Date.now()}@prueba.test`;
+    const t = await anon.post('/support/tickets', { fullName: 'Ana Pérez', email, phone: '300 111 2233', type: 'DATOS_PERSONALES', subject: 'Mis datos', message: 'Quiero saber qué datos personales míos tienen guardados.', acceptPrivacy: true });
+    expect(t.status).toBe(201);
+    expect(t.body.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const ok = await anon.post('/support/tickets/status', { radicado: t.body.radicado.toLowerCase(), email: email.toUpperCase() });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ radicado: t.body.radicado, status: 'OPEN', dueDate: t.body.dueDate, response: null });
+    expect((await anon.post('/support/tickets/status', { radicado: t.body.radicado, email: 'otra@prueba.test' })).status).toBe(404);
+  });
+});

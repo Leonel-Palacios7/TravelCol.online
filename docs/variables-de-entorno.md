@@ -51,6 +51,7 @@ Reglas de producción: las cuatro variables de Wompi son obligatorias, `IP_HASH_
 |---|---|---|
 | `MODULO_EXPERIENCIAS`, `MODULO_HOSPEDAJE`, `MODULO_PAYPAL` | `true` | Interruptores de lanzamiento. Mismo valor en la web |
 | `EMPRESA_RAZON_SOCIAL`, `EMPRESA_NIT`, `EMPRESA_RNT`, `EMPRESA_DIRECCION`, `EMPRESA_CORREO`, `EMPRESA_TELEFONO` | vacío | Datos legales (pie de página y `GET /config/publica`) |
+| `DOMAIN_VERIFY_FAKE` | vacío | Solo pruebas: `found` o `missing` simula la verificación DNS de dominios (no se permite en producción) |
 | `STORAGE_DRIVER` | `local` | `local` o `s3` |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | — | Obligatorias (las tres primeras de credenciales y bucket) con `s3`. `S3_ENDPOINT` vacío para AWS |
 | `ALERTAS_CORREO` | vacío | Recibe las alertas de operación |

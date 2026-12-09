@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
-import { BILLING_TERMS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
+import { Globe, Loader2, Store } from 'lucide-react';
+import { BILLING_TERMS, ONLINE_COVERAGE, ONLINE_COVERAGE_LABELS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
@@ -22,11 +22,13 @@ interface Props {
   business?: MyBusiness;
   initialPlanSlug?: string;
   initialMonths?: number;
+  /** Registro desde la sección de negocios en línea: el formulario arranca en "Vendo por internet". */
+  initialOnline?: boolean;
 }
 
 const opcional = (v: string) => (v === '' ? undefined : v);
 
-export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1 }: Props) {
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1, initialOnline = false }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -42,8 +44,9 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
           weeklyHours: business.weeklyHours, location: business.location,
           rntNumber: business.rntNumber ?? '', billingMonths: business.billingMonths ?? 1,
+          isOnline: business.isOnline ?? false, onlineCoverage: business.onlineCoverage ?? undefined,
         }
-      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths },
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths, isOnline: initialOnline, onlineCoverage: initialOnline ? 'NACIONAL' : undefined },
   });
   const e = formState.errors;
   const destinoId = useWatch({ control, name: 'destinationId' });
@@ -53,6 +56,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const planId = useWatch({ control, name: 'planId' });
   const meses = Number(useWatch({ control, name: 'billingMonths' })) || 1;
   const plan = plans.find((p) => p.id === planId);
+  const enLinea = !!useWatch({ control, name: 'isOnline' });
   return (
     <form
       noValidate
@@ -76,6 +80,27 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         }
       })}
     >
+      <fieldset className="sm:col-span-2" data-testid="tipo-negocio">
+        <legend className="mb-2 text-sm font-semibold text-selva-900">¿Cómo atiendes a tus clientes?</legend>
+        <Controller
+          control={control}
+          name="isOnline"
+          render={({ field }) => (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { valor: false, Icono: Store, titulo: 'Tengo local o atiendo en el municipio', texto: 'Dirección, horario y ubicación en el mapa.' },
+                { valor: true, Icono: Globe, titulo: 'Vendo por internet con mi dominio', texto: 'Tienda en línea propia (https://tudominio.com), con envíos o servicio a distancia.' },
+              ].map((o) => (
+                <button key={String(o.valor)} type="button" aria-pressed={!!field.value === o.valor} onClick={() => field.onChange(o.valor)}
+                  className={`flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition ${!!field.value === o.valor ? 'bg-naranja-50 ring-2 ring-naranja-500' : 'bg-white ring-selva-900/10 hover:ring-naranja-300'}`}>
+                  <o.Icono className="mt-0.5 h-5 w-5 shrink-0 text-naranja-700" aria-hidden />
+                  <span><span className="block font-semibold text-selva-900">{o.titulo}</span><span className="text-sm text-pizarra">{o.texto}</span></span>
+                </button>
+              ))}
+            </div>
+          )}
+        />
+      </fieldset>
       <Field id="name" label="Nombre del negocio" error={e.name?.message}>
         <input id="name" className="input" autoComplete="organization" {...register('name')} />
       </Field>
@@ -84,7 +109,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </Field>
-      <Field id="destinationId" label="Municipio" error={e.destinationId?.message}>
+      <Field id="destinationId" label={enLinea ? 'Municipio de origen' : 'Municipio'} error={e.destinationId?.message} hint={enLinea ? 'Donde está registrado o produce tu negocio.' : undefined}>
         <select id="destinationId" className="input" {...register('destinationId')}>
           {destinations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
@@ -132,12 +157,27 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           </Field>
         </div>
       )}
-      <Field id="address" label="Dirección" error={e.address?.message}>
-        <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address')} />
-      </Field>
-      <Field id="neighborhood" label="Barrio o vereda (opcional)" error={e.neighborhood?.message}>
-        <input id="neighborhood" className="input" {...register('neighborhood', { setValueAs: opcional })} />
-      </Field>
+      {enLinea ? (
+        <>
+          <Field id="website" label="Dirección de tu tienda en línea" error={e.website?.message} hint="Con tu propio dominio, por ejemplo https://mitienda.com. Luego te pediremos demostrar que es tuyo.">
+            <input id="website" className="input" inputMode="url" placeholder="https://mitienda.com" required aria-required="true" {...register('website', { setValueAs: opcional })} />
+          </Field>
+          <Field id="onlineCoverage" label="¿Hasta dónde vendes o atiendes?" error={e.onlineCoverage?.message}>
+            <select id="onlineCoverage" className="input" {...register('onlineCoverage')}>
+              {ONLINE_COVERAGE.map((c) => <option key={c} value={c}>{ONLINE_COVERAGE_LABELS[c]}</option>)}
+            </select>
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field id="address" label="Dirección" error={e.address?.message}>
+            <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address', { setValueAs: opcional })} />
+          </Field>
+          <Field id="neighborhood" label="Barrio o vereda (opcional)" error={e.neighborhood?.message}>
+            <input id="neighborhood" className="input" {...register('neighborhood', { setValueAs: opcional })} />
+          </Field>
+        </>
+      )}
       <Field id="phone" label="Teléfono o celular" error={e.phone?.message}>
         <input id="phone" className="input" inputMode="tel" autoComplete="tel" {...register('phone')} />
       </Field>
@@ -147,26 +187,28 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       <Field id="openingHours" label="Horario en texto (opcional)" error={e.openingHours?.message} hint="Resumen corto, ej.: Lunes a sábado 7 a. m. a 8 p. m. El detalle va abajo.">
         <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
       </Field>
-      <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
-        <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
-      </Field>
+      {!enLinea && (
+        <Field id="website" label="Sitio web o red social (opcional)" error={e.website?.message} hint="Debe empezar por https://">
+          <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
+        </Field>
+      )}
       <div className="sm:col-span-2">
         <Field id="description" label="Describe tu negocio" error={e.description?.message} hint="Qué vendes o qué servicios ofreces, domicilios, medios de pago. Mínimo 30 caracteres.">
           <textarea id="description" rows={5} className="input" {...register('description')} />
         </Field>
       </div>
       <fieldset className="sm:col-span-2">
-        <legend className="text-base font-semibold text-selva-900">Horario por día</legend>
-        <p className="mb-3 text-sm text-pizarra">Con él mostramos &quot;Abierto ahora&quot; o &quot;Cerrado · abre a las…&quot; a los visitantes. Hora de Colombia.</p>
+        <legend className="text-base font-semibold text-selva-900">{enLinea ? 'Horario de atención (opcional)' : 'Horario por día'}</legend>
+        <p className="mb-3 text-sm text-pizarra">{enLinea ? 'Cuándo respondes mensajes, pedidos o llamadas. Hora de Colombia.' : 'Con él mostramos "Abierto ahora" o "Cerrado · abre a las…" a los visitantes. Hora de Colombia.'}</p>
         <Controller control={control} name="weeklyHours" render={({ field }) => <EditorHorario value={field.value} onChange={field.onChange} />} />
         {e.weeklyHours && <p className="field-error mt-2">Revisa el horario: {e.weeklyHours.message ?? 'hay una franja con apertura y cierre iguales o más de tres franjas en un día'}</p>}
       </fieldset>
-      <fieldset className="sm:col-span-2">
+      {!enLinea && <fieldset className="sm:col-span-2">
         <legend className="text-base font-semibold text-selva-900">Ubicación en el mapa (opcional)</legend>
         <p className="mb-3 text-sm text-pizarra">Los viajeros verán tu negocio en el mapa del municipio y podrán pedir cómo llegar.</p>
         <Controller control={control} name="location" render={({ field }) => <SelectorUbicacion value={field.value} onChange={field.onChange} municipio={municipio} />} />
         {e.location && <p className="field-error mt-2">La ubicación debe quedar dentro de Colombia.</p>}
-      </fieldset>
+      </fieldset>}
       {!editing && (
         <>
           <label className="flex items-start gap-3 text-sm sm:col-span-2">

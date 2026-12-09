@@ -183,3 +183,17 @@ test('pago a terceros: cuenta válida, Nequi exige celular y el plazo de reembol
   assert.equal(refundWindowClosesAt('MODERATE', start).toISOString(), '2027-01-09T20:00:00.000Z');
   assert.equal(refundWindowClosesAt('STRICT', start).toISOString(), '2027-01-03T20:00:00.000Z');
 });
+
+test('festivos de Colombia 2026 (Ley Emiliani y Pascua)', async () => {
+  const { festivosColombia, sumarDiasHabiles } = await import('./festivos');
+  const f = [...festivosColombia(2026)].sort();
+  assert.deepEqual(f, [
+    '2026-01-01', '2026-01-12', '2026-03-23', '2026-04-02', '2026-04-03', '2026-05-01', '2026-05-18', '2026-06-08',
+    '2026-06-15', '2026-06-29', '2026-07-20', '2026-08-07', '2026-08-17', '2026-10-12', '2026-11-02', '2026-11-16',
+    '2026-12-08', '2026-12-25',
+  ]);
+  // Radicado el miércoles 2 de diciembre de 2026 a mediodía: 15 días hábiles, saltando el 8 (festivo) → 24 de diciembre.
+  assert.equal(sumarDiasHabiles(new Date('2026-12-02T17:00:00Z'), 15), '2026-12-24');
+  // Radicado un viernes a las 11 p. m. de Colombia (sábado en UTC) cuenta desde el viernes.
+  assert.equal(sumarDiasHabiles(new Date('2026-12-05T04:00:00Z'), 1), '2026-12-07');
+});

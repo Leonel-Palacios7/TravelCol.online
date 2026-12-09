@@ -659,6 +659,7 @@ async function main() {
     await prisma.serviceAvailability.createMany({ data: slots, skipDuplicates: true });
   }
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
+  await seedDemoOnlineBusinesses(destIds, planIds);
   await seedDemoBusinessReviews();
   await seedDemoRooms();
   await seedDemoMedia();
@@ -950,3 +951,45 @@ main()
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
+
+/**
+ * Negocios en línea de demostración. Los dominios usan el TLD reservado .example (RFC 2606):
+ * no existen en internet, así que nadie llega a un sitio ajeno desde la demo.
+ */
+async function seedDemoOnlineBusinesses(destIds: Map<string, string>, planIds: Map<string, { id: string; priceCop: number }>) {
+  const owner = await prisma.user.findUnique({ where: { email: 'negocios.demo@travelcol.local' } });
+  if (!owner) return;
+  const cats = new Map((await prisma.businessCategory.findMany()).map((c) => [c.slug, c.id]));
+  const now = Date.now();
+  const DAY = 86_400_000;
+  const demo = [
+    { slug: 'demo-cafe-sasaima-en-casa', name: 'Café Sasaima en Casa (DEMO)', cat: 'cafeterias', dest: 'sasaima', plan: 'destacado', domain: 'cafe-sasaima.example', coverage: 'NACIONAL' as const, verified: true,
+      description: 'Café especial de fincas de Sasaima, tostado cada semana y enviado a todo el país. Suscripción mensual, molido a tu gusto y regalos corporativos.' },
+    { slug: 'demo-artesanias-gualiva', name: 'Artesanías del Gualivá (DEMO)', cat: 'artesanias-y-recuerdos', dest: 'villeta', plan: 'basico', domain: 'artesanias-gualiva.example', coverage: 'NACIONAL' as const, verified: true,
+      description: 'Tienda virtual de artesanos de Villeta y la región: tejidos, cerámica, panela en presentaciones de regalo y recuerdos hechos a mano.' },
+    { slug: 'demo-mercado-campesino-la-vega', name: 'Mercado Campesino La Vega a Domicilio (DEMO)', cat: 'fruterias-y-jugos', dest: 'la-vega', plan: 'basico', domain: 'mercadolavega.example', coverage: 'DEPARTAMENTO' as const, verified: false,
+      description: 'Pide por la web frutas, verduras y productos de finca de La Vega; los llevamos a tu casa o a tu finca en Cundinamarca.' },
+  ];
+  for (const d of demo) {
+    if (await prisma.business.findUnique({ where: { slug: d.slug } })) continue;
+    const plan = planIds.get(d.plan)!;
+    const periodStart = new Date(now - 10 * DAY);
+    const b = await prisma.business.create({
+      data: {
+        slug: d.slug, name: d.name, ownerId: owner.id, categoryId: cats.get(d.cat)!, destinationId: destIds.get(d.dest)!, planId: plan.id,
+        description: `${d.description}\n\nNegocio de DEMOSTRACIÓN para probar el directorio en línea: no es un comercio real.`,
+        address: 'Atención en línea', phone: '+573000000001', whatsapp: '+573000000001',
+        website: `https://${d.domain}`, isOnline: true, domain: d.domain, domainToken: `demo-${d.slug}`, onlineCoverage: d.coverage,
+        domainVerifiedAt: d.verified ? new Date(now - 5 * DAY) : null,
+        status: 'ACTIVE', isDemo: true, paidThrough: new Date(periodStart.getTime() + 30 * DAY),
+      },
+    });
+    await prisma.businessInvoice.create({
+      data: {
+        code: `NG-DEMOL${demo.indexOf(d)}`, businessId: b.id, planId: plan.id, amountCop: plan.priceCop,
+        periodStart, periodEnd: new Date(periodStart.getTime() + 30 * DAY), dueAt: new Date(periodStart.getTime() + 5 * DAY),
+        status: 'PAID', paidAt: new Date(periodStart.getTime() + DAY), paymentMethod: 'TRANSFERENCIA', paymentReference: 'DEMO-TRANSFERENCIA',
+      },
+    });
+  }
+}

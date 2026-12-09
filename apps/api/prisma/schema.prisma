@@ -136,6 +136,12 @@ enum LegalDocumentType {
   PROVIDER_TERMS
 }
 
+enum OnlineCoverage {
+  MUNICIPIO
+  DEPARTAMENTO
+  NACIONAL
+}
+
 enum PqrType {
   PETICION
   QUEJA
@@ -920,6 +926,14 @@ model Business {
   ratingAvg                 Decimal            @default(0) @map("rating_avg") @db.Decimal(3, 2)
   ratingCount               Int                @default(0) @map("rating_count")
   website                   String?            @db.VarChar(200)
+  /// Negocio que vende o atiende solo por internet (sin local abierto al público).
+  isOnline                  Boolean            @default(false) @map("is_online")
+  /// Dominio propio (sin www) tomado de website. Único: un dominio no se publica dos veces.
+  domain                    String?            @unique @db.VarChar(253)
+  /// Valor que el negocio publica en un registro TXT de su DNS para demostrar que el dominio es suyo.
+  domainToken               String?            @map("domain_token") @db.VarChar(64)
+  domainVerifiedAt          DateTime?          @map("domain_verified_at") @db.Timestamptz(3)
+  onlineCoverage            OnlineCoverage?    @map("online_coverage")
   status                    BusinessStatus     @default(PENDING_REVIEW)
   paidThrough               DateTime?          @map("paid_through") @db.Timestamptz(3)
   suspendedAt               DateTime?          @map("suspended_at") @db.Timestamptz(3)
@@ -962,6 +976,7 @@ model Business {
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
   @@index([status, paidThrough])
+  @@index([isOnline, status])
   @@map("businesses")
 }
 

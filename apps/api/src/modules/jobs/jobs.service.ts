@@ -122,6 +122,12 @@ export class JobsService {
     });
   }
 
+  /** Negocios en línea: quien quitó el registro TXT de su dominio pierde el sello. */
+  @Interval(24 * 3_600_000)
+  recheckDomains() {
+    return this.once('revisar-dominios', () => this.businesses.recheckDomains());
+  }
+
   /** Tiempo y tasa de respuesta de los negocios: las conversaciones sin respuesta envejecen y cuentan. */
   @Interval(6 * 3_600_000)
   responseMetrics() {

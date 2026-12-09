@@ -16,6 +16,7 @@ import { ReportarNegocio } from '@/components/confianza/ReportarNegocio';
 import { SelloVerificado } from '@/components/confianza/SelloVerificado';
 import { RegistrarVisto, VistosRecientes } from '@/components/negocios/VistosRecientes';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
+import { ChipEnLinea, Cobertura, SelloDominio } from '@/components/negocios/EnLinea';
 import { ResenaForm } from '@/components/negocios/ResenaForm';
 import { Resenas } from '@/components/negocios/Resenas';
 import { ResumenCalificacion } from '@/components/negocios/Estrellas';
@@ -95,7 +96,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
         data={[
           {
             '@context': 'https://schema.org',
-            '@type': TIPO_SCHEMA[b.category.slug] ?? 'LocalBusiness',
+            '@type': b.isOnline ? 'OnlineStore' : (TIPO_SCHEMA[b.category.slug] ?? 'LocalBusiness'),
             name: b.name,
             description: b.description,
             url: abs(`/negocios/${b.slug}`),
@@ -103,12 +104,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             telephone: tel,
             address: {
               '@type': 'PostalAddress',
-              streetAddress: b.address,
+              ...(b.isOnline ? {} : { streetAddress: b.address }),
               addressLocality: b.destination.name,
               addressRegion: b.destination.department,
               addressCountry: 'CO',
             },
             ...(b.website ? { sameAs: [b.website] } : {}),
+            ...(b.isOnline && b.onlineCoverage === 'NACIONAL' ? { areaServed: { '@type': 'Country', name: 'Colombia' } } : {}),
             ...(b.lodgingFromCop ? { priceRange: `Desde ${formatCOP(b.lodgingFromCop)} por noche` } : {}),
             ...(b.location ? { geo: { '@type': 'GeoCoordinates', latitude: b.location.lat, longitude: b.location.lng } } : {}),
             ...(b.weeklyHours?.length ? { openingHoursSpecification: hoursJsonLd(b.weeklyHours) } : {}),
@@ -137,6 +139,8 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
               </span>
               {b.verified && <SelloVerificado className="px-3 py-1" />}
+              {b.isOnline && <ChipEnLinea />}
+              {b.isOnline && b.domainVerified && <SelloDominio className="px-3 py-1" />}
               {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
               {b.isDemo && <DemoBadge />}
             </div>
@@ -215,7 +219,19 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
         <aside className="reveal" data-reveal="right">
           <div className="card space-y-4 p-6 lg:sticky lg:top-24">
-            <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />
+            {b.isOnline && b.website ? (
+              <>
+                <a href={b.website} target="_blank" rel="noopener sponsored" className="btn-miel w-full" data-testid="visitar-tienda">
+                  <Globe className="h-4 w-4" aria-hidden />Visitar {b.domain ?? 'la tienda en línea'}
+                </a>
+                <p className="-mt-2 text-center text-xs text-pizarra">
+                  {b.domainVerified ? 'Dominio verificado: el negocio demostró que este sitio es suyo.' : 'Dominio aún sin verificar.'} Las compras en su sitio son con el negocio.
+                </p>
+                <Cobertura value={b.onlineCoverage} className="text-sm" />
+              </>
+            ) : (
+              <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />
+            )}
             {b.lodgingFromCop && moduloActivo('hospedaje') && (
               <a href="#hospedaje" className="block rounded-xl bg-naranja-50 p-3 text-center ring-1 ring-naranja-200 transition hover:bg-naranja-100">
                 <span className="block text-xs text-pizarra">Habitaciones desde</span>
@@ -232,17 +248,24 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             )}
             <EscribirNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} responseMinutes={b.responseMinutes} responseRate={b.responseRate} />
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
-              <div className="flex gap-2">
-                <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" /></dt>
-                <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Ver en el mapa</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Cómo llegar</a></span></dd>
-              </div>
+              {b.isOnline ? (
+                <div className="flex gap-2">
+                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Origen" /></dt>
+                  <dd>Negocio en línea con origen en {b.destination.name}, {b.destination.department}</dd>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" /></dt>
+                  <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Ver en el mapa</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Cómo llegar</a></span></dd>
+                </div>
+              )}
               {b.openingHours && (
                 <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" /></dt><dd>{b.openingHours}{b.weeklyHours?.length ? <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">Ver por día</a> : null}</dd></div>
               )}
               {b.rntNumber && (
                 <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label="Registro Nacional de Turismo" /></dt><dd>RNT n.º {b.rntNumber}<span className="block text-xs text-pizarra">Registro Nacional de Turismo (Ley 2068 de 2020){b.rntVerified ? ' · verificado por TravelCol' : ''}</span></dd></div>
               )}
-              {b.website && (
+              {b.website && !b.isOnline && (
                 <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
               )}
             </dl>

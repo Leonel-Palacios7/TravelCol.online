@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { todayInBogota } from '@travelcol/contracts';
 import Link from 'next/link';
-import { List, Map as MapIcon, Store } from 'lucide-react';
+import { Globe, List, Map as MapIcon, Store } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, BusinessPin, BusinessPublic, DestinationRow, Paged } from '@/lib/types';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
@@ -166,6 +166,10 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
       </div>
 
       <section className="container-tc py-10">
+        <Link href="/negocios-en-linea" className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-anil-100/70 px-5 py-3 text-sm ring-1 ring-anil-500/20 transition hover:bg-anil-100" data-testid="banner-en-linea">
+          <span className="flex items-center gap-2 text-tinta"><Globe className="h-4 w-4 text-anil-700" aria-hidden />¿Compras desde lejos? Mira los <strong>negocios en línea</strong> de la región, con envíos a todo el país.</span>
+          <span className="font-semibold text-anil-700">Ver →</span>
+        </Link>
         <VistosRecientes className="mb-8" />
         <nav aria-label="Categorías de comercio" className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <Link href={link({ category: null, page: null })} className={cn('chip', !category && 'chip-activo')}>

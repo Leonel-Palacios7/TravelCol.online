@@ -8,6 +8,35 @@ export const SERVICE_DURATION_RANGES: Record<ServiceDuration, [number, number]> 
   'dia-completo': [361, 1440],
   'varios-dias': [1440, 60 * 24 * 15],
 };
+/** Hasta dónde vende o atiende un negocio en línea. */
+export const ONLINE_COVERAGE = ['MUNICIPIO', 'DEPARTAMENTO', 'NACIONAL'] as const;
+export type OnlineCoverage = (typeof ONLINE_COVERAGE)[number];
+export const ONLINE_COVERAGE_LABELS: Record<OnlineCoverage, string> = {
+  MUNICIPIO: 'Su municipio',
+  DEPARTAMENTO: 'Todo Cundinamarca',
+  NACIONAL: 'Todo Colombia',
+};
+
+/**
+ * Dominio (sin "www.") de una dirección https. Rechaza IP, localhost y nombres sin punto.
+ * Devuelve null si no sirve como dominio propio.
+ */
+export function dominioDe(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+    if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/.test(host)) return null;
+    return host;
+  } catch {
+    return null;
+  }
+}
+
+/** Registro TXT que el negocio publica en su DNS para demostrar que el dominio es suyo. */
+export const DOMAIN_TXT_PREFIX = 'travelcol-verificacion=';
+
 export const BUSINESS_SORTS = ['destacados', 'calificacion', 'nombre', 'recientes'] as const;
 /** Plazos sugeridos de pago del plan; también se acepta cualquier número de 1 a 48. */
 export const BILLING_TERMS = [1, 6, 12, 24, 36, 48] as const;

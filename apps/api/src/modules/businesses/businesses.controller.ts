@@ -122,6 +122,20 @@ export class MyBusinessesController {
     private readonly media: BusinessMediaService,
   ) {}
 
+  @Get(':id/domain')
+  @ApiOperation({ summary: 'Negocio en línea: registro TXT que demuestra que el dominio es suyo' })
+  domain(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.businesses.domainStatus(u, id);
+  }
+
+  @Post(':id/domain/verify')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Consulta el DNS del dominio y, si encuentra el registro TXT, lo marca como verificado' })
+  verifyDomain(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.businesses.verifyDomain(u, id);
+  }
+
   @Get(':id/media')
   listMedia(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
     return this.media.list(u.id, id);

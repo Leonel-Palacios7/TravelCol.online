@@ -188,3 +188,22 @@ Decisión de Leonel (7-dic-2026): **cada hotel elige** su política entre Flexib
 - Liquidación al hotel = cobrado − devuelto − costo de Wompi (restricción en la base de datos). Si la reserva ya se liquidó al hotel, el huésped no puede cancelar desde la app (debe escribir a Contacto): por eso se recomienda liquidar después de la llegada.
 
 **Pendiente antes de producción:** revisión jurídica de las políticas frente al Estatuto del Consumidor (Ley 1480 de 2011, derecho de retracto) y automatizar el reembolso con la API de Wompi.
+
+## Negocios en línea (con dominio propio)
+
+Tiendas que venden por internet desde la región, sin local abierto al público. Pagan **los mismos planes** que los negocios con local.
+
+- **Registro:** en *Publicar negocio* se elige "Vendo por internet con mi dominio" (o se entra con `/cuenta/negocios/nuevo?enLinea=1`). Pide la dirección de la tienda (`https://…`) y la cobertura de envíos (municipio, departamento o todo el país). No pide dirección física ni mapa.
+- **Dominio único:** dos negocios no pueden registrar el mismo dominio (409).
+- **Sello "Dominio verificado":** el dueño publica en su DNS un registro TXT `travelcol-verificacion=<token>` en `_travelcol.<dominio>` o en la raíz, y pulsa *Verificar* en su panel (`POST /me/businesses/:id/domain/verify`, máximo 10 por minuto). La API solo consulta DNS: no visita la página, así que no hay riesgo de SSRF.
+- **Revisión diaria:** el job `revisar-dominios` quita el sello si el registro desaparece. Un error de DNS no lo quita.
+- **Cambiar el dominio** borra el sello y genera un token nuevo.
+- **Público:** `/negocios-en-linea` (búsqueda, municipio de origen, "Solo dominio verificado", categorías). Los enlaces a la tienda llevan `rel="noopener sponsored"` y la ficha usa JSON-LD `OnlineStore`.
+- **Pruebas:** `DOMAIN_VERIFY_FAKE=found|missing` simula la consulta DNS (prohibido en producción). Los dominios de demostración usan `.example`.
+
+## Contacto y PQR
+
+- Cada solicitud recibe un **radicado** y la fecha límite de respuesta en **días hábiles colombianos** (festivos de la Ley Emiliani y Semana Santa incluidos): 15 días para peticiones, quejas, reclamos y sugerencias; 10 para consultas de datos personales (Ley 1581 de 2012).
+- El usuario recibe un correo con el radicado y el equipo una copia (a `EMPRESA_CORREO`, o a `ALERTAS_CORREO` si falta).
+- En `/contacto#consultar` cualquiera consulta el estado con radicado + correo (`POST /support/tickets/status`; si el correo no coincide responde 404, sin revelar que el radicado existe).
+- En *Admin → PQR* se ordenan por antigüedad y se marcan las vencidas.

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Crown, MapPin, MessageCircle, Sparkles } from 'lucide-react';
+import { Crown, Globe, MapPin, MessageCircle, Sparkles } from 'lucide-react';
+import { ChipEnLinea, Cobertura, SelloDominio } from './EnLinea';
 import { SelloVerificado } from '../confianza/SelloVerificado';
 import type { BusinessPublic } from '@/lib/types';
 import { fotoNegocio } from '@/lib/fotos';
@@ -51,13 +52,20 @@ export function BusinessCard({
               Destacado
             </span>
           )}
+          {b.isOnline && <ChipEnLinea />}
           {b.isDemo && <DemoBadge />}
         </div>
-        <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
-          <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {b.neighborhood ? `${b.neighborhood}, ` : ''}
-          {b.destination.name}
-        </p>
+        {b.isOnline && b.domain ? (
+          <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
+            <Globe className="h-3.5 w-3.5" aria-hidden />{b.domain}
+          </p>
+        ) : (
+          <p className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium text-white drop-shadow">
+            <MapPin className="h-3.5 w-3.5" aria-hidden />
+            {b.neighborhood ? `${b.neighborhood}, ` : ''}
+            {b.destination.name}
+          </p>
+        )}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-naranja-700">
@@ -70,10 +78,11 @@ export function BusinessCard({
         </h3>
         <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800 ring-1 ring-naranja-200" data-testid="municipio-negocio">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
+          {b.isOnline ? 'Desde ' : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {b.verified && <SelloVerificado />}
+          {b.isOnline && b.domainVerified && <SelloDominio />}
           <ResumenCalificacion rating={b.rating} />
           {b.whatsapp && (
             <span className="inline-flex items-center gap-1 text-xs text-selva-700">
@@ -87,8 +96,8 @@ export function BusinessCard({
             Desde <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> la noche
           </p>
         )}
-        <div className="mt-auto pt-4">
-          <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4">
+          {b.isOnline ? <Cobertura value={b.onlineCoverage} /> : <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />}
         </div>
       </div>
       {/* Encima del enlace que cubre la tarjeta. */}

@@ -34,3 +34,7 @@ export function formatPhone(phone: string | null | undefined) {
   const d = phone.replace(/^\+57/, '');
   return d.length === 10 ? `+57 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : phone;
 }
+
+const fechaLarga = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** Fecha civil YYYY-MM-DD (sin hora) en texto largo, sin correrse de día por la zona horaria. */
+export const formatFechaCivil = (ymd: string) => fechaLarga(`${ymd}T12:00:00-05:00`);

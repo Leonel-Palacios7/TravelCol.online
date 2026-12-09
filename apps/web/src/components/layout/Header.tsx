@@ -9,6 +9,7 @@ import { moduloActivo } from '@/lib/modulos';
 const NAV_TODO: Array<{ href: string; label: string; modulo?: 'experiencias' }> = [
   { href: '/destinos', label: 'Municipios' },
   { href: '/negocios', label: 'Comercios' },
+  { href: '/negocios-en-linea', label: 'En línea' },
   { href: '/experiencias', label: 'Experiencias', modulo: 'experiencias' as const },
   { href: '/para-negocios', label: 'Publica tu negocio' },
   { href: '/contacto', label: 'Contacto' },

@@ -4,13 +4,14 @@ import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
+import { dominioDe, isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
 import { mediaUrl } from '../catalog/catalog.mapper';
 import { saleEmail } from '../notifications/email-templates';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
-import { humanCode } from '../../common/crypto';
+import { humanCode, randomToken } from '../../common/crypto';
+import { DomainVerifier } from './domain-verifier';
 import { pageArgs } from '../../common/pagination';
 import { uniqueSlug } from '../../common/slug';
 import {
@@ -32,6 +33,7 @@ export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
   verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true, rntVerifiedAt: true,
+  isOnline: true, domain: true, domainVerifiedAt: true, onlineCoverage: true,
   media: { orderBy: { sortOrder: 'asc' }, take: 12, select: { id: true, storageKey: true, alt: true, credit: true } },
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
@@ -46,7 +48,7 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, media, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, domainVerifiedAt, media, ...rest } = b;
   const photos = media.map((m) => ({ id: m.id, url: mediaUrl(m.storageKey), alt: m.alt, credit: m.credit }));
   return {
     ...rest,
@@ -60,6 +62,8 @@ export function toPublicBusiness(b: PublicRow) {
     /** RNT verificado por la administración: muestra el sello y habilita la venta de habitaciones. */
     rntVerified: rntVerifiedAt != null,
     lodgingEnabled: b.category.supportsLodging && rntVerifiedAt != null,
+    /** El negocio demostró con un registro TXT de su DNS que el dominio es suyo. */
+    domainVerified: domainVerifiedAt != null,
   };
 }
 
@@ -71,6 +75,12 @@ function toBusinessData<T extends { weeklyHours?: unknown; location?: { lat: num
     ...(weeklyHours === undefined ? {} : { weeklyHours: weeklyHours === null ? Prisma.DbNull : (weeklyHours as Prisma.InputJsonValue) }),
     ...(location === undefined ? {} : { latitude: location?.lat ?? null, longitude: location?.lng ?? null }),
   };
+}
+
+/** Columnas de negocio en línea al registrar: dominio tomado de website y token de verificación. */
+function onlineData(input: { isOnline?: boolean; website?: string; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' }) {
+  if (!input.isOnline) return { isOnline: false, domain: null, domainToken: null, onlineCoverage: null };
+  return { isOnline: true, domain: dominioDe(input.website), domainToken: randomToken(18), onlineCoverage: input.onlineCoverage ?? 'NACIONAL' };
 }
 
 /**
@@ -88,6 +98,7 @@ export class BusinessesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly domains: DomainVerifier,
   ) {}
 
   // ------------------------------------------------------------------ Público
@@ -130,6 +141,8 @@ export class BusinessesService {
       ...PUBLISHABLE,
       id: disponibles ? { in: disponibles } : undefined,
       verifiedAt: q.verificado ? { not: null } : undefined,
+      isOnline: q.enLinea === '1' ? true : q.enLinea === '0' ? false : undefined,
+      domainVerifiedAt: q.dominio ? { not: null } : undefined,
       category: q.category ? { slug: q.category } : undefined,
       destination: q.destination ? { slug: q.destination } : undefined,
       whatsapp: q.whatsapp ? { not: null } : undefined,
@@ -139,6 +152,7 @@ export class BusinessesService {
             { name: { contains: q.q, mode: 'insensitive' } },
             { description: { contains: q.q, mode: 'insensitive' } },
             { neighborhood: { contains: q.q, mode: 'insensitive' } },
+            { domain: { contains: q.q.toLowerCase() } },
           ]
         : undefined,
     };
@@ -146,8 +160,8 @@ export class BusinessesService {
       q.orden === 'calificacion' ? [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { name: 'asc' }]
       : q.orden === 'nombre' ? [{ name: 'asc' }]
       : q.orden === 'recientes' ? [{ createdAt: 'desc' }]
-      // Planes destacados primero (Premium antes que Destacado); luego los más recientes.
-      : [{ plan: { isFeatured: 'desc' } }, { plan: { sortOrder: 'desc' } }, { createdAt: 'desc' }];
+      // Planes destacados primero (Premium antes que Destacado); en línea, dominio verificado antes; luego los más recientes.
+      : [{ plan: { isFeatured: 'desc' } }, { plan: { sortOrder: 'desc' } }, ...(q.enLinea === '1' ? [{ domainVerifiedAt: { sort: 'desc', nulls: 'last' } } as const] : []), { createdAt: 'desc' }];
 
     if (q.abierto) {
       // El horario es JSON por negocio: se filtra en memoria y luego se pagina sobre los ids abiertos.
@@ -208,9 +222,11 @@ export class BusinessesService {
     const cat = await this.assertRefs(input.categoryId, input.destinationId, input.planId);
     if (cat?.supportsLodging && !input.rntNumber) throw new BadRequestException(RNT_REQUIRED);
     const { acceptTerms: _accepted, ...fields } = input;
-    const data = toBusinessData(fields);
+    const online = onlineData(fields);
+    if (online.domain) await this.assertDomainFree(online.domain);
+    const data = toBusinessData({ ...fields, address: fields.address ?? 'Atención en línea', ...(fields.isOnline ? { location: null } : {}) });
     const business = await this.prisma.$transaction(async (tx) => {
-      const b = await tx.business.create({ data: { ...data, ownerId: user.id, slug: uniqueSlug(fields.name), status: 'PENDING_REVIEW' } });
+      const b = await tx.business.create({ data: { ...data, ...online, ownerId: user.id, slug: uniqueSlug(fields.name), status: 'PENDING_REVIEW' } });
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId } }, tx);
       await this.notifications.notifyAdmins({ type: 'BUSINESS_PENDING_REVIEW', title: 'Nuevo negocio por revisar', body: `${b.name} solicitó publicarse en el directorio.`, link: '/admin/negocios' }, tx);
       return b;
@@ -228,12 +244,76 @@ export class BusinessesService {
     if (category?.supportsLodging && !(input.rntNumber ?? b.rntNumber)) throw new BadRequestException(RNT_REQUIRED);
     // Si cambia el número de RNT, hay que volver a verificarlo antes de vender habitaciones.
     const rntChanged = input.rntNumber !== undefined && (input.rntNumber ?? null) !== b.rntNumber;
+    // En línea: exige dominio propio; si cambia el dominio, hay que volver a demostrar que es suyo.
+    const isOnline = input.isOnline ?? b.isOnline;
+    const website = input.website !== undefined ? input.website : b.website;
+    const domain = isOnline ? dominioDe(website) : null;
+    if (isOnline && !domain) throw new BadRequestException('Escribe la dirección de tu tienda en línea con tu dominio (https://tudominio.com)');
+    if (!isOnline && !(input.address ?? b.address)) throw new BadRequestException('Escribe la dirección del local');
+    if (domain && domain !== b.domain) await this.assertDomainFree(domain, id);
+    const domainData = domain === b.domain ? {} : { domain, domainToken: domain ? randomToken(18) : null, domainVerifiedAt: null };
+    const { address, ...resto } = input;
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: { ...toBusinessData(input), ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
+      await tx.business.update({ where: { id }, data: { ...toBusinessData(resto), ...(address ? { address } : {}), ...domainData, ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
       if (input.billingMonths && input.billingMonths !== b.billingMonths) await this.repriceOpenInvoices(tx, id, input.billingMonths);
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
     });
     return { ok: true };
+  }
+
+  private async assertDomainFree(domain: string, exceptId?: string) {
+    const taken = await this.prisma.business.findFirst({ where: { domain, ...(exceptId ? { NOT: { id: exceptId } } : {}) }, select: { id: true } });
+    if (taken) throw new ConflictException('Ese dominio ya está registrado en TravelCol. Si es tuyo, escríbenos desde Contacto.');
+  }
+
+  /** Instrucciones para demostrar que el dominio es del negocio (registro TXT en su DNS). */
+  async domainStatus(user: AuthUser, id: string) {
+    const b = await this.prisma.business.findUnique({ where: { id }, select: { ownerId: true, isOnline: true, domain: true, domainToken: true, domainVerifiedAt: true } });
+    if (!b || b.ownerId !== user.id) throw new NotFoundException('Negocio no encontrado');
+    if (!b.isOnline || !b.domain) throw new BadRequestException('Este negocio no está registrado como negocio en línea');
+    let token = b.domainToken;
+    if (!token) {
+      token = randomToken(18);
+      await this.prisma.business.update({ where: { id }, data: { domainToken: token } });
+    }
+    return { domain: b.domain, verified: b.domainVerifiedAt != null, verifiedAt: b.domainVerifiedAt, ...this.domains.instructions(b.domain, token) };
+  }
+
+  async verifyDomain(user: AuthUser, id: string) {
+    const status = await this.domainStatus(user, id);
+    if (status.verified) return status;
+    const ok = await this.domains.check(status.domain, status.txtValue);
+    if (!ok.found) {
+      throw new BadRequestException(
+        ok.error
+          ? `No pudimos consultar el DNS de ${status.domain} (${ok.error}). Inténtalo en unos minutos.`
+          : `Aún no vemos el registro TXT en ${status.domain}. Los cambios de DNS pueden tardar hasta 24 horas en verse.`,
+      );
+    }
+    const now = new Date();
+    await this.prisma.business.update({ where: { id }, data: { domainVerifiedAt: now } });
+    await this.audit.log({ actorId: user.id, action: 'BUSINESS_DOMAIN_VERIFIED', entityType: 'Business', entityId: id, metadata: { domain: status.domain } });
+    return { ...status, verified: true, verifiedAt: now };
+  }
+
+  /**
+   * Revisión periódica: si un negocio quitó el registro TXT (o el dominio cambió de dueño), pierde el
+   * sello. Un fallo de DNS no lo quita (solo la ausencia confirmada del registro).
+   */
+  async recheckDomains(limit = 200) {
+    const rows = await this.prisma.business.findMany({
+      where: { isOnline: true, domainVerifiedAt: { not: null }, domain: { not: null }, domainToken: { not: null } },
+      orderBy: { domainVerifiedAt: 'asc' }, take: limit, select: { id: true, ownerId: true, name: true, domain: true, domainToken: true },
+    });
+    let lost = 0;
+    for (const r of rows) {
+      const res = await this.domains.check(r.domain!, this.domains.instructions(r.domain!, r.domainToken!).txtValue);
+      if (res.found || res.error) continue;
+      await this.prisma.business.update({ where: { id: r.id }, data: { domainVerifiedAt: null } });
+      await this.notifications.notify({ userId: r.ownerId, type: 'BUSINESS_DOMAIN_LOST', title: 'Tu dominio dejó de estar verificado', body: `No encontramos el registro TXT de ${r.domain}. Vuelve a publicarlo para recuperar el sello.`, link: '/cuenta/negocios' });
+      lost++;
+    }
+    return lost;
   }
 
   /**
