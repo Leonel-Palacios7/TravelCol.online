@@ -4,3 +4,7 @@ e8d63ee029090558d73d5632241a78e5994ac685:tests/e2e/mfa.spec.ts:generic-api-key:1
 e8d63ee029090558d73d5632241a78e5994ac685:apps/api/test/integration/mfa.spec.ts:generic-api-key:107
 # Contraseña de prueba literal en el primer commit de comercios; desde el siguiente se genera en cada ejecución.
 9d379616b49ebff76a6fa29c99f824ddd92a62aa:tests/e2e/comercios.spec.ts:generic-api-key:40
+# Contraseñas de prueba literales en specs de integración (pedido 8-dic); son datos ficticios de bases desechables.
+23bf337e7ac16eb4563281713facbb27f599f8f1:apps/api/test/integration/pedido-9dic.spec.ts:generic-api-key:180
+23bf337e7ac16eb4563281713facbb27f599f8f1:apps/api/test/integration/auth-permissions.spec.ts:generic-api-key:14
+23bf337e7ac16eb4563281713facbb27f599f8f1:apps/api/test/integration/auth-permissions.spec.ts:generic-api-key:30

@@ -268,14 +268,24 @@ export function renderEmail(template: string, subject: string, payload: unknown,
 
 /** Versión en texto plano (clientes sin HTML y filtros antispam). */
 function toText(html: string) {
-  return html
+  let t = html
     .replace(/<head>[\s\S]*?<\/head>/i, '')
     .replace(/<div style="display:none[^>]*>[\s\S]*?<\/div>/i, '')
     .replace(/<\/(tr|p|h1|table)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/td>\s*<td[^>]*>/gi, ': ')
-    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, '$2 ($1)')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, '$2 ($1)');
+  // Quita etiquetas hasta que no quede ninguna (evita restos como "<scr<script>ipt>").
+  let prev: string;
+  do {
+    prev = t;
+    t = t.replace(/<[^>]*>/g, '');
+  } while (t !== prev);
+  // Decodifica entidades en una sola pasada, sin reinterpretar el resultado.
+  // Los signos < y > se dejan como texto inocuo: es la parte text/plain del correo.
+  return t
+    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_m, e: string) => TEXT_ENTITIES[e] ?? '')
     .split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 }
+
+const TEXT_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '‹', gt: '›', quot: '"', '#39': "'" };
