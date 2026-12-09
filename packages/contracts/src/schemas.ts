@@ -11,6 +11,7 @@ import {
   BUSINESS_PAYMENT_METHODS,
   BUSINESS_STATUSES,
   BUSINESS_INVOICE_STATUSES,
+  MAX_BILLING_MONTHS,
 } from './enums';
 
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -45,7 +46,8 @@ export const registerSchema = z
     fullName: trimmed(3, 120),
     email,
     password: passwordSchema,
-    phone: colombianPhone.optional(),
+    /** Celular obligatorio al registrarse; se puede cambiar después en el perfil. */
+    phone: z.string({ message: 'Escribe tu celular' }).trim().min(1, 'Escribe tu celular').pipe(colombianPhone),
     acceptTerms: z.literal(true, { message: 'Debes aceptar los términos y la política de privacidad' }),
     marketingOptIn: z.boolean().default(false),
   })
@@ -129,7 +131,16 @@ export const serviceSearchSchema = z
     maxPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
     date: z.iso.date().optional(),
     participants: z.coerce.number().int().min(1).max(50).optional(),
-    sort: z.enum(['relevance', 'price_asc', 'price_desc', 'newest']).default('relevance'),
+    /** Duración: corta (hasta 2 h), media (2 a 4 h) o larga (más de 4 h). */
+    duration: z.enum(['short', 'medium', 'long']).optional(),
+    cancellation: z.enum(['FLEXIBLE', 'MODERATE', 'STRICT']).optional(),
+    /** Solo experiencias con descuento vigente. */
+    deals: z.enum(['1']).optional(),
+    /** Aptas para niños: sin edad mínima o desde 12 años o menos. */
+    kids: z.enum(['1']).optional(),
+    /** Solo de anfitriones con RNT verificado. */
+    rnt: z.enum(['1']).optional(),
+    sort: z.enum(['relevance', 'price_asc', 'price_desc', 'newest', 'duration_asc', 'discount']).default('relevance'),
     page: z.coerce.number().int().min(1).max(500).default(1),
     pageSize: z.coerce.number().int().min(1).max(48).default(12),
   })
@@ -275,6 +286,8 @@ const businessFields = {
   categoryId: z.uuid(),
   destinationId: z.uuid(),
   planId: z.uuid(),
+  /** Meses por cuota: 1, 6, 12, 24, 36, 48 o la cantidad que elija (máximo 60). */
+  billingMonths: z.coerce.number().int('Escribe un número entero de meses').min(1, 'Mínimo 1 mes').max(MAX_BILLING_MONTHS, `Máximo ${MAX_BILLING_MONTHS} meses`).optional(),
   description: trimmed(30, 2000),
   address: trimmed(5, 200),
   neighborhood: optionalText(2, 120),
@@ -373,6 +386,15 @@ export const invoicePaySchema = z
     notes: optionalText(3, 500),
   })
   .strict();
+/** Ajuste manual de la administración: suma (positivo) o resta (negativo) meses de cobertura. */
+export const planMonthsAdjustSchema = z
+  .object({
+    months: z.coerce.number().int().min(-60).max(60).refine((n) => n !== 0, 'Escribe cuántos meses sumar o restar'),
+    reason: trimmed(5, 500),
+  })
+  .strict();
+export type PlanMonthsAdjustInput = z.input<typeof planMonthsAdjustSchema>;
+
 export const invoiceVoidSchema = z.object({ reason: trimmed(5, 500) }).strict();
 
 // ---------- Contacto / PQR ----------

@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 type SP = Record<string, string | string[] | undefined>;
-const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date', 'participants', 'sort', 'page'] as const;
+const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date', 'participants', 'duration', 'cancellation', 'deals', 'kids', 'rnt', 'sort', 'page'] as const;
+const val = (sp: SP, k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -73,7 +74,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
         <div className="flex flex-col gap-4 lg:flex-row">
           <aside className="lg:w-60 lg:shrink-0" aria-label="Filtros">
             <form action="/experiencias" className="card space-y-4 p-5">
-              {(['destination', 'category', 'date', 'participants'] as const).map((k) =>
+              {(['date', 'participants'] as const).map((k) =>
                 typeof sp[k] === 'string' && sp[k] ? <input key={k} type="hidden" name={k} value={sp[k] as string} /> : null,
               )}
               <div>
@@ -88,12 +89,55 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                 </div>
               </fieldset>
               <div>
+                <label htmlFor="f-destination" className="label">Municipio</label>
+                <select id="f-destination" name="destination" defaultValue={val(sp, 'destination')} className="input">
+                  <option value="">Todos</option>
+                  {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="f-category" className="label">Tipo de experiencia</label>
+                <select id="f-category" name="category" defaultValue={val(sp, 'category')} className="input">
+                  <option value="">Todas</option>
+                  {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </select>
+              </div>
+              <fieldset>
+                <legend className="label">Duración</legend>
+                <div className="grid gap-1.5 text-sm">
+                  {([['', 'Cualquiera'], ['short', 'Hasta 2 h'], ['medium', '2 a 4 h'], ['long', 'Más de 4 h']] as const).map(([v, t]) => (
+                    <label key={v || 'todas'} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 ring-1 ring-selva-900/10 has-checked:bg-naranja-50 has-checked:ring-naranja-500">
+                      <input type="radio" name="duration" value={v} defaultChecked={val(sp, 'duration') === v} className="accent-naranja-600" />{t}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor="f-cancel" className="label">Cancelación</label>
+                <select id="f-cancel" name="cancellation" defaultValue={val(sp, 'cancellation')} className="input">
+                  <option value="">Cualquiera</option>
+                  <option value="FLEXIBLE">Flexible</option>
+                  <option value="MODERATE">Moderada</option>
+                  <option value="STRICT">Estricta</option>
+                </select>
+              </div>
+              <fieldset className="space-y-2 text-sm">
+                <legend className="label">Solo mostrar</legend>
+                {([['deals', 'Con descuento'], ['kids', 'Aptas para niños'], ['rnt', 'Anfitrión con RNT verificado']] as const).map(([k, t]) => (
+                  <label key={k} className="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" name={k} value="1" defaultChecked={val(sp, k) === '1'} className="h-4 w-4 accent-naranja-600" />{t}
+                  </label>
+                ))}
+              </fieldset>
+              <div>
                 <label htmlFor="sort" className="label">Ordenar por</label>
                 <select id="sort" name="sort" defaultValue={sort} className="input">
                   <option value="relevance">Recomendadas</option>
                   <option value="price_asc">Menor precio</option>
                   <option value="price_desc">Mayor precio</option>
                   <option value="newest">Más recientes</option>
+                  <option value="discount">Mayor descuento</option>
+                  <option value="duration_asc">Más cortas primero</option>
                 </select>
               </div>
               <button className="btn-primary w-full" type="submit">Aplicar filtros</button>

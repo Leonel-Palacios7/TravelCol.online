@@ -43,7 +43,7 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
             <li key={c.id}>
               <Link href={`/cuenta/mensajes/${c.id}`} className={cn('flex items-center gap-3 p-4 transition hover:bg-arena', c.unread && 'bg-naranja-50/60')}>
                 <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full">
-                  <Foto foto={fotoNegocio(c.business.categorySlug)} sizes="48px" />
+                  <Foto foto={fotoNegocio(c.business.categorySlug, c.business.slug)} sizes="48px" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">

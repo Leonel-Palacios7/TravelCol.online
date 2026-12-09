@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Foto } from '@/components/ui/Foto';
-import { FOTOS } from '@/lib/fotos';
+import { todasLasFotos } from '@/lib/fotos';
 
 export const metadata: Metadata = {
   title: 'Créditos de fotografías',
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function CreditosPage() {
-  const fotos = Object.values(FOTOS);
+  const fotos = todasLasFotos();
   return (
     <>
       <PageHeader eyebrow="Gracias" title="Créditos de fotografías">

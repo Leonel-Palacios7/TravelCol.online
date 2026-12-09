@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   adminBusinessListSchema, adminBusinessReviewSchema, adminBusinessStatusSchema, adminInvoiceListSchema, businessCreateSchema,
   businessSearchSchema, businessUpdateSchema, invoicePaySchema, invoiceVoidSchema, businessMapSchema, businessReviewCreateSchema,
-  adminBusinessReviewListSchema, reviewModerationSchema,
+  adminBusinessReviewListSchema, reviewModerationSchema, planMonthsAdjustSchema,
 } from '@travelcol/contracts';
 import { AuthUser, ClientIp, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
@@ -15,6 +15,7 @@ import { BusinessesService } from './businesses.service';
 import { BusinessDiscoveryService, MAX_REVIEW_PHOTOS } from './business-discovery.service';
 
 const uuid = new ParseUUIDPipe();
+const paypalCaptureSchema = z.object({ orderId: z.string().regex(/^[A-Z0-9]{5,40}$/) }).strict();
 const reviewPageSchema = z.object({ page: z.coerce.number().int().min(1).max(500).default(1), pageSize: z.coerce.number().int().min(1).max(30).default(10) }).strict();
 
 /** Directorio público: solo negocios al día con su suscripción (estado ACTIVE). */
@@ -136,6 +137,21 @@ export class MyBusinessesController {
     return this.businesses.invoiceCheckout(u, invoiceId);
   }
 
+  @Post('invoices/:invoiceId/paypal')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Crea una orden de PayPal para pagar una cuota; devuelve el enlace de aprobación' })
+  paypal(@CurrentUser() u: AuthUser, @Param('invoiceId', uuid) invoiceId: string) {
+    return this.businesses.invoicePaypal(u, invoiceId);
+  }
+
+  @Post('invoices/paypal/capture')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Captura en el servidor la orden aprobada en PayPal y registra el pago si el importe coincide' })
+  @ApiZodBody(paypalCaptureSchema)
+  paypalCapture(@CurrentUser() u: AuthUser, @Body(new ZodPipe(paypalCaptureSchema)) b: z.output<typeof paypalCaptureSchema>) {
+    return this.businesses.capturePaypal(u, b.orderId);
+  }
+
   @Patch(':id')
   @ApiZodBody(businessUpdateSchema)
   update(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(businessUpdateSchema)) b: z.output<typeof businessUpdateSchema>) {
@@ -181,6 +197,20 @@ export class AdminBusinessesController {
   @ApiZodBody(adminBusinessStatusSchema)
   status(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(adminBusinessStatusSchema)) b: z.output<typeof adminBusinessStatusSchema>) {
     return this.businesses.setStatus(u, id, b.status, b.reason);
+  }
+
+  @Roles('ADMIN')
+  @Post('businesses/:id/months')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Suma (positivo) o resta (negativo) meses de publicación pagada, con motivo' })
+  @ApiZodBody(planMonthsAdjustSchema)
+  adjustMonths(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Body(new ZodPipe(planMonthsAdjustSchema)) b: z.output<typeof planMonthsAdjustSchema>) {
+    return this.businesses.adjustMonths(u, id, b);
+  }
+
+  @Get('businesses/:id/months')
+  monthAdjustments(@Param('id', uuid) id: string) {
+    return this.businesses.planAdjustments(id);
   }
 
   @Get('business-invoices')

@@ -9,6 +9,8 @@ import { redirectToWompi } from '@/lib/wompi';
 import { formatCOP } from '@/lib/format';
 import type { LodgingCancellation, LodgingRoomPublic } from '@/lib/types';
 import { cn } from '@/lib/cn';
+import { Foto } from '@/components/ui/Foto';
+import { fotoHabitacion } from '@/lib/fotos';
 
 interface Props {
   slug: string;
@@ -115,8 +117,11 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
           const disponible = !!q?.bookable;
           return (
             <li key={r.id} className={cn('rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 transition', elegida?.id === r.id ? 'ring-2 ring-naranja-500' : 'ring-selva-900/5')} data-testid="habitacion">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-selva-50 md:aspect-[4/3] md:w-40">
+                  <Foto foto={fotoHabitacion(r.id)} alt={`Foto de referencia: ${r.name}`} sizes="(min-width: 768px) 160px, 100vw" />
+                </div>
+                <div className="min-w-0 flex-1">
                   <h3 className="flex items-center gap-2 text-lg font-semibold text-selva-900"><BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}</h3>
                   <p className="mt-1 text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} {r.maxGuests === 1 ? 'huésped' : 'huéspedes'}</p>
                   <p className="mt-2 text-sm text-tinta/90">{r.description}</p>
@@ -130,7 +135,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                     </ul>
                   )}
                 </div>
-                <div className="shrink-0 text-left sm:w-52 sm:text-right">
+                <div className="shrink-0 text-left md:w-48 md:text-right">
                   {q ? (
                     <>
                       <p className="text-2xl font-bold text-selva-900">{formatCOP(q.totalCop)}</p>

@@ -201,7 +201,7 @@ export function RegisterForm() {
       onSubmit={handleSubmit(async (v) => {
         setError(null);
         try {
-          await api<SessionUserDto>('/auth/register', { body: { ...v, phone: v.phone || undefined } });
+          await api<SessionUserDto>('/auth/register', { body: v });
           router.push(safeNext(sp.get('next'), destinoTras));
           router.refresh();
         } catch (err) {
@@ -234,8 +234,8 @@ export function RegisterForm() {
       <Field id="email" label="Correo electrónico" error={e.email?.message}>
         <ConIcono icon={Mail}><input id="email" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" className="input pl-10" aria-invalid={!!e.email} {...register('email')} /></ConIcono>
       </Field>
-      <Field id="phone" label="Celular (opcional)" error={e.phone?.message}>
-        <ConIcono icon={Phone}><input id="phone" type="tel" autoComplete="tel" placeholder="300 123 4567" className="input pl-10" aria-invalid={!!e.phone} {...register('phone', { setValueAs: (v: string) => (v ? v : undefined) })} /></ConIcono>
+      <Field id="phone" label="Celular" error={e.phone?.message} hint="Lo usamos para avisarte de tus reservas. Puedes cambiarlo luego en tu perfil.">
+        <ConIcono icon={Phone}><input id="phone" type="tel" autoComplete="tel" placeholder="300 123 4567" className="input pl-10" aria-invalid={!!e.phone} required inputMode="tel" {...register('phone')} /></ConIcono>
       </Field>
       <Field id="password" label="Contraseña" error={e.password?.message} hint="Mínimo 10 caracteres, con letras y números.">
         <ClaveInput id="password" autoComplete="new-password" invalid={!!e.password} {...register('password')} />

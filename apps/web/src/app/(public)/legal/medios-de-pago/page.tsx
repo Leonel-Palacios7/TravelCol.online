@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AlertTriangle, Check, CreditCard, KeyRound, Landmark, Lock, ShieldCheck, Smartphone, Undo2, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Check, CreditCard, Globe, KeyRound, Landmark, Lock, ShieldCheck, Smartphone, Undo2, Wallet, X } from 'lucide-react';
 import { migasJsonLd } from '@/lib/seo';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LegalLayout } from '@/components/legal/LegalNav';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export const metadata: Metadata = {
-  title: 'Medios de pago: PSE, Nequi, Daviplata y tarjetas',
+  title: 'Medios de pago: PSE, Nequi, Daviplata, tarjetas y PayPal',
   description:
-    'Cómo pagas en TravelCol.online con Wompi: PSE, Nequi, Daviplata y tarjetas débito y crédito. Seguridad, normas colombianas, reversión del pago, 4x1000 y consejos contra el fraude.',
+    'Cómo pagas en TravelCol.online con Wompi: PSE, Nequi, Daviplata, tarjetas débito y crédito, y PayPal para planes de negocios. Seguridad, normas colombianas, reversión del pago, 4x1000 y consejos contra el fraude.',
   alternates: { canonical: '/legal/medios-de-pago' },
 };
 
@@ -46,6 +46,14 @@ const MEDIOS = [
     pros: ['Puedes diferir a cuotas con tarjeta de crédito', 'Aceptada para viajeros extranjeros', 'Protección de reversión y contracargos'],
     contras: ['La crédito genera intereses si difieres', 'Tu banco puede bloquear compras en línea por seguridad', 'La débito puede tener 4x1000 si tu cuenta no está marcada como exenta'],
   },
+  {
+    icon: Globe,
+    nombre: 'PayPal',
+    que: 'Billetera internacional de PayPal. En TravelCol está disponible para pagar los planes de los negocios; el cobro se hace en dólares (USD) convertidos desde el precio en pesos con la tasa que se muestra antes de pagar. PayPal es una empresa extranjera: no es una entidad vigilada por la Superintendencia Financiera de Colombia.',
+    como: 'Eliges «Pagar con PayPal», inicias sesión en PayPal y apruebas el pago; al volver, nuestro servidor confirma con PayPal el importe antes de registrar tu pago.',
+    pros: ['Útil si tienes saldo o tarjetas guardadas en PayPal', 'No compartes los datos de tu tarjeta con TravelCol', 'Programa de protección al comprador de PayPal'],
+    contras: ['Cobro en dólares: tu banco puede aplicar tasa de cambio y comisiones', 'Las disputas se tramitan con PayPal y sus condiciones', 'Por ahora no está disponible para reservas de experiencias ni hospedaje'],
+  },
 ];
 
 const NORMAS = [
@@ -55,6 +63,7 @@ const NORMAS = [
   ['Decreto 2555 de 2010', 'Regula a las entidades financieras y los depósitos de bajo monto como Nequi y Daviplata.'],
   ['Decreto 1692 de 2020', 'Regula los sistemas de pago de bajo valor y las actividades de adquirencia y de pasarelas de pago.'],
   ['Estatuto Tributario, art. 879', 'Las cuentas y depósitos de bajo monto están exentos del gravamen a los movimientos financieros (4x1000) hasta 65 UVT al mes.'],
+  ['Régimen cambiario (Ley 9 de 1991 y normas del Banco de la República)', 'Los pagos en moneda extranjera, como los de PayPal en dólares, se rigen por el régimen cambiario; tu banco liquida la conversión a pesos.'],
   ['Ley 1581 de 2012', 'Tus datos de pago son datos personales: solo se usan para procesar el pago y con medidas de seguridad.'],
 ];
 

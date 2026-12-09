@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CreditCard, Headset, Landmark, Lock, Mail, MapPin, Smartphone, Store, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CreditCard, Globe, Headset, Landmark, Lock, Mail, MapPin, Smartphone, Store, Wallet } from 'lucide-react';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
@@ -53,6 +53,7 @@ const PAGOS = [
   { icon: Smartphone, texto: 'Nequi' },
   { icon: Wallet, texto: 'Daviplata' },
   { icon: CreditCard, texto: 'Tarjetas' },
+  { icon: Globe, texto: 'PayPal' },
 ];
 
 const GARANTIAS = [
@@ -125,7 +126,7 @@ export function Footer() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-white/55">Procesados por Wompi (Grupo Bancolombia). PSE es operado por ACH Colombia.</p>
+              <p className="mt-2 text-xs text-white/55">Procesados por Wompi (Grupo Bancolombia); PSE es operado por ACH Colombia. PayPal, para planes de negocios.</p>
             </div>
           </div>
 

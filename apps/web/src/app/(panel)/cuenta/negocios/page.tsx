@@ -9,6 +9,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormAlert } from '@/components/forms/Field';
 import { PayInvoiceButton } from '@/components/negocios/PayInvoiceButton';
+import { PayPalInvoiceButton, PayPalRetorno } from '@/components/negocios/PayPalInvoice';
+import { Suspense } from 'react';
 import { AutoRefresh } from '@/components/negocios/AutoRefresh';
 
 const ABIERTA = new Set(['PENDING', 'OVERDUE']);
@@ -33,6 +35,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
       <PanelTitle title="Mis negocios" actions={<Link href="/cuenta/negocios/nuevo" className="btn-primary">Registrar negocio</Link>}>
         Publica tu comercio en el directorio con una mensualidad fija. <Link href="/para-negocios" className="text-naranja-700 hover:underline">Planes y reglas de pago</Link>
       </PanelTitle>
+      <Suspense><PayPalRetorno /></Suspense>
       <AutoRefresh active={esperando} />
       {sp.registrado && <div className="mb-4"><FormAlert kind="success">Recibimos tu negocio. Lo revisaremos y te avisaremos por notificación.</FormAlert></div>}
       {cuotaRetorno && (
@@ -78,13 +81,17 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                         <tr key={i.id} className="border-t border-selva-900/5">
                           <td className="py-2 pr-3 font-mono text-xs">{i.code}</td>
                           <td className="pr-3">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
-                          <td className="pr-3 font-semibold">{formatCOP(i.amountCop)}</td>
+                          <td className="pr-3 font-semibold">
+                            {formatCOP(i.amountCop)}
+                            {(i.months ?? 1) > 1 && <span className="block text-xs font-normal text-pizarra">{i.months} meses</span>}
+                            {(i.bonusMonths ?? 0) > 0 && <span className="block text-xs font-semibold text-naranja-700">+{i.bonusMonths} de regalo</span>}
+                          </td>
                           <td className="pr-3">{formatDate(i.dueAt)}</td>
                           <td className="pr-3">
                             <StatusBadge status={i.status} kind="invoice" />
                             {i.paymentMethod && <span className="ml-1 text-xs text-pizarra">{(LABELS.businessPaymentMethod as Record<string, string>)[i.paymentMethod]}</span>}
                           </td>
-                          <td className="py-2 text-right">{ABIERTA.has(i.status) && <PayInvoiceButton invoiceId={i.id} small />}</td>
+                          <td className="py-2 text-right">{ABIERTA.has(i.status) && <div className="flex flex-col items-end gap-1.5"><PayInvoiceButton invoiceId={i.id} small /><PayPalInvoiceButton invoiceId={i.id} /></div>}</td>
                         </tr>
                       ))}
                     </tbody>

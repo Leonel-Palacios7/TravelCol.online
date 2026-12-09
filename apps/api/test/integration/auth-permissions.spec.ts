@@ -11,7 +11,7 @@ describe('Identidad', () => {
   it('registra un turista, crea sesión en cookie HttpOnly y registra consentimiento', async () => {
     const c = await new Client(ctx.app).init();
     const email = `nuevo-${Date.now()}@prueba.test`;
-    const res = await c.post('/auth/register', { fullName: 'Ana Gómez', email, password: 'Segura-12345', acceptTerms: true });
+    const res = await c.post('/auth/register', { fullName: 'Ana Gómez', email, password: 'Segura-12345', acceptTerms: true, phone: '3001234567' });
     expect(res.status).toBe(201);
     expect(res.body.role).toBe('TOURIST');
     const cookie = String(res.headers['set-cookie']);

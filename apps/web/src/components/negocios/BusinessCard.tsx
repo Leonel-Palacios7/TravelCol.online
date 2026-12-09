@@ -19,7 +19,7 @@ export function BusinessCard({
   business: BusinessPublic;
   prioridad?: boolean;
 }) {
-  const foto = fotoNegocio(b.category.slug);
+  const foto = fotoNegocio(b.category.slug, b.slug);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">

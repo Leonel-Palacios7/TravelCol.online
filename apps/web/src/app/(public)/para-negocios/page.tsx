@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CalculadoraPlanes } from '@/components/planes/CalculadoraPlanes';
 import { BadgePercent, BellRing, CalendarClock, Check, CreditCard, Crown, Eye, FileCheck2, Gem, Lock, PauseCircle, RefreshCcw, Sparkles, Store, Unlock, Wallet } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, PlanRow } from '@/lib/types';
@@ -105,7 +106,7 @@ export default async function ParaNegociosPage() {
 
       <section id="planes" className="container-tc scroll-mt-24 py-16">
         <h2 className="reveal text-center text-3xl font-bold text-selva-900">Planes mensuales</h2>
-        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">Precios en pesos colombianos por mes. Sin permanencia: cambias de plan o cancelas cuando quieras y el cambio aplica desde la siguiente cuota.</p>
+        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">Precios en pesos colombianos por mes. Paga por 1, 6, 12, 24, 36, 48 meses o los que quieras. Sin permanencia, y si es tu primer negocio te regalamos un mes.</p>
         <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
           {plans.map((p, i) => {
             const premium = p.slug === 'premium';
@@ -166,6 +167,7 @@ export default async function ParaNegociosPage() {
             );
           })}
         </div>
+        <CalculadoraPlanes plans={plans.map((p) => ({ slug: p.slug, name: p.name, priceCop: p.priceCop }))} />
       </section>
 
       <section className="bg-arena py-16" aria-labelledby="garantias">

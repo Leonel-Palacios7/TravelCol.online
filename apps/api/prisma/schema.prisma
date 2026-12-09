@@ -923,6 +923,8 @@ model Business {
   verifiedAt                DateTime?          @map("verified_at") @db.Timestamptz(3)
   /// Política de cancelación de sus reservas de hospedaje (elige el hotel).
   lodgingCancellationPolicy CancellationPolicy @default(MODERATE) @map("lodging_cancellation_policy")
+  /// Cuántos meses paga en cada cuota (1 a 60): 1, 6, 12, 24, 36, 48 o la cantidad que elija.
+  billingMonths             Int                @default(1) @map("billing_months") @db.SmallInt
   /// Últimos 90 días: % de conversaciones respondidas en 24 h y mediana en minutos de la primera respuesta.
   responseRate              Int?               @map("response_rate")
   responseMinutes           Int?               @map("response_minutes")
@@ -941,6 +943,7 @@ model Business {
   conversations    BusinessConversation[]
   verificationDocs BusinessVerificationDoc[]
   reports          BusinessReport[]
+  planAdjustments  BusinessPlanAdjustment[]
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
@@ -958,6 +961,10 @@ model BusinessInvoice {
   periodStart      DateTime              @map("period_start") @db.Timestamptz(3)
   periodEnd        DateTime              @map("period_end") @db.Timestamptz(3)
   amountCop        Int                   @map("amount_cop")
+  /// Meses que paga esta cuota (amount = precio del plan × months).
+  months           Int                   @default(1) @db.SmallInt
+  /// Meses de regalo que suma la cuota (p. ej. 1 mes de bienvenida para negocios nuevos).
+  bonusMonths      Int                   @default(0) @map("bonus_months") @db.SmallInt
   dueAt            DateTime              @map("due_at") @db.Timestamptz(3)
   status           BusinessInvoiceStatus @default(PENDING)
   paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
@@ -975,6 +982,24 @@ model BusinessInvoice {
   @@index([status, dueAt])
   @@index([businessId, createdAt])
   @@map("business_invoices")
+}
+
+/// Ajuste manual de la cobertura del plan hecho por la administración: suma o resta meses
+/// (p. ej. una cortesía o la corrección de un error). Queda la fecha antes y después.
+model BusinessPlanAdjustment {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  months      Int      @db.SmallInt
+  reason      String   @db.VarChar(500)
+  actorId     String   @map("actor_id") @db.Uuid
+  paidBefore  DateTime? @map("paid_before") @db.Timestamptz(3)
+  paidAfter   DateTime @map("paid_after") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@map("business_plan_adjustments")
 }
 
 /// Intento de pago de una cuota con el enlace de Wompi (Web Checkout). Se confirma solo por

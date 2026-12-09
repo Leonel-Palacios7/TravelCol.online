@@ -71,13 +71,14 @@ export interface BusinessPublic {
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
 export interface InvoiceRow {
   id: string; code: string; periodStart: string; periodEnd: string; amountCop: number; dueAt: string; status: string;
+  months?: number; bonusMonths?: number;
   paidAt: string | null; paymentMethod: string | null; paymentReference: string | null; notes: string | null;
 }
 export interface MyBusiness {
   id: string; slug: string; name: string; status: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
-  categoryId: string; destinationId: string; planId: string;
+  categoryId: string; destinationId: string; planId: string; billingMonths: number;
   paidThrough: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
@@ -85,6 +86,7 @@ export interface MyBusiness {
 }
 export interface AdminBusinessRow {
   id: string; slug: string; name: string; status: string; paidThrough: string | null; createdAt: string; isDemo: boolean; description: string;
+  billingMonths: number;
   owner: { fullName: string; email: string }; category: { name: string }; plan: { name: string; priceCop: number }; _count: { invoices: number };
 }
 export interface AdminInvoiceRow extends InvoiceRow {

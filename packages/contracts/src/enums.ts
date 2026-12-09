@@ -47,7 +47,16 @@ export const BUSINESS_INVOICE_STATUSES = ['PENDING', 'PAID', 'OVERDUE', 'VOID'] 
 export type BusinessInvoiceStatus = (typeof BUSINESS_INVOICE_STATUSES)[number];
 
 /** Medios con los que la administración registra el pago de una cuota. */
-export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'WOMPI', 'OTRO'] as const;
+export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'WOMPI', 'PAYPAL', 'OTRO'] as const;
+
+/** Duraciones sugeridas para pagar el plan (meses); también se puede escribir otra cantidad. */
+export const BILLING_MONTH_OPTIONS = [1, 6, 12, 24, 36, 48] as const;
+export const MAX_BILLING_MONTHS = 60;
+/** Regalo de bienvenida: meses extra en la primera cuota pagada de un negocio nuevo. */
+export const WELCOME_BONUS_MONTHS = 1;
+
+/** "1 mes", "12 meses". */
+export const mesesTexto = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'}`;
 export type BusinessPaymentMethod = (typeof BUSINESS_PAYMENT_METHODS)[number];
 
 export const LABELS = {
@@ -114,6 +123,7 @@ export const LABELS = {
     TRANSFERENCIA: 'Transferencia bancaria',
     EFECTIVO: 'Efectivo',
     WOMPI: 'Wompi (enlace de pago)',
+    PAYPAL: 'PayPal',
     OTRO: 'Otro',
   } satisfies Record<BusinessPaymentMethod, string>,
   pqrType: {

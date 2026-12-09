@@ -86,10 +86,109 @@ export const FOTO_NEGOCIO: Record<string, Foto> = {
   'otros-negocios': FOTOS.comercio,
 };
 
-export function fotoNegocio(categoria: string): Foto {
-  return FOTO_NEGOCIO[categoria] ?? FOTOS.comercio;
+/** Galería por categoría de negocio: fotos de lo que ofrece cada tipo de comercio. */
+export const GALERIA_NEGOCIO: Record<string, Foto[]> = {
+  'hoteles-y-hospedajes': [
+    FOTOS.hotel,
+    u('photo-1549294413-26f195200c16', 'Tumbonas de madera junto a una piscina rodeada de palmeras', 'Christian Lambert'),
+    u('photo-1582719478250-c89cae4dc85b', 'Cama doble con ropa blanca y somier de madera', 'Sasha Kaunas'),
+    u('photo-1660557989725-f511e9fa6267', 'Sala de estar con sofá y mesa de café', 'Dylan Calluy'),
+    u('photo-1696735648220-498fc4ee1655', 'Piscina grande rodeada de palmeras', 'Jonathan Ikemura'),
+    u('photo-1512918728675-ed5a9ecdebfd', 'Cama de madera con funda blanca junto a una mesa de noche', 'Frames For Your Heart'),
+  ],
+  restaurantes: [
+    FOTOS.restaurante,
+    u('photo-1676081986290-ac79c2968c3f', 'Mesa con muchos platos de comida casera', 'Israel Caballero'),
+    u('photo-1610963490387-0c08126eacf8', 'Mesas y sillas de madera de un restaurante', 'rakabtw_'),
+    u('photo-1723693407562-bb4fcae76797', 'Plato de comida servido sobre una mesa de madera', 'WILLIAN REIS'),
+  ],
+  cafeterias: [
+    FOTOS.cafeteria,
+    u('photo-1542372147193-a7aca54189cd', 'Croissant y café con leche sobre la mesa de un café', 'Rizky Subagja'),
+    u('photo-1447933601403-0c6688de566e', 'Granos de café tostado', 'Mike Kenneally'),
+    u('photo-1770991954295-b1127cee8b01', 'Cafetería con plantas y una máquina de espresso', 'Haberdoedas'),
+  ],
+  panaderias: [
+    FOTOS.panaderia,
+    u('photo-1608198093002-ad4e005484ec', 'Pan integral en una canasta de mimbre', 'mohamed hassouna'),
+    u('photo-1559811814-e2c57b5e69df', 'Pan horneado en rebanadas junto a un cuchillo', 'Victoria Shes'),
+    u('photo-1567042661848-7161ce446f85', 'Persona sosteniendo un pan recién horneado', 'Mae Mu'),
+  ],
+  droguerias: [
+    FOTOS.drogueria,
+    u('photo-1607619056574-7b8d3ee536b2', 'Medicamentos de varios colores', 'Myriam Zilles'),
+    u('photo-1757800945999-ed0fa905d0f5', 'Productos de cuidado personal en los estantes de una tienda', 'Zoshua Colah'),
+  ],
+  'tiendas-de-barrio': [
+    FOTOS.tiendaBarrio,
+    u('photo-1607349913338-fca6f7fc42d0', 'Frutas variadas en un estante de madera', 'Raul Gonzalez Escobar'),
+    u('photo-1583258292688-d0213dc5a3a8', 'Naranjas, manzanas, limones y limas frescas', 'Gemma C'),
+    u('photo-1568724001336-2101ca2a0d8b', 'Pimentones y fríjoles a granel', 'Rithika Gopal'),
+  ],
+  supermercados: [
+    FOTOS.supermercado,
+    u('photo-1604719312566-8912e9227c6a', 'Pasillo de supermercado con estanterías surtidas', 'Franki Chamaki'),
+    u('photo-1765850909380-2bdfc1c33422', 'Estanterías llenas de víveres en una tienda', 'Valeriano Escobar'),
+    u('photo-1601599561213-832382fd07ba', 'Neveras de vidrio con lácteos en un supermercado', 'Eduardo Soares'),
+  ],
+  licoreras: [
+    FOTOS.licorera,
+    u('photo-1577695464142-e3a24f4e88f2', 'Surtido de licores, vinos y whisky en exhibición', 'Paolo Bendandi'),
+    u('photo-1557149559-d74af2d38a1a', 'Botellas de licor en un estante', 'CHUTTERSNAP'),
+    u('photo-1533922922960-9fceb9ef4733', 'Botelleros de madera', 'Kyle Wagner'),
+  ],
+  ferreterias: [
+    FOTOS.ferreteria,
+    u('photo-1759200165738-6366977a73c6', 'Pared con herramientas y artículos de ferretería', 'Darien Attridge'),
+    u('photo-1510016290251-68aaad49723e', 'Latas de pintura de colores', 'Bente Whyatt'),
+    u('photo-1542238060-646c7ed65622', 'Baldes de pintura de varias marcas', 'Jacob Campbell'),
+  ],
+};
+
+/** Fotos de habitaciones para los tipos de habitación de hoteles y hospedajes. */
+export const FOTOS_HABITACION: Foto[] = [
+  u('photo-1582719478250-c89cae4dc85b', 'Habitación con cama doble y somier de madera', 'Sasha Kaunas'),
+  u('photo-1737517302831-e7b8a8eaa97c', 'Habitación de hotel con dos camas y un espejo grande', 'ikhbale'),
+  u('photo-1631049552057-403cdb8f0658', 'Cama con ropa blanca en una habitación iluminada', 'Point3D Commercial Imaging Ltd.'),
+  u('photo-1549638441-b787d2e11f14', 'Cama blanca junto a una ventana', 'Andrew Neel'),
+  u('photo-1566665797739-1674de7a421a', 'Dormitorio moderno con cabecero tapizado', 'mark champs'),
+  u('photo-1711059985570-4c32ed12a12c', 'Cama con sábanas blancas y almohadas', 'Lisha Riabinina'),
+];
+
+/** Número estable a partir de un texto: el mismo negocio siempre muestra la misma foto. */
+function semilla(texto: string): number {
+  let h = 0;
+  for (let i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** Galería de un negocio: fotos de su categoría, empezando por una distinta para cada negocio. */
+export function galeriaNegocio(categoria: string, slug?: string): Foto[] {
+  const base = GALERIA_NEGOCIO[categoria] ?? [FOTO_NEGOCIO[categoria] ?? FOTOS.comercio];
+  if (!slug) return base;
+  const k = semilla(slug) % base.length;
+  return [...base.slice(k), ...base.slice(0, k)];
+}
+
+/** Foto principal de un negocio. Con `slug`, negocios de la misma categoría no repiten foto. */
+export function fotoNegocio(categoria: string, slug?: string): Foto {
+  return galeriaNegocio(categoria, slug)[0]!;
+}
+
+/** Foto de un tipo de habitación (estable por habitación). */
+export function fotoHabitacion(clave: string): Foto {
+  return FOTOS_HABITACION[semilla(clave) % FOTOS_HABITACION.length]!;
 }
 
 export function esFotoRemota(url: string): boolean {
   return url.startsWith(UNSPLASH);
+}
+
+/** Todas las fotos del sitio, sin repetir, para la página de créditos. */
+export function todasLasFotos(): Foto[] {
+  const vistas = new Map<string, Foto>();
+  for (const f of [...Object.values(FOTOS), ...Object.values(GALERIA_NEGOCIO).flat(), ...FOTOS_HABITACION]) {
+    if (!vistas.has(f.id)) vistas.set(f.id, f);
+  }
+  return [...vistas.values()];
 }

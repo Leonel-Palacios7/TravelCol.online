@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
-import { businessCreateSchema, businessUpdateSchema, type BusinessCreateInput } from '@travelcol/contracts';
+import { Gift, Loader2 } from 'lucide-react';
+import { BILLING_MONTH_OPTIONS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
+import { cn } from '@/lib/cn';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
@@ -21,31 +22,36 @@ interface Props {
   /** Si viene, el formulario edita ese negocio (PATCH) en lugar de crear uno nuevo. */
   business?: MyBusiness;
   initialPlanSlug?: string;
+  /** Meses por cuota elegidos en /para-negocios. */
+  initialMonths?: number;
 }
 
 const opcional = (v: string) => (v === '' ? undefined : v);
 
-export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug }: Props) {
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1 }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const editing = !!business;
   const initialPlan = plans.find((p) => p.slug === initialPlanSlug) ?? plans.find((p) => p.isFeatured) ?? plans[0];
-  const { register, handleSubmit, formState, control } = useForm<BusinessCreateInput>({
+  const { register, handleSubmit, formState, control, setValue } = useForm<BusinessCreateInput>({
     // En edición no se pide aceptar condiciones (ya se aceptaron al registrar).
     resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
     defaultValues: business
       ? {
-          name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId,
+          name: business.name, categoryId: business.categoryId, destinationId: business.destinationId, planId: business.planId, billingMonths: business.billingMonths,
           description: business.description, address: business.address, neighborhood: business.neighborhood ?? '',
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
           weeklyHours: business.weeklyHours, location: business.location,
         }
-      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id },
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths },
   });
   const e = formState.errors;
   const destinoId = useWatch({ control, name: 'destinationId' });
   const municipio = destinations.find((d) => d.id === destinoId)?.slug;
+  const planId = useWatch({ control, name: 'planId' });
+  const meses = Number(useWatch({ control, name: 'billingMonths' })) || 1;
+  const planElegido = plans.find((p) => p.id === planId);
   return (
     <form
       noValidate
@@ -87,6 +93,48 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {plans.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCOP(p.priceCop)} al mes</option>)}
         </select>
       </Field>
+      <fieldset className="sm:col-span-2">
+        <legend className="label">¿Cuántos meses quieres pagar por cuota?</legend>
+        <div className="flex flex-wrap gap-2">
+          {BILLING_MONTH_OPTIONS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setValue('billingMonths', n, { shouldValidate: true, shouldDirty: true })}
+              className={cn('chip', meses === n && 'chip-activo')}
+              aria-pressed={meses === n}
+            >
+              {mesesTexto(n)}
+            </button>
+          ))}
+          <label className="inline-flex items-center gap-2 text-sm text-pizarra">
+            Otra cantidad
+            <input
+              id="billingMonths"
+              type="number"
+              min={1}
+              max={MAX_BILLING_MONTHS}
+              inputMode="numeric"
+              className="input w-24"
+              aria-invalid={!!e.billingMonths}
+              {...register('billingMonths', { valueAsNumber: true })}
+            />
+          </label>
+        </div>
+        {e.billingMonths?.message && <p className="mt-1 text-sm text-coral-600" role="alert">{e.billingMonths.message}</p>}
+        {planElegido && (
+          <p className="mt-2 text-sm text-tinta">
+            Pagas <strong>{formatCOP(planElegido.priceCop * meses)}</strong> cada {mesesTexto(meses)} ({formatCOP(planElegido.priceCop)} al mes).
+            {editing ? ' El cambio aplica desde tu próxima cuota.' : ''}
+          </p>
+        )}
+        {!editing && (
+          <p className="mt-2 flex items-start gap-2 rounded-xl bg-miel-100 px-3 py-2 text-sm text-tinta">
+            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-naranja-700" aria-hidden />
+            Si es tu primer negocio en TravelCol, te regalamos {mesesTexto(WELCOME_BONUS_MONTHS)} adicional en tu primera cuota, sea cual sea el plan que elijas.
+          </p>
+        )}
+      </fieldset>
       <Field id="address" label="Dirección" error={e.address?.message}>
         <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address')} />
       </Field>

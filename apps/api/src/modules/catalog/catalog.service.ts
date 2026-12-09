@@ -73,6 +73,15 @@ export class CatalogService {
       };
     }
     if (q.participants) where.maxParticipantsPerBooking = { gte: q.participants };
+    if (q.duration) {
+      where.durationMinutes = q.duration === 'short' ? { lte: 120 } : q.duration === 'medium' ? { gt: 120, lte: 240 } : { gt: 240 };
+    }
+    if (q.cancellation) where.cancellationPolicy = q.cancellation;
+    const and: Prisma.TourismServiceWhereInput[] = [];
+    if (q.deals) and.push(dealWhere(new Date()));
+    if (q.kids) and.push({ OR: [{ minAge: null }, { minAge: { lte: 12 } }] });
+    if (q.rnt) where.provider = { ...publicServiceWhere.provider, rntVerifiedAt: { not: null } };
+    if (and.length) where.AND = and;
 
     const orderBy: Prisma.TourismServiceOrderByWithRelationInput[] =
       q.sort === 'price_asc'
@@ -81,7 +90,11 @@ export class CatalogService {
           ? [{ priceCop: 'desc' }]
           : q.sort === 'newest'
             ? [{ publishedAt: 'desc' }]
-            : [{ publishedAt: 'desc' }, { title: 'asc' }];
+            : q.sort === 'duration_asc'
+              ? [{ durationMinutes: 'asc' }, { title: 'asc' }]
+              : q.sort === 'discount'
+                ? [{ discountPercent: { sort: 'desc', nulls: 'last' } }, { title: 'asc' }]
+                : [{ publishedAt: 'desc' }, { title: 'asc' }];
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.tourismService.count({ where }),

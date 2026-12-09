@@ -30,7 +30,7 @@ function leer(): Visto[] {
   let lista: Visto[] = [];
   try {
     const datos: unknown = raw ? JSON.parse(raw) : [];
-    lista = Array.isArray(datos) ? datos.filter(esVisto).slice(0, MAX) : [];
+    lista = Array.isArray(datos) ? datos.filter(esVisto).filter((v, i, todos) => todos.findIndex((o) => o.slug === v.slug) === i).slice(0, MAX) : [];
   } catch { lista = []; }
   cache = { raw, lista };
   return lista;
@@ -74,12 +74,12 @@ export function VistosRecientes({ excluir, className }: { excluir?: string; clas
           <X className="h-4 w-4" aria-hidden />Borrar historial
         </button>
       </div>
-      <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+      <ul className="-mx-4 mt-2 flex snap-x gap-3 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:px-0">
         {lista.map((v) => (
           <li key={v.slug} className="w-52 shrink-0 snap-start">
             <Link href={`/negocios/${v.slug}`} className="group block overflow-hidden rounded-2xl border border-selva-900/10 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="relative aspect-[4/3] overflow-hidden">
-                <Foto foto={fotoNegocio(v.categoriaSlug)} sizes="208px" className="transition duration-500 group-hover:scale-105" />
+                <Foto foto={fotoNegocio(v.categoriaSlug, v.slug)} sizes="208px" className="transition duration-500 group-hover:scale-105" />
               </div>
               <div className="p-3">
                 <p className="truncate font-semibold text-selva-900">{v.nombre}</p>

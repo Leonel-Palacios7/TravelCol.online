@@ -4,7 +4,8 @@ import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { isOpenAt, toCents, weeklyHoursSchema, type CheckoutDto } from '@travelcol/contracts';
+import { isOpenAt, mesesTexto, toCents, WELCOME_BONUS_MONTHS, weeklyHoursSchema, type CheckoutDto, type planMonthsAdjustSchema } from '@travelcol/contracts';
+import { fechaLarga, medioPago, pesos } from '../notifications/mail-template';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -18,6 +19,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
 import { integritySignature } from '../../domain/wompi-signature';
 import type { WompiTransaction } from '../payments/wompi.client';
+import { PayPalClient } from '../payments/paypal.client';
 import type { AuthUser } from '../../common/auth.decorators';
 
 /** Máximo de negocios que una misma cuenta puede registrar (evita abuso). */
@@ -72,6 +74,7 @@ export class BusinessesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly paypal: PayPalClient,
   ) {}
 
   // ------------------------------------------------------------------ Público
@@ -270,16 +273,18 @@ export class BusinessesService {
         data: { status: decision === 'APPROVE' ? 'PENDING_PAYMENT' : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },
       });
       if (res.count === 0) throw new ConflictException('El negocio ya fue revisado');
+      let bonus = 0;
       if (decision === 'APPROVE') {
         const now = new Date();
-        await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now);
+        bonus = await this.welcomeBonus(tx, b.ownerId);
+        await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now, b.billingMonths, bonus);
       }
       await this.notifications.notify({
         userId: b.ownerId,
         type: 'BUSINESS_REVIEWED',
         title: decision === 'APPROVE' ? `¡${b.name} fue aprobado!` : `${b.name} no fue aprobado`,
         body: decision === 'APPROVE'
-          ? `Paga tu primera cuota (${b.plan.name}) para que tu negocio aparezca en el directorio.`
+          ? `Paga tu primera cuota (${b.plan.name}, ${mesesTexto(b.billingMonths)}) para que tu negocio aparezca en el directorio.${bonus ? ` Por ser nuevo te regalamos ${mesesTexto(bonus)} adicional.` : ''}`
           : notes,
         link: '/cuenta/negocios',
       }, tx);
@@ -339,7 +344,7 @@ export class BusinessesService {
     });
     if (res.count === 0) return null;
     const b = inv.business;
-    const coverage = coverageAfterPayment(b.paidThrough, now);
+    const coverage = coverageAfterPayment(b.paidThrough, now, inv.months + inv.bonusMonths);
     const otherOverdue = await tx.businessInvoice.count({ where: { businessId: b.id, status: 'OVERDUE', id: { not: id } } });
     const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
     await tx.business.update({
@@ -353,6 +358,34 @@ export class BusinessesService {
         ? `${b.name} está publicado hasta el ${coverage.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`
         : `Registramos tu pago. ${b.name} aún tiene cuotas vencidas por pagar.`,
     }, tx);
+    const owner = await tx.user.findUnique({ where: { id: b.ownerId }, select: { email: true, fullName: true } });
+    const plan = await tx.subscriptionPlan.findUnique({ where: { id: inv.planId }, select: { name: true, priceCop: true } });
+    if (owner && plan) {
+      await this.notifications.queueSaleEmail(owner.email, 'BUSINESS_INVOICE_PAID', `Pago recibido: plan ${plan.name} de ${b.name} · TravelCol`, {
+        nombre: owner.fullName,
+        etiqueta: 'Pago recibido',
+        titulo: `Plan ${plan.name} · ${b.name}`,
+        intro: next === 'ACTIVE'
+          ? `¡Gracias! Registramos el pago de tu plan y ${b.name} está publicado en el directorio de TravelCol.`
+          : `Registramos el pago de tu cuota. ${b.name} todavía tiene cuotas vencidas: págalas para volver a publicarlo.`,
+        detalle: [
+          ['Cuota', inv.code],
+          ['Plan', `${plan.name} (${pesos(plan.priceCop)} / mes)`],
+          ['Meses pagados', mesesTexto(inv.months)],
+          ...(inv.bonusMonths ? [['Regalo de bienvenida', `${mesesTexto(inv.bonusMonths)} adicional`] as [string, string]] : []),
+          ['Publicado hasta', fechaLarga(coverage)],
+          ['Medio de pago', medioPago(p.method)],
+        ],
+        total: pesos(inv.amountCop),
+        boton: { texto: 'Ver mi negocio', url: `${env().WEB_URL}/cuenta/negocios` },
+        notas: [
+          'Sin permanencia: puedes cambiar de plan o cancelar y el cambio aplica desde la siguiente cuota.',
+          'Te avisamos antes de cada vencimiento. Tienes días de gracia para pagar sin perder tu publicación.',
+          'Guarda este correo como soporte de tu pago.',
+        ],
+        motivo: 'Recibes este correo porque pagaste un plan de publicación en TravelCol.online.',
+      }, tx);
+    }
     await this.audit.log({
       actorId: p.actorId, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip: p.ip,
       metadata: { businessId: b.id, amountCop: inv.amountCop, method: p.method, reference: p.reference ?? null, status: next },
@@ -399,6 +432,68 @@ export class BusinessesService {
     };
   }
 
+  // ------------------------------------------------------------------ Pago con PayPal
+  /**
+   * Crea una orden de PayPal para una cuota. El cobro se hace en la moneda configurada
+   * (USD convertido con PAYPAL_COP_PER_USD, o COP). El pago solo se confirma al capturar.
+   */
+  async invoicePaypal(user: AuthUser, invoiceId: string): Promise<{ approveUrl: string; currency: string; value: string }> {
+    if (!PayPalClient.configured()) throw new ServiceUnavailableException('PayPal aún no está habilitado. Paga con Wompi (PSE, Nequi, Daviplata o tarjeta).');
+    const inv = await this.prisma.businessInvoice.findUnique({ where: { id: invoiceId }, include: { business: true } });
+    if (!inv || inv.business.ownerId !== user.id) throw new NotFoundException('Cuota no encontrada');
+    if (!OPEN_INVOICE.includes(inv.status)) throw new ConflictException('Esta cuota ya está pagada o anulada');
+    if (inv.business.status === 'REJECTED' || inv.business.status === 'PENDING_REVIEW') throw new ConflictException('El negocio aún no está aprobado');
+    const e = env();
+    const amount = PayPalClient.amountFor(inv.amountCop);
+    const order = await this.paypal.createOrder({
+      reference: `${inv.code}-${humanCode(6)}`,
+      description: `TravelCol · cuota ${inv.code} · ${inv.business.name}`,
+      amount,
+      returnUrl: `${e.WEB_URL}/cuenta/negocios?paypal=1`,
+      cancelUrl: `${e.WEB_URL}/cuenta/negocios?paypal=cancelado`,
+    });
+    await this.prisma.businessInvoicePayment.create({
+      data: {
+        invoiceId: inv.id, reference: `PP-${order.id}`, environment: e.PAYPAL_ENV === 'LIVE' ? 'PRODUCTION' : 'SANDBOX',
+        amountInCents: BigInt(Math.round(Number(amount.value) * 100)), currency: amount.currency, createdById: user.id, paymentMethodType: 'PAYPAL',
+      },
+    });
+    await this.audit.log({ actorId: user.id, action: 'BUSINESS_PAYPAL_STARTED', entityType: 'BusinessInvoice', entityId: inv.id, metadata: { orderId: order.id, ...amount } });
+    return { approveUrl: order.approveUrl, ...amount };
+  }
+
+  /** Captura la orden aprobada por el cliente en PayPal y, si cuadra el importe, paga la cuota. */
+  async capturePaypal(user: AuthUser, orderId: string) {
+    const attempt = await this.prisma.businessInvoicePayment.findUnique({ where: { reference: `PP-${orderId}` }, include: { invoice: { include: { business: true } } } });
+    if (!attempt || attempt.invoice.business.ownerId !== user.id) throw new NotFoundException('Pago de PayPal no encontrado');
+    if (attempt.status === 'APPROVED') return { ok: true, status: 'APPROVED' as const };
+    const cap = await this.paypal.captureOrder(orderId);
+    const okAmount = cap.currency === attempt.currency && cap.value !== null && BigInt(Math.round(Number(cap.value) * 100)) === attempt.amountInCents;
+    const approved = cap.status === 'COMPLETED' && cap.captureStatus === 'COMPLETED' && okAmount;
+    let alreadyPaid = false;
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.businessInvoicePayment.updateMany({
+        where: { id: attempt.id, status: attempt.status },
+        data: {
+          status: approved ? 'APPROVED' : 'DECLINED', providerTransactionId: cap.captureId, lastEventAt: new Date(),
+          statusMessage: approved ? null : `PayPal: orden ${cap.status}, captura ${cap.captureStatus ?? 'sin captura'}${okAmount ? '' : ', importe o moneda no coinciden'}`.slice(0, 300),
+          approvedAt: approved ? new Date() : undefined,
+        },
+      });
+      if (updated.count !== 1 || !approved) return;
+      const r = await this.settleInvoice(tx, attempt.invoiceId, { actorId: null, method: 'PAYPAL', reference: cap.captureId });
+      alreadyPaid = r === null;
+    });
+    if (cap.status === 'COMPLETED' && !okAmount) {
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Discrepancia en pago con PayPal', body: `${attempt.reference}: importe o moneda no coinciden`, link: '/admin/negocios/cuotas' });
+    }
+    if (alreadyPaid) {
+      await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Cuota pagada dos veces (PayPal)', body: `${attempt.reference}: la cuota ya no estaba abierta. Reembolsa en PayPal.`, link: '/admin/negocios/cuotas' });
+    }
+    if (!approved) throw new ConflictException('PayPal no confirmó el pago. No se te cobró; intenta de nuevo o paga con Wompi.');
+    return { ok: true, status: 'APPROVED' as const };
+  }
+
   /**
    * Aplica una transacción de Wompi YA VERIFICADA (firma del webhook) a un intento de pago de cuota.
    * Devuelve null si la referencia no es de cuotas, para que el módulo de pagos siga con las reservas.
@@ -441,6 +536,42 @@ export class BusinessesService {
     return { outcome: 'PROCESSED' };
   }
 
+  /**
+   * Ajuste manual de la administración: suma o resta meses a la fecha de publicación pagada
+   * (cortesías o correcciones). Queda en el historial con la razón, y se avisa al dueño.
+   * Si al restar la fecha queda en el pasado, el trabajo de facturación emitirá la cuota pendiente.
+   */
+  async adjustMonths(actor: Actor, id: string, input: z.output<typeof planMonthsAdjustSchema>) {
+    return this.prisma.$transaction(async (tx) => {
+      const b = await tx.business.findUnique({ where: { id } });
+      if (!b) throw new NotFoundException('Negocio no encontrado');
+      if (b.status === 'REJECTED' || b.status === 'PENDING_REVIEW') throw new ConflictException('Primero aprueba el negocio');
+      const now = new Date();
+      const base = b.paidThrough ?? now;
+      const after = addMonths(base, input.months);
+      if (input.months < 0 && !b.paidThrough) throw new ConflictException('Este negocio no tiene meses pagados para restar');
+      await tx.business.update({ where: { id }, data: { paidThrough: after } });
+      const adj = await tx.businessPlanAdjustment.create({
+        data: { businessId: id, months: input.months, reason: input.reason, actorId: actor.id, paidBefore: b.paidThrough, paidAfter: after },
+      });
+      const suma = input.months > 0;
+      await this.notifications.notify({
+        userId: b.ownerId, type: 'BUSINESS_PLAN_ADJUSTED', link: '/cuenta/negocios',
+        title: suma ? `Te sumamos ${mesesTexto(input.months)} en ${b.name}` : `Ajustamos los meses de ${b.name}`,
+        body: `${suma ? 'Se sumaron' : 'Se restaron'} ${mesesTexto(Math.abs(input.months))}. Tu plan queda pagado hasta el ${after.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Motivo: ${input.reason}`,
+      }, tx);
+      await this.audit.log({
+        actorId: actor.id, action: 'BUSINESS_PLAN_MONTHS_ADJUSTED', entityType: 'Business', entityId: id,
+        metadata: { months: input.months, reason: input.reason, before: b.paidThrough?.toISOString() ?? null, after: after.toISOString() },
+      }, tx);
+      return { ok: true, paidThrough: after, adjustmentId: adj.id };
+    });
+  }
+
+  async planAdjustments(id: string) {
+    return this.prisma.businessPlanAdjustment.findMany({ where: { businessId: id }, orderBy: { createdAt: 'desc' }, take: 50 });
+  }
+
   async voidInvoice(actor: Actor, id: string, reason: string) {
     return this.prisma.$transaction(async (tx) => {
       const res = await tx.businessInvoice.updateMany({ where: { id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: reason } });
@@ -451,15 +582,27 @@ export class BusinessesService {
   }
 
   // ------------------------------------------------------------------ Facturación (trabajo periódico)
-  private async createInvoice(tx: Tx, businessId: string, planId: string, amountCop: number, periodStart: Date) {
+  /**
+   * Regalo de bienvenida: el primer negocio de un dueño que nunca ha pagado un plan recibe
+   * WELCOME_BONUS_MONTHS meses extra en su primera cuota. Una sola vez por dueño.
+   */
+  private async welcomeBonus(tx: Tx, ownerId: string) {
+    const previo = await tx.businessInvoice.count({
+      where: { business: { ownerId }, OR: [{ status: 'PAID' }, { bonusMonths: { gt: 0 } }] },
+    });
+    return previo === 0 ? WELCOME_BONUS_MONTHS : 0;
+  }
+
+  /** `months` = meses que se cobran; `bonusMonths` = meses de regalo que suma la cuota. */
+  private async createInvoice(tx: Tx, businessId: string, planId: string, priceCop: number, periodStart: Date, months = 1, bonusMonths = 0) {
     // (business_id, period_start) único: si ya existe, no se duplica.
     const exists = await tx.businessInvoice.findUnique({ where: { businessId_periodStart: { businessId, periodStart } } });
     if (exists) return exists;
     return tx.businessInvoice.create({
       data: {
         code: `NG-${humanCode(8)}`,
-        businessId, planId, amountCop, periodStart,
-        periodEnd: addMonths(periodStart, 1),
+        businessId, planId, amountCop: priceCop * months, months, bonusMonths, periodStart,
+        periodEnd: addMonths(periodStart, months + bonusMonths),
         dueAt: dueDateFor(periodStart, env().BUSINESS_GRACE_DAYS),
       },
     });
@@ -484,7 +627,7 @@ export class BusinessesService {
       if (open > 0) continue;
       try {
         await this.prisma.$transaction(async (tx) => {
-          const inv = await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, b.paidThrough!);
+          const inv = await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, b.paidThrough!, b.billingMonths);
           await this.notifications.notify({
             userId: b.ownerId, type: 'BUSINESS_INVOICE_ISSUED', link: '/cuenta/negocios',
             title: `Nueva cuota de ${b.name}`,

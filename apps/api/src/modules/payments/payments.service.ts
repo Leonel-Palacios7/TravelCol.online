@@ -13,6 +13,7 @@ import { BookingsService } from '../bookings/bookings.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
 import { LedgerService } from '../finance/ledger.service';
+import { fechaLarga, medioPago, pesos } from '../notifications/mail-template';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WompiClient, type WompiTransaction } from './wompi.client';
 
@@ -266,7 +267,47 @@ export class PaymentsService {
     await this.notifications.notify({ userId: booking.userId, type: 'BOOKING_CONFIRMED', title: '¡Reserva confirmada!', body: `${booking.code} · ${booking.serviceTitle}`, link: `/cuenta/reservas/${booking.id}` }, tx);
     await this.notifications.notify({ userId: booking.provider.userId, type: 'BOOKING_RECEIVED', title: 'Nueva reserva confirmada', body: `${booking.code} · ${booking.participantsCount} pers. · ${booking.serviceTitle}`, link: '/proveedor/reservas' }, tx);
     const user = await tx.user.findUniqueOrThrow({ where: { id: booking.userId } });
-    await this.notifications.queueEmail(user.email, 'BOOKING_CONFIRMED', `Reserva confirmada ${booking.code}`, { code: booking.code, title: booking.serviceTitle, startsAt: booking.startsAt.toISOString(), totalCop: booking.totalCop }, tx);
+    const web = env().WEB_URL;
+    await this.notifications.queueSaleEmail(user.email, 'BOOKING_CONFIRMED', `Tu reserva ${booking.code} está confirmada · TravelCol`, {
+      nombre: user.fullName,
+      etiqueta: 'Reserva confirmada',
+      titulo: booking.serviceTitle,
+      intro: `Recibimos tu pago y tu cupo quedó asegurado con ${booking.provider.businessName}. Aquí tienes el resumen de tu compra.`,
+      detalle: [
+        ['Código de reserva', booking.code],
+        ['Fecha y hora', fechaLarga(booking.startsAt, true)],
+        ['Personas', String(booking.participantsCount)],
+        ['Precio por persona', pesos(booking.unitPriceCop)],
+        ['Anfitrión', booking.provider.businessName],
+        ['Medio de pago', medioPago(payment.paymentMethodType)],
+      ],
+      total: pesos(booking.totalCop),
+      boton: { texto: 'Ver mi reserva', url: `${web}/cuenta/reservas/${booking.id}` },
+      notas: [
+        'Llega 15 minutos antes y lleva un documento de identidad.',
+        'La política de cancelación y los reembolsos aparecen en el detalle de tu reserva.',
+        'Si no puedes asistir, cancela desde tu cuenta para liberar el cupo.',
+      ],
+      motivo: 'Recibes este correo porque compraste una experiencia en TravelCol.online. Es tu comprobante de la reserva.',
+    }, tx);
+    const anfitrion = await tx.user.findUnique({ where: { id: booking.provider.userId }, select: { email: true, fullName: true } });
+    if (anfitrion) {
+      await this.notifications.queueSaleEmail(anfitrion.email, 'BOOKING_SOLD', `Vendiste un cupo: ${booking.code} · TravelCol`, {
+        nombre: anfitrion.fullName,
+        etiqueta: 'Nueva venta',
+        titulo: booking.serviceTitle,
+        intro: `${user.fullName} pagó una reserva de tu experiencia. Prepárate para recibirle.`,
+        detalle: [
+          ['Código de reserva', booking.code],
+          ['Fecha y hora', fechaLarga(booking.startsAt, true)],
+          ['Personas', String(booking.participantsCount)],
+          ['Celular de contacto', booking.contactPhone],
+        ],
+        total: pesos(booking.totalCop),
+        boton: { texto: 'Ver mis reservas', url: `${web}/proveedor/reservas` },
+        motivo: 'Recibes este correo porque eres anfitrión en TravelCol.online y se vendió un cupo de tu experiencia.',
+      }, tx);
+    }
   }
 
   private async refundWithoutService(tx: Tx, booking: { id: string; code: string; totalCop: number }, payment: Payment, reason: string) {

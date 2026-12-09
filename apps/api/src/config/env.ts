@@ -59,6 +59,14 @@ const envSchema = z
     WOMPI_CHECKOUT_URL: z.url().default('https://checkout.wompi.co/p/'),
     /** Consulta el estado de la transacción en la API de Wompi antes de confirmar. */
     WOMPI_VERIFY_WITH_API: bool.default(false),
+    // ---- PayPal (opcional: pago de planes de negocios) ----
+    PAYPAL_ENV: z.enum(['SANDBOX', 'LIVE']).default('SANDBOX'),
+    PAYPAL_CLIENT_ID: z.string().default(''),
+    PAYPAL_CLIENT_SECRET: z.string().default(''),
+    /** Moneda del cobro en PayPal. Con USD se convierte desde pesos con PAYPAL_COP_PER_USD. */
+    PAYPAL_CURRENCY: z.enum(['USD', 'COP']).default('USD'),
+    /** Pesos por dólar que se usan para cobrar en USD (ajústala a la tasa del día). */
+    PAYPAL_COP_PER_USD: z.coerce.number().positive().default(4000),
     // ---- Correo ----
     MAIL_DRIVER: z.enum(['log', 'disabled']).default('log'),
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),

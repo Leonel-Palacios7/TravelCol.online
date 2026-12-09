@@ -59,7 +59,7 @@ export default async function DestinationPage({ params }: Params) {
             image: ed.fotos.map((f) => fotoUrl(f, 1200)),
             touristType: ['Ecoturismo', 'Turismo rural', 'Turismo de aventura', 'Turismo cultural'],
             ...(ed.geo ? { geo: { '@type': 'GeoCoordinates', latitude: ed.geo.lat, longitude: ed.geo.lng } } : {}),
-            includesAttraction: ed.imperdibles.map((name) => ({ '@type': 'TouristAttraction', name })),
+            includesAttraction: (ed.sitios.length ? ed.sitios.map((x) => x.nombre) : ed.imperdibles).map((name) => ({ '@type': 'TouristAttraction', name })),
             containedInPlace: { '@type': 'AdministrativeArea', name: `${d.department}, Colombia` },
           },
           migasJsonLd([
@@ -133,6 +133,31 @@ export default async function DestinationPage({ params }: Params) {
           ))}
         </div>
       </section>
+
+      {ed.sitios.length > 0 && (
+        <section className="container-tc pb-16" aria-labelledby="sitios-municipio">
+          <div className="reveal">
+            <p className="eyebrow">Qué visitar</p>
+            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
+            <p className="mt-2 max-w-2xl text-pizarra">Cascadas, miradores, historia y sabores del municipio. Horarios, tarifas y accesos cambian: confírmalos con la alcaldía o con un guía local antes de ir.</p>
+          </div>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ed.sitios.map((x, i) => (
+              <li
+                key={x.nombre}
+                className="reveal rounded-2xl bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5 transition hover:ring-naranja-500"
+                style={{ '--reveal-delay': `${(i % 3) * 90}ms` } as React.CSSProperties}
+              >
+                <span className="inline-flex items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">{x.tipo}</span>
+                <h3 className="mt-2 flex items-start gap-1.5 font-semibold text-selva-900">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-600" aria-hidden />{x.nombre}
+                </h3>
+                <p className="mt-1.5 text-sm text-pizarra">{x.detalle}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

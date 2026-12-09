@@ -10,6 +10,7 @@ import { AuditService } from '../../common/audit.service';
 import { humanCode } from '../../common/crypto';
 import { env } from '../../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
+import { fechaLarga, medioPago, pesos } from '../notifications/mail-template';
 import type { AuthUser } from '../../common/auth.decorators';
 import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
 import { integritySignature } from '../../domain/wompi-signature';
@@ -385,10 +386,56 @@ export class LodgingService {
         lapsed = true;
         return;
       }
-      const b = await tx.lodgingBooking.findUniqueOrThrow({ where: { id: attempt.bookingId }, include: { business: { select: { ownerId: true } } } });
+      const b = await tx.lodgingBooking.findUniqueOrThrow({
+        where: { id: attempt.bookingId },
+        include: { business: { select: { ownerId: true, address: true, phone: true, owner: { select: { email: true, fullName: true } } } }, user: { select: { email: true, fullName: true } } },
+      });
       const fechas = `${fromDbDate(b.checkIn)} a ${fromDbDate(b.checkOut)}`;
       await this.notifications.notify({ userId: b.userId, type: 'LODGING_CONFIRMED', title: 'Reserva de hospedaje confirmada', body: `${b.businessName} · ${b.roomName} · ${fechas} (${b.code})`, link: '/cuenta/hospedajes' }, tx);
       await this.notifications.notify({ userId: b.business.ownerId, type: 'LODGING_BOOKED', title: 'Nueva reserva pagada', body: `${b.roomName} · ${fechas} · ${b.guests} huésped(es) (${b.code})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
+      const web = env().WEB_URL;
+      const llegada = fechaLarga(`${fromDbDate(b.checkIn)}T12:00:00-05:00`);
+      const salida = fechaLarga(`${fromDbDate(b.checkOut)}T12:00:00-05:00`);
+      await this.notifications.queueSaleEmail(b.user.email, 'LODGING_CONFIRMED', `Tu hospedaje en ${b.businessName} está confirmado · TravelCol`, {
+        nombre: b.user.fullName,
+        etiqueta: 'Hospedaje confirmado',
+        titulo: `${b.businessName} · ${b.roomName}`,
+        intro: 'Recibimos tu pago y tu habitación quedó reservada. Guarda este correo: es tu comprobante.',
+        detalle: [
+          ['Código de reserva', b.code],
+          ['Llegada', llegada],
+          ['Salida', salida],
+          ['Noches', String(b.nights)],
+          ['Huéspedes', String(b.guests)],
+          ['Dirección', b.business.address],
+          ['Teléfono del hotel', b.business.phone],
+          ['Medio de pago', medioPago(t.payment_method_type)],
+        ],
+        total: pesos(b.totalCop),
+        boton: { texto: 'Ver mi hospedaje', url: `${web}/cuenta/hospedajes` },
+        notas: [
+          'Presenta tu documento de identidad al llegar; el hotel puede pedir el registro de huéspedes que exige la ley.',
+          'Los horarios de entrada y salida los define el hotel: confírmalos por teléfono o WhatsApp.',
+          'Si cancelas, la devolución se calcula con la política que aceptaste al reservar.',
+        ],
+        motivo: 'Recibes este correo porque reservaste un hospedaje en TravelCol.online.',
+      }, tx);
+      await this.notifications.queueSaleEmail(b.business.owner.email, 'LODGING_SOLD', `Nueva reserva pagada ${b.code} · TravelCol`, {
+        nombre: b.business.owner.fullName,
+        etiqueta: 'Nueva venta',
+        titulo: `${b.roomName} · ${b.nights} ${b.nights === 1 ? 'noche' : 'noches'}`,
+        intro: `${b.user.fullName} pagó una reserva en ${b.businessName}. Las noches ya quedaron bloqueadas en tu calendario.`,
+        detalle: [
+          ['Código de reserva', b.code],
+          ['Llegada', llegada],
+          ['Salida', salida],
+          ['Huéspedes', String(b.guests)],
+          ['Celular del huésped', b.contactPhone],
+        ],
+        total: pesos(b.totalCop),
+        boton: { texto: 'Ver reservas del hotel', url: `${web}/cuenta/negocios/${b.businessId}/hospedaje` },
+        motivo: 'Recibes este correo porque tu negocio recibe reservas de hospedaje en TravelCol.online.',
+      }, tx);
       await this.audit.log({ actorId: null, action: 'LODGING_BOOKING_CONFIRMED', entityType: 'LodgingBooking', entityId: b.id, metadata: { reference: attempt.reference, transactionId: t.id } }, tx);
     });
     if (lapsed) {

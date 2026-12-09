@@ -23,6 +23,7 @@ import { fotoNegocio, fotoUrl } from '@/lib/fotos';
 import { formatCOP, formatPhone } from '@/lib/format';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { Foto } from '@/components/ui/Foto';
+import { GaleriaNegocio } from '@/components/negocios/GaleriaNegocio';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!b) return { title: 'Negocio no disponible', robots: { index: false } };
   const titulo = `${b.name} · ${b.category.name} en ${b.destination.name}`;
   const descripcion = b.description.slice(0, 155);
-  const imagen = fotoUrl(fotoNegocio(b.category.slug), 1200);
+  const imagen = fotoUrl(fotoNegocio(b.category.slug, b.slug), 1200);
   return {
     title: titulo,
     description: descripcion,
@@ -69,7 +70,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       ? apiGetOrNull<{ rooms: LodgingRoomPublic[]; cancellation: LodgingCancellation }>(`/businesses/${encodeURIComponent(b.slug)}/rooms`, { auth: false, revalidate: 60 })
       : Promise.resolve(null),
   ]);
-  const foto = fotoNegocio(b.category.slug);
+  const foto = fotoNegocio(b.category.slug, b.slug);
   const tel = `+57${digitos(b.phone)}`;
   const wa = b.whatsapp ? `https://wa.me/57${digitos(b.whatsapp)}?text=${encodeURIComponent(`Hola, los encontré en TravelCol.online. Quisiera información sobre ${b.name}.`)}` : null;
   const direccion = [b.address, b.neighborhood, `${b.destination.name}, ${b.destination.department}`].filter(Boolean).join(' · ');
@@ -150,6 +151,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).
             </p>
           )}
+          <GaleriaNegocio categoria={b.category.slug} slug={b.slug} nombre={b.name} className="mt-10" />
           {hospedaje && hospedaje.rooms.length > 0 && (
             <ReservaHospedaje slug={b.slug} nombre={b.name} loggedIn={!!user} rooms={hospedaje.rooms} cancelacion={hospedaje.cancellation} />
           )}

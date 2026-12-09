@@ -1,3 +1,4 @@
+import { PayPalClient } from '../payments/paypal.client';
 import { Module } from '@nestjs/common';
 import { AdminBusinessesController, BusinessCommunityController, BusinessesController, MyBusinessesController } from './businesses.controller';
 import { BusinessDiscoveryService } from './business-discovery.service';
@@ -9,7 +10,7 @@ import { TrustService } from './trust.service';
 
 @Module({
   controllers: [BusinessesController, MyBusinessesController, BusinessCommunityController, AdminBusinessesController, LodgingController, AdminLodgingController, TrustController, AdminTrustController],
-  providers: [BusinessesService, BusinessDiscoveryService, LodgingService, TrustService],
+  providers: [BusinessesService, BusinessDiscoveryService, LodgingService, TrustService, PayPalClient],
   exports: [BusinessesService, LodgingService, TrustService],
 })
 export class BusinessesModule {}
