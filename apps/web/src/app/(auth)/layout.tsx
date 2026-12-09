@@ -27,7 +27,6 @@ async function cifras() {
   const d = await apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 600 }).catch(() => []);
   return {
     municipios: d.length,
-    experiencias: d.reduce((n, x) => n + (x._count.services ?? 0), 0),
     negocios: d.reduce((n, x) => n + (x._count.businesses ?? 0), 0),
   };
 }
@@ -108,7 +107,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             <dl className="mt-6 flex max-w-md gap-3">
               {[
                 ['Municipios', c.municipios],
-                ['Experiencias', c.experiencias],
                 ['Negocios', c.negocios],
               ].map(([k, v], i) => (
                 <div key={k} className="animate-subir flex-1 rounded-2xl bg-white/12 px-4 py-3 ring-1 ring-white/20 backdrop-blur-md" style={{ '--delay': `${200 + i * 120}ms` } as React.CSSProperties}>
