@@ -42,9 +42,10 @@ export class CatalogController {
   }
 
   @Get('services/deals')
-  @ApiOperation({ summary: 'Experiencias con descuento vigente' })
-  deals() {
-    return this.catalog.deals();
+  @ApiOperation({ summary: 'Experiencias con descuento vigente (opcional: ?destination=<municipio>)' })
+  deals(@Query('destination') destination?: string) {
+    const slug = typeof destination === 'string' && /^[a-z0-9-]{2,60}$/.test(destination) ? destination : undefined;
+    return this.catalog.deals(12, slug);
   }
 
   @Get('services/:slug')

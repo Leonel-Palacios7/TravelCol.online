@@ -88,7 +88,7 @@ export function BusinessCard({
         </div>
       </div>
       {/* Encima del enlace que cubre la tarjeta. */}
-      <FavoritoNegocio businessId={b.id} nombre={b.name} className="absolute top-3 right-3 z-10" />
+      <FavoritoNegocio businessId={b.id} nombre={b.name} municipio={b.destination} className="absolute top-3 right-3 z-10" />
     </article>
   );
 }

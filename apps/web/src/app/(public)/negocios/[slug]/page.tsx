@@ -136,7 +136,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           <p className="mt-2 flex items-center gap-1.5 text-white/90"><MapPin className="h-4 w-4" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}{b.destination.name}, {b.destination.department}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <ResumenCalificacion rating={b.rating} className="rounded-full bg-white/95 px-3 py-1" />
-            <FavoritoNegocio businessId={b.id} nombre={b.name} />
+            <FavoritoNegocio businessId={b.id} nombre={b.name} municipio={b.destination} />
             <CompartirNegocio nombre={b.name} />
           </div>
         </div>

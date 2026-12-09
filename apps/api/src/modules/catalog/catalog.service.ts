@@ -116,9 +116,9 @@ export class CatalogService {
   }
 
   /** Experiencias publicadas con descuento vigente, de mayor a menor descuento. */
-  async deals(limit = 12) {
+  async deals(limit = 12, destination?: string) {
     const rows = await this.prisma.tourismService.findMany({
-      where: { ...publicServiceWhere, ...dealWhere() },
+      where: { ...publicServiceWhere, ...dealWhere(), ...(destination ? { destination: { slug: destination } } : {}) },
       orderBy: [{ discountPercent: 'desc' }, { discountEndsAt: { sort: 'asc', nulls: 'last' } }],
       take: limit,
       include: cardInclude,
