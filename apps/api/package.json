@@ -23,6 +23,7 @@
     "db:seed:prod": "node dist-seed/prisma/seed.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@nest-lab/throttler-storage-redis": "1.2.0",
     "@nestjs/common": "11.2.8",
     "@nestjs/core": "11.2.8",

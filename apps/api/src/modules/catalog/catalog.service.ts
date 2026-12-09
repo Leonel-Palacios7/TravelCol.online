@@ -6,6 +6,7 @@ import { PrismaService } from '../../common/prisma.service';
 import { pageArgs } from '../../common/pagination';
 import { bogotaDayRange } from '../../common/time';
 import { cardInclude, detailInclude, publicServiceWhere, RatingInfo, mediaUrl, toCard, toDetail } from './catalog.mapper';
+import { modulosActivos } from '../../common/modulos';
 
 @Injectable()
 export class CatalogService {
@@ -138,8 +139,9 @@ export class CatalogService {
    */
   async offers(q: z.output<typeof offersQuerySchema>, now = new Date()) {
     const destination = q.destination ? { slug: q.destination } : undefined;
+    const mod = modulosActivos();
     const [services, rooms] = await Promise.all([
-      q.tipo === 'hospedaje'
+      q.tipo === 'hospedaje' || !mod.experiencias
         ? Promise.resolve([])
         : this.prisma.tourismService.findMany({
             where: { ...publicServiceWhere, promoPercent: { not: null }, promoEndsAt: { gt: now }, ...(destination ? { destination } : {}) },
@@ -147,12 +149,12 @@ export class CatalogService {
             take: 24,
             include: cardInclude,
           }),
-      q.tipo === 'experiencias'
+      q.tipo === 'experiencias' || !mod.hospedaje
         ? Promise.resolve([])
         : this.prisma.lodgingRoom.findMany({
             where: {
               isActive: true, promoPercent: { not: null }, promoEndsAt: { gt: now },
-              business: { status: 'ACTIVE', rntNumber: { not: null }, category: { supportsLodging: true }, ...(destination ? { destination } : {}) },
+              business: { status: 'ACTIVE', rntNumber: { not: null }, rntVerifiedAt: { not: null }, category: { supportsLodging: true }, ...(destination ? { destination } : {}) },
             },
             orderBy: [{ promoPercent: 'desc' }, { basePriceCop: 'asc' }],
             take: 60,

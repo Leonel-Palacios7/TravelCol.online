@@ -9,6 +9,7 @@ import { PaymentsService } from './payments.service';
 import { PaypalService } from './paypal.service';
 import { Idempotent } from '../../common/idempotency';
 import { simulatedPaymentSchema, WompiSimulatorService, type SimulatedPaymentInput } from './wompi-simulator';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 const paypalOrderSchema = z.object({ tipo: z.enum(['experiencia', 'hospedaje']), reservaId: z.uuid() }).strict();
@@ -32,6 +33,7 @@ export class PaymentsController {
     return this.simulator.pay(b);
   }
 
+  @RequiereModulo('paypal')
   @Post('payments/paypal/orders')
   @Idempotent()
   @ApiOperation({ summary: 'Crea una orden de PayPal (USD) para una reserva de experiencia u hospedaje' })
@@ -39,6 +41,7 @@ export class PaymentsController {
     return this.paypal.createOrder(u, b.tipo, b.reservaId);
   }
 
+  @RequiereModulo('paypal')
   @Post('payments/paypal/capture')
   @HttpCode(200)
   @ApiOperation({ summary: 'Captura la orden aprobada en PayPal y confirma la reserva' })
@@ -57,6 +60,7 @@ export class PaymentsController {
     res.status(status).json({ received: true, outcome });
   }
 
+  @RequiereModulo('experiencias')
   @Post('bookings/:id/checkout')
   @Idempotent()
   @ApiOperation({ summary: 'Crea un intento de pago Wompi (referencia única + firma de integridad)' })

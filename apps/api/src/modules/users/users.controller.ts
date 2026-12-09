@@ -1,13 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { paginationSchema, updateProfileSchema } from '@travelcol/contracts';
-import { AuthUser, CurrentUser } from '../../common/auth.decorators';
+import { AppRequest, AuthUser, CurrentUser } from '../../common/auth.decorators';
+import { hashIp } from '../../common/crypto';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { AuthService } from '../auth/auth.service';
 import { UsersService } from './users.service';
 
 const uuid = new ParseUUIDPipe();
+const acceptLegalSchema = z.object({ documentIds: z.array(z.uuid()).min(1).max(5) }).strict();
 
 @ApiTags('Usuario')
 @Controller('users/me')
@@ -26,6 +28,20 @@ export class UsersController {
   @ApiZodBody(updateProfileSchema)
   update(@CurrentUser() u: AuthUser, @Body(new ZodPipe(updateProfileSchema)) body: z.output<typeof updateProfileSchema>) {
     return this.users.update(u.id, body);
+  }
+
+  @Get('legal')
+  @ApiOperation({ summary: 'Términos y Privacidad vigentes que el usuario aún no ha aceptado' })
+  legal(@CurrentUser() u: AuthUser) {
+    return this.users.legalPending(u.id);
+  }
+
+  @Post('legal/accept')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Acepta la versión vigente de Términos y/o Privacidad (Ley 527 de 1999)' })
+  @ApiZodBody(acceptLegalSchema)
+  acceptLegal(@CurrentUser() u: AuthUser, @Req() req: AppRequest, @Body(new ZodPipe(acceptLegalSchema)) body: z.output<typeof acceptLegalSchema>) {
+    return this.users.acceptLegal(u.id, body.documentIds, hashIp(req.ip));
   }
 
   @Get('favorites')

@@ -12,11 +12,13 @@ import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { BookingsService } from '../bookings/bookings.service';
 import { ProvidersService } from './providers.service';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 const scopeQuery = z.object({ scope: z.enum(['upcoming', 'past', 'all']).default('upcoming') }).strict();
 
 @ApiTags('Proveedores')
+@RequiereModulo('experiencias')
 @Controller()
 export class ProvidersController {
   constructor(

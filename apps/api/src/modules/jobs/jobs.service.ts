@@ -10,6 +10,8 @@ import { BusinessesService } from '../businesses/businesses.service';
 import { LodgingService } from '../businesses/lodging.service';
 import { TrustService } from '../businesses/trust.service';
 import { PayoutsService } from '../payouts/payouts.service';
+import { PaymentsService } from '../payments/payments.service';
+import { AlertsService } from '../notifications/alerts.service';
 
 /**
  * Trabajos periódicos. En producción corren en el proceso `worker` (dist/worker.js) y la API
@@ -37,6 +39,7 @@ export class JobsService {
       if (typeof n === 'number' && n > 0) this.logger.log(`${name}: ${n} registro(s)`);
     } catch (e) {
       this.logger.error({ err: e }, `${name} falló`);
+      await this.alerts.enviar(`job:${name}`, `Falló la tarea "${name}"`, String((e as Error)?.message ?? e).slice(0, 400), 'critica').catch(() => undefined);
     } finally {
       this.running.delete(name);
     }
@@ -51,7 +54,33 @@ export class JobsService {
     private readonly lodging: LodgingService,
     private readonly trust: TrustService,
     private readonly payouts: PayoutsService,
+    private readonly payments: PaymentsService,
+    private readonly alerts: AlertsService,
   ) {}
+
+  /** Conciliación con Wompi de pagos pendientes (por si el webhook no llegó). */
+  @Interval(15 * 60_000)
+  reconcilePayments() {
+    return this.once('conciliar-pagos', () => this.payments.reconcilePending());
+  }
+
+  /** Vigilancia: avisa al equipo si hay pagos atascados o correos que no salen. */
+  @Interval(30 * 60_000)
+  watch() {
+    return this.once('vigilancia', () => this.checkHealth());
+  }
+
+  async checkHealth(now = new Date()) {
+    const [stale, failedMail, stuckMail] = await Promise.all([
+      this.prisma.payment.count({ where: { status: { in: ['CREATED', 'PENDING'] }, createdAt: { lt: new Date(now.getTime() - 2 * 3_600_000), gt: new Date(now.getTime() - 7 * 86_400_000) } } }),
+      this.prisma.emailOutbox.count({ where: { status: 'FAILED', createdAt: { gt: new Date(now.getTime() - 86_400_000) } } }),
+      this.prisma.emailOutbox.count({ where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - 3_600_000) } } }),
+    ]);
+    let n = 0;
+    if (stale > 0 && (await this.alerts.enviar('pagos-atascados', 'Pagos pendientes hace más de 2 horas', `${stale} pago(s) siguen sin confirmar. Revisa el webhook de Wompi y la conciliación.`, 'aviso', now.getTime()))) n++;
+    if (failedMail + stuckMail > 0 && (await this.alerts.enviar('correo', 'Correos que no salen', `${failedMail} fallido(s) en 24 h y ${stuckMail} pendiente(s) hace más de 1 hora. Revisa MAIL_DRIVER y SMTP_URL.`, 'aviso', now.getTime()))) n++;
+    return n;
+  }
 
   @Interval(60_000)
   expireHolds() {

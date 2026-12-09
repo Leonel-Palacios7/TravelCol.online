@@ -125,6 +125,33 @@ export class PaymentsService {
     return { status: fresh.status, verified: true };
   }
 
+  /**
+   * Conciliación automática: para los pagos Wompi que siguen CREATED/PENDING tras 30 min, pregunta a
+   * Wompi por la referencia y aplica el estado verificado (mismas validaciones que el webhook).
+   * Cubre webhooks perdidos. Devuelve cuántos pagos cambiaron de estado.
+   */
+  async reconcilePending(limit = 50): Promise<number> {
+    if (!this.configured() || !env().CONCILIACION_PAGOS) return 0;
+    const now = Date.now();
+    const rows = await this.prisma.payment.findMany({
+      where: {
+        provider: 'WOMPI', status: { in: ['CREATED', 'PENDING'] },
+        createdAt: { lt: new Date(now - 30 * 60_000), gt: new Date(now - 7 * 24 * 3_600_000) },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: { id: true, reference: true, status: true },
+    });
+    let changed = 0;
+    for (const p of rows) {
+      const t = await this.wompi.findByReference(p.reference);
+      if (!t) continue;
+      const r = await this.applyTransaction(t, 'CONCILIACION');
+      if (r.outcome === 'PROCESSED') changed++;
+    }
+    return changed;
+  }
+
   /** Pasos 5-11: recepción idempotente y validada del webhook. */
   async handleWebhook(body: unknown, headerChecksum: string | undefined): Promise<{ outcome: WebhookOutcome; status: number }> {
     const event = (body ?? {}) as WompiEvent;

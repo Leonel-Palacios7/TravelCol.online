@@ -42,4 +42,32 @@ export class WompiClient {
       return null;
     }
   }
+
+  /**
+   * Busca las transacciones de una referencia (GET /transactions?reference=…, con llave privada).
+   * Se usa en la conciliación automática cuando el webhook no llegó. Devuelve la más reciente.
+   */
+  async findByReference(reference: string): Promise<WompiTransaction | null> {
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(reference)) return null;
+    if (simulatorActive()) {
+      return [...simulatedTransactions.values()].reverse().find((t) => t.reference === reference) ?? null;
+    }
+    const url = `${env().WOMPI_API_URL}/transactions?reference=${encodeURIComponent(reference)}`;
+    try {
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${env().WOMPI_PRIVATE_KEY}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        this.logger.warn(`Búsqueda por referencia ${reference} respondió ${res.status}`);
+        return null;
+      }
+      const body = (await res.json()) as { data?: WompiTransaction[] | WompiTransaction };
+      const list = Array.isArray(body.data) ? body.data : body.data ? [body.data] : [];
+      return list.find((t) => t.reference === reference) ?? null;
+    } catch (e) {
+      this.logger.warn(`No fue posible buscar la referencia ${reference}: ${(e as Error).message}`);
+      return null;
+    }
+  }
 }

@@ -47,6 +47,16 @@ const envSchema = z
     /** Días de anticipación con los que se emite la cuota del mes siguiente. */
     BUSINESS_RENEWAL_NOTICE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     STORAGE_DIR: z.string().default('./storage'),
+    /** local: disco (STORAGE_DIR); s3: Amazon S3, Cloudflare R2, MinIO o cualquier servicio compatible. */
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    S3_BUCKET: z.string().default(''),
+    S3_REGION: z.string().default('auto'),
+    /** Vacío para AWS; https://<cuenta>.r2.cloudflarestorage.com para R2; http://localhost:9000 para MinIO. */
+    S3_ENDPOINT: z.string().default(''),
+    S3_ACCESS_KEY_ID: z.string().default(''),
+    S3_SECRET_ACCESS_KEY: z.string().default(''),
+    /** Prefijo dentro del bucket (p. ej. prod/), útil si varios entornos comparten bucket. */
+    S3_PREFIX: z.string().default(''),
     SWAGGER_ENABLED: bool.optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     // ---- Wompi ----
@@ -65,6 +75,28 @@ const envSchema = z
      * Prohibida con NODE_ENV=production o WOMPI_ENV=PRODUCTION.
      */
     WOMPI_SIMULATOR: bool.default(false),
+    // ---- Módulos (interruptores de lanzamiento) ----
+    /** Experiencias con anfitriones: catálogo, reservas, pagos y panel de proveedor. */
+    MODULO_EXPERIENCIAS: bool.default(true),
+    /** Hospedaje: habitaciones, calendario y reservas pagadas de hoteles del directorio. */
+    MODULO_HOSPEDAJE: bool.default(true),
+    /** Pago con PayPal (USD). Además necesita PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET. */
+    MODULO_PAYPAL: bool.default(true),
+    // ---- Datos legales de la empresa (pie de página, correos, facturas) ----
+    EMPRESA_RAZON_SOCIAL: z.string().max(160).default(''),
+    EMPRESA_NIT: z.string().max(20).default(''),
+    EMPRESA_RNT: z.string().max(20).default(''),
+    EMPRESA_DIRECCION: z.string().max(200).default(''),
+    EMPRESA_CORREO: z.string().max(160).default(''),
+    EMPRESA_TELEFONO: z.string().max(30).default(''),
+    // ---- Alertas de operación ----
+    /** Correo que recibe alertas (pagos atascados, fallos del worker). Vacío = sin alertas por correo. */
+    ALERTAS_CORREO: z.string().default(''),
+    /** Bot de Telegram para alertas (crea uno con @BotFather). Ambos vacíos = sin Telegram. */
+    TELEGRAM_BOT_TOKEN: z.string().default(''),
+    TELEGRAM_CHAT_ID: z.string().default(''),
+    /** Revisa cada 15 min con Wompi los pagos que siguen pendientes tras 30 min (por si el webhook no llegó). */
+    CONCILIACION_PAGOS: bool.default(true),
     // ---- Correo ----
     /** log: solo registra (desarrollo); smtp: envía con SMTP_URL (SES, Brevo, Postmark, Gmail Workspace…). */
     MAIL_DRIVER: z.enum(['log', 'smtp', 'disabled']).default('log'),
@@ -102,6 +134,14 @@ const envSchema = z
     GATEWAY_FEE_VAT_BPS: z.coerce.number().int().min(0).max(3000).default(1900),
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const k of ['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
+        if (!env[k]) ctx.addIssue({ code: 'custom', path: [k], message: `STORAGE_DRIVER=s3 requiere ${k}` });
+      }
+    }
+    if (Boolean(env.TELEGRAM_BOT_TOKEN) !== Boolean(env.TELEGRAM_CHAT_ID)) {
+      ctx.addIssue({ code: 'custom', path: ['TELEGRAM_CHAT_ID'], message: 'Las alertas de Telegram requieren TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID' });
+    }
     if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_URL) ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'MAIL_DRIVER=smtp requiere SMTP_URL' });
     if (env.PAYOUTS_DRIVER === 'wompi') {
       for (const key of ['WOMPI_PAYOUTS_API_KEY', 'WOMPI_PAYOUTS_PRINCIPAL_ID', 'WOMPI_PAYOUTS_ACCOUNT_ID', 'WOMPI_PAYOUTS_EVENTS_SECRET'] as const) {

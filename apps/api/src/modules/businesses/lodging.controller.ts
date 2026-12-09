@@ -7,10 +7,12 @@ import {
 import { AuthUser, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
 import { LodgingService } from './lodging.service';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 
 @ApiTags('Hospedaje')
+@RequiereModulo('hospedaje')
 @Controller()
 export class LodgingController {
   constructor(private readonly lodging: LodgingService) {}

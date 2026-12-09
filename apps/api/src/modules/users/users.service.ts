@@ -17,6 +17,37 @@ export class UsersService {
     return { ok: true };
   }
 
+  /**
+   * Documentos legales vigentes (Términos y Privacidad) que el usuario aún no ha aceptado en su
+   * versión actual. Cuando se publica una versión nueva, aparece aquí hasta que la acepte.
+   */
+  async legalPending(userId: string, now = new Date()) {
+    const docs = await this.prisma.legalDocumentVersion.findMany({
+      where: { type: { in: ['TERMS', 'PRIVACY'] }, publishedAt: { lte: now } },
+      orderBy: { publishedAt: 'desc' },
+      select: { id: true, type: true, version: true, title: true, publishedAt: true },
+    });
+    const latest = (['TERMS', 'PRIVACY'] as const).map((t) => docs.find((d) => d.type === t)).filter((d) => d !== undefined);
+    if (latest.length === 0) return { pending: [] };
+    const accepted = await this.prisma.consentRecord.findMany({
+      where: { userId, granted: true, legalDocumentId: { in: latest.map((d) => d.id) } },
+      select: { legalDocumentId: true },
+    });
+    const ok = new Set(accepted.map((a) => a.legalDocumentId));
+    return { pending: latest.filter((d) => !ok.has(d.id)) };
+  }
+
+  async acceptLegal(userId: string, documentIds: string[], ipHash: string | null) {
+    const { pending } = await this.legalPending(userId);
+    const ids = new Set(documentIds);
+    const toAccept = pending.filter((d) => ids.has(d.id));
+    if (toAccept.length === 0) return { accepted: 0, pending: pending.length };
+    await this.prisma.consentRecord.createMany({
+      data: toAccept.map((d) => ({ userId, legalDocumentId: d.id, purpose: d.type, granted: true, ipHash })),
+    });
+    return { accepted: toAccept.length, pending: pending.length - toAccept.length };
+  }
+
   async favorites(userId: string) {
     const rows = await this.prisma.favorite.findMany({
       where: { userId, service: publicServiceWhere },

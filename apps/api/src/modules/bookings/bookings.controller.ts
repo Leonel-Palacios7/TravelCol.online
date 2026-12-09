@@ -7,10 +7,12 @@ import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { Idempotent } from '../../common/idempotency';
 import { BookingsService } from './bookings.service';
 import { ReviewsService } from '../reviews/reviews.service';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 
 @ApiTags('Reservas')
+@RequiereModulo('experiencias')
 @Controller('bookings')
 export class BookingsController {
   constructor(

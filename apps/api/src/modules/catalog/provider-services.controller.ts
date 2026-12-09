@@ -8,12 +8,14 @@ import { availabilityCreateSchema, availabilityUpdateSchema, promoSetSchema, ser
 import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { ProviderServicesService } from './provider-services.service';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 const uploadLimits = { limits: { fileSize: 5 * 1024 * 1024, files: 1 } };
 
 @ApiTags('Proveedor · Catálogo')
 @Roles('PROVIDER')
+@RequiereModulo('experiencias')
 @Controller('provider')
 export class ProviderServicesController {
   constructor(private readonly services: ProviderServicesService) {}
