@@ -87,10 +87,10 @@ describe('Reservas e inventario', () => {
     expect((await ctx.prisma.serviceAvailability.findUniqueOrThrow({ where: { id: slot.id } })).reservedCount).toBe(0);
   });
 
-  it('un proveedor no puede reservar sus propios servicios', async () => {
+  it('un proveedor también puede reservar sus propios servicios (sin restricciones)', async () => {
     const { slot, providerUser } = await setup();
     const pc = await login(ctx.app, providerUser.email);
-    expect((await pc.post('/bookings', bookingBody(slot.id, 1))).status).toBe(403);
+    expect((await pc.post('/bookings', bookingBody(slot.id, 1))).status).toBe(201);
   });
 });
 

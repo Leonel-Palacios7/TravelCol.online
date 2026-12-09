@@ -80,7 +80,6 @@ export class BookingsService {
     if (service.status !== 'PUBLISHED' || service.provider.status !== 'APPROVED') {
       throw new BadRequestException('Esta experiencia no está disponible para reservas');
     }
-    if (service.provider.userId === userId) throw new ForbiddenException('No puedes reservar tus propios servicios');
     if (slot.status !== 'OPEN' || slot.startsAt <= addMinutes(new Date(), 60)) {
       throw new BadRequestException('Este horario ya no admite reservas');
     }

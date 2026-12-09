@@ -180,7 +180,6 @@ export class LodgingService {
       });
       if (room.business.status !== 'ACTIVE' || !room.business.category.supportsLodging) throw new NotFoundException('Hospedaje no disponible');
       if (!room.business.rntVerifiedAt) throw new ConflictException('Este hospedaje aún no tiene su RNT verificado y no puede recibir reservas (Ley 2068 de 2020).');
-      if (room.business.ownerId === user.id) throw new ForbiddenException('No puedes reservar en tu propio hospedaje');
       if (input.guests > room.maxGuests) throw new BadRequestException(`Esta habitación admite hasta ${room.maxGuests} huéspedes`);
 
       const dates = nights.map(toDbDate);

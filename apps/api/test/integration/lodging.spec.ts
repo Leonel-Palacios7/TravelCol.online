@@ -79,13 +79,18 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     expect((await anon.get(`/businesses/${b.slug}`)).body.lodgingFromCop).toBe(150_000);
   });
 
+  it('el dueño también puede reservar en su propio hotel (sin restricciones)', async () => {
+    const { b, ownerC } = await hotel();
+    const r = (await ownerC.post(`/me/businesses/${b.id}/rooms`, room({ units: 1 }))).body;
+    const res = await ownerC.post('/lodging-bookings', { roomId: r.id, checkIn: d(20), checkOut: d(22), guests: 2, contactPhone: '310 555 1234' });
+    expect(res.status).toBe(201);
+  });
+
   it('dos huéspedes compiten por la última habitación: solo uno la obtiene; cancelar y vencer liberan el cupo', async () => {
     const { b, ownerC } = await hotel();
     const r = (await ownerC.post(`/me/businesses/${b.id}/rooms`, room({ units: 1 }))).body;
     const body = { roomId: r.id, checkIn: d(20), checkOut: d(23), guests: 2, contactPhone: '310 555 1234' };
 
-    // El dueño no reserva en su propio hotel; tampoco con más huéspedes de los permitidos.
-    expect((await ownerC.post('/lodging-bookings', body)).status).toBe(403);
     const [u1, u2] = await Promise.all([createUser(ctx.prisma), createUser(ctx.prisma)]);
     const [c1, c2] = await Promise.all([login(ctx.app, u1.email), login(ctx.app, u2.email)]);
     expect((await c1.post('/lodging-bookings', { ...body, guests: 3 })).status).toBe(400);

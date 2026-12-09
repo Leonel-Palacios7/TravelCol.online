@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowBigUp, Compass, Eye, EyeOff, Loader2, Lock, Mail, Phone, Store, User, Users } from 'lucide-react';
+import { ArrowBigUp, Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { z } from 'zod';
 import {
@@ -186,14 +186,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState, control } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema), defaultValues: { marketingOptIn: false } });
   const e = formState.errors;
-  const [plan, setPlan] = useState<'explorar' | 'negocio' | 'anfitrion'>('explorar');
   const clave = useWatch({ control, name: 'password' }) ?? '';
-  const destinoTras = { explorar: '/cuenta?bienvenida=1', negocio: '/cuenta/negocios/nuevo', anfitrion: '/cuenta/ser-proveedor' }[plan];
-  const opciones = [
-    { id: 'explorar' as const, icon: Compass, titulo: 'Explorar', texto: 'Negocios y planes' },
-    { id: 'negocio' as const, icon: Store, titulo: 'Mi negocio', texto: 'Publicarlo' },
-    { id: 'anfitrion' as const, icon: Users, titulo: 'Anfitrión', texto: 'Ofrecer experiencias' },
-  ];
   return (
     <form
       noValidate
@@ -202,32 +195,14 @@ export function RegisterForm() {
         setError(null);
         try {
           await api<SessionUserDto>('/auth/register', { body: v });
-          router.push(safeNext(sp.get('next'), destinoTras));
+          // Recién registrado, va al inicio (o a la página que lo mandó a registrarse).
+          router.push(safeNext(sp.get('next'), '/'));
           router.refresh();
         } catch (err) {
           setError((err as Error).message);
         }
       })}
     >
-      <fieldset>
-        <legend className="label">¿Qué quieres hacer primero?</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {opciones.map((o) => (
-            <label
-              key={o.id}
-              className={cn(
-                'flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 py-3 text-center transition-all duration-300 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-miel-300/60',
-                plan === o.id ? 'border-naranja-500 bg-naranja-50 shadow-sm' : 'border-selva-900/10 bg-white hover:-translate-y-0.5 hover:border-naranja-300',
-              )}
-            >
-              <input type="radio" name="plan" value={o.id} checked={plan === o.id} onChange={() => setPlan(o.id)} className="sr-only" />
-              <o.icon className={cn('h-5 w-5', plan === o.id ? 'text-naranja-600' : 'text-pizarra')} aria-hidden />
-              <span className="text-sm font-semibold text-selva-900">{o.titulo}</span>
-              <span className="text-[11px] leading-tight text-pizarra">{o.texto}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <Field id="fullName" label="Nombre completo" error={e.fullName?.message}>
         <ConIcono icon={User}><input id="fullName" autoComplete="name" className="input pl-10" aria-invalid={!!e.fullName} {...register('fullName')} /></ConIcono>
       </Field>
