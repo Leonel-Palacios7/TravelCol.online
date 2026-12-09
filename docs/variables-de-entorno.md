@@ -56,6 +56,9 @@ Reglas de producción: las cuatro variables de Wompi son obligatorias, `IP_HASH_
 | `ALERTAS_CORREO` | vacío | Recibe las alertas de operación |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | vacío | Alertas por Telegram (ambas o ninguna) |
 | `CONCILIACION_PAGOS` | `true` | Conciliación con Wompi cada 15 min |
+| `OPS_ALERT_WEBHOOK_URL` | vacío | Webhook https de Slack, Discord, Google Chat o Teams para las alertas |
+| `MAIL_DRIVER` | `log` | `log`, `smtp` (con `SMTP_URL`), `resend` o `postmark` (con `MAIL_API_KEY`), `disabled` |
+| `MAIL_API_KEY` | vacío | Llave de Resend (`re_…`) o token de servidor de Postmark |
 
 ## Web
 

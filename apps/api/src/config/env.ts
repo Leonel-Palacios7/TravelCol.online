@@ -95,11 +95,18 @@ const envSchema = z
     /** Bot de Telegram para alertas (crea uno con @BotFather). Ambos vacíos = sin Telegram. */
     TELEGRAM_BOT_TOKEN: z.string().default(''),
     TELEGRAM_CHAT_ID: z.string().default(''),
+    /** Webhook entrante de Slack, Discord, Google Chat o Microsoft Teams para las alertas. */
+    OPS_ALERT_WEBHOOK_URL: z.string().default(''),
     /** Revisa cada 15 min con Wompi los pagos que siguen pendientes tras 30 min (por si el webhook no llegó). */
     CONCILIACION_PAGOS: bool.default(true),
     // ---- Correo ----
-    /** log: solo registra (desarrollo); smtp: envía con SMTP_URL (SES, Brevo, Postmark, Gmail Workspace…). */
-    MAIL_DRIVER: z.enum(['log', 'smtp', 'disabled']).default('log'),
+    /**
+     * log: solo registra (desarrollo); smtp: envía con SMTP_URL (SES, Brevo, Gmail Workspace…);
+     * resend / postmark: envía por la API HTTP del proveedor con MAIL_API_KEY (sin SMTP).
+     */
+    MAIL_DRIVER: z.enum(['log', 'smtp', 'resend', 'postmark', 'disabled']).default('log'),
+    /** Llave de API de Resend (re_…) o token de servidor de Postmark. */
+    MAIL_API_KEY: z.string().default(''),
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),
     /** smtps://usuario:clave@servidor:465 o smtp://usuario:clave@servidor:587 */
     SMTP_URL: z.string().default(''),
@@ -141,6 +148,12 @@ const envSchema = z
     }
     if (Boolean(env.TELEGRAM_BOT_TOKEN) !== Boolean(env.TELEGRAM_CHAT_ID)) {
       ctx.addIssue({ code: 'custom', path: ['TELEGRAM_CHAT_ID'], message: 'Las alertas de Telegram requieren TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID' });
+    }
+    if ((env.MAIL_DRIVER === 'resend' || env.MAIL_DRIVER === 'postmark') && !env.MAIL_API_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_API_KEY'], message: `MAIL_DRIVER=${env.MAIL_DRIVER} requiere MAIL_API_KEY` });
+    }
+    if (env.OPS_ALERT_WEBHOOK_URL && !/^https:\/\//.test(env.OPS_ALERT_WEBHOOK_URL)) {
+      ctx.addIssue({ code: 'custom', path: ['OPS_ALERT_WEBHOOK_URL'], message: 'OPS_ALERT_WEBHOOK_URL debe ser https://' });
     }
     if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_URL) ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'MAIL_DRIVER=smtp requiere SMTP_URL' });
     if (env.PAYOUTS_DRIVER === 'wompi') {

@@ -31,6 +31,7 @@ Siempre llegan como notificación interna a ADMIN y SUPPORT. Además:
 
 - **Correo**: `ALERTAS_CORREO=equipo@dominio` (usa el mismo proveedor SMTP).
 - **Telegram**: crea un bot con @BotFather, agrégalo a un grupo y define `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
+- **Slack, Discord, Google Chat o Teams**: crea un webhook entrante en el canal y ponlo en `OPS_ALERT_WEBHOOK_URL`.
 
 La misma alerta no se repite antes de 1 hora. Alertas que existen:
 
@@ -39,7 +40,7 @@ La misma alerta no se repite antes de 1 hora. Alertas que existen:
 | Webhook de Wompi con firma inválida | crítica | Si es una sola, puede ser ruido. Si se repite: verificar `WOMPI_EVENTS_SECRET` en el panel de Wompi; si coincide, revisar IPs de origen (posible fraude) |
 | Discrepancia de pago | crítica | Importe, moneda o transacción no coinciden. La reserva queda marcada «requiere atención»: revisar en Wompi y decidir manualmente. **No** confirmar a ciegas |
 | Pagos pendientes hace más de 2 h | aviso | Ver `/admin/pagos`. Si Wompi dice aprobado y aquí sigue pendiente, la conciliación debería resolverlo; si no, revisar llaves privadas |
-| Correos que no salen | aviso | Revisar `MAIL_DRIVER`, `SMTP_URL` y la columna `last_error` de `email_outbox` |
+| Correos que no salen | aviso | Revisar `MAIL_DRIVER`, `SMTP_URL` o `MAIL_API_KEY` y la columna `last_error` de `email_outbox`. Con Resend/Postmark, un error 4xx (p. ej. correo mal escrito o dominio sin verificar) marca el correo como fallido sin reintentar |
 | Falló la tarea X | crítica | Revisar los registros del worker |
 
 ## Monitoreo externo
@@ -86,3 +87,15 @@ Opcional y sin cookies: `NEXT_PUBLIC_ANALYTICS_PROVIDER` (`plausible` o `umami`)
 3. ¿Wompi está caído? Ver estado en su panel. Los pagos quedan pendientes y la conciliación los resuelve al volver.
 4. Si hay que frenar ventas de una parte: apagar su módulo.
 5. Registrar qué pasó, cuándo y qué se hizo (Ley 1581: si hubo exposición de datos personales, reportar a la SIC).
+
+## Correo
+
+Tres formas de enviar, todas con la misma bandeja de salida y reintentos (hasta 5):
+
+| `MAIL_DRIVER` | Necesita | Nota |
+|---|---|---|
+| `resend` | `MAIL_API_KEY=re_…` | API HTTP, sin SMTP. Verifica el dominio en Resend (SPF y DKIM) |
+| `postmark` | `MAIL_API_KEY` (token de servidor) | Stream `outbound` (transaccional) |
+| `smtp` | `SMTP_URL` | Cualquier proveedor con SMTP (Amazon SES, Brevo, Google Workspace) |
+
+En todos los casos `MAIL_FROM` debe usar un dominio verificado, con SPF, DKIM y una política DMARC publicada.

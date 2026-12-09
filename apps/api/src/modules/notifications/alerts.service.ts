@@ -8,6 +8,7 @@ export type NivelAlerta = 'info' | 'aviso' | 'critica';
  * Alertas de operación para el equipo (no para usuarios): pagos atascados, correos fallidos,
  * trabajos del worker que fallan. Canales: notificación interna a ADMIN/SUPPORT (siempre),
  * correo a ALERTAS_CORREO y Telegram (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID), si están configurados.
+ * Además, un webhook de Slack, Discord, Google Chat o Teams (OPS_ALERT_WEBHOOK_URL).
  * La misma alerta (clave) no se repite antes de 1 hora para no saturar.
  */
 @Injectable()
@@ -20,7 +21,7 @@ export class AlertsService {
 
   canales() {
     const e = env();
-    return { correo: Boolean(e.ALERTAS_CORREO), telegram: Boolean(e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID) };
+    return { correo: Boolean(e.ALERTAS_CORREO), telegram: Boolean(e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID), webhook: Boolean(e.OPS_ALERT_WEBHOOK_URL) };
   }
 
   /** Devuelve true si la alerta salió; false si estaba silenciada por repetida. */
@@ -38,9 +39,27 @@ export class AlertsService {
       tareas.push(this.notifications.queueEmail(e.ALERTAS_CORREO, 'OPS_ALERT', `[TravelCol] ${titulo}`, { Nivel: nivel, Detalle: detalle, link: '/admin' }));
     }
     if (this.canales().telegram) tareas.push(this.telegram(`${prefijo} *TravelCol* · ${titulo}\n${detalle}`));
+    if (e.OPS_ALERT_WEBHOOK_URL) tareas.push(this.webhook(e.OPS_ALERT_WEBHOOK_URL, `${prefijo} TravelCol · ${titulo}\n${detalle}`));
     const r = await Promise.allSettled(tareas);
     for (const x of r) if (x.status === 'rejected') this.logger.error(`Canal de alerta falló: ${String(x.reason)}`);
     return true;
+  }
+
+  /** Slack, Google Chat y Teams aceptan { text }; Discord usa { content } (máx. 2000 caracteres). */
+  static cuerpoWebhook(url: string, texto: string) {
+    const host = new URL(url).hostname;
+    if (/(^|\.)discord(app)?\.com$/.test(host)) return { content: texto.slice(0, 1900) };
+    return { text: texto.slice(0, 3500) };
+  }
+
+  private async webhook(url: string, texto: string) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(AlertsService.cuerpoWebhook(url, texto)),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`Webhook de alertas respondió ${res.status}`);
   }
 
   private async telegram(texto: string) {

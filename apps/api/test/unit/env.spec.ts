@@ -49,3 +49,22 @@ describe('Configuración de módulos, archivos y alertas', () => {
     expect(issues({ TELEGRAM_BOT_TOKEN: '123:abc', TELEGRAM_CHAT_ID: '-100' })).toBe('');
   });
 });
+
+describe('Correo por API y webhook de alertas', () => {
+  const base = { NODE_ENV: 'development', DATABASE_URL: 'postgresql://x@localhost/x' } as NodeJS.ProcessEnv;
+  const issues = (extra: NodeJS.ProcessEnv): string => {
+    try {
+      loadEnv({ ...base, ...extra });
+      return '';
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  it('resend y postmark exigen MAIL_API_KEY', () => {
+    expect(issues({ MAIL_DRIVER: 'resend' })).toContain('MAIL_API_KEY');
+    expect(issues({ MAIL_DRIVER: 'postmark', MAIL_API_KEY: 'x' })).toBe('');
+  });
+  it('el webhook de alertas debe ser https', () => {
+    expect(issues({ OPS_ALERT_WEBHOOK_URL: 'http://hooks.slack.com/x' })).toContain('OPS_ALERT_WEBHOOK_URL');
+  });
+});

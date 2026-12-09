@@ -7,6 +7,47 @@ import { Prisma } from '../../generated/prisma/client';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
 
+/** Error del proveedor de correo que no se arregla reintentando (p. ej. destinatario inválido). */
+export class PermanentMailError extends Error {}
+
+export interface MailMessage {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+/**
+ * Envío por API HTTP (Resend o Postmark), sin librerías. 4xx (salvo 429) = error permanente;
+ * 5xx, 429 o red = transitorio (se reintenta en el siguiente ciclo, hasta 5 intentos).
+ */
+export async function sendViaApi(driver: 'resend' | 'postmark', apiKey: string, m: MailMessage, fetcher: typeof fetch = fetch) {
+  const req: { url: string; headers: Record<string, string>; body: object } =
+    driver === 'resend'
+      ? {
+          url: 'https://api.resend.com/emails',
+          headers: { Authorization: `Bearer ${apiKey}` },
+          body: { from: m.from, to: [m.to], subject: m.subject, html: m.html, text: m.text },
+        }
+      : {
+          url: 'https://api.postmarkapp.com/email',
+          headers: { 'X-Postmark-Server-Token': apiKey },
+          body: { From: m.from, To: m.to, Subject: m.subject, HtmlBody: m.html, TextBody: m.text, MessageStream: 'outbound' },
+        };
+  const res = await fetcher(req.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...req.headers },
+    body: JSON.stringify(req.body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.ok) return;
+  const detail = (await res.text().catch(() => '')).slice(0, 300);
+  const msg = `${driver} respondió ${res.status}: ${detail}`;
+  if (res.status >= 400 && res.status < 500 && res.status !== 429) throw new PermanentMailError(msg);
+  throw new Error(msg);
+}
+
 interface NotifyInput {
   userId: string;
   type: string;
@@ -69,8 +110,11 @@ export class NotificationsService {
     for (const mail of pending) {
       const { html, text } = renderEmail(mail.template, mail.subject, mail.payload, env().WEB_URL);
       try {
-        if (env().MAIL_DRIVER === 'smtp') {
+        const driver = env().MAIL_DRIVER;
+        if (driver === 'smtp') {
           await this.smtp().sendMail({ from: env().MAIL_FROM, to: mail.toEmail, subject: mail.subject, html, text });
+        } else if (driver === 'resend' || driver === 'postmark') {
+          await sendViaApi(driver, env().MAIL_API_KEY, { from: env().MAIL_FROM, to: mail.toEmail, subject: mail.subject, html, text });
         } else if (env().NODE_ENV === 'production') {
           // Sin proveedor configurado: no se simula el envío. Queda pendiente y visible.
           await this.prisma.emailOutbox.update({
@@ -92,9 +136,10 @@ export class NotificationsService {
         });
       } catch (e) {
         const attempts = mail.attempts + 1;
+        const permanent = e instanceof PermanentMailError;
         await this.prisma.emailOutbox.update({
           where: { id: mail.id },
-          data: { attempts, status: attempts >= 5 ? 'FAILED' : 'PENDING', lastError: String((e as Error).message ?? e).slice(0, 500) },
+          data: { attempts, status: permanent || attempts >= 5 ? 'FAILED' : 'PENDING', lastError: String((e as Error).message ?? e).slice(0, 500) },
         });
         this.logger.warn(`No se pudo enviar "${mail.subject}": ${(e as Error).message}`);
       }
