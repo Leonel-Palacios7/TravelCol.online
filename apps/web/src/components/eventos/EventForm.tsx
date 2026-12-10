@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { EVENT_CATEGORY_LABELS_EN } from '@travelcol/contracts';
+import { useIdioma } from '@/lib/i18n/cliente';
+import { useTr } from '@/lib/i18n/cliente';
 import { useId, useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { EVENT_CATEGORIES, EVENT_CATEGORY_LABELS, eventCreateSchema } from '@travelcol/contracts';
@@ -23,6 +26,8 @@ type Errores = Partial<Record<string, string>>;
 export function EventForm({ prellenado }: { prellenado?: { organizerName?: string; organizerWhatsapp?: string; organizerEmail?: string } }) {
   const uid = useId();
   const [errores, setErrores] = useState<Errores>({});
+  const tr = useTr();
+  const idioma = useIdioma();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -49,7 +54,7 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
       const e: Errores = {};
       for (const i of r.error.issues) {
         const k = String(i.path[0] ?? '');
-        if (k && !e[k]) e[k] = k === 'startsAt' && !datos.startsAt ? 'Indica fecha y hora de inicio' : i.message;
+        if (k && !e[k]) e[k] = k === 'startsAt' && !datos.startsAt ? tr("Indica fecha y hora de inicio", "Enter the start date and time") : i.message;
       }
       setErrores(e);
       const primero = Object.keys(e)[0];
@@ -68,8 +73,8 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
           for (const f of err.fieldErrors) { const k = f.path.split('.')[0] ?? ''; e[k] ??= f.message; }
           setErrores(e);
         }
-        setError(err.status === 0 ? 'No hay conexión con TravelCol. Revisa tu internet e inténtalo de nuevo.' : err.status === 429 ? 'Enviaste varios eventos seguidos. Espera un rato e inténtalo de nuevo.' : err.message);
-      } else setError('No fue posible enviar el evento.');
+        setError(err.status === 0 ? tr('No hay conexión con TravelCol. Revisa tu internet e inténtalo de nuevo.', 'No connection to TravelCol. Check your internet and try again.') : err.status === 429 ? tr('Enviaste varios eventos seguidos. Espera un rato e inténtalo de nuevo.', 'You sent several events in a row. Wait a while and try again.') : err.message);
+      } else setError(tr("No fue posible enviar el evento.", "We couldn’t send the event."));
     } finally {
       setEnviando(false);
     }
@@ -78,11 +83,11 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
   if (hecho) {
     return (
       <div className="card space-y-3 p-8" data-testid="evento-enviado">
-        <p className="flex items-center gap-2 text-lg font-semibold text-selva-900"><CheckCircle2 className="h-6 w-6 text-selva-600" aria-hidden />Recibimos tu evento</p>
-        <p className="text-sm text-pizarra">«{hecho}» quedó <strong>en revisión</strong>. El equipo de TravelCol lo revisa (normalmente en menos de un día hábil) y te avisamos por notificación cuando esté publicado.</p>
+        <p className="flex items-center gap-2 text-lg font-semibold text-selva-900"><CheckCircle2 className="h-6 w-6 text-selva-600" aria-hidden />{tr('Recibimos tu evento', 'We received your event')}</p>
+        <p className="text-sm text-pizarra">«{hecho}» {tr('quedó ', 'is ')}<strong>{tr('en revisión', 'under review')}</strong>. {tr('El equipo de TravelCol lo revisa (normalmente en menos de un día hábil) y te avisamos por notificación cuando esté publicado.', 'The TravelCol team reviews it (usually within one business day) and we notify you when it is published.')}</p>
         <div className="flex flex-wrap gap-2 pt-2">
-          <Link href="/cuenta/eventos" className="btn-primary">Ver mis eventos</Link>
-          <button type="button" className="btn-ghost" onClick={() => setHecho(null)}>Publicar otro</button>
+          <Link href="/cuenta/eventos" className="btn-primary">{tr("Ver mis eventos", "See my events")}</Link>
+          <button type="button" className="btn-ghost" onClick={() => setHecho(null)}>{tr("Publicar otro", "Publish another")}</button>
         </div>
       </div>
     );
@@ -97,73 +102,73 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
     >
       {error && <FormAlert>{error}</FormAlert>}
       <fieldset className="space-y-4">
-        <legend className="mb-2 text-lg font-semibold text-selva-900">El evento</legend>
-        <Field id={id('title')} label="Nombre del evento" error={errores.title}>
-          <input {...attrs('title')} className="input" maxLength={120} required placeholder="Ej.: Noche de velas en el parque" />
+        <legend className="mb-2 text-lg font-semibold text-selva-900">{tr("El evento", "The event")}</legend>
+        <Field id={id('title')} label={tr("Nombre del evento", "Event name")} error={errores.title}>
+          <input {...attrs('title')} className="input" maxLength={120} required placeholder={tr("Ej.: Noche de velas en el parque", "E.g.: Candle night in the park")} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={id('category')} label="Tipo" error={errores.category}>
+          <Field id={id('category')} label={tr('Tipo', 'Type')} error={errores.category}>
             <select {...attrs('category')} className="input" defaultValue="FIESTA">
-              {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{EVENT_CATEGORY_LABELS[c]}</option>)}
+              {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{idioma === 'en' ? EVENT_CATEGORY_LABELS_EN[c] : EVENT_CATEGORY_LABELS[c]}</option>)}
             </select>
           </Field>
-          <Field id={id('destination')} label="Municipio" error={errores.destination}>
+          <Field id={id('destination')} label={tr('Municipio', 'Town')} error={errores.destination}>
             <select {...attrs('destination')} className="input" defaultValue="">
-              <option value="" disabled>Elige un municipio</option>
+              <option value="" disabled>{tr("Elige un municipio", "Choose a town")}</option>
               {MUNICIPIOS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </Field>
         </div>
-        <Field id={id('description')} label="Descripción" error={errores.description} hint="Qué habrá, para quién es y qué deben llevar. Mínimo 20 caracteres.">
+        <Field id={id('description')} label={tr('Descripción', 'Description')} error={errores.description} hint={tr("Qué habrá, para quién es y qué deben llevar. Mínimo 20 caracteres.", "What will happen, who it is for and what to bring. At least 20 characters.")}>
           <textarea {...attrs('description')} className="input min-h-32" maxLength={2000} />
         </Field>
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 text-lg font-semibold text-selva-900">Cuándo y dónde</legend>
+        <legend className="mb-2 text-lg font-semibold text-selva-900">{tr("Cuándo y dónde", "When and where")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={id('startsAt')} label="Empieza" error={errores.startsAt} hint="Hora de Colombia.">
+          <Field id={id('startsAt')} label={tr('Empieza', 'Starts')} error={errores.startsAt} hint={tr("Hora de Colombia.", "Colombia time.")}>
             <input {...attrs('startsAt')} type="datetime-local" className="input" />
           </Field>
-          <Field id={id('endsAt')} label="Termina (opcional)" error={errores.endsAt}>
+          <Field id={id('endsAt')} label={tr("Termina (opcional)", "Ends (optional)")} error={errores.endsAt}>
             <input {...attrs('endsAt')} type="datetime-local" className="input" />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={id('venue')} label="Lugar" error={errores.venue}>
-            <input {...attrs('venue')} className="input" maxLength={140} placeholder="Ej.: Parque principal" />
+          <Field id={id('venue')} label={tr('Lugar', 'Venue')} error={errores.venue}>
+            <input {...attrs('venue')} className="input" maxLength={140} placeholder={tr("Ej.: Parque principal", "E.g.: Main square")} />
           </Field>
-          <Field id={id('address')} label="Dirección (opcional)" error={errores.address}>
+          <Field id={id('address')} label={tr("Dirección (opcional)", "Address (optional)")} error={errores.address}>
             <input {...attrs('address')} className="input" maxLength={200} />
           </Field>
         </div>
-        <Field id={id('priceText')} label="Precio (opcional)" error={errores.priceText} hint="Ej.: Entrada libre, o $20.000 por persona.">
+        <Field id={id('priceText')} label={tr("Precio (opcional)", "Price (optional)")} error={errores.priceText} hint={tr("Ej.: Entrada libre, o $20.000 por persona.", "E.g.: Free entry, or $20,000 per person.")}>
           <input {...attrs('priceText')} className="input" maxLength={80} />
         </Field>
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 text-lg font-semibold text-selva-900">Organizador</legend>
-        <p className="-mt-2 text-sm text-pizarra">Estos datos se muestran en el evento para que la gente te escriba.</p>
-        <Field id={id('organizerName')} label="Nombre del organizador" error={errores.organizerName}>
+        <legend className="mb-2 text-lg font-semibold text-selva-900">{tr("Organizador", "Organizer")}</legend>
+        <p className="-mt-2 text-sm text-pizarra">{tr("Estos datos se muestran en el evento para que la gente te escriba.", "These details are shown on the event so people can contact you.")}</p>
+        <Field id={id('organizerName')} label={tr("Nombre del organizador", "Organizer name")} error={errores.organizerName}>
           <input {...attrs('organizerName')} className="input" maxLength={120} defaultValue={prellenado?.organizerName} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={id('organizerWhatsapp')} label="WhatsApp" error={errores.organizerWhatsapp} hint="Celular colombiano de 10 dígitos.">
+          <Field id={id('organizerWhatsapp')} label="WhatsApp" error={errores.organizerWhatsapp} hint={tr("Celular colombiano de 10 dígitos.", "10-digit Colombian mobile number.")}>
             <input {...attrs('organizerWhatsapp')} type="tel" inputMode="tel" autoComplete="tel" className="input" defaultValue={prellenado?.organizerWhatsapp} />
           </Field>
-          <Field id={id('organizerEmail')} label="Correo (opcional)" error={errores.organizerEmail}>
+          <Field id={id('organizerEmail')} label={tr("Correo (opcional)", "Email (optional)")} error={errores.organizerEmail}>
             <input {...attrs('organizerEmail')} type="email" className="input" defaultValue={prellenado?.organizerEmail} />
           </Field>
         </div>
-        <Field id={id('externalUrl')} label="Enlace con más información (opcional)" error={errores.externalUrl} hint="Debe empezar por https://">
+        <Field id={id('externalUrl')} label={tr("Enlace con más información (opcional)", "Link with more information (optional)")} error={errores.externalUrl} hint={tr("Debe empezar por https://", "Must start with https://")}>
           <input {...attrs('externalUrl')} type="url" className="input" maxLength={300} />
         </Field>
       </fieldset>
 
-      <p className="text-xs text-pizarra">Publicar es gratis. Revisamos cada evento antes de mostrarlo para evitar engaños; al enviarlo confirmas que la información es real y que puedes compartir estos datos de contacto.</p>
+      <p className="text-xs text-pizarra">{tr("Publicar es gratis. Revisamos cada evento antes de mostrarlo para evitar engaños; al enviarlo confirmas que la información es real y que puedes compartir estos datos de contacto.", "Publishing is free. We review every event before showing it to prevent scams; by sending it you confirm the information is real and that you may share these contact details.")}</p>
       <button type="submit" className="btn-primary w-full sm:w-auto" disabled={enviando} data-testid="enviar-evento">
-        {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Enviar a revisión
+        {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tr('Enviar a revisión', 'Send for review')}
       </button>
     </form>
   );

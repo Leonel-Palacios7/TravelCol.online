@@ -1,4 +1,7 @@
-import { LABELS } from '@travelcol/contracts';
+'use client';
+
+import { LABELS, labelsFor } from '@travelcol/contracts';
+import { useIdioma } from '@/lib/i18n/cliente';
 import { cn } from '@/lib/cn';
 
 const TONES: Record<string, string> = {
@@ -51,6 +54,17 @@ const EXTRA: Record<string, string> = {
 
 /** Los negocios y sus cuotas reutilizan códigos (ACTIVE, PAID…) con otro significado: se rotulan aparte. */
 export type StatusKind = 'business' | 'invoice' | 'payout' | 'payoutAccount' | 'event';
+const EXTRA_EN: Record<string, string> = {
+  VERIFIED: 'Verified', EXECUTED: 'Executed', PAID: 'Paid', ACTIVE: 'Active', REQUESTED: 'Requested',
+  OPEN: 'Open', IN_PROGRESS: 'In progress', CLOSED: 'Closed', HIDDEN: 'Hidden', PENDING: 'Pending',
+};
+const BY_KIND_EN: Record<StatusKind, Record<string, string>> = {
+  business: labelsFor('en').businessStatus,
+  invoice: labelsFor('en').businessInvoiceStatus,
+  payout: { SCHEDULED: 'Scheduled', SENT: 'Sent to Wompi', PAID: 'Transferred', FAILED: 'Failed', CANCELLED: 'Cancelled' },
+  payoutAccount: { PENDING_REVIEW: 'In review', VERIFIED: 'Verified', REJECTED: 'Rejected' },
+  event: { PENDING: 'In review', PUBLISHED: 'Published', REJECTED: 'Rejected', CANCELLED: 'Cancelled' },
+};
 const BY_KIND: Record<StatusKind, Record<string, string>> = {
   business: LABELS.businessStatus,
   invoice: LABELS.businessInvoiceStatus,
@@ -59,22 +73,24 @@ const BY_KIND: Record<StatusKind, Record<string, string>> = {
   event: { PENDING: 'En revisión', PUBLISHED: 'Publicado', REJECTED: 'Rechazado', CANCELLED: 'Cancelado' },
 };
 
-export function statusLabel(status: string, kind?: StatusKind) {
+export function statusLabel(status: string, kind?: StatusKind, idioma: 'es' | 'en' = 'es') {
+  const L = labelsFor(idioma);
   return (
-    (kind ? BY_KIND[kind][status] : undefined) ??
-    (LABELS.bookingStatus as Record<string, string>)[status] ??
-    (LABELS.paymentStatus as Record<string, string>)[status] ??
-    (LABELS.serviceStatus as Record<string, string>)[status] ??
-    (LABELS.providerStatus as Record<string, string>)[status] ??
-    EXTRA[status] ??
+    (kind ? (idioma === 'en' ? BY_KIND_EN : BY_KIND)[kind][status] : undefined) ??
+    (L.bookingStatus as Record<string, string>)[status] ??
+    (L.paymentStatus as Record<string, string>)[status] ??
+    (L.serviceStatus as Record<string, string>)[status] ??
+    (L.providerStatus as Record<string, string>)[status] ??
+    (idioma === 'en' ? EXTRA_EN : EXTRA)[status] ??
     status
   );
 }
 
 export function StatusBadge({ status, kind, className }: { status: string; kind?: StatusKind; className?: string }) {
+  const idioma = useIdioma();
   return (
     <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', TONES[status] ?? 'bg-arena text-pizarra', className)}>
-      {statusLabel(status, kind)}
+      {statusLabel(status, kind, idioma)}
     </span>
   );
 }

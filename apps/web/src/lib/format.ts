@@ -7,15 +7,14 @@ const TZ = 'America/Bogota';
  * Node y los navegadores traen versiones distintas de ICU: unos separan "p. m." con espacio
  * normal y otros con espacio fino (U+202F). Se normaliza para evitar errores de hidratación.
  */
-function fmt(opts: Intl.DateTimeFormatOptions, locale = 'es-CO') {
-  const f = new Intl.DateTimeFormat(locale, { timeZone: TZ, ...opts });
-  return (iso: string) => f.format(new Date(iso)).replace(/[\u00a0\u202f]/g, ' ');
+function fmt(opts: Intl.DateTimeFormatOptions, locale?: string) {
+  const es = new Intl.DateTimeFormat(locale ?? 'es-CO', { timeZone: TZ, ...opts });
+  const en = new Intl.DateTimeFormat(locale ?? 'en-US', { timeZone: TZ, ...opts });
+  return (iso: string, idioma: 'es' | 'en' = 'es') => (idioma === 'en' ? en : es).format(new Date(iso)).replace(/[\u00a0\u202f]/g, ' ');
 }
 
 export const formatDateTime = fmt({ dateStyle: 'full', timeStyle: 'short' });
-const formatDateEs = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
-const formatDateEn = fmt({ day: 'numeric', month: 'short', year: 'numeric' }, 'en-US');
-export const formatDate = (iso: string, idioma: 'es' | 'en' = 'es') => (idioma === 'en' ? formatDateEn : formatDateEs)(iso);
+export const formatDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
 export const formatShort = fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 export const formatTime = fmt({ hour: 'numeric', minute: '2-digit' });
 export const formatDay = fmt({ day: '2-digit' });

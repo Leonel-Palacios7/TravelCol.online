@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getTr } from '@/lib/i18n/server';
 import { PasarelaSimulada } from '@/components/pagos/PasarelaSimulada';
 import { formatCOP } from '@/lib/format';
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: 'Pasarela de pago de PRUEBA', robots:
  */
 export default async function PagoSimuladoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
+  const tr = await getTr();
   const uno = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
   const datos = {
     publicKey: uno('public-key'),
@@ -24,7 +26,7 @@ export default async function PagoSimuladoPage({ searchParams }: { searchParams:
   return (
     <div className="container-tc max-w-xl py-10">
       <div className="rounded-xl2 border-2 border-dashed border-coral-500 bg-coral-500/10 p-4 text-sm text-selva-900" role="note">
-        <strong>Pasarela de PRUEBA.</strong> Imita a Wompi para probar en tu computador: no se cobra dinero real y no sirve en producción.
+        <strong>{tr('Pasarela de PRUEBA.', 'TEST gateway.')}</strong> {tr('Imita a Wompi para probar en tu computador: no se cobra dinero real y no sirve en producción.', 'It mimics Wompi for testing on your computer: no real money is charged and it does not work in production.')}
       </div>
       {valido ? (
         <div className="card mt-6 p-6">
@@ -33,7 +35,7 @@ export default async function PagoSimuladoPage({ searchParams }: { searchParams:
           <PasarelaSimulada datos={datos} />
         </div>
       ) : (
-        <p className="card mt-6 p-6 text-pizarra">Faltan los datos del pago. Vuelve a tu reserva y pulsa de nuevo &quot;Pagar con Wompi&quot;.</p>
+        <p className="card mt-6 p-6 text-pizarra">{tr("Faltan los datos del pago. Vuelve a tu reserva y pulsa de nuevo &quot;Pagar con Wompi&quot;.", "Payment details are missing. Go back to your booking and press &quot;Pay with Wompi&quot; again.")}</p>
       )}
     </div>
   );

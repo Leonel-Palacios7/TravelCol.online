@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useIdioma } from '@/lib/i18n/cliente';
+import { useTr } from '@/lib/i18n/cliente';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import { describeCancellationPolicy, type BookingDto, type CheckoutDto } from '@travelcol/contracts';
@@ -37,6 +39,8 @@ function useCountdown(until: string | null) {
 /** Envía al navegador a Wompi con un formulario GET (Web Checkout); los parámetros vienen firmados del backend. */
 export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransactionId, conPaypal = true }: { initialBooking: BookingDto; returnedPaymentId: string | null; wompiTransactionId: string | null; conPaypal?: boolean }) {
   const [booking, setBooking] = useState(initialBooking);
+  const tr = useTr();
+  const idioma = useIdioma();
   const [payment, setPayment] = useState<PaymentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -114,26 +118,26 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
   return (
     <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
       <section className="card p-6 sm:p-8" aria-live="polite">
-        <p className="eyebrow">Tu reserva</p>
+        <p className="eyebrow">{tr("Tu reserva", "Your booking")}</p>
         <h1 className="mt-1 text-2xl font-bold text-selva-900 sm:text-3xl">{booking.service.title}</h1>
         <p className="mt-1 text-sm text-pizarra">
-          Código <span className="font-mono font-semibold text-tinta">{booking.code}</span> · {booking.providerName}
+          {tr('Código', 'Code')} <span className="font-mono font-semibold text-tinta">{booking.code}</span> · {booking.providerName}
         </p>
 
         {booking.status === 'CONFIRMED' && (
           <div className="mt-8 rounded-xl2 bg-selva-50 p-6 text-center">
             <CheckCircle2 className="mx-auto h-14 w-14 text-selva-600" aria-hidden />
-            <h2 className="mt-3 text-xl font-bold text-selva-900">¡Pago aprobado y reserva confirmada!</h2>
-            <p className="mt-1 text-sm text-pizarra">Te enviamos la confirmación por correo. El operador ya conoce tu reserva.</p>
-            <Link href={`/cuenta/reservas/${booking.id}`} className="btn-primary mt-5">Ver detalle de la reserva</Link>
+            <h2 className="mt-3 text-xl font-bold text-selva-900">{tr("¡Pago aprobado y reserva confirmada!", "Payment approved and booking confirmed!")}</h2>
+            <p className="mt-1 text-sm text-pizarra">{tr("Te enviamos la confirmación por correo. El operador ya conoce tu reserva.", "We emailed you the confirmation. The operator already knows about your booking.")}</p>
+            <Link href={`/cuenta/reservas/${booking.id}`} className="btn-primary mt-5">{tr("Ver detalle de la reserva", "See booking details")}</Link>
           </div>
         )}
 
         {verifying && (
           <div className="mt-8 rounded-xl2 bg-miel-100 p-6 text-center">
             <Loader2 className="mx-auto h-10 w-10 animate-spin text-tierra-600" aria-hidden />
-            <h2 className="mt-3 text-lg font-bold text-selva-900">Estamos verificando tu pago con Wompi</h2>
-            <p className="mt-1 text-sm text-pizarra">La confirmación llega directamente desde Wompi a nuestro servidor. No cierres esta página.</p>
+            <h2 className="mt-3 text-lg font-bold text-selva-900">{tr("Estamos verificando tu pago con Wompi", "We are verifying your payment with Wompi")}</h2>
+            <p className="mt-1 text-sm text-pizarra">{tr("La confirmación llega directamente desde Wompi a nuestro servidor. No cierres esta página.", "The confirmation comes straight from Wompi to our server. Don’t close this page.")}</p>
           </div>
         )}
 
@@ -143,11 +147,11 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
               <XCircle className="h-6 w-6 shrink-0 text-coral-600" aria-hidden />
               <div>
                 <h2 className="font-bold text-coral-600">
-                  {payment && FINAL.has(payment.status) ? `El pago quedó en estado: ${payment.status === 'DECLINED' ? 'rechazado' : payment.status === 'VOIDED' ? 'anulado' : 'error'}` : 'Aún no recibimos la confirmación del pago'}
+                  {payment && FINAL.has(payment.status) ? tr(`El pago quedó en estado: ${payment.status === 'DECLINED' ? 'rechazado' : payment.status === 'VOIDED' ? 'anulado' : 'error'}`, `Payment status: ${payment.status === 'DECLINED' ? 'declined' : payment.status === 'VOIDED' ? 'voided' : 'error'}`) : tr('Aún no recibimos la confirmación del pago', 'We haven’t received the payment confirmation yet')}
                 </h2>
                 <p className="mt-1 text-sm text-pizarra">
-                  {payment?.statusMessage ?? 'Si Wompi te mostró un pago exitoso, la confirmación puede tardar unos minutos. Revisa "Mis reservas" más tarde.'}
-                  {!expired && ' Puedes intentar de nuevo mientras tu cupo siga reservado.'}
+                  {payment?.statusMessage ?? tr('Si Wompi te mostró un pago exitoso, la confirmación puede tardar unos minutos. Revisa "Mis reservas" más tarde.', 'If Wompi showed a successful payment, the confirmation may take a few minutes. Check "My bookings" later.')}
+                  {!expired && tr(' Puedes intentar de nuevo mientras tu cupo siga reservado.', ' You can try again while your spot is still held.')}
                 </p>
               </div>
             </div>
@@ -159,60 +163,60 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
             <div className="flex items-center gap-3 rounded-xl bg-arena px-4 py-3 text-sm">
               <Clock className="h-5 w-5 text-tierra-600" aria-hidden />
               <span>
-                Guardamos tu cupo por <strong className="font-mono text-base">{mm}:{ss}</strong>. Si no pagas a tiempo, se libera automáticamente.
+                {tr('Guardamos tu cupo por ', 'We hold your spot for ')}<strong className="font-mono text-base">{mm}:{ss}</strong>{tr('. Si no pagas a tiempo, se libera automáticamente.', '. If you don’t pay in time, it is released automatically.')}
               </span>
             </div>
             {error && <div className="mt-4"><FormAlert>{error}</FormAlert></div>}
             <button type="button" onClick={pay} disabled={starting} className="btn-miel mt-6 w-full py-3.5 text-base">
               {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
-              Pagar {formatCOP(booking.price.totalCop)} con Wompi
+              {tr(`Pagar ${formatCOP(booking.price.totalCop)} con Wompi`, `Pay ${formatCOP(booking.price.totalCop)} with Wompi`)}
             </button>
-            <LogosPago metodos={MEDIOS_WOMPI} etiqueta="Medios de pago con Wompi" className="mt-3 justify-center" />
+            <LogosPago metodos={MEDIOS_WOMPI} etiqueta={tr("Medios de pago con Wompi", "Payment methods with Wompi")} className="mt-3 justify-center" />
             {conPaypal && (
               <>
                 <button type="button" onClick={payPaypal} disabled={starting} className="btn mt-3 w-full border border-[#003087]/20 bg-[#ffc439] py-3 text-base font-semibold text-[#003087] hover:bg-[#f2ba36]" data-testid="pagar-paypal">
                   <LogoMarca medio="paypal" color="#003087" />
-                  Pagar en dólares con PayPal
+                  {tr("Pagar en dólares con PayPal", "Pay in US dollars with PayPal")}
                 </button>
-                <p className="mt-2 text-center text-xs text-pizarra">PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.</p>
+                <p className="mt-2 text-center text-xs text-pizarra">{tr("PayPal cobra en USD con la tasa del día que te mostramos en PayPal; ideal si viajas desde el exterior.", "PayPal charges in USD at the day’s rate shown in PayPal; ideal if you are traveling from abroad.")}</p>
               </>
             )}
             <p className="mt-3 flex items-center justify-center gap-2 text-xs text-pizarra">
-              <ShieldCheck className="h-4 w-4" aria-hidden />Serás redirigido a Wompi. TravelCol no recibe ni guarda los datos de tu tarjeta.
+              <ShieldCheck className="h-4 w-4" aria-hidden />{tr('Serás redirigido a Wompi. TravelCol no recibe ni guarda los datos de tu tarjeta.', 'You will be redirected to Wompi. TravelCol never receives or stores your card details.')}
             </p>
           </div>
         )}
 
         {expired && booking.status !== 'CONFIRMED' && (
           <div className="mt-8 rounded-xl2 bg-arena p-6">
-            <h2 className="font-bold text-selva-900">El tiempo para pagar expiró</h2>
-            <p className="mt-1 text-sm text-pizarra">Liberamos el cupo para otros viajeros. Puedes crear una nueva reserva si aún hay disponibilidad.</p>
-            <Link href={`/experiencias/${booking.service.slug}`} className="btn-primary mt-4">Volver a la experiencia</Link>
+            <h2 className="font-bold text-selva-900">{tr("El tiempo para pagar expiró", "The time to pay has expired")}</h2>
+            <p className="mt-1 text-sm text-pizarra">{tr("Liberamos el cupo para otros viajeros. Puedes crear una nueva reserva si aún hay disponibilidad.", "We released the spot for other travelers. You can create a new booking if there is still availability.")}</p>
+            <Link href={`/experiencias/${booking.service.slug}`} className="btn-primary mt-4">{tr("Volver a la experiencia", "Back to the experience")}</Link>
           </div>
         )}
 
         {booking.status === 'CANCELLED' && (
           <div className="mt-8 rounded-xl2 bg-arena p-6">
-            <h2 className="font-bold text-selva-900">Esta reserva fue cancelada</h2>
-            <Link href="/cuenta/reservas" className="btn-ghost mt-4">Ir a mis reservas</Link>
+            <h2 className="font-bold text-selva-900">{tr("Esta reserva fue cancelada", "This booking was cancelled")}</h2>
+            <Link href="/cuenta/reservas" className="btn-ghost mt-4">{tr("Ir a mis reservas", "Go to my bookings")}</Link>
           </div>
         )}
       </section>
 
       <aside className="card h-fit p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-selva-900">Resumen</h2>
+          <h2 className="font-semibold text-selva-900">{tr("Resumen", "Summary")}</h2>
           <StatusBadge status={booking.status} />
         </div>
         <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between gap-4"><dt className="text-pizarra">Fecha y hora</dt><dd className="text-right font-medium">{formatDateTime(booking.startsAt)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-pizarra">Personas</dt><dd className="font-medium">{booking.participants}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-pizarra">{tr("Fecha y hora", "Date and time")}</dt><dd className="text-right font-medium">{formatDateTime(booking.startsAt, idioma)}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-pizarra">{tr("Personas", "People")}</dt><dd className="font-medium">{booking.participants}</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-pizarra">{formatCOP(booking.price.unitPriceCop)} × {booking.participants}</dt><dd className="font-medium">{formatCOP(booking.price.subtotalCop)}</dd></div>
-          {booking.price.feesCop > 0 && <div className="flex justify-between gap-4"><dt className="text-pizarra">Cargos</dt><dd className="font-medium">{formatCOP(booking.price.feesCop)}</dd></div>}
+          {booking.price.feesCop > 0 && <div className="flex justify-between gap-4"><dt className="text-pizarra">{tr("Cargos", "Fees")}</dt><dd className="font-medium">{formatCOP(booking.price.feesCop)}</dd></div>}
           <div className="flex justify-between gap-4 border-t border-selva-900/10 pt-3 text-base"><dt className="font-semibold">Total</dt><dd className="font-bold text-selva-900">{formatCOP(booking.price.totalCop)}</dd></div>
         </dl>
         <p className="mt-4 rounded-xl bg-selva-50 p-3 text-xs text-selva-900">{describeCancellationPolicy(booking.cancellationPolicy)}</p>
-        <p className="mt-3 text-xs text-pizarra">Precios en pesos colombianos (COP), impuestos incluidos según lo informado por el operador.</p>
+        <p className="mt-3 text-xs text-pizarra">{tr("Precios en pesos colombianos (COP), impuestos incluidos según lo informado por el operador.", "Prices in Colombian pesos (COP), taxes included as reported by the operator.")}</p>
       </aside>
     </div>
   );
