@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { esFotoRemota, fotoUrl, type Foto as FotoDatos } from '@/lib/fotos';
 import { cn } from '@/lib/cn';
 import { useTr } from '@/lib/i18n/cliente';
@@ -16,6 +16,8 @@ interface Props {
   className?: string;
   /** Para la imagen principal de la página (LCP): se precarga con prioridad alta. */
   prioridad?: boolean;
+  /** Visible al cargar la página pero no es la principal: se descarga de inmediato, sin prioridad alta. */
+  ansiosa?: boolean;
 }
 
 /**
@@ -23,21 +25,43 @@ interface Props {
  * las imágenes subidas por proveedores y las ilustraciones SVG se sirven tal cual.
  * Siempre ocupa todo su contenedor (fill): el contenedor define el tamaño y la proporción.
  *
- * Si la imagen no carga (sin conexión, foto retirada, archivo borrado) se muestra un respaldo con los
- * colores de la marca en lugar del ícono de imagen rota del navegador.
+ * Si la imagen no carga se reintenta dos veces (cortes breves de red o del optimizador). Si sigue
+ * fallando (sin conexión, foto retirada, archivo borrado) se muestra un respaldo con los colores de la
+ * marca en lugar del ícono de imagen rota del navegador.
  */
-export function Foto({ foto, src, alt, sizes, className, prioridad = false }: Props) {
+const REINTENTOS = 2;
+
+export function Foto({ foto, src, alt, sizes, className, prioridad = false, ansiosa = false }: Props) {
   const url = foto ? fotoUrl(foto) : (src ?? '');
   const tr = useTr();
   const texto = alt ?? (foto ? tr(foto.alt, foto.altEn ?? foto.alt) : '');
   const clases = cn('object-cover', className);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [intento, setIntento] = useState({ url, n: 0 });
+  const n = intento.url === url ? intento.n : 0;
+  const [esperando, setEsperando] = useState(false);
+
+  // Reintento con espera creciente (0,6 s y 1,2 s); al tercer fallo queda el respaldo.
+  useEffect(() => {
+    if (!esperando) return;
+    const t = setTimeout(() => { setIntento({ url, n: n + 1 }); setEsperando(false); }, 600 * (n + 1));
+    return () => clearTimeout(t);
+  }, [esperando, n, url]);
+
+  const alFallar = () => {
+    if (n < REINTENTOS) setEsperando(true);
+    else setFallo(url);
+  };
 
   if (!url || fallo === url) return <FotoRespaldo texto={texto} />;
+  if (esperando) return <div className="absolute inset-0 animate-pulse bg-selva-50" aria-hidden />;
+  // Al reintentar, las imágenes propias llevan un parámetro para no reutilizar la respuesta fallida.
+  const urlIntento = n > 0 && !(foto || esFotoRemota(url)) ? `${url}${url.includes('?') ? '&' : '?'}r=${n}` : url;
 
   if (foto || esFotoRemota(url)) {
     return (
       <Image
+        key={n}
         src={url}
         alt={texto}
         fill
@@ -45,22 +69,23 @@ export function Foto({ foto, src, alt, sizes, className, prioridad = false }: Pr
         className={clases}
         preload={prioridad}
         fetchPriority={prioridad ? 'high' : undefined}
-        loading={prioridad ? 'eager' : 'lazy'}
-        onError={() => setFallo(url)}
+        loading={prioridad || ansiosa ? 'eager' : 'lazy'}
+        onError={alFallar}
       />
     );
   }
   return (
     // Imágenes propias (almacenamiento de la API o SVG): sin optimizador.
     <img
-      src={url}
+      key={n}
+      src={urlIntento}
       alt={texto}
-      loading={prioridad ? 'eager' : 'lazy'}
+      loading={prioridad || ansiosa ? 'eager' : 'lazy'}
       decoding="async"
       className={cn('absolute inset-0 h-full w-full', clases)}
-      onError={() => setFallo(url)}
+      onError={alFallar}
       // Si falló antes de que React se hidratara, el evento se perdió: se revisa al montar.
-      ref={(img) => { if (img?.complete && img.naturalWidth === 0) setFallo(url); }}
+      ref={(img) => { if (img?.complete && img.naturalWidth === 0 && !esperando) alFallar(); }}
     />
   );
 }
