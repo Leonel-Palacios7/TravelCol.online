@@ -16,6 +16,8 @@ import { DESTINOS, destinoEditorial } from '@/lib/destinos';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { abs, migasJsonLd } from '@/lib/seo';
 
+import { getT } from '@/lib/i18n/server';
+
 type Params = { params: Promise<{ slug: string }> };
 
 const MAX_OTRAS = 4;
@@ -65,6 +67,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function ServiceDetail({ params }: Params) {
+  const t = await getT();
   const { slug } = await params;
   const s = await load(slug);
   if (!s) notFound();
@@ -113,8 +116,8 @@ export default async function ServiceDetail({ params }: Params) {
           ]),
         ]}
       />
-      <nav aria-label="Ruta de navegación" className="mb-4 text-sm text-pizarra">
-        <Link href="/experiencias" className="hover:underline">Experiencias</Link> /{' '}
+      <nav aria-label={t('Ruta de navegación')} className="mb-4 text-sm text-pizarra">
+        <Link href="/experiencias" className="hover:underline">{t('Experiencias')}</Link> /{' '}
         <Link href={`/destinos/${s.destination.slug}`} className="hover:underline">{s.destination.name}</Link> /{' '}
         <span className="text-selva-900">{s.title}</span>
       </nav>
@@ -122,7 +125,7 @@ export default async function ServiceDetail({ params }: Params) {
       {s.isDemo && (
         <div role="note" className="mb-6 flex gap-3 rounded-2xl border border-anil-600/20 bg-anil-100 p-4 text-sm text-anil-600">
           <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
-          <p><strong>Experiencia de demostración.</strong> Publicada para probar la plataforma: el proveedor no es real y el precio es ilustrativo. No uses datos de pago reales.</p>
+          <p><strong>{t('Experiencia de demostración.')}</strong> {t('Publicada para probar la plataforma: el proveedor no es real y el precio es ilustrativo. No uses datos de pago reales.')}</p>
         </div>
       )}
 
@@ -159,36 +162,36 @@ export default async function ServiceDetail({ params }: Params) {
           <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={s.destination} /></div>
 
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-selva-900">Sobre la experiencia</h2>
+            <h2 className="text-xl font-semibold text-selva-900">{t('Sobre la experiencia')}</h2>
             <div className="mt-3 space-y-3 whitespace-pre-line text-pizarra">{s.description}</div>
           </section>
 
           <section className="mt-8 grid gap-6 sm:grid-cols-2">
             <div className="card p-5">
-              <h2 className="font-semibold text-selva-900">Incluye</h2>
+              <h2 className="font-semibold text-selva-900">{t('Incluye')}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
+                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{i}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
               </ul>
             </div>
             <div className="card p-5">
-              <h2 className="font-semibold text-selva-900">No incluye</h2>
+              <h2 className="font-semibold text-selva-900">{t('No incluye')}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
+                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
               </ul>
             </div>
           </section>
 
           <section className="mt-8 grid gap-6 sm:grid-cols-2">
             <div>
-              <h2 className="text-xl font-semibold text-selva-900">Requisitos</h2>
+              <h2 className="text-xl font-semibold text-selva-900">{t('Requisitos')}</h2>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-pizarra">
                 {s.minAge ? <li>Edad mínima: {s.minAge} años</li> : null}
                 {s.requirements.map((r) => <li key={r}>{r}</li>)}
-                {!s.minAge && s.requirements.length === 0 && <li>Sin requisitos especiales</li>}
+                {!s.minAge && s.requirements.length === 0 && <li>{t('Sin requisitos especiales')}</li>}
               </ul>
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-selva-900">Punto de encuentro</h2>
+              <h2 className="text-xl font-semibold text-selva-900">{t('Punto de encuentro')}</h2>
               <p className="mt-3 text-sm text-pizarra">{s.meetingPoint}</p>
             </div>
           </section>
@@ -196,11 +199,11 @@ export default async function ServiceDetail({ params }: Params) {
           <section className="mt-8 rounded-2xl bg-miel-100 p-5">
             <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />Política de cancelación: {LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
             <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy)}</p>
-            <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">Ver política completa</Link>
+            <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">{t('Ver política completa')}</Link>
           </section>
 
           <section className="mt-8 card p-5">
-            <h2 className="font-semibold text-selva-900">Ofrecido por</h2>
+            <h2 className="font-semibold text-selva-900">{t('Ofrecido por')}</h2>
             <Link href={`/operadores/${s.provider.slug}`} className="mt-2 inline-block text-lg font-semibold text-tierra-600 hover:underline">{s.provider.businessName}</Link>
             <p className="mt-1 text-sm text-pizarra">
               {s.provider.rntVerified ? 'Registro Nacional de Turismo verificado por TravelCol.' : 'RNT pendiente de verificación.'}
@@ -210,7 +213,7 @@ export default async function ServiceDetail({ params }: Params) {
           {otras.length > 0 && (
             <section className="mt-10" aria-labelledby="otras-experiencias">
               <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">Otras experiencias en {s.destination.name} y alrededores</h2>
-              <p className="mt-1 text-sm text-pizarra">Planes en el mismo municipio y en los pueblos más cercanos.</p>
+              <p className="mt-1 text-sm text-pizarra">{t('Planes en el mismo municipio y en los pueblos más cercanos.')}</p>
               <ul className="mt-4 grid gap-5 sm:grid-cols-2">
                 {otras.map((o) => (
                   <li key={o.id}><ServiceCard service={o} /></li>

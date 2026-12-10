@@ -14,6 +14,10 @@ import { BackToTop } from '@/components/motion/BackToTop';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
 import { analyticsConfig } from '@/lib/analytics';
+import { getIdioma } from '@/lib/i18n/server';
+import { IdiomaProvider } from '@/components/preferencias/Preferencias';
+import { InstalarApp } from '@/components/pwa/InstalarApp';
+import { RegistrarSW } from '@/components/pwa/RegistrarSW';
 
 const DESCRIPCION =
   'Villeta, Sasaima y La Vega (Cundinamarca) en un solo lugar: droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes con horario y WhatsApp, más experiencias con anfitriones locales y pago seguro.';
@@ -80,15 +84,16 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'light',
+  colorScheme: 'light dark',
 };
 
 /**
- * Antes de pintar: marca que hay JavaScript (activa las animaciones de aparición) y oculta la
- * precarga si ya se vio en esta sesión. Lleva el nonce de la CSP.
+ * Antes de pintar: marca que hay JavaScript (activa las animaciones de aparición), oculta la
+ * precarga si ya se vio en esta sesión y aplica el modo oscuro si el visitante lo eligió (así no
+ * hay destello claro). Lleva el nonce de la CSP.
  */
 const SCRIPT_INICIAL =
-  "document.documentElement.classList.add('js');try{if(sessionStorage.getItem('tc_splash_visto'))document.documentElement.classList.add('sin-splash')}catch(e){}";
+  "var d=document.documentElement;d.classList.add('js');try{if(sessionStorage.getItem('tc_splash_visto'))d.classList.add('sin-splash');if(localStorage.getItem('tc_tema')==='oscuro')d.classList.add('oscuro')}catch(e){}";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Renderizado por petición: Next.js necesita la petición para poner el nonce de la CSP
@@ -96,8 +101,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const analytics = analyticsConfig();
+  const idioma = await getIdioma();
   return (
-    <html lang="es-CO" suppressHydrationWarning>
+    <html lang={idioma === 'en' ? 'en' : 'es-CO'} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
         <JsonLd data={[organizacionJsonLd(), sitioJsonLd()]} nonce={nonce} />
@@ -105,10 +111,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       {/* Algunas extensiones del navegador agregan atributos al body antes de hidratar. */}
       <body className="min-h-dvh" suppressHydrationWarning>
-        <Splash />
-        <RevealObserver />
-        <ViewTransition default="pagina">{children}</ViewTransition>
-        <BackToTop />
+        <IdiomaProvider idioma={idioma}>
+          <Splash />
+          <RevealObserver />
+          <ViewTransition default="pagina">{children}</ViewTransition>
+          <BackToTop />
+          <InstalarApp />
+          <RegistrarSW />
+        </IdiomaProvider>
       </body>
     </html>
   );

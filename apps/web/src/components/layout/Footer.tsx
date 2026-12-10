@@ -5,6 +5,8 @@ import { Foto } from '../ui/Foto';
 import { Logo } from './Logo';
 import { empresa, lineaLegal } from '@/lib/empresa';
 import { TornEdge } from '../ui/TornEdge';
+import { getT } from '@/lib/i18n/server';
+import { BotonInstalar } from '../pwa/InstalarApp';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
 
@@ -64,8 +66,9 @@ const GARANTIAS = [
   { icon: Headset, titulo: 'Te acompañamos', texto: 'Ayuda y PQR en línea' },
 ];
 
-export function Footer() {
+export async function Footer() {
   const legal = lineaLegal(empresa());
+  const t = await getT();
   return (
     <footer className="relative mt-24 text-white/85">
       {/* Llamado a la acción sobre foto */}
@@ -77,15 +80,15 @@ export function Footer() {
           </div>
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
-              <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a una hora de Bogotá</p>
+              <p className="script text-3xl text-miel-200">{t('¿Listo para escaparte?')}</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">{t('Tu próximo fin de semana empieza a una hora de Bogotá')}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
-                Ver experiencias <ArrowRight className="h-4 w-4" aria-hidden />
+                {t('Ver experiencias')} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">
-                <Store className="h-4 w-4" aria-hidden /> Publica tu negocio
+                <Store className="h-4 w-4" aria-hidden /> {t('Publica tu negocio')}
               </Link>
             </div>
           </div>
@@ -104,19 +107,19 @@ export function Footer() {
           <div className="space-y-5">
             <Logo light />
             <p className="max-w-sm text-sm leading-relaxed text-white/70">
-              Experiencias auténticas con anfitriones locales y el comercio de cada pueblo en un solo lugar. Turismo que se queda en la región.
+              {t('Experiencias auténticas con anfitriones locales y el comercio de cada pueblo en un solo lugar. Turismo que se queda en la región.')}
             </p>
             <p className="flex items-start gap-2 text-sm text-white/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
-              Villeta, Sasaima y La Vega · Cundinamarca, Colombia
+              {t('Villeta, Sasaima y La Vega · Cundinamarca, Colombia')}
             </p>
             <p className="flex items-center gap-2 text-sm">
               <Mail className="h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
               <a href="mailto:leovanx5@gmail.com" className="text-white/80 underline-offset-4 transition-colors hover:text-naranja-200 hover:underline">leovanx5@gmail.com</a>
             </p>
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Medios de pago</p>
-              <ul className="flex flex-wrap gap-2" aria-label="Medios de pago">
+              <p className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">{t('Medios de pago')}</p>
+              <ul className="flex flex-wrap gap-2" aria-label={t('Medios de pago')}>
                 {PAGOS.map((p) => (
                   <li key={p.texto}>
                     <Link
@@ -124,28 +127,29 @@ export function Footer() {
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium transition-colors hover:border-naranja-300 hover:text-naranja-200"
                     >
                       <p.icon className="h-3.5 w-3.5 text-naranja-300" aria-hidden />
-                      {p.texto}
+                      {t(p.texto)}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-white/55">Procesados por Wompi (Grupo Bancolombia); PSE es operado por ACH Colombia. PayPal, para planes de negocios.</p>
+              <p className="mt-2 text-xs text-white/55">{t('Procesados por Wompi (Grupo Bancolombia); PSE es operado por ACH Colombia. PayPal, para planes de negocios.')}</p>
             </div>
+            <BotonInstalar className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-naranja-300 hover:text-naranja-200" />
           </div>
 
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {COLUMNAS.map((c) => (
-              <nav key={c.titulo} aria-label={c.titulo}>
-                <h2 className="mb-4 text-sm font-semibold text-naranja-300">{c.titulo}</h2>
+              <nav key={c.titulo} aria-label={t(c.titulo)}>
+                <h2 className="mb-4 text-sm font-semibold text-naranja-300">{t(c.titulo)}</h2>
                 <ul className="space-y-2.5 text-sm">
                   {c.items.map(([href, texto]) => (
-                    <li key={href}><Link className={enlace} href={href}>{texto}</Link></li>
+                    <li key={href}><Link className={enlace} href={href}>{t(texto)}</Link></li>
                   ))}
                 </ul>
               </nav>
             ))}
-            <nav aria-label="Destinos">
-              <h2 className="mb-4 text-sm font-semibold text-naranja-300">Destinos</h2>
+            <nav aria-label={t('Destinos')}>
+              <h2 className="mb-4 text-sm font-semibold text-naranja-300">{t('Destinos')}</h2>
               <ul className="space-y-3">
                 {DESTINOS.map((d) => (
                   <li key={d.slug}>
@@ -170,8 +174,8 @@ export function Footer() {
                   <g.icon className="h-5 w-5 text-naranja-300" aria-hidden />
                 </span>
                 <span className="text-sm">
-                  <span className="block font-semibold text-white">{g.titulo}</span>
-                  <span className="text-white/60">{g.texto}</span>
+                  <span className="block font-semibold text-white">{t(g.titulo)}</span>
+                  <span className="text-white/60">{t(g.texto)}</span>
                 </span>
               </li>
             ))}
@@ -180,19 +184,19 @@ export function Footer() {
 
         <div className="relative border-t border-white/10">
           <p className="container-tc py-4 text-xs leading-relaxed text-white/60">
-            TravelCol rechaza la explotación y el abuso sexual de niñas, niños y adolescentes en el turismo (Ley 679 de 2001 y Ley 1336 de 2009). Si conoces un caso, denúncialo en la Línea 141 del ICBF.
+            {t('TravelCol rechaza la explotación y el abuso sexual de niñas, niños y adolescentes en el turismo (Ley 679 de 2001 y Ley 1336 de 2009). Si conoces un caso, denúncialo en la Línea 141 del ICBF.')}
           </p>
         </div>
         <div className="relative border-t border-white/10">
           <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-center text-xs text-white/55 sm:flex-row sm:text-left">
             <div>
-              <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+              <p>© {new Date().getFullYear()} TravelCol.online · {t('Turismo local en Cundinamarca')}</p>
               {legal.length > 0 && <p className="mt-1 text-white/45">{legal.join(' · ')}</p>}
               <p className="mt-1">
-                <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-naranja-200 hover:underline">Superintendencia de Industria y Comercio</a>
+                <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-naranja-200 hover:underline">{t('Superintendencia de Industria y Comercio')}</a>
               </p>
             </div>
-            <p>Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.</p>
+            <p>{t('Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.')}</p>
             <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
           </div>
         </div>

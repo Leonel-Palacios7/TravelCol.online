@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getT } from '@/lib/i18n/server';
+import { SelectorIdioma, SelectorTema } from '@/components/preferencias/Controles';
 import { CalendarCheck, Heart, Lock, MapPin } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { Foto } from '@/components/ui/Foto';
@@ -22,7 +24,8 @@ const VENTAJAS = [
 ];
 
 /** Diseño dividido: formulario en tarjeta con borde animado a la izquierda y la región en movimiento a la derecha. */
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const t = await getT();
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <main id="contenido" tabIndex={-1} className="relative flex flex-col overflow-hidden px-4 py-6 outline-none sm:px-10">
@@ -38,7 +41,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </svg>
         <div className="relative flex items-center justify-between">
           <Logo />
-          <Saludo />
+          <div className="flex items-center gap-2">
+            <Saludo />
+            <SelectorIdioma compacto />
+            <SelectorTema />
+          </div>
         </div>
 
         {/* En el celular el panel de fotos no se ve: una tira de la región se desplaza sola. */}
@@ -63,10 +70,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
         <p className="relative text-center text-xs text-pizarra">
-          <Link href="/legal/terminos" className="hover:underline">Términos</Link> ·{' '}
-          <Link href="/legal/privacidad" className="hover:underline">Privacidad</Link> ·{' '}
-          <Link href="/legal/tus-datos" className="hover:underline">Tus datos</Link> ·{' '}
-          <Link href="/" className="hover:underline">Volver al inicio</Link>
+          <Link href="/legal/terminos" className="hover:underline">{t('Términos')}</Link> ·{' '}
+          <Link href="/legal/privacidad" className="hover:underline">{t('Privacidad')}</Link> ·{' '}
+          <Link href="/legal/tus-datos" className="hover:underline">{t('Tus datos')}</Link> ·{' '}
+          <Link href="/" className="hover:underline">{t('Volver al inicio')}</Link>
         </p>
       </main>
 
@@ -83,20 +90,20 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {FONDO.map((f, i) => (
             <div key={f.lugar} className="auth-fundido auth-postal absolute inset-0 rounded-3xl bg-selva-950/55 p-5 text-white ring-1 ring-white/25 backdrop-blur-md" style={{ animationDelay: `${i * 6}s` }}>
               <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-miel-300 uppercase"><MapPin className="h-3.5 w-3.5" />{f.lugar}</p>
-              <p className="mt-1 font-semibold leading-snug">{f.texto}</p>
-              {f.tiempo && <p className="mt-1 text-xs text-white/75">{f.tiempo.replace(/^a unos /, 'A unos ')}</p>}
+              <p className="mt-1 font-semibold leading-snug">{t(f.texto)}</p>
+              {f.tiempo && <p className="mt-1 text-xs text-white/75">{t(f.tiempo).replace(/^a unos /, 'A unos ').replace(/^about /, 'About ')}</p>}
             </div>
           ))}
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
-          <p className="script text-5xl text-naranja-200">Tu municipio, en un solo lugar</p>
-          <p className="mt-2 max-w-md text-white/85">Villeta, Sasaima y La Vega con gente local.</p>
+          <p className="script text-5xl text-naranja-200">{t('Tu municipio, en un solo lugar')}</p>
+          <p className="mt-2 max-w-md text-white/85">{t('Villeta, Sasaima y La Vega con gente local.')}</p>
           <ul className="mt-6 grid max-w-md gap-2.5">
             {VENTAJAS.map((v, i) => (
               <li key={v.texto} className="animate-subir flex items-center gap-3 text-sm text-white/90" style={{ '--delay': `${300 + i * 120}ms` } as React.CSSProperties}>
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/25"><v.icon className="h-3.5 w-3.5 text-miel-300" /></span>
-                {v.texto}
+                {t(v.texto)}
               </li>
             ))}
           </ul>

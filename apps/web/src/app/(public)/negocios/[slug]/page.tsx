@@ -42,6 +42,7 @@ import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { dominio } from '@/lib/dominio';
+import { getT } from '@/lib/i18n/server';
 
 /** Tipo schema.org más preciso por categoría, para resultados enriquecidos de negocio local. */
 const TIPO_SCHEMA: Record<string, string> = {
@@ -90,6 +91,7 @@ export async function generateMetadata({
 const digitos = (t: string) => t.replace(/\D/g, '').replace(/^57/, '');
 
 export default async function NegocioPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getT();
   const b = await load((await params).slug);
   if (!b) notFound();
   const [user, resenas, hospedaje] = await Promise.all([
@@ -193,11 +195,11 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       />
       <section className="entrada container-tc pt-8">
         <nav
-          aria-label="Migas de pan"
+          aria-label={t('Migas de pan')}
           className="flex flex-wrap items-center gap-1 text-sm text-pizarra"
         >
           <Link href="/negocios" className="hover:text-selva-900 hover:underline">
-            Comercio local
+            {t('Comercio local')}
           </Link>
           <ChevronRight className="h-4 w-4" aria-hidden />
           <Link
@@ -224,7 +226,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {web && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-anil-100 px-2.5 py-0.5 text-xs font-semibold text-anil-700">
                   <Globe className="h-3.5 w-3.5" aria-hidden />
-                  En línea · {web}
+                  {t('En línea · {web}', { web })}
                 </span>
               )}
               <ResumenCalificacion rating={b.rating} />
@@ -232,14 +234,14 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {b.rnt && (
                 <span
                   className="rounded-full bg-selva-50 px-2.5 py-0.5 text-xs font-semibold text-selva-900"
-                  title="Registro Nacional de Turismo verificado"
+                  title={t('Registro Nacional de Turismo verificado')}
                 >
                   RNT {b.rnt}
                 </span>
               )}
               {b.plan.isFeatured && (
                 <span className="rounded-full bg-naranja-100 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">
-                  Destacado
+                  {t('Destacado')}
                 </span>
               )}
               {b.isDemo && <DemoBadge />}
@@ -262,23 +264,20 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       <section className="container-tc grid gap-10 overflow-x-clip py-10 lg:grid-cols-[1fr_340px]">
         <div className="reveal divide-y divide-selva-900/10 [&>*]:py-8 [&>*:first-child]:pt-0">
           <div>
-            <h2 className="text-xl font-semibold text-selva-900">Sobre el negocio</h2>
+            <h2 className="text-xl font-semibold text-selva-900">{t('Sobre el negocio')}</h2>
             <p className="mt-3 leading-relaxed whitespace-pre-line text-tinta/90">
               {b.description}
             </p>
             {b.category.adultsOnly && (
               <p className="mt-6 flex items-start gap-2 rounded-xl bg-coral-600/5 p-4 text-sm text-coral-600">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es
-                perjudicial para la salud (Ley 124 de 1994).
+                {t('Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).')}
               </p>
             )}
           </div>
           {b.category.supportsLodging && !b.lodgingEnabled && (
             <p className="rounded-xl bg-miel-100 p-4 text-sm text-tinta">
-              Las reservas en línea de este hospedaje estarán disponibles cuando verifiquemos su
-              Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto,
-              contáctalo directamente.
+              {t('Las reservas en línea de este hospedaje estarán disponibles cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.')}
             </p>
           )}
           {hospedaje && hospedaje.rooms.length > 0 && (
@@ -294,10 +293,10 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           {b.weeklyHours?.length ? (
             <section aria-labelledby="horario-titulo">
               <h2 id="horario-titulo" className="text-xl font-semibold text-selva-900">
-                Horario de atención
+                {t('Horario de atención')}
               </h2>
               <p className="mt-1 text-xs text-pizarra">
-                Hora de Colombia. Festivos: confirma con el negocio.
+                {t('Hora de Colombia. Festivos: confirma con el negocio.')}
               </p>
               <div className="mt-3">
                 <HoursWeek hours={b.weeklyHours} />
@@ -308,12 +307,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           {b.location && (
             <section aria-labelledby="ubicacion-titulo">
               <h2 id="ubicacion-titulo" className="text-xl font-semibold text-selva-900">
-                Ubicación
+                {t('Ubicación')}
               </h2>
               <MapaNegocios
                 className="mt-3"
                 alto="h-72"
-                titulo={`Ubicación de ${b.name}`}
+                titulo={t('Ubicación de {nombre}', { nombre: b.name })}
                 pins={[
                   {
                     slug: b.slug,
@@ -331,7 +330,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
           <section aria-labelledby="resenas-titulo" id="resenas">
             <h2 id="resenas-titulo" className="text-xl font-semibold text-selva-900">
-              Reseñas de visitantes
+              {t('Reseñas de visitantes')}
             </h2>
             <div className="mt-4 space-y-6">
               {resenas && <Resenas data={resenas} rating={b.rating} />}
@@ -346,11 +345,8 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
           <div>
             <p className="text-xs text-pizarra">
-              La información la publica el propio negocio y TravelCol.online la revisa antes de
-              mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.
-              {b.verified
-                ? ' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).'
-                : ''}
+              {t('La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.')}
+              {b.verified ? t(' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).') : ''}
             </p>
             <div className="mt-3">
               <ReportarNegocio
@@ -371,13 +367,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 href="#hospedaje"
                 className="block rounded-xl bg-naranja-50 p-3 text-center ring-1 ring-naranja-200 transition hover:bg-naranja-100"
               >
-                <span className="block text-xs text-pizarra">Habitaciones desde</span>
+                <span className="block text-xs text-pizarra">{t('Habitaciones desde')}</span>
                 <span className="text-xl font-bold text-selva-900">
                   {formatCOP(b.lodgingFromCop)}
                 </span>
-                <span className="text-xs text-pizarra"> / noche</span>
+                <span className="text-xs text-pizarra"> {t('/ noche')}</span>
                 <span className="mt-1 block text-sm font-semibold text-naranja-700">
-                  Ver disponibilidad y reservar
+                  {t('Ver disponibilidad y reservar')}
                 </span>
               </a>
             )}
@@ -389,12 +385,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 className="btn w-full bg-anil-600 text-white hover:bg-anil-700"
               >
                 <Globe className="h-4 w-4" aria-hidden />
-                Visitar {web}
+                {t('Visitar {web}', { web })}
               </a>
             )}
             <a href={`tel:${tel}`} className="btn-primary w-full">
               <Phone className="h-4 w-4" aria-hidden />
-              Llamar {formatPhone(b.phone)}
+              {t('Llamar {tel}', { tel: formatPhone(b.phone) })}
             </a>
             {wa && (
               <a
@@ -404,7 +400,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 className="btn w-full bg-selva-100 text-selva-900 hover:bg-selva-50"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden />
-                Escribir por WhatsApp
+                {t('Escribir por WhatsApp')}
               </a>
             )}
             <EscribirNegocio
@@ -419,7 +415,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {(!b.isOnline || b.address) && (
                 <div className="flex gap-2">
                   <dt>
-                    <MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" />
+                    <MapPin className="h-4 w-4 text-naranja-600" aria-label={t('Dirección')} />
                   </dt>
                   <dd>
                     {direccion}
@@ -431,7 +427,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                         rel="noopener noreferrer"
                         className="text-naranja-700 underline"
                       >
-                        Ver en el mapa
+                        {t('Ver en el mapa')}
                       </a>
                       <a
                         href={comoLlegar}
@@ -439,7 +435,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                         rel="noopener noreferrer"
                         className="text-naranja-700 underline"
                       >
-                        Cómo llegar
+                        {t('Cómo llegar')}
                       </a>
                     </span>
                   </dd>
@@ -448,13 +444,13 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {b.openingHours && (
                 <div className="flex gap-2">
                   <dt>
-                    <Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" />
+                    <Clock className="h-4 w-4 text-naranja-600" aria-label={t('Horario')} />
                   </dt>
                   <dd>
                     {b.openingHours}
                     {b.weeklyHours?.length ? (
                       <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">
-                        Ver por día
+                        {t('Ver por día')}
                       </a>
                     ) : null}
                   </dd>
@@ -463,7 +459,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {b.website && (
                 <div className="flex gap-2">
                   <dt>
-                    <Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" />
+                    <Globe className="h-4 w-4 text-naranja-600" aria-label={t('Sitio web')} />
                   </dt>
                   <dd>
                     <a

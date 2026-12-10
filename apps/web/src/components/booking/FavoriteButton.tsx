@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/components/preferencias/Preferencias';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
@@ -21,6 +23,7 @@ export function FavoriteButton({
   const [fav, setFav] = useState(initial);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const t = useT();
   return (
     <>
       <button
@@ -41,7 +44,7 @@ export function FavoriteButton({
         className="btn-ghost"
       >
         <Heart className={`h-4 w-4 ${fav ? 'fill-coral-600 text-coral-600' : ''}`} aria-hidden />
-        {fav ? 'Guardado' : 'Guardar'}
+        {fav ? t('Guardado') : t('Guardar')}
       </button>
       {sugerir && municipio && (
         <SugerenciasDescuento

@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/components/preferencias/Preferencias';
+
 import { useEffect, useState } from 'react';
 
 const VISTO = 'tc_splash_visto';
@@ -16,6 +18,7 @@ const MINIMO_MS = 900;
  */
 export function Splash() {
   const [listo, setListo] = useState(false);
+  const t = useT();
   const [fuera, setFuera] = useState(false);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export function Splash() {
           <span className="block text-3xl font-bold tracking-tight">
             Travel<span className="text-naranja-600">Col</span>
           </span>
-          <span className="font-script text-2xl text-naranja-700">Tu próximo destino te espera</span>
+          <span className="font-script text-2xl text-naranja-700">{t('Tu próximo destino te espera')}</span>
         </p>
         <span className="h-1 w-40 overflow-hidden rounded-full bg-white/70">
           <span className="splash-barra block h-full w-full rounded-full bg-gradient-to-r from-naranja-300 via-naranja-500 to-anil-500" />

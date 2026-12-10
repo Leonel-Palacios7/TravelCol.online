@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { getT } from '@/lib/i18n/server';
 
 export const revalidate = 60;
 
@@ -27,6 +28,7 @@ const REGLAS = [
 ];
 
 export default async function DescuentosPage() {
+  const t = await getT();
   const deals = await apiGet<ServiceCardDto[]>('/services/deals', { auth: false, revalidate: 60 }).catch(() => null);
   return (
     <>
@@ -43,16 +45,16 @@ export default async function DescuentosPage() {
             : []),
         ]}
       />
-      <PageHeader eyebrow="Ofertas vigentes" title="Descuentos para vivir la región">
-        Experiencias con anfitriones locales a mejor precio. El descuento se aplica automáticamente al reservar y pagar con Wompi.
+      <PageHeader eyebrow="Ofertas vigentes" title={t('Descuentos para vivir la región')}>
+        {t('Experiencias con anfitriones locales a mejor precio. El descuento se aplica automáticamente al reservar y pagar con Wompi.')}
       </PageHeader>
 
       <section className="container-tc py-12" aria-labelledby="ofertas">
-        <h2 id="ofertas" className="sr-only">Experiencias con descuento</h2>
+        <h2 id="ofertas" className="sr-only">{t('Experiencias con descuento')}</h2>
         {deals === null ? (
-          <EmptyState title="No pudimos cargar las ofertas">Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
+          <EmptyState title={t('No pudimos cargar las ofertas')}>Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
         ) : deals.length === 0 ? (
-          <EmptyState title="Hoy no hay ofertas activas">Vuelve pronto: los anfitriones publican descuentos para temporadas y fines de semana.</EmptyState>
+          <EmptyState title={t('Hoy no hay ofertas activas')}>{t('Vuelve pronto: los anfitriones publican descuentos para temporadas y fines de semana.')}</EmptyState>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {deals.map((s, i) => (
@@ -66,13 +68,13 @@ export default async function DescuentosPage() {
 
       <section className="bg-arena py-14" aria-labelledby="reglas">
         <div className="container-tc">
-          <h2 id="reglas" className="reveal text-center text-2xl font-bold text-selva-900 sm:text-3xl">Ofertas con reglas claras</h2>
+          <h2 id="reglas" className="reveal text-center text-2xl font-bold text-selva-900 sm:text-3xl">{t('Ofertas con reglas claras')}</h2>
           <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {REGLAS.map((r, i) => (
               <li key={r.titulo} className="reveal card p-6" style={{ '--reveal-delay': `${i * 90}ms` } as React.CSSProperties}>
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-naranja-100 text-naranja-700"><r.icon className="h-5 w-5" aria-hidden /></span>
-                <h3 className="mt-4 font-semibold text-selva-900">{r.titulo}</h3>
-                <p className="mt-1 text-sm text-pizarra">{r.texto}</p>
+                <h3 className="mt-4 font-semibold text-selva-900">{t(r.titulo)}</h3>
+                <p className="mt-1 text-sm text-pizarra">{t(r.texto)}</p>
               </li>
             ))}
           </ul>
@@ -82,16 +84,16 @@ export default async function DescuentosPage() {
       <section className="container-tc py-14">
         <div className="reveal grid gap-6 rounded-xl2 bg-gradient-to-br from-selva-900 to-selva-800 p-8 text-white md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <p className="script text-3xl text-miel-300">¿Eres anfitrión?</p>
-            <h2 className="text-2xl font-bold">Publica un descuento y llena tus cupos de temporada baja</h2>
+            <p className="script text-3xl text-miel-300">{t('¿Eres anfitrión?')}</p>
+            <h2 className="text-2xl font-bold">{t('Publica un descuento y llena tus cupos de temporada baja')}</h2>
             <p className="mt-2 flex items-start gap-2 text-sm text-white/80">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />
-              Desde tu panel eliges el porcentaje (5 a 70 %) y la fecha de cierre. La comisión se calcula sobre el precio con descuento.
+              {t('Desde tu panel eliges el porcentaje (5 a 70 %) y la fecha de cierre. La comisión se calcula sobre el precio con descuento.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/proveedor/servicios" className="btn-miel">Ir a mis experiencias</Link>
-            <Link href="/proveedores" className="btn border border-white/40 text-white hover:bg-white/10"><Store className="h-4 w-4" aria-hidden />Ser anfitrión</Link>
+            <Link href="/proveedor/servicios" className="btn-miel">{t('Ir a mis experiencias')}</Link>
+            <Link href="/proveedores" className="btn border border-white/40 text-white hover:bg-white/10"><Store className="h-4 w-4" aria-hidden />{t('Ser anfitrión')}</Link>
           </div>
         </div>
       </section>

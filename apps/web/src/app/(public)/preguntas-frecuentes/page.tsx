@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FAQ, faqJsonLd } from '@/lib/faq';
 import { migasJsonLd } from '@/lib/seo';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
   title: 'Preguntas frecuentes: reservas, pagos, cancelaciones y viajes',
@@ -12,22 +13,23 @@ export const metadata: Metadata = {
   alternates: { canonical: '/preguntas-frecuentes' },
 };
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const t = await getT();
   return (
     <>
       <JsonLd data={[faqJsonLd(FAQ), migasJsonLd([{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Preguntas frecuentes', ruta: '/preguntas-frecuentes' }])]} />
-      <PageHeader eyebrow="Ayuda" title="Preguntas frecuentes" />
+      <PageHeader eyebrow={t('Ayuda')} title={t('Preguntas frecuentes')} />
       <section className="container-tc max-w-3xl space-y-3 py-10">
         {FAQ.map(([q, a]) => (
           <details key={q} className="card group p-5 transition-shadow open:shadow-suave">
             <summary className="cursor-pointer list-none font-semibold text-selva-900 marker:hidden">
-              <span className="flex items-center justify-between gap-4">{q}<span className="text-tierra-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
+              <span className="flex items-center justify-between gap-4">{t(q)}<span className="text-tierra-500 transition-transform group-open:rotate-45" aria-hidden>+</span></span>
             </summary>
-            <p className="mt-3 text-pizarra">{a}</p>
+            <p className="mt-3 text-pizarra">{t(a)}</p>
           </details>
         ))}
         <p className="pt-4 text-sm text-pizarra">
-          ¿No encontraste tu respuesta? <Link href="/contacto" className="font-semibold text-naranja-700 hover:underline">Escríbenos</Link> o revisa el <Link href="/legal" className="font-semibold text-naranja-700 hover:underline">centro legal</Link>.
+          {t('¿No encontraste tu respuesta?')} <Link href="/contacto" className="font-semibold text-naranja-700 hover:underline">{t('Escríbenos')}</Link> {t('o revisa el')} <Link href="/legal" className="font-semibold text-naranja-700 hover:underline">{t('centro legal')}</Link>.
         </p>
       </section>
     </>

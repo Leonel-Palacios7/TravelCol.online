@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { api } from '@/lib/api-client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 export function LogoutButton({ light = false }: { light?: boolean }) {
   const [busy, setBusy] = useState(false);
+  const t = useT();
   return (
     <button
       type="button"
@@ -23,7 +25,7 @@ export function LogoutButton({ light = false }: { light?: boolean }) {
       className={`btn ${light ? 'text-white hover:bg-white/10' : 'text-selva-900 hover:bg-selva-50'}`}
     >
       <LogOut className="h-4 w-4" aria-hidden />
-      Salir
+      {t('Salir')}
     </button>
   );
 }

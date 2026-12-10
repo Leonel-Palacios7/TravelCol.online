@@ -17,6 +17,7 @@ import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs } from '@/lib/seo';
+import { getT } from '@/lib/i18n/server';
 import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, Paged } from '@/lib/types';
 
 const HEROE: Diapositiva[] = [
@@ -67,7 +68,8 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const { destinations, categories, featured, businessCategories, businesses, deals, error } = await loadHome();
+  const [{ destinations, categories, featured, businessCategories, businesses, deals, error }, t] = await Promise.all([loadHome(), getT()]);
+  const heroe = HEROE.map((d) => ({ ...d, titulo: t(d.titulo) }));
   const listaJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -90,18 +92,18 @@ export default async function HomePage() {
       <main id="contenido" tabIndex={-1} className="outline-none">
         {/* ---------- Héroe a pantalla completa ---------- */}
         <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-36 pb-36 sm:pt-28 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
-          <HeroCarousel slides={HEROE} />
+          <HeroCarousel slides={heroe} />
           <div className="container-tc text-white">
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
-              Villeta · Sasaima · La Vega
+              {t('Villeta · Sasaima · La Vega')}
             </p>
             <h1 className="animate-subir mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
-              Todo lo que ofrece cada municipio, <span className="text-miel-400">en un solo lugar</span>
+              {t('Todo lo que ofrece cada municipio,')} <span className="text-miel-400">{t('en un solo lugar')}</span>
             </h1>
             <p className="animate-subir mt-5 max-w-2xl text-base text-white/85 sm:text-lg" style={delay(400)}>
-              Droguerías, panaderías, hospedajes, tiendas y restaurantes con su horario y WhatsApp, y experiencias con anfitriones locales para vivir la región.
+              {t('Droguerías, panaderías, hospedajes, tiendas y restaurantes con su horario y WhatsApp, y experiencias con anfitriones locales para vivir la región.')}
             </p>
-            <ul className="animate-subir mt-6 flex flex-wrap gap-2" style={delay(550)} aria-label="Municipios">
+            <ul className="animate-subir mt-6 flex flex-wrap gap-2" style={delay(550)} aria-label={t('Municipios')}>
               {destinations.map((d) => (
                 <li key={d.slug}>
                   <Link
@@ -122,7 +124,7 @@ export default async function HomePage() {
           <HomeSearch destinations={destinations} businessCategories={businessCategories} experienceCategories={categories} />
           {error && (
             <p role="alert" className="mt-3 rounded-xl bg-coral-100 px-4 py-2 text-sm text-coral-600">
-              No pudimos cargar el catálogo en este momento. Inténtalo de nuevo en unos minutos.
+              {t('No pudimos cargar el catálogo en este momento. Inténtalo de nuevo en unos minutos.')}
             </p>
           )}
         </div>
@@ -131,10 +133,10 @@ export default async function HomePage() {
         <section className="container-tc py-20" aria-labelledby="destinos">
           <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="eyebrow">Lo principal: tu municipio</p>
-              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Elige tu municipio</h2>
+              <p className="eyebrow">{t('Lo principal: tu municipio')}</p>
+              <h2 id="destinos" className="text-3xl font-bold text-selva-900 sm:text-4xl">{t('Elige tu municipio')}</h2>
             </div>
-            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">Ver municipios</Link>
+            <Link href="/destinos" className="btn-ghost self-start sm:self-auto">{t('Ver municipios')}</Link>
           </div>
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {destinations.map((d, i) => {
@@ -146,12 +148,12 @@ export default async function HomePage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/20 to-transparent" aria-hidden />
                     <div className="absolute inset-x-0 bottom-0 p-6 text-white">
                       <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-miel-300 uppercase">
-                        <Sun className="h-3.5 w-3.5" aria-hidden /> {ed.clima} · {ed.desdeBogota}
+                        <Sun className="h-3.5 w-3.5" aria-hidden /> {t(ed.clima)} · {t(ed.desdeBogota)}
                       </p>
                       <h3 className="mt-1 text-2xl font-bold">{d.name}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-white/80">{d.summary}</p>
+                      <p className="mt-1 line-clamp-2 text-sm text-white/80">{t(d.summary)}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-1">
-                        {d._count.businesses ?? 0} {d._count.businesses === 1 ? 'negocio' : 'negocios'} · {d._count.services} {d._count.services === 1 ? 'experiencia' : 'experiencias'} <ArrowRight className="h-4 w-4" aria-hidden />
+                        {d._count.businesses ?? 0} {t(d._count.businesses === 1 ? 'negocio' : 'negocios')} · {d._count.services} {t(d._count.services === 1 ? 'experiencia' : 'experiencias')} <ArrowRight className="h-4 w-4" aria-hidden />
                       </span>
                     </div>
                   </Link>
@@ -167,11 +169,11 @@ export default async function HomePage() {
           <div className="container-tc">
             <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">Comercio local</p>
-                <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">Lo que necesitas en el pueblo, a un clic</h2>
-                <p className="mt-2 max-w-2xl text-pizarra">Cada negocio muestra su horario, dirección, teléfono y WhatsApp para que llegues sin perder tiempo.</p>
+                <p className="eyebrow">{t('Comercio local')}</p>
+                <h2 id="comercio" className="text-3xl font-bold text-selva-900 sm:text-4xl">{t('Lo que necesitas en el pueblo, a un clic')}</h2>
+                <p className="mt-2 max-w-2xl text-pizarra">{t('Cada negocio muestra su horario, dirección, teléfono y WhatsApp para que llegues sin perder tiempo.')}</p>
               </div>
-              <Link href="/negocios" className="btn-ghost shrink-0">Ver directorio <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              <Link href="/negocios" className="btn-ghost shrink-0">{t('Ver directorio')} <ArrowRight className="h-4 w-4" aria-hidden /></Link>
             </div>
             <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {businessCategories.map((c, i) => (
@@ -183,8 +185,8 @@ export default async function HomePage() {
                       <BusinessIcon icon={c.icon} className="h-4 w-4" />
                     </span>
                     <span className="absolute inset-x-3 bottom-3 text-white">
-                      <span className="block text-sm font-semibold">{c.name}</span>
-                      <span className="text-xs text-white/80">{c._count.businesses} {c._count.businesses === 1 ? 'negocio' : 'negocios'}</span>
+                      <span className="block text-sm font-semibold">{t(c.name)}</span>
+                      <span className="text-xs text-white/80">{c._count.businesses} {t(c._count.businesses === 1 ? 'negocio' : 'negocios')}</span>
                     </span>
                   </Link>
                 </li>
@@ -193,7 +195,7 @@ export default async function HomePage() {
 
             {businesses.length > 0 && (
               <>
-                <h3 className="reveal mt-16 text-2xl font-bold text-selva-900">Negocios destacados</h3>
+                <h3 className="reveal mt-16 text-2xl font-bold text-selva-900">{t('Negocios destacados')}</h3>
                 <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {businesses.map((b, i) => (
                     <div key={b.id} className="reveal" style={revealDelay((i % 3) * 100)}>
@@ -204,7 +206,7 @@ export default async function HomePage() {
               </>
             )}
             <p className="reveal mt-8 text-sm text-pizarra">
-              ¿Tienes un negocio? <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">Publícalo con una mensualidad fija</Link>.
+              {t('¿Tienes un negocio?')} <Link href="/para-negocios" className="font-semibold text-naranja-700 hover:underline">{t('Publícalo con una mensualidad fija')}</Link>.
             </p>
           </div>
           <TornEdge position="bottom" color="#fffaf5" />
@@ -215,10 +217,10 @@ export default async function HomePage() {
           <div className="container-tc">
             <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="eyebrow">Además, vive la región</p>
-                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">Experiencias con anfitriones locales</h2>
+                <p className="eyebrow">{t('Además, vive la región')}</p>
+                <h2 id="categorias" className="max-w-md text-3xl font-bold text-selva-900 sm:text-4xl">{t('Experiencias con anfitriones locales')}</h2>
               </div>
-              <Link href="/experiencias" className="btn-ghost self-start sm:self-auto">Ver todas las experiencias</Link>
+              <Link href="/experiencias" className="btn-ghost self-start sm:self-auto">{t('Ver todas las experiencias')}</Link>
             </div>
             <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
               {categories.map((c, i) => (
@@ -234,9 +236,9 @@ export default async function HomePage() {
                         <CategoryIcon icon={c.icon} className="h-5 w-5 text-tierra-500" />
                       </span>
                     </span>
-                    <span className="mt-9 font-semibold text-selva-900 group-hover:text-tierra-600">{c.name}</span>
+                    <span className="mt-9 font-semibold text-selva-900 group-hover:text-tierra-600">{t(c.name)}</span>
                     <span className="text-xs text-pizarra">
-                      {c._count.services} {c._count.services === 1 ? 'experiencia' : 'experiencias'}
+                      {c._count.services} {t(c._count.services === 1 ? 'experiencia' : 'experiencias')}
                     </span>
                   </Link>
                 </li>
@@ -252,11 +254,11 @@ export default async function HomePage() {
             <div className="container-tc relative">
               <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
-                  <p className="eyebrow inline-flex items-center gap-1.5"><Percent className="h-4 w-4" aria-hidden />Ofertas vigentes</p>
-                  <h2 id="descuentos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Descuentos de la semana</h2>
-                  <p className="mt-2 max-w-2xl text-pizarra">Hasta {Math.max(...deals.map((d) => d.discountPercent ?? 0))} % menos en experiencias con anfitriones locales. El descuento se aplica solo al pagar.</p>
+                  <p className="eyebrow inline-flex items-center gap-1.5"><Percent className="h-4 w-4" aria-hidden />{t('Ofertas vigentes')}</p>
+                  <h2 id="descuentos" className="text-3xl font-bold text-selva-900 sm:text-4xl">{t('Descuentos de la semana')}</h2>
+                  <p className="mt-2 max-w-2xl text-pizarra">{t('Hasta {n} % menos en experiencias con anfitriones locales. El descuento se aplica solo al pagar.', { n: Math.max(...deals.map((d) => d.discountPercent ?? 0)) })}</p>
                 </div>
-                <Link href="/descuentos" className="btn-primary self-start sm:self-auto">Ver todos los descuentos <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <Link href="/descuentos" className="btn-primary self-start sm:self-auto">{t('Ver todos los descuentos')} <ArrowRight className="h-4 w-4" aria-hidden /></Link>
               </div>
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {deals.slice(0, 3).map((s, i) => (
@@ -272,11 +274,11 @@ export default async function HomePage() {
         {/* ---------- Destacadas ---------- */}
         <section className={deals.length > 0 ? 'container-tc py-20' : 'container-tc pb-20'} aria-labelledby="destacadas">
           <div className="reveal">
-            <p className="eyebrow">Para reservar este fin de semana</p>
-            <h2 id="destacadas" className="text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias destacadas</h2>
+            <p className="eyebrow">{t('Para reservar este fin de semana')}</p>
+            <h2 id="destacadas" className="text-2xl font-bold text-selva-900 sm:text-3xl">{t('Experiencias destacadas')}</h2>
             {featured.some((s) => s.isDemo) && (
               <p className="mt-2 max-w-2xl text-sm text-pizarra">
-                Las experiencias marcadas como <strong>DEMO</strong> son datos de demostración del entorno de pruebas: no corresponden a anfitriones reales y sus precios son ilustrativos.
+                {t('Las experiencias marcadas como DEMO son datos de demostración del entorno de pruebas: no corresponden a anfitriones reales y sus precios son ilustrativos.')}
               </p>
             )}
           </div>
@@ -290,7 +292,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <div className="mt-8">
-              <EmptyState title="Pronto verás experiencias aquí">Estamos verificando a los primeros anfitriones de la región.</EmptyState>
+              <EmptyState title={t('Pronto verás experiencias aquí')}>{t('Estamos verificando a los primeros anfitriones de la región.')}</EmptyState>
             </div>
           )}
         </section>
@@ -300,8 +302,8 @@ export default async function HomePage() {
           <TornEdge position="top" color="#eaf7f1" />
           <div className="container-tc">
             <div className="reveal text-center">
-              <p className="eyebrow">Fácil y transparente</p>
-              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">Así de fácil</h2>
+              <p className="eyebrow">{t('Fácil y transparente')}</p>
+              <h2 id="pasos" className="text-3xl font-bold text-selva-900 sm:text-4xl">{t('Así de fácil')}</h2>
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {PASOS.map((s, i) => (
@@ -312,8 +314,8 @@ export default async function HomePage() {
                       <s.icon className="h-7 w-7 text-naranja-700" aria-hidden />
                     </span>
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold text-selva-900">{s.title}</h3>
-                  <p className="mt-2 text-sm text-pizarra">{s.text}</p>
+                  <h3 className="mt-5 text-lg font-semibold text-selva-900">{t(s.title)}</h3>
+                  <p className="mt-2 text-sm text-pizarra">{t(s.text)}</p>
                 </li>
               ))}
             </ol>
@@ -325,24 +327,24 @@ export default async function HomePage() {
         <section className="container-tc overflow-x-clip py-20" aria-labelledby="confianza">
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div className="reveal" data-reveal="left">
-              <p className="eyebrow">¿Por qué TravelCol?</p>
-              <h2 id="confianza" className="text-3xl font-bold text-selva-900 sm:text-4xl">Viaja tranquilo, con reglas claras</h2>
+              <p className="eyebrow">{t('¿Por qué TravelCol?')}</p>
+              <h2 id="confianza" className="text-3xl font-bold text-selva-900 sm:text-4xl">{t('Viaja tranquilo, con reglas claras')}</h2>
               <p className="mt-4 text-pizarra">
-                Somos una plataforma nueva y lo decimos con transparencia: preferimos pocas experiencias verificadas a un catálogo lleno de promesas.
+                {t('Somos una plataforma nueva y lo decimos con transparencia: preferimos pocas experiencias verificadas a un catálogo lleno de promesas.')}
               </p>
               <div className="relative mt-8 hidden aspect-[16/10] overflow-hidden rounded-[2rem] shadow-tarjeta lg:block">
                 <Foto foto={FOTOS.colibri} sizes="40vw" />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {CONFIANZA.map((t, i) => (
-                <div key={t.title} className="reveal card flex gap-4 p-5 transition hover:-translate-y-1 hover:shadow-suave" data-reveal="right" style={revealDelay(i * 100)}>
+              {CONFIANZA.map((c, i) => (
+                <div key={c.title} className="reveal card flex gap-4 p-5 transition hover:-translate-y-1 hover:shadow-suave" data-reveal="right" style={revealDelay(i * 100)}>
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tierra-100">
-                    <t.icon className="h-6 w-6 text-tierra-600" aria-hidden />
+                    <c.icon className="h-6 w-6 text-tierra-600" aria-hidden />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-selva-900">{t.title}</h3>
-                    <p className="mt-1 text-sm text-pizarra">{t.text}</p>
+                    <h3 className="font-semibold text-selva-900">{t(c.title)}</h3>
+                    <p className="mt-1 text-sm text-pizarra">{t(c.text)}</p>
                   </div>
                 </div>
               ))}
@@ -358,11 +360,11 @@ export default async function HomePage() {
               <div className="absolute inset-0 bg-gradient-to-r from-selva-950/90 via-selva-900/70 to-selva-900/20" aria-hidden />
             </div>
             <div className="max-w-xl">
-              <p className="script text-3xl text-miel-300">¿Eres guía, finca u operador?</p>
-              <h2 id="anfitriones" className="text-2xl font-bold sm:text-3xl">Publica tus experiencias y recibe reservas con pago en línea</h2>
-              <p className="mt-3 text-white/80">Te acompañamos en la verificación, publicamos tu oferta y te liquidamos cada reserva pagada.</p>
+              <p className="script text-3xl text-miel-300">{t('¿Eres guía, finca u operador?')}</p>
+              <h2 id="anfitriones" className="text-2xl font-bold sm:text-3xl">{t('Publica tus experiencias y recibe reservas con pago en línea')}</h2>
+              <p className="mt-3 text-white/80">{t('Te acompañamos en la verificación, publicamos tu oferta y te liquidamos cada reserva pagada.')}</p>
               <Link href="/proveedores" className="btn-miel mt-6 px-6 py-3">
-                Quiero ser anfitrión <ArrowRight className="h-4 w-4" aria-hidden />
+                {t('Quiero ser anfitrión')} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
           </div>
@@ -374,12 +376,12 @@ export default async function HomePage() {
             <div className="franja-atardecer absolute inset-x-0 top-0 h-1.5" aria-hidden />
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
-                <p className="script text-3xl text-anil-700">¡Hola, viajero!</p>
-                <p className="text-2xl font-bold text-selva-900">¿Tienes preguntas o quieres proponer una experiencia?</p>
+                <p className="script text-3xl text-anil-700">{t('¡Hola, viajero!')}</p>
+                <p className="text-2xl font-bold text-selva-900">{t('¿Tienes preguntas o quieres proponer una experiencia?')}</p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link href="/preguntas-frecuentes" className="btn-ghost">Preguntas frecuentes</Link>
-                <Link href="/contacto" className="btn-miel">Escríbenos</Link>
+                <Link href="/contacto" className="btn-miel">{t('Escríbenos')}</Link>
               </div>
             </div>
           </div>

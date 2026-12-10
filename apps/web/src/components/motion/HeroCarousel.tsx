@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/components/preferencias/Preferencias';
+
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Foto as FotoDatos } from '@/lib/fotos';
@@ -21,6 +23,7 @@ const INTERVALO = 6500;
  */
 export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
   const [actual, setActual] = useState(0);
+  const t = useT();
   const [pausado, setPausado] = useState(false);
   const [manual, setManual] = useState(false);
   const [montadas, setMontadas] = useState<Set<number>>(() => new Set([0, 1 % slides.length]));
@@ -53,14 +56,14 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
         className="absolute inset-0 -z-10 overflow-hidden"
         role="region"
         aria-roledescription="carrusel"
-        aria-label="Paisajes de Villeta, Sasaima y La Vega"
+        aria-label={t('Paisajes de Villeta, Sasaima y La Vega')}
       >
         {slides.map((s, i) => (
           <div
             key={s.foto.id}
             role="group"
             aria-roledescription="diapositiva"
-            aria-label={`${i + 1} de ${total}: ${s.titulo}`}
+            aria-label={t('{i} de {n}: {titulo}', { i: i + 1, n: total, titulo: s.titulo })}
             aria-hidden={i !== actual}
             className={cn(
               'absolute inset-0 transition-opacity duration-[1400ms] ease-in-out',
@@ -100,14 +103,14 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
           <div
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/25 p-1 backdrop-blur"
             role="group"
-            aria-label="Controles del carrusel"
+            aria-label={t('Controles del carrusel')}
             aria-controls="carrusel-heroe"
           >
             <button
               type="button"
               onClick={() => ir(actual - 1)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label="Foto anterior"
+              aria-label={t('Foto anterior')}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
@@ -116,7 +119,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
                 key={s.foto.id}
                 type="button"
                 onClick={() => ir(i)}
-                aria-label={`Ver foto ${i + 1}: ${s.titulo}`}
+                aria-label={t('Ver foto {i}: {titulo}', { i: i + 1, titulo: s.titulo })}
                 aria-current={i === actual}
                 className={cn(
                   'h-2 rounded-full transition-all duration-500',
@@ -128,7 +131,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
               type="button"
               onClick={() => ir(actual + 1)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label="Foto siguiente"
+              aria-label={t('Foto siguiente')}
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
@@ -136,7 +139,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
               type="button"
               onClick={() => setManual((m) => !m)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label={manual ? 'Reanudar carrusel' : 'Pausar carrusel'}
+              aria-label={manual ? t('Reanudar carrusel') : t('Pausar carrusel')}
             >
               {manual ? (
                 <Play className="h-3.5 w-3.5" aria-hidden />

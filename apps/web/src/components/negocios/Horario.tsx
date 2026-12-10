@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useHorario, useT } from '@/components/preferencias/Preferencias';
 import { Clock } from 'lucide-react';
 import { diaEnColombia, hoursTable, openStatus, type WeeklyHours } from '@travelcol/contracts';
 import { cn } from '@/lib/cn';
@@ -41,11 +42,13 @@ export function useMinutoActual(): number | null {
 /** "Abierto · cierra a las 8:00 p. m." / "Cerrado · abre mañana a las 7:00 a. m." */
 export function OpenNowBadge({ hours, fallback, className }: { hours: WeeklyHours | null; fallback?: string | null; className?: string }) {
   const m = useMinutoActual();
+  const t = useT();
+  const h = useHorario();
   if (!hours?.length) {
     return (
       <p className={cn('flex items-start gap-2 rounded-xl bg-arena px-3 py-2 text-xs text-pizarra', className)}>
         <Clock className="mt-px h-3.5 w-3.5 shrink-0 text-selva-600" aria-hidden />
-        <span><span className="font-semibold">Horario: </span>{fallback ?? 'Consúltalo con el negocio'}</span>
+        <span><span className="font-semibold">{t('Horario:')} </span>{fallback ?? t('Consúltalo con el negocio')}</span>
       </p>
     );
   }
@@ -63,7 +66,7 @@ export function OpenNowBadge({ hours, fallback, className }: { hours: WeeklyHour
         {st?.open && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-selva-500 opacity-60 motion-reduce:hidden" />}
         <span className={cn('relative inline-flex h-2.5 w-2.5 rounded-full', !st ? 'bg-pizarra/40' : st.open ? 'bg-selva-500' : 'bg-coral-500')} />
       </span>
-      <span className="font-semibold">{st ? st.label : 'Consultando horario…'}</span>
+      <span className="font-semibold">{st ? h(st.label) : t('Consultando horario…')}</span>
     </p>
   );
 }
@@ -72,17 +75,19 @@ export function OpenNowBadge({ hours, fallback, className }: { hours: WeeklyHour
 export function HoursWeek({ hours }: { hours: WeeklyHours }) {
   const m = useMinutoActual();
   const hoy = m === null ? null : diaEnColombia(new Date(m * 60_000));
+  const t = useT();
+  const h = useHorario();
   return (
     <table className="w-full text-sm">
-      <caption className="sr-only">Horario de atención por día</caption>
+      <caption className="sr-only">{t('Horario de atención por día')}</caption>
       <tbody>
         {hoursTable(hours).map((r) => (
           <tr key={r.day} className={cn('border-b border-selva-900/5 last:border-0', r.day === hoy && 'bg-naranja-50 font-semibold text-selva-900')} aria-current={r.day === hoy ? 'date' : undefined}>
             <th scope="row" className="py-2 pr-4 pl-2 text-left font-medium">
-              {r.name}
-              {r.day === hoy && <span className="ml-2 rounded-full bg-naranja-500 px-2 py-0.5 text-[10px] font-semibold text-tinta">Hoy</span>}
+              {h(r.name)}
+              {r.day === hoy && <span className="ml-2 rounded-full bg-naranja-500 px-2 py-0.5 text-[10px] font-semibold text-tinta">{t('Hoy')}</span>}
             </th>
-            <td className={cn('py-2 pr-2 text-right', r.text === 'Cerrado' && 'text-pizarra')}>{r.text}</td>
+            <td className={cn('py-2 pr-2 text-right', r.text === 'Cerrado' && 'text-pizarra')}>{h(r.text)}</td>
           </tr>
         ))}
       </tbody>

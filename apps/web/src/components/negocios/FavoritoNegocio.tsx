@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/components/preferencias/Preferencias';
+
 import { useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
@@ -58,6 +60,7 @@ export function FavoritoNegocio({
     () => null,
   );
   const [ocupado, setOcupado] = useState(false);
+  const t = useT();
   const router = useRouter();
   const ruta = usePathname();
   const fav = actual instanceof Set && actual.has(businessId);
@@ -67,8 +70,8 @@ export function FavoritoNegocio({
       <button
         type="button"
         aria-pressed={fav}
-        aria-label={fav ? `Quitar ${nombre} de favoritos` : `Guardar ${nombre} en favoritos`}
-        title={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+        aria-label={fav ? t('Quitar {nombre} de favoritos', { nombre }) : t('Guardar {nombre} en favoritos', { nombre })}
+        title={fav ? t('Quitar de favoritos') : t('Guardar en favoritos')}
         disabled={ocupado || actual === null}
         onClick={async () => {
           if (actual === 'anonimo')

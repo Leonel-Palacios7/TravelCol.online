@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/components/preferencias/Preferencias';
+
 import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -10,6 +12,7 @@ import { cn } from '@/lib/cn';
  */
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
+  const t = useT();
   const [progreso, setProgreso] = useState(0);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function BackToTop() {
     <div className={cn('subir fixed right-4 bottom-5 z-40 sm:right-7 sm:bottom-7', visible ? 'is-on' : 'is-off')} aria-hidden={!visible}>
       <button
         type="button"
-        aria-label="Volver arriba"
+        aria-label={t('Volver arriba')}
         title={`Volver arriba · ${Math.round(progreso * 100)} % leído`}
         tabIndex={visible ? 0 : -1}
         onClick={() => {

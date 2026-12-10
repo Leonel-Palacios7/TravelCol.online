@@ -28,6 +28,9 @@ export function buildCsp(
     // Teselas del mapa de negocios (Leaflet + OpenStreetMap). Ver docs/directorio-negocios.md.
     `img-src 'self' data: blob: ${MAP_TILES_ORIGIN}`,
     "font-src 'self'",
+    // Service worker propio (public/sw.js): con 'strict-dynamic', script-src ignora 'self'.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     // Analítica opcional (src/lib/analytics.ts): el script lleva nonce; aquí solo se permite su envío.
     `connect-src 'self'${analyticsOrigin ? ` ${analyticsOrigin}` : ''}`,
     `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,

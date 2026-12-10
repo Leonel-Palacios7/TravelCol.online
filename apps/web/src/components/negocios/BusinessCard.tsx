@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useT } from '@/components/preferencias/Preferencias';
 import { Globe, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { SelloVerificado } from '../confianza/SelloVerificado';
 import type { BusinessPublic } from '@/lib/types';
@@ -22,6 +25,7 @@ export function BusinessCard({
 }) {
   const foto = fotoNegocio(b.category.slug, b.slug);
   const web = b.isOnline ? dominio(b.website) : null;
+  const t = useT();
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">
@@ -38,18 +42,18 @@ export function BusinessCard({
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm">
             <BusinessIcon icon={b.category.icon} className="h-3.5 w-3.5 text-naranja-600" />
-            {b.category.name}
+            {t(b.category.name)}
           </span>
           {b.plan.isFeatured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 text-[11px] font-semibold text-tinta shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
-              Destacado
+              {t('Destacado')}
             </span>
           )}
           {b.isOnline && (
             <span className="inline-flex items-center gap-1 rounded-full bg-anil-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
               <Globe className="h-3.5 w-3.5" aria-hidden />
-              En línea
+              {t('En línea')}
             </span>
           )}
           {b.isDemo && <DemoBadge />}
@@ -94,7 +98,7 @@ export function BusinessCard({
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
         {b.lodgingFromCop && (
           <p className="mt-2 text-sm text-pizarra">
-            Desde <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> la noche
+            {t('Desde')} <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> {t('la noche')}
           </p>
         )}
         <div className="mt-auto pt-4">

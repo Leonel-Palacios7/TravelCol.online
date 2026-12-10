@@ -9,6 +9,7 @@ import { apiGetOrNull } from '@/lib/api-server';
 import { destinoEditorial } from '@/lib/destinos';
 import { abs, migasJsonLd } from '@/lib/seo';
 import type { DestinationRow } from '@/lib/types';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
   title: 'Destinos turísticos cerca de Bogotá: Villeta, Sasaima y La Vega',
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DestinosPage() {
+  const t = await getT();
   const destinos = (await apiGetOrNull<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 })) ?? [];
   return (
     <>
@@ -35,12 +37,12 @@ export default async function DestinosPage() {
           },
         ]}
       />
-      <PageHeader eyebrow="Lo principal" title="Municipios a pocas horas de Bogotá">
-        Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.
+      <PageHeader eyebrow={t('Lo principal')} title={t('Municipios a pocas horas de Bogotá')}>
+        {t('Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.')}
       </PageHeader>
       <section className="container-tc overflow-x-clip py-12">
         {destinos.length === 0 ? (
-          <EmptyState title="No pudimos cargar los destinos">Inténtalo de nuevo en unos minutos.</EmptyState>
+          <EmptyState title={t('No pudimos cargar los destinos')}>{t('Inténtalo de nuevo en unos minutos.')}</EmptyState>
         ) : (
           <ul className="grid gap-8">
             {destinos.map((d, i) => {
@@ -53,18 +55,18 @@ export default async function DestinosPage() {
                     </div>
                     <div className="flex flex-col justify-center p-7 sm:p-10">
                       <p className="flex flex-wrap items-center gap-3 text-xs font-semibold tracking-wide text-naranja-700 uppercase">
-                        <span className="inline-flex items-center gap-1"><Sun className="h-3.5 w-3.5" aria-hidden />{ed.clima}</span>
-                        <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{ed.desdeBogota}</span>
+                        <span className="inline-flex items-center gap-1"><Sun className="h-3.5 w-3.5" aria-hidden />{t(ed.clima)}</span>
+                        <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{t(ed.desdeBogota)}</span>
                       </p>
                       <h2 className="mt-2 text-3xl font-bold text-selva-900">{d.name}</h2>
-                      <p className="mt-2 text-pizarra">{d.summary}</p>
+                      <p className="mt-2 text-pizarra">{t(d.summary)}</p>
                       <ul className="mt-5 flex flex-wrap gap-2">
-                        {ed.imperdibles.map((t) => (
-                          <li key={t} className="rounded-full bg-naranja-50 px-3 py-1 text-xs font-medium text-selva-900 ring-1 ring-naranja-100">{t}</li>
+                        {ed.imperdibles.map((x) => (
+                          <li key={x} className="rounded-full bg-naranja-50 px-3 py-1 text-xs font-medium text-selva-900 ring-1 ring-naranja-100">{t(x)}</li>
                         ))}
                       </ul>
                       <Link href={`/destinos/${d.slug}`} className="btn-primary mt-7 self-start px-6 py-3">
-                        Explorar {d.name} <ArrowRight className="h-4 w-4" aria-hidden />
+                        {t('Explorar {nombre}', { nombre: d.name })} <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
                     </div>
                   </article>

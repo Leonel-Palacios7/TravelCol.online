@@ -673,3 +673,112 @@ main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, d
 }
 .pin-sitio:hover span,
 .pin-sitio:focus span { transform: rotate(-45deg) scale(1.18); }
+
+/* ───────────────────────── Modo oscuro ─────────────────────────
+ * Se activa con la clase .oscuro en <html> (SelectorTema + script inicial del layout).
+ * 1) Los colores que el sitio usa como FONDO (crema, arena y pasteles) se redefinen como tonos
+ *    oscuros: así funcionan también hover:, degradados y variantes con opacidad.
+ * 2) Los colores de TEXTO oscuro (selva, tinta, pizarra) y el blanco de las superficies se ajustan
+ *    por clase, porque las mismas variables pintan fondos oscuros (pie de página, franjas selva)
+ *    y texto blanco sobre fotos, que deben quedarse como están.
+ * Va fuera de @layer para ganarle a las utilidades de Tailwind. */
+.oscuro {
+  color-scheme: dark;
+  --oscuro-texto: #edf4f1;
+  --oscuro-texto-2: #c9d6d1;
+  --oscuro-superficie: #172b28;
+  --oscuro-superficie-2: #1e3632;
+  --oscuro-borde: rgb(237 244 241 / 0.13);
+
+  --color-crema: #0e1c1a;
+  --color-arena: #142825;
+  --color-naranja-50: #2b2018;
+  --color-naranja-100: #3b2817;
+  --color-selva-50: #163029;
+  --color-selva-100: #1d3e37;
+  --color-miel-100: #2f2915;
+  --color-anil-100: #262450;
+  --color-cielo-100: #172a3b;
+  --color-coral-100: #3d1f1b;
+  --color-pizarra: #b3c3bd;
+  --color-naranja-700: #ffb27a;
+  --color-naranja-800: #ffc89f;
+  --color-anil-700: #c6c2f7;
+  --color-coral-600: #ff9a8a;
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --shadow-suave: 0 14px 34px -14px rgb(0 0 0 / 0.55);
+}
+.oscuro body {
+  color: var(--oscuro-texto);
+}
+
+/* Superficies blancas → superficies oscuras (no toca bg-white/10…25, que van sobre fondos oscuros). */
+.oscuro :is(.bg-white, .card, .input, .chip, .btn-ghost, .btn-danger),
+.oscuro dialog:not([class*='bg-']) {
+  background-color: var(--oscuro-superficie);
+}
+.oscuro :is(.bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/80) {
+  background-color: rgb(23 43 40 / 0.92);
+}
+.oscuro :is(.bg-white\/70, .bg-white\/60, .bg-white\/40) {
+  background-color: rgb(23 43 40 / 0.6);
+}
+.oscuro .hover\:bg-white:hover,
+.oscuro .hover\:bg-white\/70:hover {
+  background-color: var(--oscuro-superficie-2);
+}
+
+/* Texto oscuro → texto claro. Se exceptúa el texto puesto sobre naranja o mantequilla (botones,
+   insignias), que debe seguir oscuro para leerse. */
+.oscuro :is(.text-selva-900, .text-selva-950, .text-selva-800, .text-tinta, .label, .chip, .btn-ghost, .input):not(
+    [class~='bg-naranja-400'],
+    [class~='bg-naranja-500'],
+    [class~='bg-naranja-600'],
+    [class~='bg-miel-300'],
+    [class~='bg-miel-400'],
+    [class~='bg-miel-500']
+  ) {
+  color: var(--oscuro-texto);
+}
+.oscuro :is(.text-selva-700, .text-selva-600) {
+  color: #9fd6c8;
+}
+.oscuro :is(.chip-activo) {
+  color: var(--oscuro-texto);
+  border-color: var(--color-naranja-500);
+}
+.oscuro .input::placeholder {
+  color: rgb(179 195 189 / 0.6);
+}
+.oscuro .btn-tierra {
+  background-color: var(--color-naranja-600);
+  color: var(--color-tinta);
+}
+
+/* Bordes y anillos que eran verde oscuro translúcido. */
+.oscuro :is([class*='border-selva-900'], [class*='border-selva-800'], .input, .chip, .btn-ghost) {
+  border-color: var(--oscuro-borde);
+}
+.oscuro [class*='ring-selva-900'] {
+  --tw-ring-color: var(--oscuro-borde);
+}
+.oscuro .divide-selva-900\/10 > :not(:last-child) {
+  border-color: var(--oscuro-borde);
+}
+
+/* Piezas con color propio. */
+.oscuro .esqueleto {
+  background: linear-gradient(90deg, var(--color-arena) 25%, #1c3430 50%, var(--color-arena) 75%);
+  background-size: 200% 100%;
+}
+.oscuro .pin-popup a {
+  color: var(--oscuro-texto);
+}
+.oscuro .leaflet-popup-content-wrapper,
+.oscuro .leaflet-popup-tip {
+  background: var(--oscuro-superficie);
+  color: var(--oscuro-texto);
+}
+.oscuro img:not([src$='.svg']) {
+  filter: brightness(0.92);
+}

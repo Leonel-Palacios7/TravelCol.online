@@ -19,6 +19,8 @@ import { fotoUrl } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 
 interface Destination { slug: string; name: string; department: string; summary: string; description: string; isPilot: boolean }
+import { getT } from '@/lib/i18n/server';
+
 type Params = { params: Promise<{ slug: string }> };
 
 const load = (slug: string) => (/^[a-z0-9-]{2,80}$/.test(slug) ? apiGetOrNull<Destination>(`/destinations/${slug}`, { auth: false, revalidate: 300 }) : null);
@@ -37,6 +39,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function DestinationPage({ params }: Params) {
+  const t = await getT();
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
@@ -77,8 +80,8 @@ export default async function DestinationPage({ params }: Params) {
           <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/30 to-selva-950/20" aria-hidden />
         </div>
         <div className="container-tc">
-          <nav aria-label="Ruta de navegación" className="animate-subir mb-3 text-sm text-white/80">
-            <Link href="/destinos" className="hover:underline">Destinos</Link> / <span className="text-white">{d.name}</span>
+          <nav aria-label={t('Ruta de navegación')} className="animate-subir mb-3 text-sm text-white/80">
+            <Link href="/destinos" className="hover:underline">{t('Destinos')}</Link> / <span className="text-white">{d.name}</span>
           </nav>
           <p className="animate-subir script text-4xl text-naranja-200" style={{ '--delay': '100ms' } as React.CSSProperties}>
             {d.isPilot ? 'Destino TravelCol' : 'Destino'}
@@ -101,7 +104,7 @@ export default async function DestinationPage({ params }: Params) {
           <p className="mt-4 whitespace-pre-line text-pizarra">{d.description}</p>
           {ed.imperdibles.length > 0 && (
             <>
-              <h3 className="mt-6 font-semibold text-selva-900">Imperdibles</h3>
+              <h3 className="mt-6 font-semibold text-selva-900">{t('Imperdibles')}</h3>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {ed.imperdibles.map((t) => (
                   <li key={t} className="flex items-center gap-2 text-sm text-tinta">
@@ -113,11 +116,11 @@ export default async function DestinationPage({ params }: Params) {
             </>
           )}
           <div className="mt-6 rounded-2xl bg-miel-100 p-5 text-sm text-tinta">
-            <p className="font-semibold">Consejos de viaje</p>
+            <p className="font-semibold">{t('Consejos de viaje')}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Lleva protector solar, repelente e hidratación.</li>
-              <li>Usa calzado antideslizante para senderos, quebradas y cascadas.</li>
-              <li>Las condiciones de cada experiencia aparecen en su ficha antes de pagar.</li>
+              <li>{t('Lleva protector solar, repelente e hidratación.')}</li>
+              <li>{t('Usa calzado antideslizante para senderos, quebradas y cascadas.')}</li>
+              <li>{t('Las condiciones de cada experiencia aparecen en su ficha antes de pagar.')}</li>
             </ul>
           </div>
         </div>
@@ -138,9 +141,9 @@ export default async function DestinationPage({ params }: Params) {
       {ed.sitios.length > 0 && (
         <section className="container-tc pb-16" aria-labelledby="sitios-municipio">
           <div className="reveal">
-            <p className="eyebrow">Qué visitar</p>
+            <p className="eyebrow">{t('Qué visitar')}</p>
             <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
-            <p className="mt-2 max-w-2xl text-pizarra">Cascadas, miradores, historia y sabores del municipio. Horarios, tarifas y accesos cambian: confírmalos con la alcaldía o con un guía local antes de ir.</p>
+            <p className="mt-2 max-w-2xl text-pizarra">{t('Cascadas, miradores, historia y sabores del municipio. Horarios, tarifas y accesos cambian: confírmalos con la alcaldía o con un guía local antes de ir.')}</p>
           </div>
           <MapaSitios sitios={ed.sitios} centro={ed.geo} municipio={d.name} />
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -164,9 +167,9 @@ export default async function DestinationPage({ params }: Params) {
       <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="eyebrow">Comercio local</p>
+            <p className="eyebrow">{t('Comercio local')}</p>
             <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Negocios en {d.name}</h2>
-            <p className="mt-1 text-pizarra">Con horario, dirección y WhatsApp para que llegues sin perder tiempo.</p>
+            <p className="mt-1 text-pizarra">{t('Con horario, dirección y WhatsApp para que llegues sin perder tiempo.')}</p>
           </div>
           <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name}</Link>
         </div>
@@ -193,8 +196,8 @@ export default async function DestinationPage({ params }: Params) {
           </div>
         ) : (
           <div className="mt-6">
-            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary">Publica tu negocio</Link>}>
-              ¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.
+            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary">{t('Publica tu negocio')}</Link>}>
+              {t('¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.')}
             </EmptyState>
           </div>
         )}
@@ -211,7 +214,7 @@ export default async function DestinationPage({ params }: Params) {
             ))}
           </div>
         ) : (
-          <div className="mt-6"><EmptyState title="Aún no hay experiencias publicadas">Estamos verificando a los primeros anfitriones de {d.name}.</EmptyState></div>
+          <div className="mt-6"><EmptyState title={t('Aún no hay experiencias publicadas')}>Estamos verificando a los primeros anfitriones de {d.name}.</EmptyState></div>
         )}
       </section>
     </>
