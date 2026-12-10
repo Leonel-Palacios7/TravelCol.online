@@ -17,7 +17,6 @@ export function FotoPerfil({ nombre, url }: { nombre: string; url: string | null
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [actual, setActual] = useState(url);
-  const [vista, setVista] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
 
@@ -25,8 +24,7 @@ export function FotoPerfil({ nombre, url }: { nombre: string; url: string | null
     setMsg(null);
     if (!TIPOS.includes(file.type)) return setMsg({ kind: 'error', text: tr('Usa una foto JPG, PNG o WebP.', 'Use a JPG, PNG or WebP photo.') });
     if (file.size > MAX_MB * 1024 * 1024) return setMsg({ kind: 'error', text: tr(`La foto pesa más de ${MAX_MB} MB.`, `The photo is larger than ${MAX_MB} MB.`) });
-    const previa = URL.createObjectURL(file);
-    setVista(previa);
+    // Sin vista previa local (blob:): se muestra la foto ya limpiada que devuelve el servidor.
     setCargando(true);
     try {
       const form = new FormData();
@@ -38,8 +36,6 @@ export function FotoPerfil({ nombre, url }: { nombre: string; url: string | null
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     } finally {
-      setVista(null);
-      URL.revokeObjectURL(previa);
       setCargando(false);
       if (input.current) input.current.value = '';
     }
@@ -63,7 +59,7 @@ export function FotoPerfil({ nombre, url }: { nombre: string; url: string | null
   return (
     <section className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center" aria-labelledby="foto-perfil-titulo" data-testid="foto-perfil">
       <div className="relative shrink-0">
-        <Avatar nombre={nombre} url={vista ?? actual} size={96} className="ring-4 ring-naranja-100" />
+        <Avatar nombre={nombre} url={actual} size={96} className="ring-4 ring-naranja-100" />
         {cargando && <span className="absolute inset-0 grid place-items-center rounded-full bg-white/60"><Loader2 className="h-6 w-6 animate-spin text-naranja-600" aria-hidden /></span>}
       </div>
       <div className="min-w-0 flex-1">

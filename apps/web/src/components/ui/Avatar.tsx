@@ -6,7 +6,11 @@ export function iniciales(nombre: string) {
 }
 
 /** Foto de perfil redonda; sin foto muestra las iniciales sobre durazno. */
-export function Avatar({ nombre, url, size = 40, className }: { nombre: string; url?: string | null; size?: number; className?: string }) {
+/** Solo se aceptan rutas de la propia API de medios: nunca otra URL (ni blob:, data: o javascript:). */
+const RUTA_SEGURA = /^\/api\/v1\/media\/public\/avatars\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
+
+export function Avatar({ nombre, url: urlRecibida, size = 40, className }: { nombre: string; url?: string | null; size?: number; className?: string }) {
+  const url = urlRecibida && RUTA_SEGURA.test(urlRecibida) ? urlRecibida : null;
   const estilo = { width: size, height: size, fontSize: Math.round(size * 0.38) };
   return url ? (
     <img src={url} alt="" width={size} height={size} style={estilo} className={cn('shrink-0 rounded-full bg-arena object-cover', className)} data-testid="avatar" />
