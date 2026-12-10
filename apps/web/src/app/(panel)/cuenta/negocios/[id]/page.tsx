@@ -10,6 +10,7 @@ import { BusinessForm } from '@/components/negocios/BusinessForm';
 import { GestorFotos } from '@/components/negocios/GestorFotos';
 import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 import { VerificarDominio } from '@/components/negocios/VerificarDominio';
+import { EstadisticasNegocio } from '@/components/negocios/EstadisticasNegocio';
 
 export default async function EditarNegocioPage({ params }: { params: Promise<{ id: string }> }) {
   const tr = await getTr();
@@ -23,6 +24,7 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
   ]);
   const business = mine.find((b) => b.id === id);
   if (!business) notFound();
+  const planActual = plans.find((p) => p.id === business.plan.id);
   return (
     <>
       <PanelTitle title={`Editar ${business.name}`} actions={<StatusBadge status={business.status} kind="business" />}>
@@ -32,7 +34,10 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
         <div className="mb-6"><VerificarDominio businessId={business.id} /></div>
       )}
       <div className="mb-6">
-        <GestorFotos base={`/me/businesses/${business.id}/media`} max={12} titulo={tr("Fotos de tu negocio", "Your business photos")}
+        <EstadisticasNegocio businessId={business.id} enabled={!!planActual?.statsEnabled} />
+      </div>
+      <div className="mb-6">
+        <GestorFotos base={`/me/businesses/${business.id}/media`} max={planActual?.maxPhotos ?? 12} titulo={tr("Fotos de tu negocio", "Your business photos")}
           ayuda={business.category.supportsLodging ? 'Fachada, piscina, zonas comunes y desayuno. Las fotos de cada habitación se suben en Hospedaje.' : tr("Fachada, interior, productos o servicios que ofreces. La primera es la portada.", "Facade, interior, products or services you offer. The first one is the cover.")} />
       </div>
       <BusinessForm categories={categories} destinations={destinations} plans={plans} business={business} />

@@ -13,9 +13,11 @@ import { AuthUser, ClientIp, CurrentUser, Public, Roles } from '../../common/aut
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
 import { env } from '../../config/env';
 import { BusinessesService } from './businesses.service';
+import { BusinessStatsService, STAT_KINDS } from './business-stats.service';
 import { BusinessDiscoveryService, MAX_REVIEW_PHOTOS } from './business-discovery.service';
 
 const uuid = new ParseUUIDPipe();
+const trackSchema = z.object({ kind: z.enum(STAT_KINDS) }).strict();
 const reviewPageSchema = z.object({ page: z.coerce.number().int().min(1).max(500).default(1), pageSize: z.coerce.number().int().min(1).max(30).default(10) }).strict();
 
 /** Directorio público: solo negocios al día con su suscripción (estado ACTIVE). */
@@ -26,7 +28,17 @@ export class BusinessesController {
   constructor(
     private readonly businesses: BusinessesService,
     private readonly discovery: BusinessDiscoveryService,
+    private readonly stats: BusinessStatsService,
   ) {}
+
+  @Post('businesses/:slug/track')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Cuenta una visita o un clic (WhatsApp, llamada, Cómo llegar, sitio web) en la ficha. Sin datos personales.' })
+  @ApiZodBody(trackSchema)
+  track(@Param('slug') slug: string, @Body(new ZodPipe(trackSchema)) body: z.output<typeof trackSchema>) {
+    return this.stats.track(slug, body.kind);
+  }
 
   @Get('business-categories')
   categories() {
@@ -120,7 +132,14 @@ export class MyBusinessesController {
   constructor(
     private readonly businesses: BusinessesService,
     private readonly media: BusinessMediaService,
+    private readonly stats: BusinessStatsService,
   ) {}
+
+  @Get(':id/stats')
+  @ApiOperation({ summary: 'Visitas y clics de los últimos 30 días (planes Destacado y Premium)' })
+  statsFor(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.stats.forOwner(u.id, id, 30);
+  }
 
   @Get(':id/domain')
   @ApiOperation({ summary: 'Negocio en línea: registro TXT que demuestra que el dominio es suyo' })

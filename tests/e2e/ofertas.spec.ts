@@ -56,10 +56,12 @@ test.describe('Ofertas y descuentos', () => {
 test.describe('Planes, legal y páginas locales', () => {
   test('el plan Premium se destaca como exclusivo y hay garantías para todos los planes', async ({ page }) => {
     await page.goto('/para-negocios#planes');
-    await expect(page.getByTestId('plan-premium')).toContainText('Exclusivo');
-    await expect(page.getByTestId('plan-premium')).toContainText('Insignia «Premium»');
-    await expect(page.getByTestId('plan-destacado')).toContainText('Más elegido');
-    await expect(page.getByTestId('plan-premium')).not.toContainText('Más elegido');
+    await expect(page.getByTestId('plan-premium')).toContainText('Todo incluido');
+    await expect(page.getByTestId('plan-premium')).toContainText('«Premium»');
+    await expect(page.getByTestId('plan-destacado')).toContainText('Recomendado');
+    await expect(page.getByTestId('plan-premium')).not.toContainText('Recomendado');
+    await expect(page.getByTestId('plan-gratis')).toContainText('Gratis');
+    await expect(page.locator('[data-testid^="plan-"]').filter({ has: page.locator('h3') })).toHaveCount(3);
     await expect(page.getByRole('list', { name: 'Garantías en todos los planes' })).toContainText('Sin permanencia');
   });
 

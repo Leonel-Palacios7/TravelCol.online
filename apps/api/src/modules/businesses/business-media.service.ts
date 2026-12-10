@@ -8,7 +8,7 @@ import { sanitizeImage } from '../storage/image-sanitizer';
 import { mediaUrl } from '../catalog/catalog.mapper';
 
 /** Fotos por negocio y por habitación: así cada ficha muestra lo que ofrece de verdad. */
-export const MAX_BUSINESS_PHOTOS = 12;
+export const MAX_BUSINESS_PHOTOS = 40;
 export const MAX_ROOM_PHOTOS = 8;
 export const MAX_UPLOAD_PER_REQUEST = 6;
 
@@ -58,7 +58,10 @@ export class BusinessMediaService {
     const b = await this.owned(userId, businessId);
     const count = await this.prisma.businessMedia.count({ where: { businessId } });
     const n = Array.isArray(files) ? files.length : 0;
-    if (count + n > MAX_BUSINESS_PHOTOS) throw new ConflictException(`Cada negocio puede tener hasta ${MAX_BUSINESS_PHOTOS} fotos`);
+    // Límite según el plan (Gratis 3, Destacado 15, Premium 40); nunca más que el máximo técnico.
+    const plan = await this.prisma.business.findUnique({ where: { id: businessId }, select: { plan: { select: { maxPhotos: true, name: true } } } });
+    const max = Math.min(plan?.plan.maxPhotos ?? MAX_BUSINESS_PHOTOS, MAX_BUSINESS_PHOTOS);
+    if (count + n > max) throw new ConflictException(`Tu plan ${plan?.plan.name ?? ''} permite hasta ${max} fotos`.replace('  ', ' '));
     const photos = await this.prepare(files, `public/businesses/${businessId}`);
     for (const p of photos) await this.storage.put(p.key, p.data);
     try {

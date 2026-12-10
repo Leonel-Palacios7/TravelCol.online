@@ -43,7 +43,10 @@ export interface BusinessCategoryRow {
   id: string; slug: string; name: string; description: string; icon: string; adultsOnly: boolean; supportsLodging?: boolean;
   _count: { businesses: number };
 }
-export interface PlanRow { id: string; slug: string; name: string; description: string; priceCop: number; features: string[]; isFeatured: boolean }
+export interface PlanRow {
+  id: string; slug: string; name: string; nameEn?: string | null; description: string; descriptionEn?: string | null; priceCop: number; features: string[]; isFeatured: boolean;
+  maxPhotos?: number; statsEnabled?: boolean; linksEnabled?: boolean;
+}
 export interface GeoPoint { lat: number; lng: number }
 export interface BusinessReviewItem {
   id: string; rating: number; comment: string; createdAt: string; author: string; photos: Array<{ id: string; url: string }>;

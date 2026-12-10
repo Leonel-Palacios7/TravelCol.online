@@ -1,3 +1,4 @@
+import { RegistroVisitas } from '@/components/negocios/RegistroVisitas';
 import type { Metadata } from 'next';
 import { nombreCategoria } from '@/lib/i18n/categorias';
 import { getIdioma } from '@/lib/i18n/server';
@@ -223,11 +224,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
 
+        <RegistroVisitas slug={b.slug} />
         <aside className="reveal" data-reveal="right">
           <div className="card space-y-4 p-6 lg:sticky lg:top-24">
             {b.isOnline && b.website ? (
               <>
-                <a href={b.website} target="_blank" rel="noopener sponsored" className="btn-miel w-full" data-testid="visitar-tienda">
+                <a href={b.website} target="_blank" rel="noopener sponsored" className="btn-miel w-full" data-testid="visitar-tienda" data-track="website">
                   <Globe className="h-4 w-4" aria-hidden />{tr('Visitar ', 'Visit ')}{b.domain ?? tr('la tienda en línea', 'the online store')}
                 </a>
                 <p className="-mt-2 text-center text-xs text-pizarra">
@@ -246,9 +248,9 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 <span className="mt-1 block text-sm font-semibold text-naranja-700">{tr("Ver disponibilidad y reservar", "Check availability and book")}</span>
               </a>
             )}
-            <a href={`tel:${tel}`} className="btn-primary w-full"><Phone className="h-4 w-4" aria-hidden />{tr('Llamar ', 'Call ')}{formatPhone(b.phone)}</a>
+            <a href={`tel:${tel}`} className="btn-primary w-full" data-track="call"><Phone className="h-4 w-4" aria-hidden />{tr('Llamar ', 'Call ')}{formatPhone(b.phone)}</a>
             {wa && (
-              <a href={wa} target="_blank" rel="noopener noreferrer" className="btn w-full bg-selva-100 text-selva-900 hover:bg-selva-50">
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="btn w-full bg-selva-100 text-selva-900 hover:bg-selva-50" data-track="whatsapp">
                 <MessageCircle className="h-4 w-4" aria-hidden />{tr('Escribir por WhatsApp', 'Message on WhatsApp')}
               </a>
             )}
@@ -262,7 +264,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               ) : (
                 <div className="flex gap-2">
                   <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label={tr("Dirección", "Address")} /></dt>
-                  <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">{tr("Ver en el mapa", "View on map")}</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">{tr("Cómo llegar", "Directions")}</a></span></dd>
+                  <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">{tr("Ver en el mapa", "View on map")}</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline" data-track="directions">{tr("Cómo llegar", "Directions")}</a></span></dd>
                 </div>
               )}
               {b.openingHours && (
@@ -272,7 +274,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                 <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label={tr("Registro Nacional de Turismo", "National Tourism Registry")} /></dt><dd>{tr('RNT n.º ', 'RNT no. ')}{b.rntNumber}<span className="block text-xs text-pizarra">{tr('Registro Nacional de Turismo (Ley 2068 de 2020)', 'National Tourism Registry (Law 2068 of 2020)')}{b.rntVerified ? tr(' · verificado por TravelCol', ' · verified by TravelCol') : ''}</span></dd></div>
               )}
               {b.website && !b.isOnline && (
-                <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label={tr("Sitio web", "Website")} /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
+                <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label={tr("Sitio web", "Website")} /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline" data-track="website">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
               )}
             </dl>
           </div>

@@ -1,0 +1,37 @@
+/**
+ * Beneficios de los planes del directorio, en forma de tabla (dic-2026): cada fila dice qué trae
+ * cada plan, con ✓/✗ o un valor ("3 fotos"). Lo usan /para-negocios y el panel del negocio.
+ * Solo se listan beneficios que el sistema ya aplica o que el equipo presta a mano (logo, asesor).
+ */
+export const PLANES_OFERTA = ['gratis', 'destacado', 'premium'] as const;
+export type PlanOferta = (typeof PLANES_OFERTA)[number];
+
+type Valor = boolean | readonly [es: string, en: string];
+export interface BeneficioPlan {
+  es: string;
+  en: string;
+  gratis: Valor;
+  destacado: Valor;
+  premium: Valor;
+}
+
+export const PLAN_BENEFICIOS: readonly BeneficioPlan[] = [
+  { es: 'Fotos en galería', en: 'Gallery photos', gratis: ['3 fotos', '3 photos'], destacado: ['15 fotos', '15 photos'], premium: ['40 fotos', '40 photos'] },
+  { es: 'Horario, dirección, teléfono y «Abierto ahora»', en: 'Hours, address, phone and “Open now”', gratis: true, destacado: true, premium: true },
+  { es: 'Ubicación en el mapa y botón «Cómo llegar»', en: 'Map location and “Get directions” button', gratis: true, destacado: true, premium: true },
+  { es: 'Botón de WhatsApp y llamada directa', en: 'WhatsApp and direct call buttons', gratis: true, destacado: true, premium: true },
+  { es: 'Reseñas con fotos y mensajes de viajeros', en: 'Reviews with photos and traveler messages', gratis: true, destacado: true, premium: true },
+  { es: 'Tus eventos en la agenda del municipio, sin costo', en: 'Your events in the town calendar, free', gratis: true, destacado: true, premium: true },
+  { es: 'Sello Verificado gratis', en: 'Free Verified badge', gratis: true, destacado: true, premium: true },
+  { es: 'Vende habitaciones sin comisión (con RNT)', en: 'Sell rooms with no commission (with RNT)', gratis: true, destacado: true, premium: true },
+  { es: 'Enlace a tu sitio web o red social', en: 'Link to your website or social profile', gratis: false, destacado: true, premium: true },
+  { es: 'Antes que el plan Gratis en tu categoría y búsquedas', en: 'Ahead of Free listings in your category and searches', gratis: false, destacado: true, premium: true },
+  { es: 'Estadísticas de visitas y clics', en: 'Visit and click stats', gratis: false, destacado: true, premium: true },
+  { es: 'Sello en tu ficha y tarjeta', en: 'Badge on your listing and card', gratis: false, destacado: ['«Destacado»', '“Featured”'], premium: ['«Premium»', '“Premium”'] },
+  { es: '1 mes de regalo con tu primer pago', en: '1 free month with your first payment', gratis: false, destacado: true, premium: true },
+  { es: 'Primer lugar, por encima de todos los planes', en: 'Top spot, above every other plan', gratis: false, destacado: false, premium: true },
+  { es: 'Vitrina en el inicio y en la guía de tu municipio', en: 'Showcase on the home page and your town guide', gratis: false, destacado: false, premium: true },
+  { es: 'Diseño de tu logo si aún no tienes', en: 'Logo design if you don’t have one', gratis: false, destacado: false, premium: true },
+  { es: 'Verificación de documentos en 24 horas hábiles', en: 'Document verification within 24 business hours', gratis: false, destacado: false, premium: true },
+  { es: 'Asesor dedicado y soporte preferente por WhatsApp', en: 'Dedicated advisor and priority WhatsApp support', gratis: false, destacado: false, premium: true },
+];

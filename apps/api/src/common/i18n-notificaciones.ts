@@ -11,6 +11,7 @@ const mes = (n: string) => (n === '1' || n === '-1' ? 'month' : 'months');
 
 registrarTextos(
   {
+    'Tu negocio ya aparece en el directorio con el plan Gratis. Cuando quieras más visibilidad, cámbiate a Destacado o Premium.': 'Your business is now in the directory on the Free plan. When you want more visibility, switch to Featured or Premium.',
     'Tu perfil de proveedor fue suspendido': 'Your provider profile was suspended',
     'Tu perfil de proveedor está habilitado': 'Your provider profile is enabled',
     'Documento verificado': 'Document verified',

@@ -116,11 +116,16 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {destinations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </Field>
-      <Field id="planId" label={tr("Plan mensual", "Monthly plan")} error={e.planId?.message} hint={editing ? 'Si cambias de plan, aplica desde la próxima cuota.' : undefined}>
+      <Field id="planId" label={tr("Plan", "Plan")} error={e.planId?.message} hint={editing ? tr('Si pasas de Gratis a un plan pago, te generamos la cuota y el plan nuevo se activa al pagarla. Entre planes pagos, aplica desde la cuota pendiente.', 'If you move from Free to a paid plan, we issue the invoice and the new plan starts once paid. Between paid plans, it applies from the pending invoice.') : undefined}>
         <select id="planId" className="input" {...register('planId')}>
-          {plans.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCOP(p.priceCop)} {tr("al mes", "per month")}</option>)}
+          {plans.map((p) => <option key={p.id} value={p.id}>{p.priceCop === 0 ? tr(`${p.name} · sin costo`, `${p.nameEn ?? p.name} · no cost`) : `${tr(p.name, p.nameEn ?? p.name)} · ${formatCOP(p.priceCop)} ${tr("al mes", "per month")}`}</option>)}
         </select>
       </Field>
+      {plan?.priceCop === 0 ? (
+        <p className="rounded-2xl bg-selva-50 p-4 text-sm text-tinta ring-1 ring-selva-900/10 sm:col-span-2" data-testid="plan-gratis-aviso">
+          {tr('Plan Gratis: sin cuotas ni tarjeta. Tu negocio se publica apenas lo aprobemos y puedes pasarte a Destacado o Premium cuando quieras.', 'Free plan: no invoices or card. Your business goes live as soon as we approve it, and you can move to Featured or Premium anytime.')}
+        </p>
+      ) : (
       <fieldset className="rounded-2xl bg-naranja-50/60 p-4 ring-1 ring-naranja-200 sm:col-span-2" data-testid="plazo-plan">
         <legend className="px-1 text-sm font-semibold text-selva-900">{tr("¿Por cuántos meses quieres pagar cada vez?", "How many months do you want to pay for each time?")}</legend>
         <Controller
@@ -151,6 +156,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           </p>
         )}
       </fieldset>
+      )}
       {esHospedaje && (
         <div className="sm:col-span-2">
           <Field id="rntNumber" label={tr("Número de RNT (Registro Nacional de Turismo)", "RNT number (National Tourism Registry)")} error={e.rntNumber?.message}
