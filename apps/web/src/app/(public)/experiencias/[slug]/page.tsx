@@ -5,7 +5,7 @@ import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AlertTriangle, ArrowRight, Check, Clock, MapPin, ShieldCheck, Star, Users, X } from 'lucide-react';
-import { LABELS, describeCancellationPolicy, type Paginated, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
+import { labelsFor, describeCancellationPolicy, type Paginated, type ServiceCardDto, type ServiceDetailDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { getSession } from '@/lib/session';
 import { formatCOP, formatDuration } from '@/lib/format';
@@ -43,6 +43,7 @@ export default async function ServiceDetail({ params }: Params) {
   const s = await load(slug);
   if (!s) notFound();
   const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   const idioma = await getIdioma();
   // Otras experiencias: primero las del mismo municipio y luego las de los municipios vecinos.
   const municipios = [s.destination.slug, ...municipiosCercanos(s.destination.slug)];
@@ -172,7 +173,7 @@ export default async function ServiceDetail({ params }: Params) {
           </section>
 
           <section className="mt-8 rounded-2xl bg-miel-100 p-5">
-            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />{tr('Política de cancelación: ', 'Cancellation policy: ')}{idioma === 'en' ? CANCELLATION_LABELS_EN[s.cancellationPolicy] : LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
+            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />{tr('Política de cancelación: ', 'Cancellation policy: ')}{idioma === 'en' ? CANCELLATION_LABELS_EN[s.cancellationPolicy] : LBL.cancellationPolicy[s.cancellationPolicy]}</h2>
             <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy, idioma)}</p>
             <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">{tr("Ver política completa", "See full policy")}</Link>
           </section>

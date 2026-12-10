@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CalendarCheck, Plus, ShieldAlert, Star, Users } from 'lucide-react';
-import { getTr } from '@/lib/i18n/server';
-import { LABELS, type ServiceStatus } from '@travelcol/contracts';
+import { getTr, getIdioma } from '@/lib/i18n/server';
+import { labelsFor, type ServiceStatus } from '@travelcol/contracts';
 import type { ProviderDashboard as Data, SeriesSet } from '@/lib/dashboard-types';
 import { formatDate, formatShort } from '@/lib/format';
 import { AreaTrend, Ring, TrendBars } from './charts';
@@ -16,6 +16,7 @@ function withCommission(s: SeriesSet): SeriesSet {
 
 export async function ProviderDashboard({ d, name }: { d: Data; name: string }) {
   const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   const k = d.kpis;
   const totalReviews = d.ratingDistribution.reduce((a, r) => a + r.count, 0);
   return (
@@ -120,7 +121,7 @@ export async function ProviderDashboard({ d, name }: { d: Data; name: string }) 
           <h3 className="mt-5 mb-2 text-xs font-semibold tracking-wide text-pizarra uppercase">{tr("Tus experiencias", "Your experiences")}</h3>
           <ul className="space-y-1.5">
             {Object.entries(d.servicesByStatus).map(([s, n]) => (
-              <li key={s} className="flex items-center justify-between text-sm"><StatusDot status={s === 'PUBLISHED' ? 'ACTIVE' : s === 'IN_REVIEW' ? 'PENDING' : s} label={LABELS.serviceStatus[s as ServiceStatus]} /><span className="font-semibold">{n}</span></li>
+              <li key={s} className="flex items-center justify-between text-sm"><StatusDot status={s === 'PUBLISHED' ? 'ACTIVE' : s === 'IN_REVIEW' ? 'PENDING' : s} label={LBL.serviceStatus[s as ServiceStatus]} /><span className="font-semibold">{n}</span></li>
             ))}
           </ul>
         </Panel>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { LABELS } from '@travelcol/contracts';
-import { getTr } from '@/lib/i18n/server';
+import { labelsFor } from '@travelcol/contracts';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import { par, type Par } from '@/lib/i18n/idioma';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
@@ -25,6 +25,7 @@ const AYUDA: Record<string, Par> = {
 
 export default async function MisNegociosPage({ searchParams }: { searchParams: Promise<{ cuota?: string; registrado?: string }> }) {
   const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   await requireSession('/cuenta/negocios');
   const sp = await searchParams;
   const rows = await apiGet<MyBusiness[]>('/me/businesses');
@@ -89,7 +90,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                           <td className="pr-3">{formatDate(i.dueAt)}</td>
                           <td className="pr-3">
                             <StatusBadge status={i.status} kind="invoice" />
-                            {i.paymentMethod && <span className="ml-1 text-xs text-pizarra">{(LABELS.businessPaymentMethod as Record<string, string>)[i.paymentMethod]}</span>}
+                            {i.paymentMethod && <span className="ml-1 text-xs text-pizarra">{(LBL.businessPaymentMethod as Record<string, string>)[i.paymentMethod]}</span>}
                           </td>
                           <td className="py-2 text-right">{ABIERTA.has(i.status) && <PayInvoiceButton invoiceId={i.id} small />}</td>
                         </tr>

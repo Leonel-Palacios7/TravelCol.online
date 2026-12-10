@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { nombreCategoria } from '@/lib/i18n/categorias';
 import { getTr, getIdioma } from '@/lib/i18n/server';
 import { Clock, MapPin, ShieldCheck, Star } from 'lucide-react';
-import { LABELS, type ServiceCardDto } from '@travelcol/contracts';
+import { labelsFor, type ServiceCardDto } from '@travelcol/contracts';
 import { formatCOP, formatDuration } from '@/lib/format';
 import { FOTO_CATEGORIA } from '@/lib/fotos';
 import { DemoBadge } from '../ui/DemoBadge';
@@ -15,6 +15,7 @@ import { Foto } from '../ui/Foto';
  */
 export async function ServiceCard({ service, prioridad = false }: { service: ServiceCardDto; prioridad?: boolean }) {
   const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   const idioma = await getIdioma();
   const respaldo = FOTO_CATEGORIA[service.category.slug];
   // Las ilustraciones SVG de la semilla antigua se cambian por la foto de su categoría.
@@ -61,7 +62,7 @@ export async function ServiceCard({ service, prioridad = false }: { service: Ser
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{service.summary}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-pizarra">
           <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{formatDuration(service.durationMinutes)}</span>
-          <span>Cancelación {LABELS.cancellationPolicy[service.cancellationPolicy].toLowerCase()}</span>
+          <span>{tr(`Cancelación ${LBL.cancellationPolicy[service.cancellationPolicy].toLowerCase()}`, `${LBL.cancellationPolicy[service.cancellationPolicy]} cancellation`)}</span>
           {service.provider.rntVerified && (
             <span className="inline-flex items-center gap-1 text-selva-700"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />{tr('RNT verificado', 'Verified RNT')}</span>
           )}

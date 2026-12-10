@@ -1,10 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTr } from '@/lib/i18n/cliente';
+import { useTr, useIdioma } from '@/lib/i18n/cliente';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { CANCELLATION_POLICIES, LABELS, describeCancellationPolicy, serviceUpsertSchema, type CancellationPolicy } from '@travelcol/contracts';
+import { CANCELLATION_POLICIES, labelsFor, describeCancellationPolicy, serviceUpsertSchema, type CancellationPolicy } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { Field, FormAlert } from '@/components/forms/Field';
 
@@ -26,6 +26,7 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
   destinations: Array<{ slug: string; name: string }>;
 }) {
   const tr = useTr();
+  const LBL = labelsFor(useIdioma());
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
@@ -118,7 +119,7 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
           {CANCELLATION_POLICIES.map((p) => (
             <label key={p} className={`cursor-pointer rounded-xl border p-3 text-sm ${policy === p ? 'border-selva-600 bg-selva-50' : 'border-selva-900/15 bg-white'}`}>
               <input type="radio" name="cancellationPolicy" value={p} checked={policy === p} onChange={() => setPolicy(p)} className="sr-only" />
-              <span className="block font-semibold text-selva-900">{LABELS.cancellationPolicy[p]}</span>
+              <span className="block font-semibold text-selva-900">{LBL.cancellationPolicy[p]}</span>
               <span className="text-xs text-pizarra">{describeCancellationPolicy(p)}</span>
             </label>
           ))}

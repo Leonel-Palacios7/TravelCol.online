@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { apiGet } from '@/lib/api-server';
+import { getTr } from '@/lib/i18n/server';
 import { requireSession } from '@/lib/session';
 import { formatDate } from '@/lib/format';
 import type { AdminBusinessReviewRow, Paged } from '@/lib/types';
@@ -12,6 +13,7 @@ import { Foto } from '@/components/ui/Foto';
 
 /** Moderación de reseñas de negocios: ocultar o volver a publicar (recalcula la calificación). */
 export default async function AdminResenasNegociosPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const tr = await getTr();
   await requireSession('/admin/negocios/resenas', ['ADMIN', 'SUPPORT']);
   const sp = await searchParams;
   const status = sp.status ?? 'ALL';
@@ -22,16 +24,16 @@ export default async function AdminResenasNegociosPage({ searchParams }: { searc
 
   return (
     <>
-      <PanelTitle title="Reseñas de negocios" actions={<Link href="/admin/negocios" className="btn-ghost">Volver al directorio</Link>}>
+      <PanelTitle title={tr("Reseñas de negocios", "Business reviews")} actions={<Link href="/admin/negocios" className="btn-ghost">{tr("Volver al directorio", "Back to the directory")}</Link>}>
         Las reseñas se publican de inmediato; las que contienen enlaces quedan ocultas hasta revisarlas. Ocultar una reseña recalcula la calificación del negocio.
       </PanelTitle>
       <StatusTabs
         basePath="/admin/negocios/resenas"
         current={status}
         options={[
-          { value: 'ALL', label: 'Todas' },
-          { value: 'HIDDEN', label: 'Ocultas' },
-          { value: 'PUBLISHED', label: 'Publicadas' },
+          { value: 'ALL', label: tr("Todas", "All") },
+          { value: 'HIDDEN', label: tr("Ocultas", "Hidden") },
+          { value: 'PUBLISHED', label: tr("Publicadas", "Published") },
         ]}
       />
       {data.items.length ? (
@@ -43,7 +45,7 @@ export default async function AdminResenasNegociosPage({ searchParams }: { searc
                 <Estrellas valor={r.rating} />
                 <span className="text-xs text-pizarra">{r.author} · {formatDate(r.createdAt)}</span>
                 <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.status === 'PUBLISHED' ? 'bg-selva-50 text-selva-900' : 'bg-coral-100 text-coral-600'}`}>
-                  {r.status === 'PUBLISHED' ? 'Publicada' : 'Oculta'}
+                  {r.status === 'PUBLISHED' ? 'Publicada' : tr("Oculta", "Hidden")}
                 </span>
               </div>
               <p className="mt-2 text-sm whitespace-pre-line">{r.comment}</p>
@@ -56,19 +58,19 @@ export default async function AdminResenasNegociosPage({ searchParams }: { searc
                   ))}
                 </div>
               )}
-              {r.moderationNote && <p className="mt-2 text-xs text-pizarra">Nota: {r.moderationNote}</p>}
+              {r.moderationNote && <p className="mt-2 text-xs text-pizarra">{tr("Nota:", "Note:")} {r.moderationNote}</p>}
               <div className="mt-3 flex justify-end">
                 {r.status === 'PUBLISHED' ? (
-                  <ActionDialog label="Ocultar" variant="danger" title="Ocultar reseña" description="Deja de mostrarse y sale del promedio del negocio." endpoint={`/admin/business-reviews/${r.id}`} method="PATCH" fixed={{ status: 'HIDDEN' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Ocultar" />
+                  <ActionDialog label={tr("Ocultar", "Hide")} variant="danger" title={tr("Ocultar reseña", "Hide review")} description={tr("Deja de mostrarse y sale del promedio del negocio.", "It stops showing and is removed from the business average.")} endpoint={`/admin/business-reviews/${r.id}`} method="PATCH" fixed={{ status: 'HIDDEN' }} fields={[{ name: 'reason', label: tr("Motivo", "Reason"), type: 'textarea', required: true }]} submitLabel={tr("Ocultar", "Hide")} />
                 ) : (
-                  <ActionDialog label="Publicar" variant="primary" title="Publicar reseña" endpoint={`/admin/business-reviews/${r.id}`} method="PATCH" fixed={{ status: 'PUBLISHED' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Publicar" />
+                  <ActionDialog label={tr("Publicar", "Publish")} variant="primary" title={tr("Publicar reseña", "Publish review")} endpoint={`/admin/business-reviews/${r.id}`} method="PATCH" fixed={{ status: 'PUBLISHED' }} fields={[{ name: 'reason', label: tr("Motivo", "Reason"), type: 'textarea', required: true }]} submitLabel={tr("Publicar", "Publish")} />
                 )}
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <EmptyState title="No hay reseñas en este estado" />
+        <EmptyState title={tr("No hay reseñas en este estado", "No reviews with this status")} />
       )}
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} basePath="/admin/negocios/resenas" params={{ status }} />
     </>

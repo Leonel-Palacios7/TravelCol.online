@@ -1,10 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTr } from '@/lib/i18n/cliente';
+import { useTr, useIdioma } from '@/lib/i18n/cliente';
 import { useState } from 'react';
 import { FileUp, Loader2 } from 'lucide-react';
-import { LABELS, PROVIDER_DOCUMENT_TYPES } from '@travelcol/contracts';
+import { labelsFor, PROVIDER_DOCUMENT_TYPES } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { FormAlert } from '@/components/forms/Field';
 
@@ -13,6 +13,7 @@ const esPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name
 
 export function DocumentUpload() {
   const tr = useTr();
+  const LBL = labelsFor(useIdioma());
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
@@ -42,7 +43,7 @@ export function DocumentUpload() {
       <div>
         <label htmlFor="doc-type" className="label">{tr("Tipo de documento", "Document type")}</label>
         <select id="doc-type" name="type" className="input">
-          {PROVIDER_DOCUMENT_TYPES.map((t) => <option key={t} value={t}>{LABELS.documentType[t]}</option>)}
+          {PROVIDER_DOCUMENT_TYPES.map((t) => <option key={t} value={t}>{LBL.documentType[t]}</option>)}
         </select>
       </div>
       <div>

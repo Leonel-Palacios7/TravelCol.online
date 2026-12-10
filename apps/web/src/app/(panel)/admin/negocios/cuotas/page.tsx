@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { LABELS } from '@travelcol/contracts';
+import { LABELS, labelsFor } from '@travelcol/contracts';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { formatCOP, formatDate } from '@/lib/format';
@@ -15,6 +16,8 @@ const ABIERTA = new Set(['PENDING', 'OVERDUE']);
 const METODOS = Object.entries(LABELS.businessPaymentMethod).filter(([k]) => k !== 'WOMPI').map(([value, label]) => ({ value, label }));
 
 export default async function AdminCuotasPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   const user = await requireSession('/admin/negocios/cuotas', ['ADMIN', 'SUPPORT']);
   const sp = await searchParams;
   const status = sp.status ?? 'OVERDUE';
@@ -28,12 +31,12 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
   return (
     <>
       <PanelTitle
-        title="Cuotas de negocios"
+        title={tr("Cuotas de negocios", "Business invoices")}
         actions={
           <>
-            <Link href="/admin/negocios" className="btn-ghost">Volver al directorio</Link>
+            <Link href="/admin/negocios" className="btn-ghost">{tr("Volver al directorio", "Back to the directory")}</Link>
             {isAdmin && (
-              <ActionDialog label="Ejecutar facturación ahora" variant="sol" small={false} title="Ejecutar facturación" description="Emite las cuotas próximas a vencer, marca las vencidas y desactiva a los negocios en mora. Es seguro repetirlo: no duplica cuotas." endpoint="/admin/businesses/billing/run" submitLabel="Ejecutar" />
+              <ActionDialog label={tr("Ejecutar facturación ahora", "Run billing now")} variant="sol" small={false} title={tr("Ejecutar facturación", "Run billing")} description={tr("Emite las cuotas próximas a vencer, marca las vencidas y desactiva a los negocios en mora. Es seguro repetirlo: no duplica cuotas.", "Issues invoices about to come due, marks overdue ones and deactivates businesses in arrears. Safe to repeat: it does not duplicate invoices.")} endpoint="/admin/businesses/billing/run" submitLabel="Ejecutar" />
             )}
           </>
         }
@@ -43,9 +46,9 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
         {(['PENDING', 'OVERDUE', 'PAID', 'VOID'] as const).map((s) => (
           <div key={s} className="card p-4">
-            <p className="text-xs text-pizarra">{LABELS.businessInvoiceStatus[s]}</p>
+            <p className="text-xs text-pizarra">{LBL.businessInvoiceStatus[s]}</p>
             <p className="text-xl font-bold text-selva-900">{formatCOP(tot[s]?._sum.amountCop ?? 0)}</p>
-            <p className="text-xs text-pizarra">{tot[s]?._count ?? 0} cuota(s)</p>
+            <p className="text-xs text-pizarra">{tot[s]?._count ?? 0} {tr("cuota(s)", "invoice(s)")}</p>
           </div>
         ))}
       </div>
@@ -53,11 +56,11 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
         basePath="/admin/negocios/cuotas"
         current={status}
         options={[
-          { value: 'OVERDUE', label: 'Vencidas' },
-          { value: 'PENDING', label: 'Por pagar' },
-          { value: 'PAID', label: 'Pagadas' },
-          { value: 'VOID', label: 'Anuladas' },
-          { value: 'ALL', label: 'Todas' },
+          { value: 'OVERDUE', label: tr("Vencidas", "Overdue") },
+          { value: 'PENDING', label: tr("Por pagar", "To pay") },
+          { value: 'PAID', label: tr("Pagadas", "Paid") },
+          { value: 'VOID', label: tr("Anuladas", "Voided") },
+          { value: 'ALL', label: tr("Todas", "All") },
         ]}
       />
       {data.items.length ? (
@@ -65,8 +68,8 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-arena/60 text-left text-xs text-pizarra">
               <tr>
-                <th className="px-4 py-2 font-medium">Cuota</th><th className="px-2 font-medium">Negocio</th><th className="px-2 font-medium">Periodo</th>
-                <th className="px-2 font-medium">Valor</th><th className="px-2 font-medium">Vence</th><th className="px-2 font-medium">Estado</th><th className="px-4" />
+                <th className="px-4 py-2 font-medium">{tr("Cuota", "Invoice")}</th><th className="px-2 font-medium">{tr("Negocio", "Business")}</th><th className="px-2 font-medium">{tr("Periodo", "Period")}</th>
+                <th className="px-2 font-medium">{tr("Valor", "Amount")}</th><th className="px-2 font-medium">{tr("Vence", "Due")}</th><th className="px-2 font-medium">{tr("Estado", "Status")}</th><th className="px-4" />
               </tr>
             </thead>
             <tbody>
@@ -82,15 +85,15 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
                   <td className="px-2 py-3">{formatDate(i.dueAt)}</td>
                   <td className="px-2 py-3">
                     <StatusBadge status={i.status} kind="invoice" />
-                    {i.paidAt && <p className="mt-1 text-xs text-pizarra">{formatDate(i.paidAt)} · {i.paymentMethod ? (LABELS.businessPaymentMethod as Record<string, string>)[i.paymentMethod] : ''}</p>}
-                    {i.paymentReference && <p className="text-xs text-pizarra">Ref. {i.paymentReference}</p>}
+                    {i.paidAt && <p className="mt-1 text-xs text-pizarra">{formatDate(i.paidAt)} · {i.paymentMethod ? (LBL.businessPaymentMethod as Record<string, string>)[i.paymentMethod] : ''}</p>}
+                    {i.paymentReference && <p className="text-xs text-pizarra">{tr("Ref.", "Ref.")} {i.paymentReference}</p>}
                     {i.notes && <p className="text-xs text-pizarra">{i.notes}</p>}
                   </td>
                   <td className="px-4 py-3">
                     {isAdmin && ABIERTA.has(i.status) && (
                       <div className="flex flex-wrap justify-end gap-2">
-                        <ActionDialog label="Registrar pago" variant="primary" title={`Registrar pago de ${i.code}`} description={`${i.business.name} · ${formatCOP(i.amountCop)}. Si el negocio estaba desactivado, se reactiva al registrar el pago.`} endpoint={`/admin/business-invoices/${i.id}/pay`} fields={[{ name: 'method', label: 'Medio de pago', type: 'select', options: METODOS, required: true, defaultValue: 'EFECTIVO' }, { name: 'reference', label: 'Referencia o número de recibo', required: true }, { name: 'notes', label: 'Notas (opcional)', type: 'textarea' }]} submitLabel="Registrar" />
-                        <ActionDialog label="Anular" variant="danger" title={`Anular ${i.code}`} description="La cuota deja de cobrarse. Úsalo para errores de facturación." endpoint={`/admin/business-invoices/${i.id}/void`} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Anular" />
+                        <ActionDialog label={tr("Registrar pago", "Record payment")} variant="primary" title={`Registrar pago de ${i.code}`} description={`${i.business.name} · ${formatCOP(i.amountCop)}. Si el negocio estaba desactivado, se reactiva al registrar el pago.`} endpoint={`/admin/business-invoices/${i.id}/pay`} fields={[{ name: 'method', label: tr("Medio de pago", "Payment method"), type: 'select', options: METODOS, required: true, defaultValue: 'EFECTIVO' }, { name: 'reference', label: tr("Referencia o número de recibo", "Reference or receipt number"), required: true }, { name: 'notes', label: tr("Notas (opcional)", "Notes (optional)"), type: 'textarea' }]} submitLabel="Registrar" />
+                        <ActionDialog label={tr("Anular", "Void")} variant="danger" title={`Anular ${i.code}`} description={tr("La cuota deja de cobrarse. Úsalo para errores de facturación.", "The invoice is no longer charged. Use it for billing errors.")} endpoint={`/admin/business-invoices/${i.id}/void`} fields={[{ name: 'reason', label: tr("Motivo", "Reason"), type: 'textarea', required: true }]} submitLabel={tr("Anular", "Void")} />
                       </div>
                     )}
                   </td>
@@ -100,7 +103,7 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
           </table>
         </div>
       ) : (
-        <EmptyState title="No hay cuotas en este estado" />
+        <EmptyState title={tr("No hay cuotas en este estado", "No invoices with this status")} />
       )}
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} basePath="/admin/negocios/cuotas" params={{ status }} />
     </>

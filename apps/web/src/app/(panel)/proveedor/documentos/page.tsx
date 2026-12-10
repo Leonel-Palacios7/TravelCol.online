@@ -1,6 +1,6 @@
-import { LABELS, type ProviderDocumentType } from '@travelcol/contracts';
+import { labelsFor, type ProviderDocumentType } from '@travelcol/contracts';
 import { apiGet } from '@/lib/api-server';
-import { getTr } from '@/lib/i18n/server';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import { formatDate } from '@/lib/format';
 import type { ProviderMe } from '@/lib/types';
 import { PanelTitle, Section, TableCard } from '@/components/panel/PanelShell';
@@ -9,6 +9,7 @@ import { DocumentUpload } from '@/components/provider/DocumentUpload';
 
 export default async function DocumentosPage() {
   const tr = await getTr();
+  const LBL = labelsFor(await getIdioma());
   const me = await apiGet<ProviderMe>('/providers/me');
   return (
     <>
@@ -22,7 +23,7 @@ export default async function DocumentosPage() {
           <tbody>
             {me.documents.map((d) => (
               <tr key={d.id}>
-                <td>{LABELS.documentType[d.type as ProviderDocumentType] ?? d.type}</td>
+                <td>{LBL.documentType[d.type as ProviderDocumentType] ?? d.type}</td>
                 <td className="max-w-48 truncate">{d.originalName}</td>
                 <td>{formatDate(d.createdAt)}</td>
                 <td><StatusBadge status={d.status} />{d.reviewNotes && <p className="mt-1 text-xs text-pizarra">{d.reviewNotes}</p>}</td>

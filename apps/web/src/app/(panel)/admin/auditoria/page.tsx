@@ -1,23 +1,25 @@
 import { apiGet } from '@/lib/api-server';
 import { formatDateTime } from '@/lib/format';
+import { getTr } from '@/lib/i18n/server';
 import { PanelTitle, TableCard } from '@/components/panel/PanelShell';
 import { Pager } from '@/components/panel/Pager';
 
 interface Row { id: string; action: string; entityType: string; entityId: string | null; metadata: unknown; requestId: string | null; createdAt: string; actor: { email: string } | null }
 
 export default async function AuditoriaPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  const tr = await getTr();
   const sp = await searchParams;
   const q = new URLSearchParams({ page: sp.page ?? '1', pageSize: '50', ...(sp.q ? { q: sp.q } : {}) });
   const data = await apiGet<{ items: Row[]; total: number; page: number; pageSize: number }>(`/admin/audit-logs?${q}`);
   return (
     <>
-      <PanelTitle title="Auditoría">Registro de acciones sensibles. Las IP se guardan como hash con sal; los secretos se omiten de los metadatos.</PanelTitle>
+      <PanelTitle title={tr("Auditoría", "Audit log")}>Registro de acciones sensibles. Las IP se guardan como hash con sal; los secretos se omiten de los metadatos.</PanelTitle>
       <form className="mb-4 flex gap-2" action="/admin/auditoria">
-        <input name="q" defaultValue={sp.q} placeholder="Filtrar por acción (p. ej. LOGIN_FAILED)" className="input max-w-xs" aria-label="Filtrar por acción" />
-        <button className="btn-ghost">Filtrar</button>
+        <input name="q" defaultValue={sp.q} placeholder={tr("Filtrar por acción (p. ej. LOGIN_FAILED)", "Filter by action (e.g. LOGIN_FAILED)")} className="input max-w-xs" aria-label={tr("Filtrar por acción", "Filter by action")} />
+        <button className="btn-ghost">{tr("Filtrar", "Filter")}</button>
       </form>
       <TableCard>
-        <thead><tr><th>Fecha</th><th>Acción</th><th>Actor</th><th>Entidad</th><th>Detalle</th></tr></thead>
+        <thead><tr><th>{tr("Fecha", "Date")}</th><th>{tr("Acción", "Action")}</th><th>{tr("Actor", "Actor")}</th><th>{tr("Entidad", "Entity")}</th><th>{tr("Detalle", "Details")}</th></tr></thead>
         <tbody>
           {data.items.map((r) => (
             <tr key={r.id}>
