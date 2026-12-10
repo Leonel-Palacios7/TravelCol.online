@@ -72,6 +72,7 @@ nav:
           - 0007 Inventario: adr/0007-inventario.md
           - 0008 Archivos: adr/0008-archivos.md
           - 0009 Ilustraciones: adr/0009-ilustraciones.md
+          - 0010 Pagos automáticos a proveedores: adr/0010-pagos-automaticos-a-proveedores.md
   - Negocio:
       - Reservas y pagos: flujo-reservas-y-pagos.md
       - Pagos con Wompi: pagos-wompi.md

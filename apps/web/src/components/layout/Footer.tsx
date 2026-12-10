@@ -84,6 +84,7 @@ export async function Footer() {
           <div className="absolute inset-0 -z-10">
             <Foto foto={FOTOS.atardecerMontanas} alt="" sizes="(min-width: 1280px) 1200px, 100vw" />
             <div className="absolute inset-0 bg-gradient-to-r from-naranja-700/90 via-naranja-600/75 to-anil-700/50" aria-hidden />
+            <div className="fondo-cuadricula absolute inset-0 opacity-70" aria-hidden />
           </div>
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">

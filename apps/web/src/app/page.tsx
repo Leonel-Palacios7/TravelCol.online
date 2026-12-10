@@ -415,7 +415,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {/* ---------- Contacto ---------- */}
         <section className="container-tc mt-16">
-          <div className="reveal relative overflow-hidden rounded-3xl bg-gradient-to-r from-anil-100 via-cielo-100 to-selva-50 px-6 py-10 sm:px-12">
+          <div className="reveal aurora relative overflow-hidden rounded-3xl bg-gradient-to-r from-anil-100 via-cielo-100 to-selva-50 px-6 py-10 sm:px-12">
             <div className="franja-atardecer absolute inset-x-0 top-0 h-1.5" aria-hidden />
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
