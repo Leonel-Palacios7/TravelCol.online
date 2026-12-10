@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { BookingsService } from '../../src/modules/bookings/bookings.service';
 import {
   bookingBody, createProvider, createService, createTestApp, createUser, login, paidBooking, sendWebhook, TestCtx, uniq, wompiEvent,
 } from './helpers';
@@ -68,7 +69,6 @@ describe('Reservas e inventario', () => {
     const { slot, tc } = await setup({ capacity: 2 });
     const b = await tc.post('/bookings', bookingBody(slot.id, 2));
     await ctx.prisma.booking.update({ where: { id: b.body.id }, data: { holdExpiresAt: new Date(Date.now() - 1000) } });
-    const { BookingsService } = await import('../../src/modules/bookings/bookings.service');
     const n = await ctx.app.get(BookingsService).expireHolds();
     expect(n).toBeGreaterThanOrEqual(1);
     const booking = await ctx.prisma.booking.findUniqueOrThrow({ where: { id: b.body.id }, include: { statusHistory: true } });
@@ -209,7 +209,6 @@ describe('Pagos Wompi', () => {
     const b = await tc.post('/bookings', bookingBody(slot.id, 1));
     const co = await tc.post(`/bookings/${b.body.id}/checkout`);
     await ctx.prisma.booking.update({ where: { id: b.body.id }, data: { holdExpiresAt: new Date(Date.now() - 1000) } });
-    const { BookingsService } = await import('../../src/modules/bookings/bookings.service');
     await ctx.app.get(BookingsService).expireHolds();
     // Otro turista toma el único cupo.
     const other = await login(ctx.app, (await createUser(ctx.prisma)).email);

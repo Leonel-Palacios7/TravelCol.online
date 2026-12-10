@@ -169,7 +169,7 @@ test('ofertas: vigencia, precio con descuento y validación', () => {
 });
 
 test('pago a terceros: cuenta válida, Nequi exige celular y el plazo de reembolso cierra según la política', async () => {
-  const { payoutAccountSchema, refundWindowClosesAt } = await import('./index');
+  const { payoutAccountSchema, refundWindowClosesAt } = await import('./index.js');
   const base = { method: 'BANK', bankId: 'b1', bankName: 'Bancolombia', accountType: 'AHORROS', accountNumber: '001-122 33', holderName: 'Ana Pérez', legalIdType: 'CC', legalId: '1.020.304', email: 'a@b.co' };
   const ok = payoutAccountSchema.safeParse(base);
   assert.equal(ok.success, true);
@@ -185,7 +185,7 @@ test('pago a terceros: cuenta válida, Nequi exige celular y el plazo de reembol
 });
 
 test('festivos de Colombia 2026 (Ley Emiliani y Pascua)', async () => {
-  const { festivosColombia, sumarDiasHabiles } = await import('./festivos');
+  const { festivosColombia, sumarDiasHabiles } = await import('./festivos.js');
   const f = [...festivosColombia(2026)].sort();
   assert.deepEqual(f, [
     '2026-01-01', '2026-01-12', '2026-03-23', '2026-04-02', '2026-04-03', '2026-05-01', '2026-05-18', '2026-06-08',
@@ -200,7 +200,7 @@ test('festivos de Colombia 2026 (Ley Emiliani y Pascua)', async () => {
 
 test('zodEnEspanol: mensajes de validación en español', async () => {
   const { z } = await import('zod');
-  const { zodEnEspanol } = await import('./zod-es');
+  const { zodEnEspanol } = await import('./zod-es.js');
   zodEnEspanol();
   const r = z.object({ nombre: z.string().min(3), correo: z.email() }).safeParse({ nombre: 'a', correo: 'x' });
   assert.ok(!r.success);
