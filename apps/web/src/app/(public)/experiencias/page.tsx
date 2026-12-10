@@ -4,6 +4,7 @@ import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGet } from '@/lib/api-server';
 import type { CategoryRow, DestinationRow } from '@/lib/types';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { getT } from '@/lib/i18n/server';
 import { SearchBar } from '@/components/catalog/SearchBar';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -42,6 +43,7 @@ const ETIQUETA: Record<string, (v: string) => string> = {
 };
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const tl = (await getT()).listados;
   const sp = await searchParams;
   const params = new URLSearchParams();
   for (const k of ALLOWED) {
@@ -79,8 +81,8 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader eyebrow="Explora" title="Experiencias en Colombia">
-        Precios en pesos colombianos (COP) por persona. Disponibilidad confirmada al reservar.
+      <PageHeader eyebrow={tl.expAntes} title={tl.expTitulo}>
+        {tl.expTexto}
       </PageHeader>
       <div className="container-tc -mt-6 relative z-10">
         <SearchBar

@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { getT } from '@/lib/i18n/server';
 import { LoginForm } from '@/components/forms/AuthForms';
 
 export const metadata: Metadata = { title: 'Ingresar', robots: { index: false } };
 
-export default function Page() {
+export default async function Page() {
+  const t = (await getT()).auth;
   return (
     <>
-      <p className="eyebrow">¡Hola de nuevo!</p>
-      <h1 className="mt-1 text-3xl font-bold text-selva-900">Ingresar</h1>
-      <p className="mt-2 mb-6 text-pizarra">Entra para ver tus negocios, reservas y favoritos.</p>
+      <p className="eyebrow">{t.holaDeNuevo}</p>
+      <h1 className="mt-1 text-3xl font-bold text-selva-900">{t.ingresarTitulo}</h1>
+      <p className="mt-2 mb-6 text-pizarra">{t.ingresarTexto}</p>
       <Suspense>
         <LoginForm />
       </Suspense>

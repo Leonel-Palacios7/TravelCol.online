@@ -77,3 +77,9 @@ Pendiente: auditoría con lector de pantalla (NVDA/VoiceOver) y medición formal
 - No hay botones decorativos: cada botón ejecuta una operación real de la API o navega a una página que existe.
 - Las fechas y horas se muestran en `es-CO` y `America/Bogota`; el dinero en COP sin decimales.
 - Los textos usan tú, frases cortas y verbos de acción.
+
+## Modo oscuro, idiomas e instalación (dic-2026)
+
+- **Modo oscuro:** `<html data-theme="dark|light">` lo pone el script inicial de `app/layout.tsx` (elección guardada en `localStorage.tc_tema` o, si no hay, la del sistema), sin parpadeo. Botón `ThemeToggle` en el encabezado. Los estilos están al final de `globals.css`: solo cambian fondos claros y textos oscuros; fotos, degradados oscuros y botones naranja quedan iguales.
+- **Idiomas (ES/EN):** cookie `tc_idioma`. Servidor: `getT()` de `lib/i18n/server.ts`; cliente: `useT()` de `lib/i18n/cliente.tsx`. Textos en `lib/i18n/diccionario.ts` (TypeScript exige las mismas claves en ambos idiomas). Fase 1 traducida: menú, pie, inicio, ingreso, registro, contacto y encabezados de listados. Pendiente: paneles, fichas, legal, correos y mensajes de la API. Lo que escriben los negocios no se traduce.
+- **Instalar como app (PWA):** `InstalarApp` muestra una ventana modal a los 15 s (Chrome/Edge/Android con el diálogo nativo; iPhone con los pasos de Safari). No aparece dentro de la app instalada y, si se cierra, vuelve a los 30 días. También se abre desde "Instalar TravelCol" en el pie.

@@ -6,6 +6,7 @@ import type { DestinationRow, OffersResponse } from '@/lib/types';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { cn } from '@/lib/cn';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { getT } from '@/lib/i18n/server';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
@@ -31,6 +32,7 @@ const TIPOS: Array<{ valor: Tipo; texto: string; icon: typeof Tag }> = [
 ];
 
 export default async function OfertasPage({ searchParams }: { searchParams: SP }) {
+  const tl = (await getT()).listados;
   const sp = await searchParams;
   const tipo: Tipo = sp.tipo === 'experiencias' || sp.tipo === 'hospedaje' ? sp.tipo : undefined;
   const destino = sp.destino && /^[a-z0-9-]{1,80}$/.test(sp.destino) ? sp.destino : undefined;
@@ -70,9 +72,9 @@ export default async function OfertasPage({ searchParams }: { searchParams: SP }
           },
         ]}
       />
-      <PageHeader eyebrow="Precios especiales" title="Ofertas para tu próximo plan">
-        Descuentos reales que ponen los anfitriones y hoteles: ves el precio antes y después, y la fecha en que termina cada oferta. El precio con descuento es el que pagas.
-        {mayor > 0 && <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-coral-600 shadow-sm"><Tag className="h-4 w-4" aria-hidden />Hasta {mayor} % de descuento</span>}
+      <PageHeader eyebrow={tl.ofertasAntes} title={tl.ofertasTitulo}>
+        {tl.ofertasTexto}
+        {mayor > 0 && <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-coral-600 shadow-sm"><Tag className="h-4 w-4" aria-hidden />{tl.hasta(mayor)}</span>}
       </PageHeader>
 
       <section className="container-tc py-10">

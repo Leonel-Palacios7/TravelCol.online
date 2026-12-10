@@ -4,6 +4,7 @@ import { ArrowRight, BadgeCheck, Globe, ShieldCheck, Truck } from 'lucide-react'
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, BusinessPublic, DestinationRow, Paged } from '@/lib/types';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { getT } from '@/lib/i18n/server';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -27,6 +28,7 @@ const PASOS = [
 ];
 
 export default async function NegociosEnLineaPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const tl = (await getT()).listados;
   const sp = await searchParams;
   const q = str(sp.q).slice(0, 80);
   const category = str(sp.category);
@@ -62,8 +64,8 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
             : []),
         ]}
       />
-      <PageHeader eyebrow="Compra local desde donde estés" title="Negocios en línea de la región">
-        Tiendas virtuales y servicios de Villeta, Sasaima y La Vega que venden por internet con su propio dominio: café de origen, panela, artesanías, productos del campo y más, con envíos a tu casa.
+      <PageHeader eyebrow={tl.enLineaAntes} title={tl.enLineaTitulo}>
+        {tl.enLineaTexto}
       </PageHeader>
 
       <div className="container-tc relative z-10 -mt-6">

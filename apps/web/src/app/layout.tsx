@@ -15,6 +15,10 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { SITE, SITE_NAME, organizacionJsonLd, sitioJsonLd } from '@/lib/seo';
 import { Analitica } from '@/components/layout/Analitica';
 import { ZodEspanol } from '@/components/layout/ZodEspanol';
+import { InstalarApp } from '@/components/layout/InstalarApp';
+import { IdiomaProvider } from '@/lib/i18n/cliente';
+import { getIdioma } from '@/lib/i18n/server';
+import { LANG_HTML } from '@/lib/i18n/idioma';
 
 const DESCRIPCION =
   'Villeta, Sasaima y La Vega (Cundinamarca) en un solo lugar: droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes con horario y WhatsApp, más experiencias con anfitriones locales y pago seguro.';
@@ -84,7 +88,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'light',
+  colorScheme: 'light dark',
 };
 
 /**
@@ -92,15 +96,18 @@ export const viewport: Viewport = {
  * precarga si ya se vio en esta sesión. Lleva el nonce de la CSP.
  */
 const SCRIPT_INICIAL =
-  "document.documentElement.classList.add('js');try{if(sessionStorage.getItem('tc_splash_visto'))document.documentElement.classList.add('sin-splash')}catch(e){}";
+  "var d=document.documentElement;d.classList.add('js');try{if(sessionStorage.getItem('tc_splash_visto'))d.classList.add('sin-splash')}catch(e){}" +
+  // Tema: el guardado por la persona o, si no eligió, el del sistema. Antes de pintar, sin parpadeo.
+  "try{var t=localStorage.getItem('tc_tema');if(t!=='claro'&&t!=='oscuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro';d.dataset.theme=t==='oscuro'?'dark':'light'}catch(e){d.dataset.theme='light'}";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Renderizado por petición: Next.js necesita la petición para poner el nonce de la CSP
   // (src/proxy.ts) en sus scripts. Una página prerenderizada quedaría bloqueada por la CSP.
   await connection();
   const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const idioma = await getIdioma();
   return (
-    <html lang="es-CO" suppressHydrationWarning>
+    <html lang={LANG_HTML[idioma]} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
         <JsonLd data={[organizacionJsonLd(), sitioJsonLd()]} nonce={nonce} />
@@ -108,11 +115,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       {/* Algunas extensiones del navegador agregan atributos al body antes de hidratar. */}
       <body className="min-h-dvh" suppressHydrationWarning>
+        <IdiomaProvider idioma={idioma}>
         <ZodEspanol />
         <Splash />
         <RevealObserver />
         <ViewTransition default="pagina">{children}</ViewTransition>
         <BackToTop />
+        <InstalarApp />
+        </IdiomaProvider>
       </body>
     </html>
   );

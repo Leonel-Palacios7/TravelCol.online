@@ -31,11 +31,19 @@ export const mensajeZodEs = (issue: z.core.$ZodRawIssue): string | undefined => 
   }
 };
 
-let aplicado = false;
-/** Activa los mensajes en español. Llamar una vez al iniciar la app (web y API). */
+let actual: 'es' | 'en' | null = null;
+/** Activa los mensajes en español. Llamar al iniciar la app (web y API). */
 export function zodEnEspanol(): void {
-  if (aplicado) return;
-  aplicado = true;
+  if (actual === 'es') return;
+  actual = 'es';
   z.config(z.locales.es());
   z.config({ customError: mensajeZodEs });
+}
+
+/** Mensajes de Zod en inglés (la web cuando la persona elige English). */
+export function zodEnIngles(): void {
+  if (actual === 'en') return;
+  actual = 'en';
+  z.config(z.locales.en());
+  z.config({ customError: undefined });
 }

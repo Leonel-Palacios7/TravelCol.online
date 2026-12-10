@@ -887,3 +887,87 @@ main *::-webkit-scrollbar-thumb, aside *::-webkit-scrollbar-thumb, dialog *::-we
   background-clip: padding-box;
 }
 main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, dialog *::-webkit-scrollbar-thumb:hover { background-color: var(--color-naranja-500); }
+
+/* ---------------------------------------------------------------------------------------------
+ * Modo oscuro. <html data-theme="dark"> lo pone el script inicial (preferencia guardada o la del
+ * sistema). Se cambian solo los fondos claros y los textos oscuros: las fotos, sus degradados
+ * oscuros y los botones naranja quedan iguales. CSS sin capa: gana a las utilidades de Tailwind.
+ * ------------------------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --oscuro-fondo: #121a19;
+  --oscuro-fondo-2: #172120;
+  --oscuro-superficie: #1d2827;
+  --oscuro-superficie-2: #243231;
+  --oscuro-texto: #f1ebe4;
+  --oscuro-texto-suave: #b9ada3;
+  --oscuro-titulo: #e6f3ee;
+  --oscuro-acento: #ffb27a;
+  --borde-crema: #121a19;
+  --borde-arena: #172120;
+  --borde-selva50: #172120;
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-suave: 0 14px 34px -14px rgb(0 0 0 / 0.6);
+}
+[data-theme='dark'] body,
+[data-theme='dark'] .bg-crema { background-color: var(--oscuro-fondo); color: var(--oscuro-texto); }
+[data-theme='dark'] :is(.bg-arena, .bg-selva-50, .bg-naranja-50, .bg-miel-100, .bg-cielo-100) { background-color: var(--oscuro-fondo-2); }
+[data-theme='dark'] :is(.bg-white, .card, .chip, .input, .btn-ghost, .btn-danger) { background-color: var(--oscuro-superficie); }
+[data-theme='dark'] :is(.bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) { background-color: rgb(29 40 39 / 0.9); }
+[data-theme='dark'] :is(.bg-selva-100, .bg-naranja-100, .bg-naranja-200, .bg-anil-100, .bg-coral-100, .bg-tierra-100) { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] .bg-coral-100 { background-color: #3a1f1b; }
+[data-theme='dark'] .bg-anil-100 { background-color: #26254a; }
+[data-theme='dark'] :is(.hover\:bg-naranja-50:hover, .hover\:bg-selva-50:hover, .hover\:bg-white:hover, .hover\:bg-naranja-100:hover, .hover\:bg-anil-100:hover) { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] .chip-activo { background-color: #4a2d17; border-color: var(--color-naranja-500); }
+
+/* Degradados claros (encabezados, tarjetas destacadas). */
+[data-theme='dark'] :is(.from-naranja-50, .from-naranja-100, .from-miel-100, .from-miel-300, .from-anil-100, .from-selva-50, .from-selva-100, .from-cielo-100, .from-crema) { --tw-gradient-from: var(--oscuro-fondo-2); }
+[data-theme='dark'] :is(.via-naranja-50, .via-naranja-100, .via-cielo-100, .via-crema, .via-white) { --tw-gradient-via: #1f2a26; }
+[data-theme='dark'] :is(.to-coral-100, .to-naranja-50, .to-naranja-100, .to-miel-100, .to-anil-100, .to-selva-50, .to-cielo-100, .to-crema, .to-white) { --tw-gradient-to: #22263a; }
+
+/* Textos. */
+[data-theme='dark'] :is(.text-tinta, .text-selva-950, .text-selva-900, .text-selva-800) { color: var(--oscuro-titulo); }
+[data-theme='dark'] :is(.text-selva-700, .text-selva-600) { color: #a6d6c8; }
+[data-theme='dark'] .text-pizarra { color: var(--oscuro-texto-suave); }
+[data-theme='dark'] :is(.text-naranja-700, .text-naranja-800, .text-naranja-600, .text-tierra-600, .text-tierra-500, .eyebrow) { color: var(--oscuro-acento); }
+[data-theme='dark'] :is(.text-anil-700, .text-anil-600) { color: #bdb8f4; }
+[data-theme='dark'] .text-coral-600 { color: #ff9d8f; }
+[data-theme='dark'] :is(.hover\:text-naranja-700:hover, .hover\:text-selva-900:hover, .group:hover .group-hover\:text-naranja-700) { color: var(--oscuro-acento); }
+[data-theme='dark'] .placeholder\:text-pizarra\/60::placeholder,
+[data-theme='dark'] .input::placeholder { color: rgb(185 173 163 / 0.6); }
+
+/* Bordes y anillos que eran oscuros translúcidos. */
+[data-theme='dark'] :is(.input, .chip, .btn-ghost) { border-color: rgb(241 235 228 / 0.16); }
+[data-theme='dark'] :is(.border-selva-900\/5, .border-selva-900\/8, .border-selva-900\/10, .border-selva-900\/15, .border-selva-900\/20, .border-selva-800\/20) { border-color: rgb(241 235 228 / 0.12); }
+[data-theme='dark'] :is(.ring-selva-900\/5, .ring-selva-900\/10) { --tw-ring-color: rgb(241 235 228 / 0.1); }
+[data-theme='dark'] .table-tc :is(th, td) { border-color: rgb(241 235 228 / 0.1); }
+
+/* Sobre naranja y amarillo el texto sigue oscuro (contraste AA). */
+[data-theme='dark'] :is(.btn-primary, .btn-miel, .bg-naranja-400, .bg-naranja-500, .bg-miel-400, .bg-miel-500, .bg-miel-300),
+[data-theme='dark'] :is(.btn-primary, .btn-miel, .bg-naranja-400, .bg-naranja-500, .bg-miel-400, .bg-miel-500, .bg-miel-300) :is(.text-tinta, .text-selva-900, .text-selva-800, .text-pizarra) { color: #2a1e17; }
+
+/* Imágenes SVG claras (ilustraciones) un poco más suaves para no deslumbrar. */
+[data-theme='dark'] .ilustracion-clara { opacity: 0.75; }
+
+/* Transición suave al cambiar de tema (sin afectar quien pide menos movimiento). */
+html.cambiando-tema *,
+html.cambiando-tema *::before,
+html.cambiando-tema *::after { transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease !important; }
+[data-theme='dark'] :is(.bg-crema\/85, .bg-crema\/95) { background-color: rgb(18 26 25 / 0.9); }
+[data-theme='dark'] :is(.bg-arena\/40, .bg-arena\/50, .bg-arena\/60, .bg-naranja-50\/60, .bg-naranja-50\/70) { background-color: rgb(23 33 32 / 0.7); }
+
+/* Ventana "Instala TravelCol": entra subiendo y con fundido. */
+.dialogo-instalar[open] { animation: instalar-entra 0.45s var(--ease-viaje); }
+.dialogo-instalar[open]::backdrop { animation: instalar-fondo 0.3s ease; }
+@keyframes instalar-entra { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes instalar-fondo { from { opacity: 0; } to { opacity: 1; } }
+/* Utilidades propias que traen color de texto oscuro dentro (@apply). */
+[data-theme='dark'] :is(.label, .chip, .btn-ghost, .input, .table-tc td) { color: var(--oscuro-titulo); }
+[data-theme='dark'] .table-tc th { color: var(--oscuro-texto-suave); }
+[data-theme='dark'] .chip-activo { color: #ffe3cc; }
+[data-theme='dark'] .chip:hover { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] :is(.bg-anil-100\/70, .bg-anil-100\/60, .bg-selva-100\/60, .bg-naranja-100\/60, .bg-miel-100\/60) { background-color: rgb(38 37 74 / 0.6); }
+[data-theme='dark'] select.input option { background-color: var(--oscuro-superficie); color: var(--oscuro-texto); }
+[data-theme='dark'] .auth-aurora { background: linear-gradient(160deg, #121a19, #172120 45%, #241a14); }
+[data-theme='dark'] .auth-orbe { opacity: 0.18; }
+[data-theme='dark'] .logo-montana { fill: #e6f3ee; }

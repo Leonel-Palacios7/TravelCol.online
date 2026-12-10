@@ -14,6 +14,7 @@ import {
 } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { Field, FormAlert } from './Field';
+import { useT } from '@/lib/i18n/cliente';
 
 /** Solo se permiten redirecciones internas (evita open redirect). */
 function safeNext(next: string | null, fallback: string) {
@@ -39,6 +40,7 @@ function ConIcono({ icon: Icon, children }: { icon: typeof Mail; children: React
 /** Contraseña con botón para ver u ocultar lo escrito. */
 function ClaveInput({ id, autoComplete, invalid, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   const [ver, setVer] = useState(false);
+  const t = useT().auth;
   const [mayus, setMayus] = useState(false);
   const revisarMayus = (e: React.KeyboardEvent<HTMLInputElement>) => setMayus(e.getModifierState?.('CapsLock') ?? false);
   return (
@@ -61,16 +63,16 @@ function ClaveInput({ id, autoComplete, invalid, ...rest }: React.InputHTMLAttri
         type="button"
         onClick={() => setVer((v) => !v)}
         aria-pressed={ver}
-        title={ver ? 'Ocultar lo escrito' : 'Ver lo escrito'}
+        title={ver ? t.ocultarClave : t.verClave}
         className="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-pizarra transition hover:bg-naranja-50 hover:text-naranja-700"
       >
         {ver ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
-        <span className="sr-only">{ver ? 'Ocultar lo escrito' : 'Ver lo escrito'}</span>
+        <span className="sr-only">{ver ? t.ocultarClave : t.verClave}</span>
       </button>
     </div>
     {mayus && (
       <p id={`${id}-mayus`} role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-tierra-600">
-        <ArrowBigUp className="h-4 w-4" aria-hidden />Bloq Mayús está activado
+        <ArrowBigUp className="h-4 w-4" aria-hidden />{t.mayus}
       </p>
     )}
     </>
@@ -81,7 +83,8 @@ function ClaveInput({ id, autoComplete, invalid, ...rest }: React.InputHTMLAttri
 function FuerzaClave({ valor }: { valor: string }) {
   const reglas = [valor.length >= 10, /[a-zA-Z]/.test(valor), /\d/.test(valor), /[^a-zA-Z0-9]|[A-Z]/.test(valor)];
   const puntos = reglas.filter(Boolean).length;
-  const textos = ['Muy débil', 'Débil', 'Aceptable', 'Buena', 'Fuerte'];
+  const t = useT().auth;
+  const textos = t.fuerza;
   const colores = ['bg-coral-600', 'bg-coral-600', 'bg-miel-500', 'bg-selva-500', 'bg-selva-600'];
   if (!valor) return null;
   return (
@@ -91,7 +94,7 @@ function FuerzaClave({ valor }: { valor: string }) {
           <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < puntos ? colores[puntos] : 'bg-selva-900/10')} />
         ))}
       </div>
-      <p className="mt-1 text-xs text-pizarra">Seguridad: <strong className="text-selva-900">{textos[puntos]}</strong></p>
+      <p className="mt-1 text-xs text-pizarra">{t.seguridad} <strong className="text-selva-900">{textos[puntos]}</strong></p>
     </div>
   );
 }
@@ -101,6 +104,7 @@ export function LoginForm() {
   const sp = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [mfa, setMfa] = useState(false);
+  const t = useT().auth;
   const { register, handleSubmit, formState } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
   const done = (user: SessionUserDto) => {
     router.push(user.mfaEnrollmentRequired ? '/cuenta/seguridad?requerido=1' : safeNext(sp.get('next'), homeFor(user)));
@@ -122,24 +126,24 @@ export function LoginForm() {
         }
       })}
     >
-      <Field id="email" label="Correo electrónico" error={formState.errors.email?.message}>
+      <Field id="email" label={t.correo} error={formState.errors.email?.message}>
         <ConIcono icon={Mail}>
           <input id="email" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" className="input pl-10" aria-invalid={!!formState.errors.email} {...register('email')} />
         </ConIcono>
       </Field>
-      <Field id="password" label="Contraseña" error={formState.errors.password?.message}>
+      <Field id="password" label={t.clave} error={formState.errors.password?.message}>
         <ClaveInput id="password" autoComplete="current-password" invalid={!!formState.errors.password} {...register('password')} />
       </Field>
       {error && <FormAlert>{error}</FormAlert>}
       <div className="flex justify-end text-sm">
-        <Link href="/recuperar-contrasena" className="font-medium text-naranja-700 hover:underline">¿Olvidaste tu contraseña?</Link>
+        <Link href="/recuperar-contrasena" className="font-medium text-naranja-700 hover:underline">{t.olvido}</Link>
       </div>
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={formState.isSubmitting}>
-        {formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Ingresar
+        {formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t.ingresar}
       </button>
       <p className="text-center text-sm text-pizarra">
-        ¿Primera vez en TravelCol?{' '}
-        <Link href={`/registro${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="font-semibold text-naranja-700 hover:underline">Crear cuenta</Link>
+        {t.primeraVez}{' '}
+        <Link href={`/registro${sp.get('next') ? `?next=${encodeURIComponent(sp.get('next')!)}` : ''}`} className="font-semibold text-naranja-700 hover:underline">{t.crearCuenta}</Link>
       </p>
     </form>
   );
@@ -150,6 +154,7 @@ function MfaLoginStep({ onDone, onRestart }: { onDone: (u: SessionUserDto) => vo
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT().auth;
   return (
     <form
       noValidate
@@ -167,15 +172,15 @@ function MfaLoginStep({ onDone, onRestart }: { onDone: (u: SessionUserDto) => vo
         }
       }}
     >
-      <p className="text-sm text-pizarra">Tu cuenta tiene verificación en dos pasos. Escribe el código de tu app autenticadora o uno de tus códigos de recuperación.</p>
-      <Field id="mfa-login-code" label="Código de verificación">
+      <p className="text-sm text-pizarra">{t.mfaTexto}</p>
+      <Field id="mfa-login-code" label={t.mfaCodigo}>
         <input id="mfa-login-code" autoFocus inputMode="text" autoComplete="one-time-code" className="input" value={code} onChange={(e) => setCode(e.target.value)} />
       </Field>
       {error && <FormAlert>{error}</FormAlert>}
       <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Verificar
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t.verificar}
       </button>
-      <button type="button" className="w-full text-sm text-tierra-600 hover:underline" onClick={onRestart}>Volver a ingresar con otra cuenta</button>
+      <button type="button" className="w-full text-sm text-tierra-600 hover:underline" onClick={onRestart}>{t.otraCuenta}</button>
     </form>
   );
 }
@@ -187,6 +192,7 @@ export function RegisterForm() {
   const { register, handleSubmit, formState, control } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema), defaultValues: { marketingOptIn: false } });
   const e = formState.errors;
   const clave = useWatch({ control, name: 'password' }) ?? '';
+  const t = useT().auth;
   // Al crear la cuenta se va al inicio (Leonel, 9-dic-2026), salvo que viniera de una reserva (?next=).
   const destinoTras = '/';
   return (
@@ -204,31 +210,31 @@ export function RegisterForm() {
         }
       })}
     >
-      <Field id="fullName" label="Nombre completo" error={e.fullName?.message}>
+      <Field id="fullName" label={t.nombre} error={e.fullName?.message}>
         <ConIcono icon={User}><input id="fullName" autoComplete="name" className="input pl-10" aria-invalid={!!e.fullName} {...register('fullName')} /></ConIcono>
       </Field>
-      <Field id="email" label="Correo electrónico" error={e.email?.message}>
+      <Field id="email" label={t.correo} error={e.email?.message}>
         <ConIcono icon={Mail}><input id="email" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" className="input pl-10" aria-invalid={!!e.email} {...register('email')} /></ConIcono>
       </Field>
-      <Field id="phone" label="Celular" error={e.phone?.message} hint="Lo usan los anfitriones para coordinar tu llegada. Puedes cambiarlo en tu perfil.">
+      <Field id="phone" label={t.celular} error={e.phone?.message} hint={t.celularAyuda}>
         <ConIcono icon={Phone}><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="300 123 4567" required aria-required="true" className="input pl-10" aria-invalid={!!e.phone} {...register('phone')} /></ConIcono>
       </Field>
-      <Field id="password" label="Contraseña" error={e.password?.message} hint="Mínimo 10 caracteres, con letras y números.">
+      <Field id="password" label={t.clave} error={e.password?.message} hint={t.claveAyuda}>
         <ClaveInput id="password" autoComplete="new-password" invalid={!!e.password} {...register('password')} />
         <FuerzaClave valor={clave} />
       </Field>
       <label className="flex gap-2 text-sm text-pizarra">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-naranja-600" {...register('acceptTerms')} />
-        <span>Acepto los <Link className="underline" href="/legal/terminos" target="_blank">términos y condiciones</Link> y autorizo el tratamiento de mis datos según la <Link className="underline" href="/legal/privacidad" target="_blank">política de datos</Link>.</span>
+        <span>{t.aceptoA} <Link className="underline" href="/legal/terminos" target="_blank">{t.aceptoTerminos}</Link> {t.aceptoB} <Link className="underline" href="/legal/privacidad" target="_blank">{t.aceptoPolitica}</Link>.</span>
       </label>
       {e.acceptTerms && <p className="field-error">{e.acceptTerms.message}</p>}
       <label className="flex gap-2 text-sm text-pizarra">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-naranja-600" {...register('marketingOptIn')} />
-        <span>Quiero recibir novedades y ofertas (opcional).</span>
+        <span>{t.novedades}</span>
       </label>
       {error && <FormAlert>{error}</FormAlert>}
-      <button type="submit" className="btn-primary w-full py-3 text-base" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Crear mi cuenta</button>
-      <p className="text-center text-sm text-pizarra">¿Ya tienes cuenta? <Link className="font-semibold text-naranja-700 hover:underline" href="/ingresar">Ingresa</Link></p>
+      <button type="submit" className="btn-primary w-full py-3 text-base" disabled={formState.isSubmitting}>{formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t.crearMiCuenta}</button>
+      <p className="text-center text-sm text-pizarra">{t.yaTienes} <Link className="font-semibold text-naranja-700 hover:underline" href="/ingresar">{t.ingresa}</Link></p>
     </form>
   );
 }

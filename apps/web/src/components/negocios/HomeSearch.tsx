@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Compass, MapPin, Search, Store } from 'lucide-react';
 import { SearchBar } from '@/components/catalog/SearchBar';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n/cliente';
 
 interface Option {
   slug: string;
@@ -16,6 +17,7 @@ interface Option {
  */
 export function HomeSearch({ destinations, businessCategories, experienceCategories, conExperiencias = true }: { destinations: Option[]; businessCategories: Option[]; experienceCategories: Option[]; conExperiencias?: boolean }) {
   const [tab, setTab] = useState<'negocios' | 'experiencias'>('negocios');
+  const t = useT().buscador;
   const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-naranja-50 focus-within:bg-naranja-50';
   const control = 'w-full bg-transparent text-sm font-medium text-selva-900 focus:outline-none';
   const pestana = (id: typeof tab, label: string, Icon: typeof Store) => (
@@ -40,26 +42,26 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
     // Una sola tarjeta: pestañas tipo "segmento" arriba y el buscador debajo, con bordes alineados.
     <div className="rounded-[1.75rem] bg-white p-2 shadow-suave lg:p-3">
       {conExperiencias && (
-        <div role="tablist" aria-label="Qué quieres buscar" className="mb-1 flex gap-1 rounded-full bg-arena p-1 sm:inline-flex">
-          {pestana('negocios', 'Negocios y servicios', Store)}
-          {pestana('experiencias', 'Experiencias', Compass)}
+        <div role="tablist" aria-label={t.queBuscar} className="mb-1 flex gap-1 rounded-full bg-arena p-1 sm:inline-flex">
+          {pestana('negocios', t.negocios, Store)}
+          {pestana('experiencias', t.experiencias, Compass)}
         </div>
       )}
       <div id="panel-negocios" role="tabpanel" aria-labelledby="tab-negocios" hidden={tab !== 'negocios'}>
-        <form action="/negocios" role="search" aria-label="Buscar negocios" className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]">
+        <form action="/negocios" role="search" aria-label={t.buscarNegocios} className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]">
           <label className={field}>
             <Search className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
             <span className="flex-1">
-              <span className="block text-xs text-pizarra">¿Qué necesitas?</span>
-              <input name="q" maxLength={80} placeholder="Droguería, pan, hotel con piscina…" className={control} />
+              <span className="block text-xs text-pizarra">{t.queNecesitas}</span>
+              <input name="q" maxLength={80} placeholder={t.ejemplo} className={control} />
             </span>
           </label>
           <label className={field}>
             <MapPin className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
             <span className="flex-1">
-              <span className="block text-xs text-pizarra">Municipio</span>
+              <span className="block text-xs text-pizarra">{t.municipio}</span>
               <select name="destination" defaultValue="" className={control}>
-                <option value="">Todos</option>
+                <option value="">{t.todos}</option>
                 {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
               </select>
             </span>
@@ -67,15 +69,15 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
           <label className={field}>
             <Store className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
             <span className="flex-1">
-              <span className="block text-xs text-pizarra">Tipo de negocio</span>
+              <span className="block text-xs text-pizarra">{t.tipo}</span>
               <select name="category" defaultValue="" className={control}>
-                <option value="">Todos</option>
+                <option value="">{t.todos}</option>
                 {businessCategories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
               </select>
             </span>
           </label>
           <button type="submit" className="btn-primary h-full min-h-12 px-7 sm:col-span-2 lg:col-span-1">
-            <Search className="h-4 w-4" aria-hidden /> Buscar
+            <Search className="h-4 w-4" aria-hidden /> {t.buscar}
           </button>
         </form>
       </div>

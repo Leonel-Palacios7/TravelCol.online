@@ -8,31 +8,33 @@ import { CountUp } from '@/components/motion/CountUp';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, type Foto as FotoDatos } from '@/lib/fotos';
 import type { BusinessCategoryRow, DestinationRow } from '@/lib/types';
+import { getT } from '@/lib/i18n/server';
+import type { Diccionario } from '@/lib/i18n/diccionario';
 
 /** Cada foto del panel derecho va con el municipio que representa. */
-const FONDO: Array<{ foto: FotoDatos; lugar: string; frase: string }> = [
-  { foto: FOTOS.cascada, lugar: 'Villeta', frase: 'Cascadas y trapiches a 2 h de Bogotá' },
-  { foto: FOTOS.cafe, lugar: 'Sasaima', frase: 'Café, frutales y clima templado' },
-  { foto: FOTOS.fincaPiscina, lugar: 'La Vega', frase: 'Piscinas y aventura a 1 h de Bogotá' },
+const FONDO_BASE: Array<{ foto: FotoDatos; lugar: string; frase: keyof Diccionario['auth'] }> = [
+  { foto: FOTOS.cascada, lugar: 'Villeta', frase: 'fraseVilleta' },
+  { foto: FOTOS.cafe, lugar: 'Sasaima', frase: 'fraseSasaima' },
+  { foto: FOTOS.fincaPiscina, lugar: 'La Vega', frase: 'fraseLaVega' },
 ];
 
 /** Lo esencial para decidir crear la cuenta: tres garantías cortas. */
-const GARANTIAS = [
-  { icon: Lock, texto: 'Pago seguro con Wompi' },
-  { icon: BadgeCheck, texto: 'Negocios revisados' },
-  { icon: ShieldCheck, texto: 'Tus datos protegidos' },
-];
+const GARANTIAS_BASE = [
+  { icon: Lock, texto: 'garantiaPago' },
+  { icon: BadgeCheck, texto: 'garantiaNegocios' },
+  { icon: ShieldCheck, texto: 'garantiaDatos' },
+] as const;
 
 /** Cifras reales del catálogo; si la API no responde, el panel se muestra sin ellas. */
-async function cifras() {
+async function cifras(t: Diccionario['auth']) {
   try {
     const [destinos, negocios] = await Promise.all([
       apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }),
       apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }),
     ]);
     return [
-      { valor: negocios.reduce((n, c) => n + c._count.businesses, 0), texto: 'negocios locales' },
-      { valor: destinos.length, texto: 'municipios' },
+      { valor: negocios.reduce((n, c) => n + c._count.businesses, 0), texto: t.cifraNegocios },
+      { valor: destinos.length, texto: t.cifraMunicipios },
     ];
   } catch {
     return [];
@@ -41,7 +43,10 @@ async function cifras() {
 
 /** Diseño dividido: formulario en tarjeta a la izquierda y fotos que se funden a la derecha. */
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  const numeros = await cifras();
+  const t = (await getT()).auth;
+  const numeros = await cifras(t);
+  const FONDO = FONDO_BASE.map((f) => ({ ...f, frase: t[f.frase] as string }));
+  const GARANTIAS = GARANTIAS_BASE.map((g) => ({ ...g, texto: t[g.texto] }));
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <main id="contenido" tabIndex={-1} className="auth-aurora relative flex flex-col overflow-hidden px-4 py-6 outline-none sm:px-10">
@@ -50,7 +55,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <span aria-hidden className="auth-orbe auth-orbe-3" />
         <div className="relative flex items-center justify-between gap-4">
           <Logo />
-          <Link href="/" className="text-sm font-medium text-pizarra transition-colors hover:text-naranja-700">Volver al inicio</Link>
+          <Link href="/" className="text-sm font-medium text-pizarra transition-colors hover:text-naranja-700">{t.volver}</Link>
         </div>
 
         {/* En celular el panel de fotos no cabe: franja compacta con el municipio rotando. */}
@@ -87,9 +92,9 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           )}
         </div>
         <p className="relative text-center text-xs text-pizarra">
-          <Link href="/legal/terminos" className="hover:underline">Términos</Link> ·{' '}
-          <Link href="/legal/privacidad" className="hover:underline">Tratamiento de datos</Link> ·{' '}
-          <Link href="/legal/medios-de-pago" className="hover:underline">Medios de pago</Link>
+          <Link href="/legal/terminos" className="hover:underline">{t.terminos}</Link> ·{' '}
+          <Link href="/legal/privacidad" className="hover:underline">{t.datos}</Link> ·{' '}
+          <Link href="/legal/medios-de-pago" className="hover:underline">{t.medios}</Link>
         </p>
       </main>
 

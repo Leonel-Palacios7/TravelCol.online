@@ -6,6 +6,7 @@ import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, BusinessPin, BusinessPublic, DestinationRow, Paged } from '@/lib/types';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { getT } from '@/lib/i18n/server';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
 import { VistosRecientes } from '@/components/negocios/VistosRecientes';
@@ -32,6 +33,7 @@ type SP = Record<string, string | string[] | undefined>;
 const str = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
 
 export default async function NegociosPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const tl = (await getT()).listados;
   const sp = await searchParams;
   const q = str(sp.q).slice(0, 80);
   const category = str(sp.category);
@@ -95,8 +97,8 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
             : []),
         ]}
       />
-      <PageHeader eyebrow="Comercio local" title="Todo lo que necesitas, cerca de tu viaje">
-        Tiendas de barrio, droguerías, panaderías, hospedajes y supermercados de Villeta, Sasaima y La Vega. Negocios reales de la región, con su horario y teléfono a la mano.
+      <PageHeader eyebrow={tl.negociosAntes} title={tl.negociosTitulo}>
+        {tl.negociosTexto}
       </PageHeader>
 
       <div className="container-tc relative z-10 -mt-6">

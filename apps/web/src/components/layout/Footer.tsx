@@ -7,42 +7,46 @@ import { TornEdge } from '../ui/TornEdge';
 import { LogosPago } from '@/components/pagos/LogosPago';
 import { moduloActivo } from '@/lib/modulos';
 import { correoContacto, empresa } from '@/lib/empresa';
+import { BotonInstalar } from './InstalarApp';
+import { getT } from '@/lib/i18n/server';
+import type { Diccionario } from '@/lib/i18n/diccionario';
 
 const enlace = 'inline-flex items-center gap-1 text-white/75 transition-all duration-300 hover:translate-x-0.5 hover:text-naranja-200';
 
-const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
+type ClavePie = keyof Diccionario['pie'];
+const COLUMNAS: Array<{ titulo: ClavePie; items: Array<[string, ClavePie | 'nav.experiencias' | 'nav.publica' | 'nav.miCuenta']> }> = [
   {
-    titulo: 'Explora',
+    titulo: 'explora',
     items: [
-      ['/experiencias', 'Experiencias'],
-      ['/ofertas', 'Ofertas y descuentos'],
-      ['/destinos', 'Destinos'],
-      ['/negocios', 'Comercio local'],
-      ['/negocios-en-linea', 'Negocios en línea'],
-      ['/como-funciona', 'Cómo funciona'],
-      ['/preguntas-frecuentes', 'Preguntas frecuentes'],
+      ['/experiencias', 'nav.experiencias'],
+      ['/ofertas', 'ofertas'],
+      ['/destinos', 'destinos'],
+      ['/negocios', 'comercioLocal'],
+      ['/negocios-en-linea', 'negociosEnLinea'],
+      ['/como-funciona', 'comoFunciona'],
+      ['/preguntas-frecuentes', 'faq'],
     ],
   },
   {
-    titulo: 'Crece con nosotros',
+    titulo: 'crece',
     items: [
-      ['/proveedores', 'Sé anfitrión'],
-      ['/para-negocios', 'Publica tu negocio'],
-      ['/cuenta', 'Mi cuenta'],
-      ['/contacto', 'Contacto y PQR'],
+      ['/proveedores', 'anfitrion'],
+      ['/para-negocios', 'nav.publica'],
+      ['/cuenta', 'nav.miCuenta'],
+      ['/contacto', 'contactoPqr'],
     ],
   },
   {
-    titulo: 'Legal',
+    titulo: 'legal',
     items: [
-      ['/legal', 'Centro legal'],
-      ['/legal/terminos', 'Términos y condiciones'],
-      ['/legal/privacidad', 'Tratamiento de datos'],
-      ['/legal/tus-datos', 'Tus datos personales'],
-      ['/legal/cancelaciones', 'Cancelaciones y reembolsos'],
-      ['/legal/medios-de-pago', 'Medios de pago y tus derechos'],
-      ['/legal/proveedores', 'Condiciones para anfitriones'],
-      ['/creditos', 'Créditos de fotografías'],
+      ['/legal', 'centroLegal'],
+      ['/legal/terminos', 'terminos'],
+      ['/legal/privacidad', 'datos'],
+      ['/legal/tus-datos', 'tusDatos'],
+      ['/legal/cancelaciones', 'cancelaciones'],
+      ['/legal/medios-de-pago', 'mediosPago'],
+      ['/legal/proveedores', 'condicionesAnfitriones'],
+      ['/creditos', 'creditos'],
     ],
   },
 ];
@@ -54,17 +58,20 @@ const DESTINOS: Array<{ slug: string; nombre: string; foto: FotoDatos }> = [
 ];
 
 const GARANTIAS = [
-  { icon: BadgeCheck, titulo: 'Anfitriones verificados', texto: 'Revisamos identidad y RNT' },
-  { icon: Lock, titulo: 'Pago seguro', texto: 'Procesado por Wompi' },
-  { icon: Headset, titulo: 'Te acompañamos', texto: 'Ayuda y PQR en línea' },
-];
+  { icon: BadgeCheck, titulo: 'garantia1', texto: 'garantia1Texto' },
+  { icon: Lock, titulo: 'garantia2', texto: 'garantia2Texto' },
+  { icon: Headset, titulo: 'garantia3', texto: 'garantia3Texto' },
+] as const;
 
 /** Enlaces que pertenecen al módulo de experiencias (se ocultan si está apagado). */
 const DE_EXPERIENCIAS = new Set(['/experiencias', '/proveedores', '/legal/proveedores']);
 
-export function Footer() {
+export async function Footer() {
+  const t = await getT();
+  const p = t.pie;
+  const texto = (k: (typeof COLUMNAS)[number]['items'][number][1]) => (k.startsWith('nav.') ? t.nav[k.slice(4) as keyof Diccionario['nav']] : p[k as ClavePie]);
   const experiencias = moduloActivo('experiencias');
-  const columnas = COLUMNAS.map((c) => ({ ...c, items: c.items.filter(([href]) => experiencias || !DE_EXPERIENCIAS.has(href)) }));
+  const columnas = COLUMNAS.map((c) => ({ titulo: p[c.titulo], items: c.items.filter(([href]) => experiencias || !DE_EXPERIENCIAS.has(href)).map(([href, k]) => [href, texto(k)] as const) }));
   const datos = empresa();
   const correo = correoContacto();
   return (
@@ -78,15 +85,15 @@ export function Footer() {
           </div>
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
-              <p className="script text-3xl text-miel-200">¿Listo para escaparte?</p>
-              <p className="text-2xl font-bold text-white sm:text-3xl">Tu próximo fin de semana empieza a solo una hora de Bogotá</p>
+              <p className="script text-3xl text-miel-200">{p.ctaAntes}</p>
+              <p className="text-2xl font-bold text-white sm:text-3xl">{p.ctaTitulo}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href={experiencias ? '/experiencias' : '/destinos'} className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
-                {experiencias ? 'Ver experiencias' : 'Ver municipios'} <ArrowRight className="h-4 w-4" aria-hidden />
+                {experiencias ? p.verExperiencias : p.verMunicipios} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">
-                <Store className="h-4 w-4" aria-hidden /> Publica tu negocio
+                <Store className="h-4 w-4" aria-hidden /> {t.nav.publica}
               </Link>
             </div>
           </div>
@@ -113,7 +120,7 @@ export function Footer() {
           <div className="space-y-5">
             <Logo light />
             <p className="max-w-sm text-sm leading-relaxed text-white/70">
-              Experiencias auténticas con anfitriones locales y el comercio de cada pueblo en un solo lugar. Turismo que se queda en la región.
+              {p.descripcion}
             </p>
             <p className="flex items-start gap-2 text-sm text-white/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-300" aria-hidden />
@@ -125,7 +132,7 @@ export function Footer() {
             </p>
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-white/75 uppercase">
-                <Link href="/legal/medios-de-pago" className="transition-colors hover:text-naranja-200">Medios de pago</Link>
+                <Link href="/legal/medios-de-pago" className="transition-colors hover:text-naranja-200">{p.medios}</Link>
               </p>
               <LogosPago />
             </div>
@@ -142,8 +149,8 @@ export function Footer() {
                 </ul>
               </nav>
             ))}
-            <nav aria-label="Destinos">
-              <h2 className="mb-4 text-sm font-semibold text-naranja-300">Destinos</h2>
+            <nav aria-label={p.destinos}>
+              <h2 className="mb-4 text-sm font-semibold text-naranja-300">{p.destinos}</h2>
               <ul className="space-y-3">
                 {DESTINOS.map((d) => (
                   <li key={d.slug}>
@@ -168,8 +175,8 @@ export function Footer() {
                   <g.icon className="h-5 w-5 text-naranja-300" aria-hidden />
                 </span>
                 <span className="text-sm">
-                  <span className="block font-semibold text-white">{g.titulo}</span>
-                  <span className="text-white/60">{g.texto}</span>
+                  <span className="block font-semibold text-white">{p[g.titulo]}</span>
+                  <span className="text-white/60">{p[g.texto]}</span>
                 </span>
               </li>
             ))}
@@ -178,13 +185,18 @@ export function Footer() {
 
         <div className="relative border-t border-white/10">
           <p className="container-tc py-4 text-xs leading-relaxed text-white/60">
-            <strong className="font-semibold text-white/80">Advertencia:</strong> la explotación y el abuso sexual de menores de edad en Colombia son sancionados penal y administrativamente (Ley 679 de 2001, Ley 1336 de 2009 y Ley 2068 de 2020). TravelCol rechaza toda forma de explotación sexual de niñas, niños y adolescentes en el turismo; denuncia en la Línea 141 del ICBF o al 123. Revisamos el Registro Nacional de Turismo (RNT) de los anfitriones antes de publicar sus experiencias.
+            <strong className="font-semibold text-white/80">{p.advertenciaTitulo}</strong> {p.advertencia}
           </p>
         </div>
         <div className="relative border-t border-white/10">
           <div className="container-tc flex flex-col items-center justify-between gap-3 py-5 text-center text-xs text-white/55 sm:flex-row sm:text-left">
             <div>
-              <p>© {new Date().getFullYear()} TravelCol.online · Turismo local en Cundinamarca</p>
+              <p>© {new Date().getFullYear()} TravelCol.online · {p.lema}</p>
+              <p className="mt-1">
+                <BotonInstalar className="underline-offset-4 hover:text-naranja-200 hover:underline" /> ·{' '}
+                Powered by{' '}
+                <a href="https://remydev.com" target="_blank" rel="noopener" className="font-semibold text-white/80 underline-offset-4 hover:text-naranja-200 hover:underline" data-testid="powered-by">remydev.com</a>
+              </p>
               {datos && (
                 <p className="mt-1 text-white/50" data-testid="datos-empresa">
                   {datos.razonSocial} · NIT {datos.nit}
@@ -194,8 +206,8 @@ export function Footer() {
               )}
             </div>
             <p>
-              Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas. ·{' '}
-              <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-naranja-200 hover:underline">Superintendencia de Industria y Comercio</a>
+              {p.wompi} ·{' '}
+              <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-naranja-200 hover:underline">{p.sic}</a>
             </p>
             <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
           </div>

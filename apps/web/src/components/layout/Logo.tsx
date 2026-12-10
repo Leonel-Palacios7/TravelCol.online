@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
  */
 export function Logo({ light = false, className }: { light?: boolean; className?: string }) {
   return (
-    <Link href="/" className={cn('logo-tc group inline-flex items-center gap-2 rounded-lg', className)} aria-label="TravelCol.online, ir al inicio">
+    <Link href="/" className={cn('logo-tc group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg', className)} aria-label="TravelCol.online, ir al inicio">
       <span className="logo-marca relative grid h-9 w-9 place-items-center">
         <svg viewBox="0 0 40 40" className="h-9 w-9 overflow-visible" aria-hidden="true">
           <circle className="logo-halo" cx="26" cy="13" r="7" fill="#f28c38" />

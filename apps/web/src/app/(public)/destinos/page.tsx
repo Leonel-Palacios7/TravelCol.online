@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Clock, Sun } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { getT } from '@/lib/i18n/server';
 import { Foto } from '@/components/ui/Foto';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DestinosPage() {
+  const tl = (await getT()).listados;
   const destinos = (await apiGetOrNull<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 })) ?? [];
   return (
     <>
@@ -35,8 +37,8 @@ export default async function DestinosPage() {
           },
         ]}
       />
-      <PageHeader eyebrow="Lo principal" title="Municipios a pocas horas de Bogotá">
-        Tierra caliente, clima templado, cascadas, lagunas y tradición campesina en la región del Gualivá y sus vecinos.
+      <PageHeader eyebrow={tl.destinosAntes} title={tl.destinosTitulo}>
+        {tl.destinosTexto}
       </PageHeader>
       <section className="container-tc overflow-x-clip py-12">
         {destinos.length === 0 ? (
