@@ -32,7 +32,7 @@ export async function TarjetasPlanes({ plans }: { plans: PlanRow[] }) {
               'reveal relative flex flex-col rounded-xl2 p-7 transition duration-500 hover:-translate-y-1',
               premium
                 ? 'plan-premium text-white shadow-suave'
-                : cn('bg-white shadow-tarjeta ring-1 ring-selva-900/5 hover:shadow-suave', recomendado && 'ring-2 ring-naranja-500 lg:-my-3 lg:py-10'),
+                : cn('bg-white shadow-tarjeta ring-1 ring-selva-900/5 hover:shadow-suave', recomendado && 'borde-haz ring-0 lg:-my-3 lg:py-10'),
             )}
             style={{ '--reveal-delay': `${i * 100}ms` } as React.CSSProperties}
           >

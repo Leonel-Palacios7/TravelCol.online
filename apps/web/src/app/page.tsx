@@ -13,6 +13,9 @@ import { TornEdge } from '@/components/ui/TornEdge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Foto } from '@/components/ui/Foto';
 import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
+import { TituloAnimado } from '@/components/motion/TituloAnimado';
+import { TarjetaFoco } from '@/components/motion/TarjetaFoco';
+import { Marquesina } from '@/components/motion/Marquesina';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
@@ -104,8 +107,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               Villeta · Sasaima · La Vega
             </p>
-            <h1 className="animate-subir mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
-              {t.tituloA} <span className="text-miel-400">{t.tituloB}</span>
+            <h1 className="mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
+              <TituloAnimado partes={[{ texto: t.tituloA }, { texto: t.tituloB, className: 'text-miel-400' }]} retraso={0.35} />
             </h1>
             <p className="animate-subir mt-5 max-w-2xl text-base text-white/85 sm:text-lg" style={delay(400)}>
               {t.bajada}
@@ -150,7 +153,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               const ed = destinoEnIdioma(d.slug, destinoEditorial(d.slug), idioma);
               return (
                 <li key={d.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 120)}>
-                  <Link href={`/destinos/${d.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] shadow-tarjeta sm:aspect-[16/10] md:aspect-[4/5]">
+                  <TarjetaFoco className="rounded-[2rem]">
+                  <Link href={`/destinos/${d.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] shadow-tarjeta transition-shadow duration-500 hover:shadow-suave sm:aspect-[16/10] md:aspect-[4/5]">
                     <Foto foto={ed.fotos[0]} sizes="(min-width: 768px) 33vw, 100vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/20 to-transparent" aria-hidden />
                     <div className="absolute inset-x-0 bottom-0 p-6 text-white">
@@ -164,6 +168,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       </span>
                     </div>
                   </Link>
+                  </TarjetaFoco>
                 </li>
               );
             })}
@@ -226,6 +231,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 </li>
               ))}
             </ul>
+            {businessCategories.length > topCategorias.length && (
+              <Marquesina className="reveal mt-8" etiqueta={t.verCategorias(businessCategories.length)} segundos={Math.max(30, businessCategories.length * 2.5)}>
+                {businessCategories.map((c) => (
+                  <Link key={c.slug} href={`/negocios?category=${c.slug}`} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-selva-900 shadow-sm ring-1 ring-selva-900/5 transition hover:text-naranja-700 hover:ring-naranja-400">
+                    <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" /> {nombreCategoria(c, idioma)}
+                  </Link>
+                ))}
+              </Marquesina>
+            )}
             {businessCategories.length > topCategorias.length && (
               <p className="reveal mt-5 text-right">
                 <Link href="/negocios" className="inline-flex items-center gap-1 text-sm font-semibold text-naranja-700 hover:underline">
@@ -360,7 +374,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {CONFIANZA.map((t, i) => (
-                <div key={t.title} className="reveal card flex gap-4 p-5 transition hover:-translate-y-1 hover:shadow-suave" data-reveal="right" style={revealDelay(i * 100)}>
+                <TarjetaFoco key={t.title} inclinar={false} className="rounded-xl2">
+                <div className="reveal card flex h-full gap-4 p-5 transition hover:-translate-y-1 hover:shadow-suave" data-reveal="right" style={revealDelay(i * 100)}>
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tierra-100">
                     <t.icon className="h-6 w-6 text-tierra-600" aria-hidden />
                   </span>
@@ -369,6 +384,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                     <p className="mt-1 text-sm text-pizarra">{t.text}</p>
                   </div>
                 </div>
+                </TarjetaFoco>
               ))}
             </div>
           </div>
