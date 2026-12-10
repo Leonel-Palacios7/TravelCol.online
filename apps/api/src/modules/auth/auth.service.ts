@@ -1,3 +1,4 @@
+import { mediaUrl } from '../catalog/catalog.mapper';
 import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import type { z } from 'zod';
@@ -13,6 +14,9 @@ import { randomToken, sha256 } from '../../common/crypto';
 import { env } from '../../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionService } from './session.service';
+import { MfaService, STAFF_ROLES } from './mfa.service';
+import { PasswordBreachService } from './password-breach.service';
+import { hashIp } from '../../common/crypto';
 
 const ARGON_OPTS: argon2.HashOptions = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 const MAX_FAILED = 5;
@@ -35,6 +39,8 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly mfa: MfaService,
+    private readonly breach: PasswordBreachService,
   ) {
     // Hash señuelo para igualar tiempos cuando el correo no existe (evita enumeración).
     this.dummyHash = argon2.hash(randomToken(), ARGON_OPTS);
@@ -49,6 +55,7 @@ export class AuthService {
     if (existing) {
       throw new ConflictException('No fue posible crear la cuenta con ese correo. Si ya tienes cuenta, inicia sesión o recupera tu contraseña.');
     }
+    await this.breach.assertNotBreached(input.password);
     const passwordHash = await this.hashPassword(input.password);
     const legalDocs = await this.prisma.legalDocumentVersion.findMany({
       where: { type: { in: ['TERMS', 'PRIVACY'] }, publishedAt: { lte: new Date() } },
@@ -72,7 +79,7 @@ export class AuthService {
         const doc = latest(type);
         if (doc) {
           await tx.consentRecord.create({
-            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: null },
+            data: { userId: user.id, legalDocumentId: doc.id, purpose: type, granted: true, ipHash: hashIp(meta.ip) },
           });
         }
       }
@@ -113,13 +120,18 @@ export class AuthService {
     if (argon2.needsRehash(user.passwordHash, ARGON_OPTS)) {
       await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await this.hashPassword(input.password) } });
     }
+    if (user.mfaEnabledAt) {
+      // Contraseña correcta, pero falta el segundo factor: no se abre sesión todavía.
+      await this.audit.log({ actorId: user.id, action: 'LOGIN_PASSWORD_OK_MFA_PENDING', entityType: 'User', entityId: user.id, ip: meta.ip, requestId: meta.requestId });
+      return { kind: 'mfa' as const, challenge: await this.mfa.createChallenge(user.id) };
+    }
     await this.prisma.user.update({
       where: { id: user.id },
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
     });
     const session = await this.sessions.create(user.id, meta);
     await this.audit.log({ actorId: user.id, action: 'LOGIN_SUCCESS', entityType: 'User', entityId: user.id, ip: meta.ip, requestId: meta.requestId });
-    return session;
+    return { kind: 'session' as const, session };
   }
 
   /** Siempre responde igual, exista o no el correo. */
@@ -138,6 +150,7 @@ export class AuthService {
 
   async resetPassword(input: z.output<typeof resetPasswordSchema>, meta: Meta) {
     const token = await this.consumeToken(input.token, 'PASSWORD_RESET');
+    await this.breach.assertNotBreached(input.password);
     const passwordHash = await this.hashPassword(input.password);
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
@@ -172,12 +185,15 @@ export class AuthService {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
+      avatarUrl: user.avatarKey ? mediaUrl(user.avatarKey) : null,
       phone: user.phone,
       role: user.role,
       emailVerified: !!user.emailVerifiedAt,
       marketingOptIn: user.marketingOptIn,
       provider: user.provider,
       hasPendingProviderApplication: user.applications.length > 0,
+      mfaEnabled: !!user.mfaEnabledAt,
+      mfaEnrollmentRequired: STAFF_ROLES.has(user.role) && !user.mfaEnabledAt && env().MFA_REQUIRED_FOR_STAFF,
     };
   }
 
@@ -200,6 +216,7 @@ export class AuthService {
       type === 'PASSWORD_RESET' ? 'Restablece tu contraseña de TravelCol' : 'Confirma tu correo en TravelCol',
       { link },
       tx,
+      'peticion',
     );
   }
 

@@ -47,8 +47,15 @@ export class SessionService {
       fullName: session.user.fullName,
       role: session.user.role,
       emailVerified: !!session.user.emailVerifiedAt,
+      mfaEnabled: !!session.user.mfaEnabledAt,
       sessionId: session.id,
+      locale: session.user.locale,
     };
+  }
+
+  /** Guarda el idioma de la web (cookie tc_idioma) para escribirle los correos en ese idioma. */
+  async setLocale(userId: string, locale: 'es' | 'en') {
+    await this.prisma.user.update({ where: { id: userId }, data: { locale } });
   }
 
   async revoke(sessionId: string) {

@@ -1,12 +1,18 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { ThrottlerException } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { STATUS_CODES } from 'node:http';
 import type { AppRequest } from './auth.decorators';
+import { aIngles, idiomaDeCookies } from './i18n-en';
 
 /**
  * Manejo centralizado de errores: respuesta uniforme en español, sin filtrar detalles
  * internos (stack, SQL). Los errores 5xx se registran con el id de correlación.
+ *
+ * Formato RFC 9457 (Problem Details, `application/problem+json`): `type`, `title`, `status`,
+ * `detail` e `instance`. Se conservan `statusCode`, `message`, `errors`, `code` y `requestId`
+ * por compatibilidad con los clientes existentes.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -43,6 +49,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500) {
       this.logger.error({ err: exception, requestId }, 'Error no controlado');
     }
-    res.status(status).json({ statusCode: status, ...body, requestId });
+    // Quien navega en inglés (cookie tc_idioma=en) recibe el mensaje traducido si está en el diccionario.
+    if (idiomaDeCookies(req.cookies as Record<string, unknown> | undefined) === 'en') {
+      if (typeof body.message === 'string') body.message = aIngles(body.message);
+      else if (Array.isArray(body.message)) body.message = body.message.map((m) => (typeof m === 'string' ? aIngles(m) : m));
+    }
+    const code = typeof body.code === 'string' ? body.code : undefined;
+    const problem = {
+      type: code ? `urn:travelcol:problema:${code.toLowerCase().replace(/_/g, '-')}` : 'about:blank',
+      title: STATUS_CODES[status] ?? 'Error',
+      status,
+      detail: typeof body.message === 'string' ? body.message : undefined,
+      instance: req.originalUrl?.split('?')[0],
+      statusCode: status,
+      ...body,
+      requestId,
+    };
+    res.status(status).type('application/problem+json').send(JSON.stringify(problem));
   }
 }

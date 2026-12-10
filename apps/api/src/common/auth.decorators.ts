@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { UserRole } from '@prisma/client';
+import type { UserRole } from '../generated/prisma/client';
 import type { Request } from 'express';
 
 export interface AuthUser {
@@ -8,7 +8,10 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   emailVerified: boolean;
+  mfaEnabled: boolean;
   sessionId: string;
+  /** Idioma guardado (es/en). */
+  locale?: string;
 }
 
 export interface AppRequest extends Request {

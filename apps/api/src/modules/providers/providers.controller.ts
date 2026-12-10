@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors,
+  Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -8,15 +8,18 @@ import { z } from 'zod';
 import {
   cancelBookingSchema, paginationSchema, providerApplicationSchema, providerDocumentTypeSchema, updateProviderSchema,
 } from '@travelcol/contracts';
-import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
+import { AppRequest, AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
+import { hashIp } from '../../common/crypto';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { BookingsService } from '../bookings/bookings.service';
 import { ProvidersService } from './providers.service';
+import { RequiereModulo } from '../../common/modulos';
 
 const uuid = new ParseUUIDPipe();
 const scopeQuery = z.object({ scope: z.enum(['upcoming', 'past', 'all']).default('upcoming') }).strict();
 
 @ApiTags('Proveedores')
+@RequiereModulo('experiencias')
 @Controller()
 export class ProvidersController {
   constructor(
@@ -27,8 +30,8 @@ export class ProvidersController {
   @Post('provider-applications')
   @ApiOperation({ summary: 'Solicitud para ser proveedor (queda en revisión; no otorga permisos)' })
   @ApiZodBody(providerApplicationSchema)
-  apply(@CurrentUser() u: AuthUser, @Body(new ZodPipe(providerApplicationSchema)) body: z.output<typeof providerApplicationSchema>) {
-    return this.providers.apply(u, body);
+  apply(@CurrentUser() u: AuthUser, @Req() req: AppRequest, @Body(new ZodPipe(providerApplicationSchema)) body: z.output<typeof providerApplicationSchema>) {
+    return this.providers.apply(u, body, { ipHash: hashIp(req.ip) });
   }
 
   @Get('provider-applications/me')

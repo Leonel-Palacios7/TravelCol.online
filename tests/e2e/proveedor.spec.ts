@@ -98,7 +98,7 @@ test.describe.serial('Proveedor nuevo: habilitación y publicación con revisió
     await login(page, email, password);
     await page.goto('/proveedor/documentos');
     await page.getByLabel('Tipo de documento').selectOption('RNT');
-    await page.locator('#doc-file').setInputFiles(photo);
+    await page.locator('#doc-file').setInputFiles(path.join(__dirname, 'fixtures/documento-prueba.pdf'));
     await page.getByRole('button', { name: 'Subir', exact: true }).click();
     await expect(page.getByText('Documento recibido')).toBeVisible();
     await logout(page);
@@ -119,7 +119,7 @@ test.describe.serial('Proveedor nuevo: habilitación y publicación con revisió
     await expect(page.locator('article', { hasText: title })).toHaveCount(0);
     await logout(page);
     await page.goto(`/experiencias?q=${encodeURIComponent(title)}`);
-    await page.getByText(title).first().click();
+    await page.getByTestId('tarjeta-experiencia').getByRole('link', { name: title }).first().click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.getByLabel('Elige la fecha')).toBeVisible();
   });

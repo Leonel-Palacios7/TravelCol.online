@@ -12,7 +12,7 @@ flowchart LR
     W[Web · Next.js 16<br/>App Router, SSR]
     A[API · NestJS 11<br/>/api/v1]
     J[Tareas programadas<br/>expiración de retenciones,<br/>completar reservas, envío de correo]
-    D[(PostgreSQL 16)]
+    D[(PostgreSQL 18)]
     S[(Almacenamiento de archivos<br/>público / privado)]
   end
   WO[Wompi<br/>Web Checkout + API]
@@ -34,7 +34,7 @@ flowchart LR
 | Tema | Decisión | ADR |
 |---|---|---|
 | Estructura | Monorepo pnpm y Turborepo con `apps/api`, `apps/web` y `packages/contracts` | [0001](adr/0001-monorepo-y-stack.md) |
-| Persistencia | PostgreSQL 16 y Prisma 6, con restricciones de integridad en la base (CHECK, índices parciales, trigger) | [0002](adr/0002-postgresql-prisma.md) |
+| Persistencia | PostgreSQL 18 y Prisma 7 (adaptador `pg`, sin motor Rust), con restricciones de integridad en la base (CHECK, índices parciales, trigger) | [0002](adr/0002-postgresql-prisma.md) |
 | Sesión | Token opaco en cookie HttpOnly y SameSite=Lax; la base guarda solo su hash SHA-256; CSRF de doble envío | [0003](adr/0003-sesiones-y-csrf.md) |
 | Dinero | Enteros COP; comisión en puntos básicos; foto de precios en cada reserva | [0004](adr/0004-dinero-y-comision.md) |
 | Pagos | Wompi Web Checkout; la fuente de verdad es el webhook firmado; reembolsos registrados manualmente | [0005](adr/0005-pagos-wompi.md) |
@@ -82,6 +82,6 @@ Así la interfaz y el servidor no pueden divergir. La API siempre revalida.
 
 ## Límites conocidos de esta versión
 
-- **Un solo nodo de API.** El limitador de tasa vive en memoria y las tareas programadas corren dentro del proceso. Para escalar horizontalmente hace falta Redis para el limitador y una tarea líder o una cola. Ver [brecha-a-produccion.md](brecha-a-produccion.md).
+- **Varias réplicas de API.** El limitador de tasa se comparte en Valkey (`REDIS_URL`) y las tareas programadas corren en un proceso `worker` aparte (`dist/worker.js`) con un candado consultivo de PostgreSQL por tarea, así que la API puede escalar horizontalmente sin duplicar trabajos.
 - **Archivos en disco local** (volumen Docker). Para varios nodos hace falta almacenamiento de objetos.
 - **Correo:** el controlador `log` deja los mensajes en `email_outbox` sin enviarlos.

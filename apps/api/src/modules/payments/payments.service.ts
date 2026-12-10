@@ -1,8 +1,9 @@
+import { saleEmail } from '../notifications/email-templates';
 import {
   BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma, type Payment, type PaymentStatus } from '@prisma/client';
-import { toCents, type CheckoutDto } from '@travelcol/contracts';
+import { Prisma, type Payment, type PaymentStatus } from '../../generated/prisma/client';
+import { describeCancellationPolicy, toCents, type CheckoutDto } from '@travelcol/contracts';
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { humanCode, sha256 } from '../../common/crypto';
@@ -10,9 +11,12 @@ import { env } from '../../config/env';
 import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state';
 import { integritySignature, verifyEventChecksum, type WompiEvent } from '../../domain/wompi-signature';
 import { BookingsService } from '../bookings/bookings.service';
+import { BusinessesService } from '../businesses/businesses.service';
+import { LodgingService } from '../businesses/lodging.service';
 import { LedgerService } from '../finance/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WompiClient, type WompiTransaction } from './wompi.client';
+import { AlertsService } from '../notifications/alerts.service';
 
 export type WebhookOutcome =
   | 'INVALID_SIGNATURE'
@@ -35,6 +39,9 @@ export class PaymentsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly wompi: WompiClient,
+    private readonly businesses: BusinessesService,
+    private readonly lodging: LodgingService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private configured() {
@@ -120,6 +127,33 @@ export class PaymentsService {
     return { status: fresh.status, verified: true };
   }
 
+  /**
+   * Conciliación automática: para los pagos Wompi que siguen CREATED/PENDING tras 30 min, pregunta a
+   * Wompi por la referencia y aplica el estado verificado (mismas validaciones que el webhook).
+   * Cubre webhooks perdidos. Devuelve cuántos pagos cambiaron de estado.
+   */
+  async reconcilePending(limit = 50): Promise<number> {
+    if (!this.configured() || !env().CONCILIACION_PAGOS) return 0;
+    const now = Date.now();
+    const rows = await this.prisma.payment.findMany({
+      where: {
+        provider: 'WOMPI', status: { in: ['CREATED', 'PENDING'] },
+        createdAt: { lt: new Date(now - 30 * 60_000), gt: new Date(now - 7 * 24 * 3_600_000) },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: { id: true, reference: true, status: true },
+    });
+    let changed = 0;
+    for (const p of rows) {
+      const t = await this.wompi.findByReference(p.reference);
+      if (!t) continue;
+      const r = await this.applyTransaction(t, 'CONCILIACION');
+      if (r.outcome === 'PROCESSED') changed++;
+    }
+    return changed;
+  }
+
   /** Pasos 5-11: recepción idempotente y validada del webhook. */
   async handleWebhook(body: unknown, headerChecksum: string | undefined): Promise<{ outcome: WebhookOutcome; status: number }> {
     const event = (body ?? {}) as WompiEvent;
@@ -160,6 +194,7 @@ export class PaymentsService {
 
     if (!signatureValid) {
       this.logger.warn(`Webhook con firma inválida (evento ${stored.id})`);
+      await this.alerts.enviar('webhook-firma', 'Webhook de Wompi con firma inválida', `Evento ${stored.id}. Si se repite, revisa WOMPI_EVENTS_SECRET o un posible intento de fraude.`, 'critica').catch(() => undefined);
       return finish('INVALID_SIGNATURE', 401);
     }
     if (event.event !== 'transaction.updated') return finish('IGNORED_EVENT', 200);
@@ -185,9 +220,16 @@ export class PaymentsService {
   }
 
   /** Aplica el estado de una transacción verificada, con validaciones de consistencia y transición segura. */
-  private async applyTransaction(t: WompiTransaction, source: string): Promise<{ outcome: WebhookOutcome; paymentId?: string }> {
+  async applyTransaction(t: WompiTransaction, source: string): Promise<{ outcome: WebhookOutcome; paymentId?: string }> {
     const payment = await this.prisma.payment.findUnique({ where: { reference: t.reference } });
-    if (!payment) return { outcome: 'UNKNOWN_REFERENCE' };
+    if (!payment) {
+      // ¿Es el pago de una cuota del directorio de negocios?
+      const invoice = await this.businesses.applyWompiTransaction(t);
+      if (invoice) return invoice;
+      // ¿O el de una reserva de hospedaje?
+      const lodging = await this.lodging.applyWompiTransaction(t);
+      return lodging ?? { outcome: 'UNKNOWN_REFERENCE' };
+    }
     const amountOk = BigInt(t.amount_in_cents) === payment.amountInCents && t.currency === payment.currency;
     const txIdOk = !payment.providerTransactionId || payment.providerTransactionId === t.id;
     if (!amountOk || !txIdOk) {
@@ -255,7 +297,19 @@ export class PaymentsService {
     await this.notifications.notify({ userId: booking.userId, type: 'BOOKING_CONFIRMED', title: '¡Reserva confirmada!', body: `${booking.code} · ${booking.serviceTitle}`, link: `/cuenta/reservas/${booking.id}` }, tx);
     await this.notifications.notify({ userId: booking.provider.userId, type: 'BOOKING_RECEIVED', title: 'Nueva reserva confirmada', body: `${booking.code} · ${booking.participantsCount} pers. · ${booking.serviceTitle}`, link: '/proveedor/reservas' }, tx);
     const user = await tx.user.findUniqueOrThrow({ where: { id: booking.userId } });
-    await this.notifications.queueEmail(user.email, 'BOOKING_CONFIRMED', `Reserva confirmada ${booking.code}`, { code: booking.code, title: booking.serviceTitle, startsAt: booking.startsAt.toISOString(), totalCop: booking.totalCop }, tx);
+    const paid = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    const service = await tx.tourismService.findUniqueOrThrow({ where: { id: booking.serviceId }, select: { slug: true, meetingPoint: true, durationMinutes: true, includes: true, destination: { select: { name: true } } } });
+    const mail = saleEmail({
+      kind: 'EXPERIENCE', code: booking.code, customerName: user.fullName, paidAt: new Date().toISOString(),
+      paymentMethod: paid.provider === 'PAYPAL' ? 'PAYPAL' : (paid.paymentMethodType ?? 'WOMPI'), paymentReference: paid.providerTransactionId ?? paid.reference,
+      totalCop: booking.totalCop, chargedAmount: paid.currency === 'USD' ? { currency: 'USD', amount: Number(paid.amountInCents) / 100 } : null,
+      title: booking.serviceTitle, startsAt: booking.startsAt.toISOString(), participants: booking.participantsCount,
+      unitPriceCop: booking.unitPriceCop, listUnitPriceCop: booking.listUnitPriceCop, discountPercent: booking.discountPercent,
+      providerName: booking.provider.businessName, meetingPoint: service.meetingPoint, municipality: service.destination.name,
+      durationMinutes: service.durationMinutes, includes: service.includes.slice(0, 8),
+      policyText: describeCancellationPolicy(booking.cancellationPolicy), policyTextEn: describeCancellationPolicy(booking.cancellationPolicy, 'en'), link: `/cuenta/reservas/${booking.id}`,
+    });
+    await this.notifications.queueEmail(user.email, mail.template, mail.subject, mail.payload, tx);
   }
 
   private async refundWithoutService(tx: Tx, booking: { id: string; code: string; totalCop: number }, payment: Payment, reason: string) {
@@ -284,5 +338,6 @@ export class PaymentsService {
     await this.prisma.payment.update({ where: { id: payment.id }, data: { statusMessage: message.slice(0, 300) } });
     await this.notifications.notifyAdmins({ type: 'PAYMENT_DISCREPANCY', title: 'Discrepancia de pago', body: `${payment.reference}: ${message}`, link: '/admin/pagos' });
     await this.audit.log({ action: 'PAYMENT_DISCREPANCY', entityType: 'Payment', entityId: payment.id, metadata: { message } });
+    await this.alerts.enviar(`discrepancia:${payment.id}`, 'Discrepancia de pago', `${payment.reference}: ${message}`, 'critica').catch(() => undefined);
   }
 }

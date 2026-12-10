@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { useT } from '@/lib/i18n/cliente';
 
 export function MobileMenu({
   nav,
@@ -16,8 +17,9 @@ export function MobileMenu({
   light: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const t = useT().nav;
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -26,13 +28,13 @@ export function MobileMenu({
         className={`rounded-full p-2 ${light ? 'text-white hover:bg-white/10' : 'text-selva-900 hover:bg-selva-50'}`}
       >
         {open ? <X aria-hidden /> : <Menu aria-hidden />}
-        <span className="sr-only">{open ? 'Cerrar menú' : 'Abrir menú'}</span>
+        <span className="sr-only">{open ? t.cerrarMenu : t.abrirMenu}</span>
       </button>
       {open && (
-        <div id="menu-movil" className="absolute inset-x-3 top-18 z-40 rounded-2xl bg-white p-4 shadow-suave">
-          <nav aria-label="Menú móvil" className="flex flex-col">
+        <div id="menu-movil" className="entrada absolute inset-x-3 top-18 z-40 rounded-2xl bg-white p-4 shadow-suave ring-1 ring-naranja-100">
+          <nav aria-label={t.menuMovil} className="flex flex-col">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-medium text-selva-900 hover:bg-selva-50">
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-medium text-selva-900 hover:bg-naranja-50 hover:text-naranja-700">
                 {n.label}
               </Link>
             ))}
@@ -44,10 +46,10 @@ export function MobileMenu({
               ) : (
                 <>
                   <Link href="/ingresar" onClick={() => setOpen(false)} className="btn-ghost flex-1">
-                    Ingresar
+                    {t.ingresar}
                   </Link>
-                  <Link href="/registro" onClick={() => setOpen(false)} className="btn-sol flex-1">
-                    Crear cuenta
+                  <Link href="/registro" onClick={() => setOpen(false)} className="btn-miel flex-1">
+                    {t.crearCuenta}
                   </Link>
                 </>
               )}

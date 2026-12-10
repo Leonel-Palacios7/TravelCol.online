@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma, UserRole } from '@prisma/client';
+import type { Prisma, UserRole } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { SettingsService } from '../../common/settings.service';
@@ -10,6 +10,7 @@ import { SessionService } from '../auth/session.service';
 import { LedgerService } from '../finance/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
+import { fechaColombia, PLAZO_PQR_DIAS, sumarDiasHabiles } from '@travelcol/contracts';
 
 interface Actor {
   id: string;
@@ -426,8 +427,14 @@ export class AdminService {
     });
   }
 
-  listTickets(status?: string) {
-    return this.prisma.supportTicket.findMany({ where: { status: status ? (status as never) : undefined }, orderBy: { createdAt: 'desc' }, take: 100 });
+  async listTickets(status?: string) {
+    const rows = await this.prisma.supportTicket.findMany({ where: { status: status ? (status as never) : undefined }, orderBy: { createdAt: 'asc' }, take: 100 });
+    const hoy = fechaColombia(new Date());
+    // Primero las que vencen antes; cada una con su fecha límite legal (días hábiles de Colombia).
+    return rows.map((t) => {
+      const dueDate = sumarDiasHabiles(t.createdAt, PLAZO_PQR_DIAS[t.type]);
+      return { ...t, dueDate, overdue: t.status !== 'CLOSED' && dueDate < hoy };
+    });
   }
 
   async updateTicket(actor: Actor, id: string, status: 'IN_PROGRESS' | 'CLOSED', response?: string) {

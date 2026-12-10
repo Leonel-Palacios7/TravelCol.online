@@ -19,3 +19,5 @@ backups/
 .e2e-storage/
 dist-seed/
 /site/
+apps/api/src/generated/
+dump.rdb

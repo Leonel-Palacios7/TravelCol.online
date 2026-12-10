@@ -1,29 +1,45 @@
+import { Avatar } from '@/components/ui/Avatar';
 import type { ReactNode } from 'react';
 import { NavLink, type IconName } from './NavLink';
+import { ModuloTabs } from './ModuloTabs';
 
 export interface PanelNavItem {
   href: string;
   label: string;
   icon: IconName;
   exact?: boolean;
+  badge?: 'mensajes';
+  /** Módulo al que pertenece (Pagos, Directorio…): agrupa el menú y muestra pestañas arriba. */
+  group?: string;
 }
 
 /** Estructura común de los paneles: navegación lateral (horizontal en móvil) y contenido. */
-export function PanelShell({ title, subtitle, nav, children }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode }) {
+export function PanelShell({ title, subtitle, nav, children, avatarUrl }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode; avatarUrl?: string | null }) {
   return (
     <div className="container-tc grid gap-6 py-6 lg:grid-cols-[240px_1fr] lg:gap-10 lg:py-10">
       <aside className="min-w-0">
-        <div className="mb-4 hidden lg:block">
-          <p className="script text-2xl text-tierra-500">{subtitle}</p>
-          <p className="text-lg font-bold text-selva-900">{title}</p>
+        <div className="mb-4 hidden items-center gap-3 lg:flex">
+          <Avatar nombre={title} url={avatarUrl} size={48} className="ring-2 ring-white shadow-sm" />
+          <div className="min-w-0">
+            <p className="script text-2xl leading-none text-tierra-500">{subtitle}</p>
+            <p className="truncate text-lg font-bold text-selva-900">{title}</p>
+          </div>
         </div>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-          {nav.map((n) => (
-            <NavLink key={n.href} {...n} />
+          {nav.map((n, i) => (
+            <div key={n.href} className="contents">
+              {n.group && n.group !== nav[i - 1]?.group && (
+                <p className="mt-4 mb-1 hidden px-3.5 text-[11px] font-semibold tracking-[0.14em] text-pizarra uppercase first:mt-0 lg:block">{n.group}</p>
+              )}
+              <NavLink href={n.href} label={n.label} icon={n.icon} exact={n.exact} badge={n.badge} />
+            </div>
           ))}
         </nav>
       </aside>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        <ModuloTabs nav={nav} />
+        {children}
+      </div>
     </div>
   );
 }
@@ -43,7 +59,7 @@ export function PanelTitle({ title, children, actions }: { title: string; childr
 export function StatCard({ label, value, hint, tone = 'selva' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'selva' | 'sol' | 'tierra' | 'neutral' }) {
   const tones = {
     selva: 'border-l-selva-600',
-    sol: 'border-l-sol-500',
+    sol: 'border-l-miel-500',
     tierra: 'border-l-tierra-500',
     neutral: 'border-l-pizarra/40',
   };

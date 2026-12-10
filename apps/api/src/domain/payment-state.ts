@@ -1,4 +1,4 @@
-import type { PaymentStatus } from '@prisma/client';
+import type { PaymentStatus } from '../generated/prisma/client';
 
 /**
  * Máquina de estados de pagos. Los eventos pueden llegar repetidos o fuera de orden:

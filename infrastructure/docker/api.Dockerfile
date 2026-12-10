@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Imagen de la API (NestJS + Prisma). Construir desde la raíz del repositorio:
 #   docker build -f infrastructure/docker/api.Dockerfile -t travelcol-api .
-FROM node:22-bookworm-slim AS base
+FROM node:24-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 # Opcional: CA de un proxy corporativo (docker build --secret id=ca_bundle,src=ruta/ca.crt).
 RUN --mount=type=secret,id=ca_bundle,required=false if [ -f /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle npm_config_cafile=/run/secrets/ca_bundle; fi; corepack enable && corepack prepare pnpm@10.28.0 --activate
@@ -17,14 +17,18 @@ COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
 COPY apps/api apps/api
 RUN pnpm --filter @travelcol/contracts build && pnpm --filter @travelcol/api build
-# Copia autocontenida solo con dependencias de producción.
-RUN --mount=type=secret,id=ca_bundle,required=false if [ -f /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle npm_config_cafile=/run/secrets/ca_bundle; fi; pnpm --filter @travelcol/api deploy --prod --legacy /out && cd /out && ./node_modules/.bin/prisma generate
+# Copia autocontenida solo con dependencias de producción. Prisma 7 compila el cliente dentro
+# de dist (src/generated), así que no hace falta `prisma generate` en la imagen final.
+RUN --mount=type=secret,id=ca_bundle,required=false if [ -f /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle npm_config_cafile=/run/secrets/ca_bundle; fi; pnpm --filter @travelcol/api deploy --prod --legacy /out
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=4000 STORAGE_DIR=/data/storage
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
-RUN mkdir -p /data/storage && chown -R node:node /data
+# La imagen final no necesita gestores de paquetes: se quitan npm, corepack y yarn (menos superficie
+# de ataque y menos vulnerabilidades heredadas de sus dependencias).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
+ && mkdir -p /data/storage && chown -R node:node /data
 USER node
 EXPOSE 4000
 VOLUME ["/data/storage"]

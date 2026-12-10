@@ -1,3 +1,4 @@
+import { loadEnv } from '../../src/config/env';
 import { createHash } from 'node:crypto';
 import { quote, refundSplit } from '../../src/domain/pricing';
 import { canTransitionBooking } from '../../src/domain/booking-state';
@@ -5,6 +6,7 @@ import { canTransitionPayment, mapWompiStatus } from '../../src/domain/payment-s
 import { eventChecksum, integritySignature, verifyEventChecksum } from '../../src/domain/wompi-signature';
 import { detectFileType } from '../../src/modules/storage/file-validation';
 import { bogotaDayRange, bogotaLocalToUtc } from '../../src/common/time';
+import { addMonths, coverageAfterPayment, dueDateFor, needsRenewalInvoice, shouldSuspendForDebt, statusAfterPayment } from '../../src/domain/business-billing';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -86,5 +88,64 @@ describe('Archivos y fechas', () => {
     const r = bogotaDayRange('2026-12-24');
     expect(r.from.toISOString()).toBe('2026-12-24T05:00:00.000Z');
     expect(r.to.toISOString()).toBe('2026-12-25T05:00:00.000Z');
+  });
+});
+
+describe('Suscripción mensual de negocios', () => {
+  const now = new Date('2026-12-07T15:00:00Z');
+
+  it('suma meses sin desbordar fin de mes', () => {
+    expect(addMonths(new Date('2026-01-31T05:00:00Z'), 1).toISOString()).toBe('2026-02-28T05:00:00.000Z');
+    expect(addMonths(new Date('2026-12-15T05:00:00Z'), 1).toISOString()).toBe('2027-01-15T05:00:00.000Z');
+  });
+
+  it('pago puntual extiende desde la fecha pagada; pago tardío desde hoy', () => {
+    const paidThrough = new Date('2026-12-20T05:00:00Z');
+    expect(coverageAfterPayment(paidThrough, now).toISOString()).toBe('2027-01-20T05:00:00.000Z');
+    expect(coverageAfterPayment(new Date('2026-10-01T05:00:00Z'), now).toISOString()).toBe('2027-01-07T15:00:00.000Z');
+    expect(coverageAfterPayment(null, now).toISOString()).toBe('2027-01-07T15:00:00.000Z');
+  });
+
+  it('vence la cuota tras los días de gracia', () => {
+    expect(dueDateFor(new Date('2026-12-20T05:00:00Z'), 5).toISOString()).toBe('2026-12-25T05:00:00.000Z');
+  });
+
+  it('emite la siguiente cuota solo para negocios publicados cerca del vencimiento', () => {
+    expect(needsRenewalInvoice('ACTIVE', new Date('2026-12-12T00:00:00Z'), now, 7)).toBe(true);
+    expect(needsRenewalInvoice('ACTIVE', new Date('2027-01-30T00:00:00Z'), now, 7)).toBe(false);
+    expect(needsRenewalInvoice('SUSPENDED', new Date('2026-12-08T00:00:00Z'), now, 7)).toBe(false);
+    expect(needsRenewalInvoice('ACTIVE', null, now, 7)).toBe(false);
+  });
+
+  it('reactiva al pagar solo si no quedan deudas vencidas', () => {
+    const future = new Date('2027-01-07T15:00:00Z');
+    expect(statusAfterPayment('SUSPENDED', future, now, false)).toBe('ACTIVE');
+    expect(statusAfterPayment('PENDING_PAYMENT', future, now, false)).toBe('ACTIVE');
+    expect(statusAfterPayment('SUSPENDED', future, now, true)).toBe('SUSPENDED');
+    expect(statusAfterPayment('PENDING_REVIEW', future, now, false)).toBe('PENDING_REVIEW');
+    expect(statusAfterPayment('REJECTED', future, now, false)).toBe('REJECTED');
+  });
+
+  it('desactiva por mora solo a negocios publicados', () => {
+    expect(shouldSuspendForDebt('ACTIVE', true)).toBe(true);
+    expect(shouldSuspendForDebt('ACTIVE', false)).toBe(false);
+    expect(shouldSuspendForDebt('PENDING_PAYMENT', true)).toBe(false);
+  });
+});
+
+describe('Pasarela simulada (configuración)', () => {
+  it('sin llaves usa la pasarela local; con llaves reales no se activa', () => {
+    const e = loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true' });
+    expect(e.WOMPI_PUBLIC_KEY).toBe('pub_test_SIMULADOR_LOCAL');
+    expect(e.WOMPI_CHECKOUT_URL).toBe('http://localhost:3000/pago-simulado');
+    const real = loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true', WOMPI_PUBLIC_KEY: 'pub_test_abc' });
+    expect(real.WOMPI_CHECKOUT_URL).toBe('https://checkout.wompi.co/p/');
+  });
+  it('está prohibida en producción', () => {
+    expect(() => loadEnv({ DATABASE_URL: 'postgresql://x', WOMPI_SIMULATOR: 'true', NODE_ENV: 'production' })).toThrow(/WOMPI_SIMULATOR/);
+  });
+  it('acepta PAYMENTS_SIMULATOR como alias', () => {
+    expect(loadEnv({ DATABASE_URL: 'postgresql://x', PAYMENTS_SIMULATOR: 'true' }).WOMPI_SIMULATOR).toBe(true);
+    expect(loadEnv({ DATABASE_URL: 'postgresql://x', PAYMENTS_SIMULATOR: 'true', WOMPI_SIMULATOR: 'false' }).WOMPI_SIMULATOR).toBe(false);
   });
 });

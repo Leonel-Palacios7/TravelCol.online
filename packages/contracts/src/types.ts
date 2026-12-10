@@ -37,6 +37,8 @@ export interface ServiceCardDto {
   cover: MediaDto | null;
   ratingAverage: number | null;
   reviewCount: number;
+  /** Oferta vigente: `priceCop` ya trae el descuento y `listPriceCop` es el precio antes de la oferta. */
+  promo: { percent: number; endsAt: string; listPriceCop: number } | null;
 }
 
 export interface ServiceDetailDto extends ServiceCardDto {
@@ -62,6 +64,8 @@ export interface AvailabilitySlotDto {
 }
 
 export interface SessionUserDto {
+  /** Foto de perfil (URL) o null. */
+  avatarUrl?: string | null;
   id: string;
   email: string;
   fullName: string;
@@ -71,6 +75,29 @@ export interface SessionUserDto {
   marketingOptIn: boolean;
   provider: { id: string; slug: string; status: ProviderStatus } | null;
   hasPendingProviderApplication: boolean;
+  /** Segundo factor (TOTP) activo. */
+  mfaEnabled: boolean;
+  /** Rol de personal (ADMIN/SUPPORT) sin segundo factor: debe activarlo antes de usar el panel. */
+  mfaEnrollmentRequired: boolean;
+}
+
+/** Respuesta de /auth/login cuando la cuenta tiene segundo factor: falta el código. */
+export interface MfaChallengeDto {
+  mfaRequired: true;
+}
+
+export interface MfaSetupDto {
+  /** URI otpauth:// para apps autenticadoras. */
+  otpauthUri: string;
+  /** Código QR del URI como imagen PNG en data URL. */
+  qrDataUrl: string;
+  /** Secreto en Base32 para escribirlo a mano. */
+  secret: string;
+}
+
+export interface MfaEnabledDto {
+  /** Se muestran UNA sola vez. */
+  recoveryCodes: string[];
 }
 
 export interface PriceBreakdownDto {
@@ -80,6 +107,9 @@ export interface PriceBreakdownDto {
   feesCop: number;
   totalCop: number;
   currency: 'COP';
+  /** Si se reservó con oferta: precio por persona antes del descuento y % aplicado. */
+  listUnitPriceCop?: number | null;
+  discountPercent?: number | null;
 }
 
 export interface BookingDto {

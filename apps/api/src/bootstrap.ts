@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { env, isProduction } from './config/env';
 import { AppModule } from './app.module';
+import { zodEnEspanol } from '@travelcol/contracts';
 
 export function buildOpenApi(app: INestApplication) {
   const config = new DocumentBuilder()
@@ -20,6 +21,7 @@ export function buildOpenApi(app: INestApplication) {
 
 /** Configuración común a producción y pruebas: prefijo, seguridad de cabeceras, CORS y cookies. */
 export function configureApp(app: NestExpressApplication) {
+  zodEnEspanol();
   const e = env();
   app.setGlobalPrefix('api/v1');
   app.disable('x-powered-by');

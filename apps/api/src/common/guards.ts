@@ -6,11 +6,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { UserRole } from '@prisma/client';
+import type { UserRole } from '../generated/prisma/client';
 import { SessionService } from '../modules/auth/session.service';
+import { env } from '../config/env';
 import { AppRequest, IS_PUBLIC, ROLES, SKIP_CSRF } from './auth.decorators';
 import { safeEqual } from './crypto';
 import { CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE } from './cookies';
+import { COOKIE_IDIOMA } from './i18n-en';
 
 /** Guard global: resuelve la sesión y exige autenticación salvo en rutas @Public. */
 @Injectable()
@@ -25,7 +27,14 @@ export class SessionGuard implements CanActivate {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token === 'string' && token.length > 0) {
       const user = await this.sessions.resolve(token);
-      if (user) req.user = user;
+      if (user) {
+        req.user = user;
+        const idioma: unknown = req.cookies?.[COOKIE_IDIOMA];
+        if ((idioma === 'es' || idioma === 'en') && user.locale && idioma !== user.locale) {
+          await this.sessions.setLocale(user.id, idioma);
+          user.locale = idioma;
+        }
+      }
     }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()]);
     if (isPublic) return true;
@@ -47,6 +56,10 @@ export class RolesGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     if (!req.user) throw new UnauthorizedException('Debes iniciar sesión');
     if (!roles.includes(req.user.role)) throw new ForbiddenException('No tienes permiso para esta acción');
+    // El personal (ADMIN/SUPPORT) no usa el panel sin segundo factor (OWASP ASVS V6.3).
+    if ((req.user.role === 'ADMIN' || req.user.role === 'SUPPORT') && !req.user.mfaEnabled && env().MFA_REQUIRED_FOR_STAFF) {
+      throw new ForbiddenException({ code: 'MFA_ENROLLMENT_REQUIRED', message: 'Activa la verificación en dos pasos para usar el panel de administración.' });
+    }
     return true;
   }
 }

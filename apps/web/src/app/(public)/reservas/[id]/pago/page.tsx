@@ -4,6 +4,7 @@ import type { BookingDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { PaymentPanel } from '@/components/payment/PaymentPanel';
+import { moduloActivo } from '@/lib/modulos';
 
 export const metadata: Metadata = { title: 'Pago de la reserva', robots: { index: false } };
 
@@ -17,7 +18,7 @@ export default async function PagoPage({ params, searchParams }: { params: Promi
   // El estado siempre se lee del backend; nunca se confía en parámetros de la URL.
   return (
     <div className="container-tc py-10">
-      <PaymentPanel initialBooking={booking} returnedPaymentId={sp.pago ?? null} wompiTransactionId={sp.id ?? null} />
+      <PaymentPanel initialBooking={booking} returnedPaymentId={sp.pago ?? null} wompiTransactionId={sp.id ?? null} conPaypal={moduloActivo('paypal')} />
     </div>
   );
 }

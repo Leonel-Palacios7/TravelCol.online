@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTr } from '@/lib/i18n/cliente';
 import { useId, useRef, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
@@ -18,7 +19,7 @@ export interface ActionField {
 }
 
 type Variant = 'primary' | 'danger' | 'ghost' | 'sol';
-const BTN: Record<Variant, string> = { primary: 'btn-primary', danger: 'btn-danger', ghost: 'btn-ghost', sol: 'btn-sol' };
+const BTN: Record<Variant, string> = { primary: 'btn-primary', danger: 'btn-danger', ghost: 'btn-ghost', sol: 'btn-miel' };
 
 /**
  * Acción con confirmación: abre un diálogo, envía la operación a la API y refresca la vista.
@@ -40,6 +41,7 @@ export function ActionDialog({
   small?: boolean;
   redirectTo?: string;
 }) {
+  const tr = useTr();
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const uid = useId();
@@ -83,7 +85,7 @@ export function ActionDialog({
         >
           <div className="flex items-start justify-between gap-4">
             <h2 id={`${uid}-t`} className="text-lg font-bold text-selva-900">{title}</h2>
-            <button type="button" aria-label="Cerrar" className="rounded-full p-1 text-pizarra hover:bg-arena" onClick={() => ref.current?.close()}>
+            <button type="button" aria-label={tr("Cerrar", "Close")} className="rounded-full p-1 text-pizarra hover:bg-arena" onClick={() => ref.current?.close()}>
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
@@ -92,7 +94,7 @@ export function ActionDialog({
             const id = `${uid}-${f.name}`;
             return (
               <div key={f.name}>
-                <label htmlFor={id} className="label">{f.label}{f.required && <span className="text-bandera-rojo"> *</span>}</label>
+                <label htmlFor={id} className="label">{f.label}{f.required && <span className="text-coral-600"> *</span>}</label>
                 {f.type === 'textarea' ? (
                   <textarea id={id} name={f.name} rows={4} required={f.required} defaultValue={f.defaultValue} placeholder={f.placeholder} className="input" />
                 ) : f.type === 'select' ? (
@@ -108,8 +110,8 @@ export function ActionDialog({
           })}
           {error && <FormAlert>{error}</FormAlert>}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" className="btn-ghost" onClick={() => ref.current?.close()}>Volver</button>
-            <button type="submit" className={variant === 'danger' ? 'btn bg-bandera-rojo text-white hover:bg-bandera-rojo/90' : 'btn-primary'} disabled={busy}>
+            <button type="button" className="btn-ghost" onClick={() => ref.current?.close()}>{tr("Volver", "Back")}</button>
+            <button type="submit" className={variant === 'danger' ? 'btn bg-coral-600 text-white hover:bg-coral-600/90' : 'btn-primary'} disabled={busy}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{submitLabel}
             </button>
           </div>

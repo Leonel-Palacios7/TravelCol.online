@@ -1,0 +1,7 @@
+name: TravelCol CodeQL
+paths-ignore:
+  - "**/dist/**"
+  - "**/dist-seed/**"
+  - "**/.next/**"
+  - "**/node_modules/**"
+  - docs/openapi.json

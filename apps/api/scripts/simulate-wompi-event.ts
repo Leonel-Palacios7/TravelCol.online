@@ -9,7 +9,7 @@
  */
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../src/common/prisma-client.factory';
 import { eventChecksum, type WompiEvent } from '../src/domain/wompi-signature';
 
 function arg(name: string, fallback?: string) {
@@ -28,7 +28,7 @@ async function main() {
   if (!reference) throw new Error('Uso: --reference <referencia> [--status APPROVED|DECLINED|VOIDED|ERROR|PENDING]');
   const apiUrl = arg('api', process.env.API_PUBLIC_URL ?? 'http://localhost:4000')!;
 
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient();
   const payment = await prisma.payment.findUnique({ where: { reference } });
   await prisma.$disconnect();
   if (!payment) throw new Error(`No existe un pago con referencia ${reference}`);

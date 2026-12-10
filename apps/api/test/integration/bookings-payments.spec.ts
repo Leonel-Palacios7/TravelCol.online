@@ -24,7 +24,7 @@ describe('Reservas e inventario', () => {
     expect(tampered.status).toBe(400);
     const ok = await tc.post('/bookings', bookingBody(slot.id, 2));
     expect(ok.status).toBe(201);
-    expect(ok.body.price).toEqual({ unitPriceCop: 85_000, participants: 2, subtotalCop: 170_000, feesCop: 0, totalCop: 170_000, currency: 'COP' });
+    expect(ok.body.price).toEqual({ unitPriceCop: 85_000, participants: 2, subtotalCop: 170_000, feesCop: 0, totalCop: 170_000, currency: 'COP', listUnitPriceCop: null, discountPercent: null });
     const db = await ctx.prisma.booking.findUniqueOrThrow({ where: { id: ok.body.id } });
     expect(db.commissionBps).toBe(1200);
     expect(db.commissionCop).toBe(20_400);
@@ -87,10 +87,13 @@ describe('Reservas e inventario', () => {
     expect((await ctx.prisma.serviceAvailability.findUniqueOrThrow({ where: { id: slot.id } })).reservedCount).toBe(0);
   });
 
-  it('un proveedor no puede reservar sus propios servicios', async () => {
+  it('un proveedor puede reservar su propia experiencia, pero no reseñarla', async () => {
     const { slot, providerUser } = await setup();
     const pc = await login(ctx.app, providerUser.email);
-    expect((await pc.post('/bookings', bookingBody(slot.id, 1))).status).toBe(403);
+    const b = await pc.post('/bookings', bookingBody(slot.id, 1));
+    expect(b.status).toBe(201);
+    await ctx.prisma.booking.update({ where: { id: b.body.id }, data: { status: 'COMPLETED' } });
+    expect((await pc.post(`/bookings/${b.body.id}/review`, { rating: 5, comment: 'Excelente experiencia, la recomiendo mucho.' })).status).toBe(403);
   });
 });
 

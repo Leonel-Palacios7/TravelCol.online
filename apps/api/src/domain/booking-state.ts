@@ -1,4 +1,4 @@
-import type { BookingStatus } from '@prisma/client';
+import type { BookingStatus } from '../generated/prisma/client';
 
 /** Máquina de estados de reservas. Ninguna transición se acepta desde el frontend directamente. */
 export const BOOKING_TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {

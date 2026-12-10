@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import type { z } from 'zod';
-import type { AvailabilitySlotDto, Paginated, ServiceCardDto, serviceSearchSchema } from '@travelcol/contracts';
+import { activePromoPercent, discounted, SERVICE_DURATION_RANGES, type AvailabilitySlotDto, type offersQuerySchema, type Paginated, type ServiceCardDto, type serviceSearchSchema } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { pageArgs } from '../../common/pagination';
 import { bogotaDayRange } from '../../common/time';
-import { cardInclude, detailInclude, publicServiceWhere, RatingInfo, toCard, toDetail } from './catalog.mapper';
+import { cardInclude, detailInclude, publicServiceWhere, RatingInfo, mediaUrl, toCard, toDetail } from './catalog.mapper';
+import { modulosActivos } from '../../common/modulos';
 
 @Injectable()
 export class CatalogService {
@@ -17,7 +18,7 @@ export class CatalogService {
       orderBy: [{ isPilot: 'desc' }, { name: 'asc' }],
       select: {
         id: true, slug: true, name: true, department: true, summary: true, isPilot: true,
-        _count: { select: { services: { where: publicServiceWhere } } },
+        _count: { select: { services: { where: publicServiceWhere }, businesses: { where: { status: 'ACTIVE' } } } },
       },
     });
   }
@@ -73,6 +74,36 @@ export class CatalogService {
       };
     }
     if (q.participants) where.maxParticipantsPerBooking = { gte: q.participants };
+    if (q.duration) {
+      const [min, max] = SERVICE_DURATION_RANGES[q.duration];
+      where.durationMinutes = { gte: min, lt: max };
+    }
+    // Apta para niños: sin edad mínima o con edad mínima de 12 años o menos.
+    if (q.family) where.AND = [{ OR: [{ minAge: null }, { minAge: { lte: 12 } }] }];
+    if (q.cancellation) where.cancellationPolicy = q.cancellation;
+    if (q.offer) {
+      const now = new Date();
+      where.promoPercent = { not: null };
+      where.promoEndsAt = { gt: now };
+    }
+    if (q.rnt) where.provider = { rntVerifiedAt: { not: null } };
+
+    // Calificación: el promedio se calcula de las reseñas publicadas (no está desnormalizado).
+    if (q.rating || q.sort === 'rating') {
+      const agg = await this.prisma.review.groupBy({ by: ['serviceId'], where: { status: 'PUBLISHED' }, _avg: { rating: true }, _count: { _all: true } });
+      const score = new Map(agg.map((r) => [r.serviceId, { avg: r._avg.rating ?? 0, count: r._count._all }]));
+      if (q.rating) where.id = { in: [...score].filter(([, v]) => v.avg >= q.rating!).map(([id]) => id) };
+      if (q.sort === 'rating') {
+        const ids = (await this.prisma.tourismService.findMany({ where, select: { id: true }, take: 2000 })).map((r) => r.id);
+        ids.sort((a, b) => (score.get(b)?.avg ?? 0) - (score.get(a)?.avg ?? 0) || (score.get(b)?.count ?? 0) - (score.get(a)?.count ?? 0));
+        const pageIds = ids.slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
+        const rows = await this.prisma.tourismService.findMany({ where: { id: { in: pageIds } }, include: cardInclude });
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        const ordered = pageIds.map((id) => byId.get(id)).filter((r): r is (typeof rows)[number] => !!r);
+        const ratings = await this.ratings(pageIds);
+        return { items: ordered.map((r) => toCard(r, ratings.get(r.id))), page: q.page, pageSize: q.pageSize, total: ids.length };
+      }
+    }
 
     const orderBy: Prisma.TourismServiceOrderByWithRelationInput[] =
       q.sort === 'price_asc'
@@ -100,6 +131,65 @@ export class CatalogService {
     });
     const ratings = await this.ratings(rows.map((r) => r.id));
     return rows.map((r) => toCard(r, ratings.get(r.id)));
+  }
+
+  /**
+   * Ofertas vigentes. Experiencias: publicadas con promo sin vencer. Hospedaje: habitaciones activas
+   * con promo de hoteles activos, una tarjeta por hotel con su mayor descuento.
+   */
+  async offers(q: z.output<typeof offersQuerySchema>, now = new Date()) {
+    const destination = q.destination ? { slug: q.destination } : undefined;
+    const mod = modulosActivos();
+    const [services, rooms] = await Promise.all([
+      q.tipo === 'hospedaje' || !mod.experiencias
+        ? Promise.resolve([])
+        : this.prisma.tourismService.findMany({
+            where: { ...publicServiceWhere, promoPercent: { not: null }, promoEndsAt: { gt: now }, ...(destination ? { destination } : {}) },
+            orderBy: [{ promoPercent: 'desc' }, { promoEndsAt: 'asc' }],
+            take: 24,
+            include: cardInclude,
+          }),
+      q.tipo === 'experiencias' || !mod.hospedaje
+        ? Promise.resolve([])
+        : this.prisma.lodgingRoom.findMany({
+            where: {
+              isActive: true, promoPercent: { not: null }, promoEndsAt: { gt: now },
+              business: { status: 'ACTIVE', rntNumber: { not: null }, rntVerifiedAt: { not: null }, category: { supportsLodging: true }, ...(destination ? { destination } : {}) },
+            },
+            orderBy: [{ promoPercent: 'desc' }, { basePriceCop: 'asc' }],
+            take: 60,
+            select: {
+              id: true, name: true, maxGuests: true, basePriceCop: true, promoPercent: true, promoEndsAt: true,
+              media: { orderBy: { sortOrder: 'asc' }, take: 1, select: { storageKey: true, alt: true } },
+              business: {
+                select: {
+                  id: true, slug: true, name: true, neighborhood: true, isDemo: true, verifiedAt: true, ratingAvg: true, ratingCount: true,
+                  media: { orderBy: { sortOrder: 'asc' }, take: 1, select: { storageKey: true, alt: true } },
+                  category: { select: { slug: true, name: true, icon: true } },
+                  destination: { select: { slug: true, name: true, department: true } },
+                },
+              },
+            },
+          }),
+    ]);
+    const ratings = await this.ratings(services.map((s) => s.id));
+    const seen = new Set<string>();
+    const lodging = [];
+    for (const r of rooms) {
+      if (seen.has(r.business.id)) continue;
+      seen.add(r.business.id);
+      const percent = activePromoPercent(r, now);
+      const { verifiedAt, ratingAvg, ratingCount, media, ...business } = r.business;
+      // Portada: la foto de la habitación en oferta; si no tiene, la del hotel.
+      const foto = r.media[0] ?? media[0];
+      lodging.push({
+        business: { ...business, verified: !!verifiedAt, rating: { avg: ratingAvg ? Number(ratingAvg) : 0, count: ratingCount } },
+        room: { id: r.id, name: r.name, maxGuests: r.maxGuests },
+        cover: foto ? { url: mediaUrl(foto.storageKey), alt: foto.alt } : null,
+        promo: { percent, endsAt: r.promoEndsAt!.toISOString(), listPriceCop: r.basePriceCop, priceFromCop: discounted(r.basePriceCop, percent) },
+      });
+    }
+    return { experiences: services.map((s) => toCard(s, ratings.get(s.id))), lodging: lodging.slice(0, 12) };
   }
 
   async bySlug(slug: string) {

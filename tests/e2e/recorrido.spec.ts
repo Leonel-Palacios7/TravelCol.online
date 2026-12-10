@@ -26,10 +26,13 @@ test.describe.serial('Recorrido completo turista → proveedor → administraci�
     await page.goto('/registro');
     await page.getByLabel('Nombre completo').fill('Turista E2E');
     await page.getByLabel('Correo electrónico').fill(email);
+    await page.getByLabel('Celular').fill('3105551234');
     await page.getByLabel('Contraseña').fill(password);
     await page.getByLabel(/Acepto los/).check();
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
-    await page.waitForURL(/\/cuenta/);
+    // Tras registrarse se llega al inicio; la cuenta recuerda verificar el correo.
+    await page.waitForURL((u) => u.pathname === '/');
+    await page.goto('/cuenta');
     await expect(page.getByText(/Verifica tu correo/)).toBeVisible();
 
     const [mail] = await dbQuery<{ payload: { link: string } }>(

@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import type {
-  availabilityCreateSchema,
-  availabilityUpdateSchema,
-  ProviderServiceRowDto,
-  serviceUpsertSchema,
+import {
+  promoEndInstant,
+  type availabilityCreateSchema,
+  type availabilityUpdateSchema,
+  type ProviderServiceRowDto,
+  type promoSetSchema,
+  type serviceUpsertSchema,
 } from '@travelcol/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -16,6 +18,7 @@ import { validateUpload } from '../storage/file-validation';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProviderAccessService } from '../providers/provider-access.service';
 import { detailInclude, toMedia } from './catalog.mapper';
+import { sanitizeImage } from '../storage/image-sanitizer';
 
 type Upsert = z.output<typeof serviceUpsertSchema>;
 
@@ -106,6 +109,7 @@ export class ProviderServicesService {
       cancellationPolicy: s.cancellationPolicy,
       minAge: s.minAge,
       media: s.media.map(toMedia),
+      promo: s.promoPercent && s.promoEndsAt ? { percent: s.promoPercent, endsAt: s.promoEndsAt.toISOString(), active: s.promoEndsAt > new Date() } : null,
     };
   }
 
@@ -146,6 +150,15 @@ export class ProviderServicesService {
     return { id, status: 'IN_REVIEW' };
   }
 
+  async setPromo(userId: string, id: string, input: z.output<typeof promoSetSchema> | null) {
+    const { service } = await this.access.ownedService(userId, id);
+    if (service.status === 'ARCHIVED') throw new ConflictException('El servicio está archivado');
+    const data = input ? { promoPercent: input.percent, promoEndsAt: promoEndInstant(input.endsOn) } : { promoPercent: null, promoEndsAt: null };
+    await this.prisma.tourismService.update({ where: { id }, data });
+    await this.audit.log({ actorId: userId, action: input ? 'SERVICE_PROMO_SET' : 'SERVICE_PROMO_CLEARED', entityType: 'TourismService', entityId: id, metadata: input ? { percent: input.percent, endsOn: input.endsOn } : {} });
+    return { id, promoPercent: data.promoPercent, promoEndsAt: data.promoEndsAt?.toISOString() ?? null };
+  }
+
   async archive(userId: string, id: string) {
     await this.access.ownedService(userId, id);
     await this.prisma.tourismService.update({ where: { id }, data: { status: 'ARCHIVED' } });
@@ -159,14 +172,16 @@ export class ProviderServicesService {
     if (count >= MAX_MEDIA) throw new BadRequestException(`Máximo ${MAX_MEDIA} fotografías por servicio`);
     const type = validateUpload(file, 'image');
     const key = `public/services/${id}/${randomUUID()}.${type.ext}`;
-    await this.storage.put(key, file!.buffer);
+    // Re-codifica la foto: quita EXIF (ubicación GPS del proveedor) y descarta archivos corruptos.
+    const clean = await sanitizeImage(file!.buffer, type.mime);
+    await this.storage.put(key, clean);
     const media = await this.prisma.serviceMedia.create({
       data: {
         serviceId: id,
         storageKey: key,
         alt: (alt ?? '').trim().slice(0, 200) || 'Fotografía del servicio',
         mimeType: type.mime,
-        sizeBytes: file!.size,
+        sizeBytes: clean.length,
         sortOrder: count,
         credit: 'Fotografía aportada por el proveedor',
       },

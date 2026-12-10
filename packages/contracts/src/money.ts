@@ -27,3 +27,16 @@ const copFormatter = new Intl.NumberFormat('es-CO', {
 export function formatCOP(pesos: number): string {
   return copFormatter.format(pesos);
 }
+
+/**
+ * Pesos → centavos de dólar para PayPal, redondeando hacia arriba (nunca se cobra de menos).
+ * `copPerUsd` es la tasa configurada (TRM + margen cambiario).
+ */
+export function copToUsdCents(pesos: number, copPerUsd: number): number {
+  if (!Number.isSafeInteger(pesos) || pesos <= 0) throw new Error('Importe inválido');
+  if (!(copPerUsd > 0)) throw new Error('Tasa inválida');
+  return Math.ceil((pesos * 100) / copPerUsd);
+}
+
+/** "12.34" a partir de centavos (formato que exige PayPal). */
+export const usdCentsToString = (cents: number) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;

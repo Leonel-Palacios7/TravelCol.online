@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
 import { TornEdge } from './TornEdge';
+import { DecorTopografico } from './DecorTopografico';
 
-/** Encabezado de página con banda selva y borde rasgado. */
+/** Encabezado de página en durazno pastel con curvas de nivel sobrias y borde rasgado. */
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
-    <section className="relative overflow-hidden bg-selva-800 pt-10 pb-14 text-white">
-      <svg aria-hidden viewBox="0 0 400 200" className="absolute -right-10 bottom-0 h-48 w-96 opacity-25">
-        <path d="M0 200 L90 80 L150 140 L220 50 L300 130 L340 100 L400 200Z" fill="#ffd866" />
-      </svg>
-      <div className="container-tc relative">
-        {eyebrow && <p className="script text-3xl text-sol-400">{eyebrow}</p>}
-        <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{title}</h1>
-        {children && <div className="mt-3 max-w-2xl text-white/80">{children}</div>}
+    <section className="relative overflow-hidden bg-gradient-to-br from-naranja-100 via-naranja-50 to-miel-100 pt-12 pb-16 text-tinta">
+      <span aria-hidden className="absolute -top-16 -right-10 h-56 w-56 rounded-full bg-anil-100/70 blur-2xl" />
+      <span aria-hidden className="absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-selva-100 blur-2xl" />
+      <DecorTopografico className="pointer-events-none absolute right-0 bottom-0 hidden h-56 w-[28rem] sm:block lg:right-10" />
+      <div className="entrada container-tc relative">
+        {eyebrow && <p className="script text-3xl text-naranja-700">{eyebrow}</p>}
+        <h1 className="mt-1 text-3xl font-bold text-selva-900 sm:text-4xl lg:text-5xl">{title}</h1>
+        {children && <div className="mt-3 max-w-2xl text-pizarra">{children}</div>}
       </div>
-      <TornEdge position="bottom" color="#fbf7f0" />
+      <TornEdge position="bottom" color="#fffaf5" />
     </section>
   );
 }

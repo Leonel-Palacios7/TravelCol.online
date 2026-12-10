@@ -1,11 +1,14 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { IdiomaInterceptor } from './common/i18n-en';
+import { ModuloGuard } from './common/modulos';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { env } from './config/env';
 import { CommonModule } from './common/common.module';
+import { RateLimitModule } from './common/rate-limit.module';
 import { CsrfGuard, RolesGuard, SessionGuard } from './common/guards';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
@@ -20,8 +23,12 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { UsersModule } from './modules/users/users.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { SupportModule } from './modules/support/support.module';
+import { EventsModule } from './modules/events/events.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { BusinessesModule } from './modules/businesses/businesses.module';
+import { PayoutsModule } from './modules/payouts/payouts.module';
+import { DashboardsModule } from './modules/dashboards/dashboards.module';
 
 @Module({
   imports: [
@@ -41,7 +48,8 @@ import { JobsModule } from './modules/jobs/jobs.module';
         transport: env().NODE_ENV === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
       },
     }),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: env().THROTTLE_TTL_MS, limit: env().THROTTLE_LIMIT }]),
+    // Límite de peticiones; compartido entre instancias vía Valkey/Redis cuando REDIS_URL existe.
+    RateLimitModule,
     CommonModule,
     NotificationsModule,
     StorageModule,
@@ -51,15 +59,21 @@ import { JobsModule } from './modules/jobs/jobs.module';
     BookingsModule,
     // ProvidersModule antes que CatalogModule: /providers/me debe registrarse antes de /providers/:slug.
     ProvidersModule,
+    PayoutsModule,
     CatalogModule,
     PaymentsModule,
     UsersModule,
     AdminModule,
+    BusinessesModule,
+    DashboardsModule,
     SupportModule,
+    EventsModule,
     HealthModule,
     JobsModule,
   ],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: IdiomaInterceptor },
+    { provide: APP_GUARD, useClass: ModuloGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

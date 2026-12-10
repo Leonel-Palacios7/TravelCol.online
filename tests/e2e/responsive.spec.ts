@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Diseño responsivo (móvil)', () => {
-  for (const path of ['/', '/experiencias', '/experiencias/demo-caminata-salto-de-los-micos', '/ingresar', '/registro', '/contacto']) {
+  for (const path of ['/', '/experiencias', '/experiencias/demo-caminata-salto-de-los-micos', '/ingresar', '/registro', '/contacto', '/negocios', '/destinos/villeta', '/ofertas', '/legal', '/para-negocios', '/preguntas-frecuentes']) {
     test(`${path} no tiene desplazamiento horizontal`, async ({ page }) => {
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

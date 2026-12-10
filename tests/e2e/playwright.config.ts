@@ -24,6 +24,12 @@ export const E2E_ENV = {
   // de bloqueo por intentos fallidos sigue activo y se prueba en integración.
   THROTTLE_LIMIT: '1000',
   AUTH_THROTTLE_LIMIT: '60',
+  // Las cuentas demo de personal no tienen segundo factor; la exigencia se prueba en integración.
+  MFA_REQUIRED_FOR_STAFF: 'false',
+  // Sin dependencia de un servicio externo en las pruebas (se prueba aparte con fetch simulado).
+  PWNED_PASSWORDS_CHECK: 'false',
+  // Servicios del municipio en los mapas: puntos de prueba en vez de consultar OpenStreetMap.
+  LUGARES_DEMO: '1',
 };
 Object.assign(process.env, E2E_ENV);
 

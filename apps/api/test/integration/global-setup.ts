@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/common/prisma-client.factory';
 
 export const RUN_FILE = path.join(os.tmpdir(), 'travelcol-test-db-url');
 
@@ -15,7 +15,7 @@ export default async function globalSetup() {
   const server = process.env.TEST_DATABASE_SERVER_URL ?? 'postgresql://travelcol:travelcol_dev@localhost:5432/postgres';
   if (/prod/i.test(server)) throw new Error('Negado: TEST_DATABASE_SERVER_URL parece de producción');
   const dbName = `travelcol_it_${Date.now()}`;
-  const admin = new PrismaClient({ datasources: { db: { url: server } } });
+  const admin = createPrismaClient(server);
   await admin.$executeRawUnsafe(`CREATE DATABASE "${dbName}"`);
   await admin.$disconnect();
   const url = new URL(server);

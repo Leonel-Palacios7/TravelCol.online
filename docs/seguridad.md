@@ -21,7 +21,7 @@
 | V15 Codificación y arquitectura segura | Sin `eval`; dependencias fijadas en `pnpm-lock.yaml` | CI |
 | V2 Validación y lógica de negocio | Precio, comisión y total calculados solo en el servidor; inventario con `UPDATE` condicional y CHECK; confirmación de pago solo por webhook firmado (nunca por la URL de retorno); máquinas de estado que no retroceden; libro contable de solo inserción por trigger | integración de reservas y pagos |
 | V5 Manejo de archivos | Tipo real por firma binaria (no por extensión ni `Content-Type`); máximo 5 MB fotos y 10 MB documentos; PDF con JavaScript o acciones rechazado; nombres aleatorios; `Content-Disposition` y `nosniff` | integración de archivos |
-| V4 API y servicios web | Limitador global (120 por minuto por IP) y estricto en autenticación (10 por minuto); tamaño de cuerpo limitado; errores sin trazas en producción; Swagger desactivado en producción | `env.ts`, verificación Docker |
+| V4 API y servicios web | Limitador global (120 por minuto por IP) y estricto en autenticación (10 por minuto), compartido entre réplicas vía Valkey (`REDIS_URL`, obligatoria en producción); tamaño de cuerpo limitado; errores sin trazas en producción; Swagger desactivado en producción | `env.ts`, verificación Docker |
 | V13 Configuración | Variables validadas al iniciar (la API no arranca sin llaves Wompi ni sal); cabeceras con Helmet en la API y CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` en la web; contenedores sin root | E2E «cabeceras de seguridad», verificación Docker |
 
 ## Pagos (resumen)
@@ -33,16 +33,45 @@
 
 Detalle en [pagos-wompi.md](pagos-wompi.md) y [flujo-reservas-y-pagos.md](flujo-reservas-y-pagos.md).
 
+## Autenticación reforzada (diciembre de 2026)
+
+- **Verificación en dos pasos (TOTP, RFC 6238)** para cualquier usuario desde *Mi cuenta → Seguridad*, y **obligatoria para ADMIN y SUPPORT**: sin ella la API responde 403 `MFA_ENROLLMENT_REQUIRED` en todo el panel y la web los lleva a activarla. El personal no puede desactivarla.
+- El ingreso con segundo factor es en dos pasos: la contraseña correcta no abre sesión, solo crea un desafío de 5 minutos en una cookie `HttpOnly`, `SameSite=Strict`, limitada a `/api/v1/auth/mfa`.
+- El secreto TOTP se guarda cifrado con AES-256-GCM (`MFA_ENCRYPTION_KEY`); un código aceptado no se puede reutilizar; 5 códigos fallidos bloquean la cuenta 15 minutos, igual que la contraseña.
+- 10 códigos de recuperación de un solo uso, guardados como SHA-256 y mostrados una sola vez. Activar el factor cierra las demás sesiones.
+- **Contraseñas filtradas**: registro y restablecimiento consultan Have I Been Pwned con k-anonimato (solo los 5 primeros caracteres del SHA-1, con relleno).
+- Pendiente: llaves de acceso (*passkeys*, WebAuthn) como alternativa sin contraseña.
+
+## Navegador y archivos (diciembre de 2026)
+
+- **CSP estricta con nonce por petición** (`apps/web/src/proxy.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, sin `'unsafe-inline'` para scripts. Next.js aplica el nonce a sus propios scripts; por eso todas las páginas se renderizan por petición (`connection()` en el layout raíz). Los estilos conservan `'unsafe-inline'` porque React escribe atributos `style`. Las pruebas E2E verifican que el nonce cambia en cada petición, que todos los scripts lo llevan y que no hay violaciones en la consola.
+- Cabeceras adicionales: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy` más restrictiva y HSTS de 2 años con `preload`.
+- **Fotos re-codificadas con `sharp`** (`apps/api/src/modules/storage/image-sanitizer.ts`): se eliminan EXIF, XMP e IPTC (incluida la ubicación GPS), se aplica la orientación, se limita a 2560 px y se rechazan imágenes corruptas o "bombas" de descompresión. Aplica a las fotos de servicios y a los documentos de proveedor en JPG/PNG.
+
+## Cadena de suministro y CI
+
+Controles automáticos que corren en cada PR (y algunos cada semana aunque no haya cambios):
+
+| Control | Herramienta | Dónde | Qué detiene |
+|---|---|---|---|
+| Análisis estático (SAST) de TypeScript y de los workflows | CodeQL, consultas `security-extended` | `seguridad.yml` | Alertas en *Code scanning* |
+| Secretos filtrados en todo el historial | gitleaks | `seguridad.yml` | Falla el PR |
+| Dependencias nuevas con vulnerabilidades altas o licencias GPL/AGPL/SSPL | Dependency Review | `seguridad.yml` | Falla el PR |
+| Vulnerabilidades altas o críticas en dependencias de producción | `pnpm audit --prod --audit-level high` | `ci.yml` | Falla el PR |
+| Inventario de componentes de cada imagen (SBOM CycloneDX) | Syft | `ci.yml` | Se guarda como artefacto |
+| Vulnerabilidades críticas con parche en las imágenes Docker | Grype | `ci.yml` | Falla el PR y publica SARIF |
+| Prácticas del repositorio (ramas protegidas, permisos, acciones fijadas) | OpenSSF Scorecard | `scorecard.yml` | Alertas en *Code scanning* |
+| Actualizaciones | Dependabot (npm semanal, acciones y Docker mensual) | `dependabot.yml` | PRs automáticos |
+
+Reglas de los workflows: todas las acciones están fijadas por SHA de commit (con la versión en comentario, que Dependabot mantiene), permisos mínimos por job (`contents: read` por defecto) y `persist-credentials: false` en los checkouts.
+
+Parches de dependencias transitivas vigentes (`overrides` en `pnpm-workspace.yaml`): multer, js-yaml, deepmerge-ts, cross-spawn (vía argon2 → cross-env) y effect (vía prisma). Se retiran cuando el paquete padre incluya la versión corregida.
+
 ## Pendientes conocidos
 
 | Pendiente | Riesgo | Propuesta |
 |---|---|---|
-| CSP con `'unsafe-inline'` en scripts | Un XSS tendría menos barreras | Nonces por petición en el middleware de Next.js |
-| Limitador en memoria | Con varias réplicas el límite se multiplica | Redis como almacenamiento del limitador |
-| Fotos sin eliminación de metadatos EXIF | Pueden filtrar ubicación GPS del proveedor | Reprocesar con `sharp` al subir (hoy se advierte al usuario) |
-| Sin segundo factor (MFA) para administración | Una contraseña filtrada da acceso total | TOTP obligatorio para ADMIN y SUPPORT |
 | Sin escaneo antivirus de documentos | Un PDF malicioso que pase la validación | ClamAV o servicio equivalente antes de guardar |
-| Auditoría de dependencias solo informativa | Una vulnerabilidad nueva no detiene el CI | Dependabot semanal ya activo y `pnpm audit --prod` sin hallazgos (28-oct-2026, con `overrides` para multer, js-yaml y deepmerge-ts); falta volver bloqueante el paso de auditoría |
 | Sin prueba de penetración | Fallas no cubiertas por las pruebas | Contratar revisión externa antes del lanzamiento |
 | Sin monitoreo ni alertas | Incidentes detectados tarde | Centralizar registros y alertar sobre eventos `INVALID_SIGNATURE`, `MISMATCH` y pagos pendientes antiguos |
 

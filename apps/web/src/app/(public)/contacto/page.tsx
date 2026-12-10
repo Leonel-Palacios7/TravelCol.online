@@ -1,25 +1,50 @@
 import type { Metadata } from 'next';
+import { Mail } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ContactForm } from '@/components/forms/ContactForm';
+import { Foto } from '@/components/ui/Foto';
+import { FOTOS } from '@/lib/fotos';
+import { ConsultarRadicado } from '@/components/forms/ConsultarRadicado';
+import { correoContacto } from '@/lib/empresa';
+import { getSession } from '@/lib/session';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Contacto y PQR', description: 'Radica peticiones, quejas, reclamos o solicitudes sobre tus datos personales.' };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const { tipo } = await searchParams;
+  const correo = correoContacto();
+  const t = (await getT()).contacto;
+  const yo = await getSession().catch(() => null);
+  const prellenado = yo ? { fullName: yo.fullName, email: yo.email, phone: yo.phone ?? '' } : undefined;
   return (
     <>
-      <PageHeader eyebrow="Estamos para ayudarte" title="Contacto y PQR">
-        Recibirás un número de radicado para hacer seguimiento a tu solicitud.
+      <PageHeader eyebrow={t.antetitulo} title={t.titulo}>
+        {t.subtitulo}
       </PageHeader>
       <section className="container-tc grid gap-10 py-10 lg:grid-cols-[1fr_1.3fr]">
-        <div className="relative overflow-hidden rounded-3xl bg-selva-800 p-8 text-white">
-          <p className="script text-3xl text-sol-400">¡Hola!</p>
-          <p className="mt-1 text-2xl font-bold">¿En qué podemos ayudarte hoy?</p>
-          <p className="mt-4 text-white/80">Peticiones, quejas, reclamos, sugerencias y solicitudes de titulares de datos personales (Ley 1581 de 2012).</p>
-          { }
-          <img src="/illustrations/aves.svg" alt="" className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover" />
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-naranja-100 via-naranja-50 to-anil-100 p-8 text-tinta">
+          <p className="script text-3xl text-naranja-700">{t.hola}</p>
+          <p className="mt-1 text-2xl font-bold text-selva-900">{t.ayudar}</p>
+          <p className="mt-4 text-pizarra">{t.intro}</p>
+          <ul className="mt-4 space-y-1.5 text-sm text-tinta">
+            <li>· {t.plazoA} <strong>{t.plazoDias}</strong> {t.plazoB}</li>
+            <li>· {t.copia}</li>
+            <li>· {t.sicA} <a className="underline" href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer">{t.sic}</a>.</li>
+          </ul>
+          <a href={`mailto:${correo}`} className="group mt-5 flex items-center gap-3 rounded-2xl bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-suave">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-naranja-500 text-tinta"><Mail className="h-5 w-5" aria-hidden /></span>
+            <span>
+              <span className="block text-xs text-pizarra">{t.escribenos}</span>
+              <span className="font-semibold text-selva-900 group-hover:text-naranja-700">{correo}</span>
+            </span>
+          </a>
+          <span className="relative mt-8 block aspect-[4/3] w-full overflow-hidden rounded-2xl"><Foto foto={FOTOS.colibri} alt="" sizes="(min-width: 1024px) 40vw, 100vw" /></span>
         </div>
-        <ContactForm initialType={tipo} />
+        <div className="space-y-8">
+          <ContactForm initialType={tipo} correo={correo} prellenado={prellenado} />
+          <ConsultarRadicado correo={correo} />
+        </div>
       </section>
     </>
   );

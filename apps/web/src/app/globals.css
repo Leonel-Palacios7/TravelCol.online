@@ -2,42 +2,69 @@
 
 /*
  * Sistema de diseño TravelCol (ver docs/diseno.md).
- * Inspiración: paneles selva/sol con bordes de papel rasgado, tarjetas ovaladas y acentos
- * caligráficos, combinados con la identidad colombiana (amarillo, azul y rojo de la bandera
- * como acentos discretos; verdes andinos como color principal).
+ * Paleta "atardecer pastel": un naranja cálido como color de marca y acción, acompañado de
+ * pasteles (durazno, menta, mantequilla, lavanda y cielo) y un verde petróleo profundo para
+ * textos y el pie de página. Contrastes verificados (WCAG AA): texto oscuro sobre naranja 6,6:1;
+ * naranja-700 sobre blanco 4,5:1; tinta sobre crema 15:1.
  */
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-script: 'Caveat', 'Segoe Script', cursive;
 
-  --color-selva-950: #052b26;
-  --color-selva-900: #083a33;
-  --color-selva-800: #0b4a41;
-  --color-selva-700: #0e5c51;
-  --color-selva-600: #127065;
-  --color-selva-100: #dcefea;
-  --color-selva-50: #eef7f4;
+  /* Naranja: color principal (botones, enlaces destacados, marca). */
+  --color-naranja-50: #fff6ee;
+  --color-naranja-100: #ffe8d6;
+  --color-naranja-200: #ffd3b0;
+  --color-naranja-300: #ffb987;
+  --color-naranja-400: #f9a05a;
+  --color-naranja-500: #f28c38;
+  --color-naranja-600: #e0762a;
+  --color-naranja-700: #b14d15; /* AA: 4,5:1 sobre crema y naranja-100 */
+  --color-naranja-800: #9a4316;
 
-  --color-sol-500: #f6b40e;
-  --color-sol-400: #ffc533;
-  --color-sol-300: #ffd866;
-  --color-sol-100: #fff3cc;
+  /* Selva: verde petróleo profundo para texto y fondos oscuros; 50/100 son menta pastel. */
+  --color-selva-950: #10302d;
+  --color-selva-900: #17403c;
+  --color-selva-800: #1f514c;
+  --color-selva-700: #2a645e;
+  --color-selva-600: #3a7a72;
+  --color-selva-100: #d4eee3;
+  --color-selva-50: #eaf7f1;
 
-  --color-tierra-600: #c95a22;
-  --color-tierra-500: #e2733a;
-  --color-tierra-100: #fbe6da;
+  /* Mantequilla: amarillo pastel (estrellas, resaltados). */
+  --color-miel-500: #f2b93b;
+  --color-miel-400: #ffd36b;
+  --color-miel-300: #ffe29a;
+  --color-miel-100: #fff6d6;
 
-  --color-crema: #fbf7f0;
-  --color-arena: #f3ebdd;
-  --color-tinta: #13211e;
-  --color-pizarra: #52625e;
+  /* Tierra: alias cálido del naranja para íconos y acentos (compatibilidad). */
+  --color-tierra-600: #c2561a;
+  --color-tierra-500: #e0762a;
+  --color-tierra-100: #ffe8d6;
 
-  --color-bandera-azul: #1f4e9e;
-  --color-bandera-rojo: #c8102e;
+  /* Lavanda: información y distintivos. */
+  --color-anil-700: #48439a;
+  --color-anil-600: #5f59b5;
+  --color-anil-500: #8c86d9;
+  --color-anil-100: #ecebfb;
+
+  /* Cielo pastel. */
+  --color-cielo-100: #e1f0fb;
+  --color-cielo-300: #b5daf4;
+
+  /* Coral: errores y acciones destructivas. */
+  --color-coral-600: #ad4033; /* AA sobre coral-100 */
+  --color-coral-500: #d4604f;
+  --color-coral-100: #fde8e4;
+
+  --color-crema: #fffaf5;
+  --color-arena: #fbf0e4;
+  --color-tinta: #2a1e17;
+  --color-pizarra: #66574d;
 
   --radius-xl2: 1.25rem;
-  --shadow-suave: 0 10px 30px -12px rgb(8 58 51 / 0.25);
-  --shadow-tarjeta: 0 2px 4px rgb(8 58 51 / 0.04), 0 12px 32px -16px rgb(8 58 51 / 0.28);
+  --shadow-suave: 0 14px 34px -14px rgb(194 86 26 / 0.28);
+  --shadow-tarjeta: 0 2px 4px rgb(42 30 23 / 0.04), 0 12px 32px -16px rgb(42 30 23 / 0.22);
 }
 
 @layer base {
@@ -49,10 +76,11 @@
     @apply bg-crema font-sans text-tinta antialiased;
   }
   ::selection {
-    @apply bg-sol-300 text-selva-950;
+    @apply bg-naranja-200 text-tinta;
   }
+
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-sol-500;
+    @apply outline-3 outline-offset-2 outline-naranja-500;
   }
   h1,
   h2,
@@ -62,19 +90,19 @@
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 ease-[var(--ease-viaje)] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
 @utility btn-primary {
-    @apply btn bg-selva-800 text-white hover:bg-selva-700;
+    @apply btn bg-naranja-500 text-tinta shadow-sm hover:bg-naranja-400 hover:shadow-suave active:scale-[0.98];
   }
 
-@utility btn-sol {
-    @apply btn bg-sol-400 text-selva-950 hover:bg-sol-300;
+@utility btn-miel {
+    @apply btn bg-naranja-500 text-tinta shadow-sm hover:bg-naranja-400 hover:shadow-suave active:scale-[0.98];
   }
 
 @utility btn-tierra {
-    @apply btn bg-tierra-500 text-white hover:bg-tierra-600;
+    @apply btn bg-naranja-700 text-white hover:bg-naranja-800;
   }
 
 @utility btn-ghost {
@@ -82,7 +110,15 @@
   }
 
 @utility btn-danger {
-    @apply btn border border-bandera-rojo/30 bg-white text-bandera-rojo hover:bg-bandera-rojo/5;
+    @apply btn border border-coral-600/30 bg-white text-coral-600 hover:bg-coral-600/5;
+  }
+
+@utility chip {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-sm font-medium whitespace-nowrap text-selva-900 transition-all duration-300 ease-[var(--ease-viaje)] hover:-translate-y-0.5 hover:border-naranja-400 hover:bg-naranja-50;
+  }
+
+@utility chip-activo {
+    @apply border-naranja-500 bg-naranja-100 text-tinta shadow-sm;
   }
 
 @utility card {
@@ -90,7 +126,7 @@
   }
 
 @utility input {
-    @apply w-full rounded-xl border border-selva-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta placeholder:text-pizarra/60 focus:border-selva-600 focus:outline-none focus:ring-3 focus:ring-sol-300/60 aria-[invalid=true]:border-bandera-rojo;
+    @apply w-full rounded-xl border border-selva-900/15 bg-white px-3.5 py-2.5 text-sm text-tinta placeholder:text-pizarra/60 focus:border-selva-600 focus:outline-none focus:ring-3 focus:ring-miel-300/60 aria-[invalid=true]:border-coral-600;
   }
 
 @utility label {
@@ -98,7 +134,7 @@
   }
 
 @utility field-error {
-    @apply mt-1 text-xs font-medium text-bandera-rojo;
+    @apply mt-1 text-xs font-medium text-coral-600;
   }
 
 @utility script {
@@ -106,7 +142,7 @@
   }
 
 @utility eyebrow {
-    @apply font-script text-2xl font-bold text-tierra-500;
+    @apply font-script text-2xl font-bold text-naranja-700;
   }
 
 @utility container-tc {
@@ -123,8 +159,8 @@
   }
 }
 
-@utility tricolor {
-    background: linear-gradient(90deg, #f6b40e 0 50%, #1f4e9e 50% 75%, #c8102e 75% 100%);
+@utility franja-atardecer {
+    background: linear-gradient(90deg, var(--color-selva-100), var(--color-miel-300) 30%, var(--color-naranja-400) 60%, var(--color-anil-500));
   }
 
 @media (prefers-reduced-motion: reduce) {
@@ -150,3 +186,914 @@
 .animate-flotar {
   animation: flotar 6s ease-in-out infinite;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Movimiento: aparición al hacer scroll, transiciones entre páginas, héroe y precarga.
+ * Todo se desactiva con prefers-reduced-motion (regla de arriba) y sin JavaScript el contenido
+ * queda visible: .reveal solo se oculta cuando <html> tiene la clase js (ver Splash).
+ * ------------------------------------------------------------------------------------------- */
+:root {
+  --ease-viaje: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s var(--ease-viaje),
+    transform 0.8s var(--ease-viaje);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal[data-reveal='left'] {
+  transform: translateX(-36px);
+}
+.js .reveal[data-reveal='right'] {
+  transform: translateX(36px);
+}
+.js .reveal[data-reveal='zoom'] {
+  transform: scale(0.94);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Transición entre páginas (View Transitions API vía <ViewTransition> de React). */
+::view-transition-old(.pagina) {
+  animation: 0.22s var(--ease-viaje) both salida-pagina;
+}
+::view-transition-new(.pagina) {
+  animation: 0.45s var(--ease-viaje) both entrada-pagina;
+}
+@keyframes salida-pagina {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes entrada-pagina {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Entrada de cada página (respaldo cuando el navegador no tiene View Transitions). */
+.entrada {
+  animation: entrada-pagina 0.5s var(--ease-viaje) both;
+}
+
+/* Héroe: acercamiento lento de la foto ("Ken Burns"). */
+@keyframes acercamiento {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.animate-acercamiento {
+  animation: acercamiento 14s ease-out both;
+}
+
+/* Texto del héroe que aparece por líneas. */
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.animate-subir {
+  animation: subir 0.9s var(--ease-viaje) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Esqueletos de carga con brillo. */
+@keyframes brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+.esqueleto {
+  background: linear-gradient(90deg, var(--color-arena) 25%, #fbf3e6 50%, var(--color-arena) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s linear infinite;
+}
+
+/* Precarga: telón con el logo que se retira solo (aunque falle JavaScript). */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 50% 30%, var(--color-naranja-50), var(--color-naranja-100) 55%, var(--color-naranja-200));
+  animation: splash-salida 0.7s var(--ease-viaje) 2.2s forwards;
+}
+.sin-splash .splash {
+  display: none;
+}
+.splash[data-done='true'] {
+  animation: splash-salida 0.6s var(--ease-viaje) forwards;
+}
+@keyframes splash-salida {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    clip-path: circle(0% at 50% 45%);
+  }
+}
+.splash-sol {
+  animation: splash-sol 1.6s var(--ease-viaje) both;
+}
+@keyframes splash-sol {
+  from {
+    transform: translateY(14px) scale(0.6);
+    opacity: 0;
+  }
+}
+.splash-montana {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: trazo 1.3s var(--ease-viaje) 0.2s forwards;
+}
+@keyframes trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.splash-barra {
+  transform-origin: left;
+  animation: barra 1.9s var(--ease-viaje) forwards;
+}
+@keyframes barra {
+  from {
+    transform: scaleX(0);
+  }
+}
+.splash-texto {
+  animation: subir 0.8s var(--ease-viaje) 0.5s both;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Botón 3D "volver arriba": esfera con brillo especular, canto que se hunde al presionar,
+ * inclinación con el puntero (--rx/--ry desde BackToTop) y anillo cónico con el progreso.
+ * ------------------------------------------------------------------------------------------- */
+.boton-3d-escena {
+  perspective: 600px;
+  transition:
+    opacity 0.5s var(--ease-viaje),
+    transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.boton-3d-escena.is-off {
+  opacity: 0;
+  transform: translateY(40px) scale(0.6);
+  pointer-events: none;
+}
+.boton-3d-escena.is-on {
+  opacity: 1;
+  transform: none;
+}
+.boton-3d-sombra {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 40px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(42 30 23 / 0.35), transparent);
+  filter: blur(2px);
+  transition: scale 0.3s var(--ease-viaje);
+}
+.boton-3d-escena:hover .boton-3d-sombra {
+  scale: 0.8;
+}
+.boton-3d {
+  --rx: 0deg;
+  --ry: 0deg;
+  --progreso: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition:
+    transform 0.25s var(--ease-viaje),
+    translate 0.35s var(--ease-viaje);
+  cursor: pointer;
+}
+.boton-3d:hover {
+  translate: 0 -4px;
+}
+.boton-3d:focus-visible {
+  outline: 3px solid #ffd36b;
+  outline-offset: 4px;
+}
+/* Anillo de progreso: marco cónico detrás de la cara (forma de baldosa redondeada). */
+.boton-3d-anillo {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: conic-gradient(from -90deg, var(--color-naranja-500) 0turn, var(--color-naranja-400) calc(var(--progreso) * 1turn), rgb(255 255 255 / 0.9) 0);
+  box-shadow: 0 8px 20px -10px rgb(20 40 35 / 0.45);
+}
+/* Cara: verde selva, canto inferior corto (relieve leve, menos 3D que la esfera anterior). */
+.boton-3d-cara {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  color: var(--color-naranja-300, #ffb878);
+  background: linear-gradient(165deg, var(--color-selva-700), var(--color-selva-900));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 3px 0 rgb(10 30 26 / 0.9),
+    0 6px 12px rgb(20 40 35 / 0.25);
+  transform: translateZ(6px);
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    color 0.2s ease;
+}
+.boton-3d:hover .boton-3d-cara {
+  color: #fff;
+}
+.boton-3d:active .boton-3d-cara {
+  transform: translateZ(3px) translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 0 rgb(10 30 26 / 0.9),
+    0 3px 6px rgb(20 40 35 / 0.25);
+}
+.boton-3d-flecha {
+  animation: flecha-flota 1.8s ease-in-out infinite;
+}
+.boton-3d.despega .boton-3d-flecha {
+  animation: flecha-despega 0.7s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes flecha-flota {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes flecha-despega {
+  40% {
+    transform: translateY(4px) scaleY(0.85);
+  }
+  100% {
+    transform: translateY(-46px);
+    opacity: 0;
+  }
+}
+/* Porcentaje leído: aparece como etiqueta al pasar el mouse. */
+.boton-3d-texto {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  translate: 6px -50%;
+  border-radius: 9999px;
+  background: #2a1e17;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    translate 0.25s var(--ease-viaje);
+  pointer-events: none;
+}
+.boton-3d:hover .boton-3d-texto,
+.boton-3d:focus-visible .boton-3d-texto {
+  opacity: 1;
+  translate: 0 -50%;
+}
+
+/* Fotos del acceso: fundido cruzado en bucle de 18 s (3 fotos × 6 s). */
+.auth-fundido {
+  opacity: 0;
+  animation: auth-fundido 18s infinite;
+}
+.auth-fundido:first-child {
+  opacity: 1;
+}
+@keyframes auth-fundido {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  40%,
+  93% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Mapa de comercios (Leaflet) ---------- */
+.pin-negocio span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, var(--color-naranja-400, #f6a45f), var(--color-naranja-600, #d9701c));
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgb(20 40 30 / 0.35);
+  transition: transform 0.25s var(--ease-viaje, ease);
+}
+.pin-negocio:hover span,
+.pin-negocio:focus span {
+  transform: rotate(-45deg) scale(1.18);
+}
+.pin-popup {
+  font-family: inherit;
+  min-width: 160px;
+}
+.pin-popup p {
+  margin: 0.15rem 0 !important;
+  font-size: 0.75rem;
+  color: var(--color-pizarra);
+}
+.pin-popup .pin-popup-cat {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-naranja-700);
+}
+.pin-popup a {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-selva-900);
+}
+.pin-popup .pin-popup-cal {
+  color: var(--color-miel-600, #b7791f);
+  font-weight: 600;
+}
+
+/* Pines de sitios turísticos: mismo dibujo que los de negocios, color según el tipo de sitio. */
+.pin-sitio span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgb(20 40 30 / 0.35);
+  transition: transform 0.25s var(--ease-viaje, ease);
+  background: var(--pin, var(--color-naranja-500));
+}
+.pin-sitio:hover span,
+.pin-sitio:focus span { transform: rotate(-45deg) scale(1.18); }
+.pin-sitio--agua { --pin: var(--color-sky-500, #0ea5e9); }
+.pin-sitio--naturaleza { --pin: var(--color-selva-600); }
+.pin-sitio--historia { --pin: var(--color-miel-500); }
+.pin-sitio--aventura { --pin: var(--color-coral-500); }
+.pin-sitio--cultura { --pin: var(--color-anil-500); }
+.pin-sitio--mirador { --pin: var(--color-naranja-500); }
+.pin-popup strong { display: block; margin: 0.1rem 0; color: var(--color-selva-900); font-size: 0.85rem; }
+.pin-popup .pin-popup-fuente { font-size: 0.65rem; opacity: 0.75; }
+/* Punto azul "estás aquí" con un pulso suave (sin pulso si se piden menos animaciones). */
+.pin-yo span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 0 rgb(37 99 235 / 0.5);
+  animation: pulso-yo 1.8s ease-out infinite;
+}
+@keyframes pulso-yo {
+  to { box-shadow: 0 0 0 14px rgb(37 99 235 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-yo span { animation: none; }
+}
+
+/* ---------- Logotipo de la barra de navegación ----------
+ * Entrada breve al cargar (montañas se levantan, sale el sol, el río se dibuja) y microinteracción
+ * al pasar el cursor o enfocar: el sol sube con un halo, el río fluye y «Col» se subraya.
+ * Solo transform/opacity/clip-path para no provocar recálculos de diseño. */
+.logo-tc .logo-sol,
+.logo-tc .logo-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--ease-viaje), opacity 0.5s var(--ease-viaje);
+}
+.logo-tc .logo-sol {
+  animation: logo-sol-sale 0.9s var(--ease-viaje) 0.15s backwards;
+}
+.logo-tc .logo-halo {
+  opacity: 0;
+}
+.logo-tc .logo-montana {
+  animation: logo-montana-sube 0.7s var(--ease-viaje) backwards;
+}
+.logo-tc .logo-rio {
+  stroke-dasharray: 40;
+  animation: logo-rio-dibuja 0.9s var(--ease-viaje) 0.35s backwards;
+}
+.logo-tc .logo-col::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease-viaje);
+}
+.logo-tc .logo-dominio {
+  display: inline-block;
+  transition: transform 0.45s var(--ease-viaje), opacity 0.45s var(--ease-viaje);
+}
+.logo-tc:hover .logo-sol,
+.logo-tc:focus-visible .logo-sol {
+  transform: translateY(-2.5px) scale(1.06);
+}
+.logo-tc:hover .logo-halo,
+.logo-tc:focus-visible .logo-halo {
+  opacity: 0.35;
+  transform: translateY(-2.5px) scale(1.7);
+}
+.logo-tc:hover .logo-rio,
+.logo-tc:focus-visible .logo-rio {
+  stroke-dasharray: 6 4;
+  animation: logo-rio-fluye 1.1s linear infinite;
+}
+.logo-tc:hover .logo-col::after,
+.logo-tc:focus-visible .logo-col::after {
+  transform: scaleX(1);
+}
+.logo-tc:hover .logo-dominio,
+.logo-tc:focus-visible .logo-dominio {
+  transform: translateX(2px);
+}
+.logo-tc:focus-visible {
+  outline: 2px solid var(--color-naranja-500);
+  outline-offset: 4px;
+}
+@keyframes logo-sol-sale {
+  from {
+    transform: translateY(9px) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes logo-montana-sube {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes logo-rio-dibuja {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes logo-rio-fluye {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-tc *,
+  .logo-tc *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Insignia y tarjeta del plan Premium: selva profundo con brillo naranja que recorre el borde. */
+.insignia-premium {
+  background: linear-gradient(120deg, var(--color-selva-900), var(--color-selva-700) 55%, var(--color-naranja-700));
+}
+.plan-premium {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--color-selva-900), var(--color-selva-950, #0e2a27));
+}
+.plan-premium::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--giro, 0deg), var(--color-naranja-400), var(--color-miel-300), var(--color-anil-500), var(--color-naranja-400));
+  animation: plan-giro 6s linear infinite;
+}
+.plan-premium::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+}
+@property --giro {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes plan-giro {
+  to {
+    --giro: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-premium::before {
+    animation: none;
+  }
+}
+
+/* Carrusel horizontal de categorías: barra fina con el naranja de la marca. */
+.carrusel-categorias {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-naranja-300) transparent;
+}
+
+/* ---------- Ingresar / Crear cuenta ---------- */
+/* Fondo «aurora»: orbes de la paleta que se desplazan lentamente detrás del formulario. */
+.auth-aurora {
+  background: linear-gradient(160deg, var(--color-crema), #fff 45%, var(--color-naranja-50));
+}
+.auth-orbe {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: auth-orbe 22s ease-in-out infinite alternate;
+}
+.auth-orbe-1 {
+  top: -6rem;
+  left: -6rem;
+  height: 20rem;
+  width: 20rem;
+  background: var(--color-naranja-200);
+}
+.auth-orbe-2 {
+  right: -5rem;
+  bottom: 4rem;
+  height: 18rem;
+  width: 18rem;
+  background: var(--color-anil-100);
+  animation-duration: 26s;
+  animation-delay: -6s;
+}
+.auth-orbe-3 {
+  top: 40%;
+  left: 30%;
+  height: 14rem;
+  width: 14rem;
+  background: var(--color-miel-300);
+  opacity: 0.35;
+  animation-duration: 30s;
+  animation-delay: -12s;
+}
+@keyframes auth-orbe {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(3rem, 2rem) scale(1.15);
+  }
+  100% {
+    transform: translate(-2rem, 3rem) scale(0.95);
+  }
+}
+/* La tarjeta entra con un leve zoom y gana brillo al enfocar cualquier campo. */
+.auth-tarjeta {
+  animation: auth-tarjeta 0.8s var(--ease-viaje) both;
+  transition: box-shadow 0.4s var(--ease-viaje), transform 0.4s var(--ease-viaje);
+}
+.auth-tarjeta:focus-within {
+  box-shadow: 0 30px 60px -25px rgb(242 140 56 / 0.45), 0 0 0 1px var(--color-naranja-200);
+}
+@keyframes auth-tarjeta {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+/* Insignias que flotan sobre la foto. */
+.auth-flotante {
+  animation: auth-flotar 6s ease-in-out infinite;
+}
+@keyframes auth-flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+/* Barra de progreso de cada foto (ciclo de 18 s, 6 s por foto). */
+.auth-progreso > span {
+  transform: scaleX(0);
+  animation: auth-progreso 18s linear infinite;
+}
+@keyframes auth-progreso {
+  0% {
+    transform: scaleX(0);
+  }
+  33.3% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  33.4%,
+  100% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-orbe,
+  .auth-tarjeta,
+  .auth-flotante,
+  .auth-progreso > span {
+    animation: none !important;
+  }
+}
+
+/* Insignia de oferta: coral → naranja con un brillo que la recorre cada pocos segundos. */
+.insignia-oferta {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--color-coral-600), var(--color-naranja-800));
+}
+.insignia-oferta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: oferta-brillo 3.5s ease-in-out infinite;
+}
+@keyframes oferta-brillo {
+  60%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insignia-oferta::after {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Barra de desplazamiento
+   Colores de la marca: riel crema y barra selva que se vuelve naranja al pasar el mouse. */
+/* Firefox usa scrollbar-color; Chrome/Edge/Safari usan ::-webkit-scrollbar (si se fija
+   scrollbar-color, Chromium ignora el estilo webkit, por eso va solo donde no lo hay). */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-color: var(--color-selva-700) var(--color-crema); }
+}
+::-webkit-scrollbar { width: 12px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-crema); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-selva-700), var(--color-selva-900));
+  border: 3px solid var(--color-crema);
+  border-radius: 999px;
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-naranja-500); }
+::-webkit-scrollbar-thumb:active { background: #d9741f; }
+::-webkit-scrollbar-corner { background: var(--color-crema); }
+/* Listas y paneles internos con desplazamiento: barra más delgada y discreta. */
+main *::-webkit-scrollbar, aside *::-webkit-scrollbar, dialog *::-webkit-scrollbar { width: 8px; height: 6px; }
+main *::-webkit-scrollbar-track, aside *::-webkit-scrollbar-track, dialog *::-webkit-scrollbar-track { background: transparent; }
+main *::-webkit-scrollbar-thumb, aside *::-webkit-scrollbar-thumb, dialog *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-selva-700) 45%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, dialog *::-webkit-scrollbar-thumb:hover { background-color: var(--color-naranja-500); }
+
+/* ---------------------------------------------------------------------------------------------
+ * Modo oscuro. <html data-theme="dark"> lo pone el script inicial (preferencia guardada o la del
+ * sistema). Se cambian solo los fondos claros y los textos oscuros: las fotos, sus degradados
+ * oscuros y los botones naranja quedan iguales. CSS sin capa: gana a las utilidades de Tailwind.
+ * ------------------------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --oscuro-fondo: #121a19;
+  --oscuro-fondo-2: #172120;
+  --oscuro-superficie: #1d2827;
+  --oscuro-superficie-2: #243231;
+  --oscuro-texto: #f1ebe4;
+  --oscuro-texto-suave: #b9ada3;
+  --oscuro-titulo: #e6f3ee;
+  --oscuro-acento: #ffb27a;
+  --borde-crema: #121a19;
+  --borde-arena: #172120;
+  --borde-selva50: #172120;
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-suave: 0 14px 34px -14px rgb(0 0 0 / 0.6);
+}
+[data-theme='dark'] body,
+[data-theme='dark'] .bg-crema { background-color: var(--oscuro-fondo); color: var(--oscuro-texto); }
+[data-theme='dark'] :is(.bg-arena, .bg-selva-50, .bg-naranja-50, .bg-miel-100, .bg-cielo-100) { background-color: var(--oscuro-fondo-2); }
+[data-theme='dark'] :is(.bg-white, .card, .chip, .input, .btn-ghost, .btn-danger) { background-color: var(--oscuro-superficie); }
+[data-theme='dark'] :is(.bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) { background-color: rgb(29 40 39 / 0.9); }
+[data-theme='dark'] :is(.bg-selva-100, .bg-naranja-100, .bg-naranja-200, .bg-anil-100, .bg-coral-100, .bg-tierra-100) { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] .bg-coral-100 { background-color: #3a1f1b; }
+[data-theme='dark'] .bg-anil-100 { background-color: #26254a; }
+[data-theme='dark'] :is(.hover\:bg-naranja-50:hover, .hover\:bg-selva-50:hover, .hover\:bg-white:hover, .hover\:bg-naranja-100:hover, .hover\:bg-anil-100:hover) { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] .chip-activo { background-color: #4a2d17; border-color: var(--color-naranja-500); }
+
+/* Degradados claros (encabezados, tarjetas destacadas). */
+[data-theme='dark'] :is(.from-naranja-50, .from-naranja-100, .from-miel-100, .from-miel-300, .from-anil-100, .from-selva-50, .from-selva-100, .from-cielo-100, .from-crema) { --tw-gradient-from: var(--oscuro-fondo-2); }
+[data-theme='dark'] :is(.via-naranja-50, .via-naranja-100, .via-cielo-100, .via-crema, .via-white) { --tw-gradient-via: #1f2a26; }
+[data-theme='dark'] :is(.to-coral-100, .to-naranja-50, .to-naranja-100, .to-miel-100, .to-anil-100, .to-selva-50, .to-cielo-100, .to-crema, .to-white) { --tw-gradient-to: #22263a; }
+
+/* Textos. */
+[data-theme='dark'] :is(.text-tinta, .text-selva-950, .text-selva-900, .text-selva-800) { color: var(--oscuro-titulo); }
+[data-theme='dark'] :is(.text-selva-700, .text-selva-600) { color: #a6d6c8; }
+[data-theme='dark'] .text-pizarra { color: var(--oscuro-texto-suave); }
+[data-theme='dark'] :is(.text-naranja-700, .text-naranja-800, .text-naranja-600, .text-tierra-600, .text-tierra-500, .eyebrow) { color: var(--oscuro-acento); }
+[data-theme='dark'] :is(.text-anil-700, .text-anil-600) { color: #bdb8f4; }
+[data-theme='dark'] .text-coral-600 { color: #ff9d8f; }
+[data-theme='dark'] :is(.hover\:text-naranja-700:hover, .hover\:text-selva-900:hover, .group:hover .group-hover\:text-naranja-700) { color: var(--oscuro-acento); }
+[data-theme='dark'] .placeholder\:text-pizarra\/60::placeholder,
+[data-theme='dark'] .input::placeholder { color: rgb(185 173 163 / 0.6); }
+
+/* Bordes y anillos que eran oscuros translúcidos. */
+[data-theme='dark'] :is(.input, .chip, .btn-ghost) { border-color: rgb(241 235 228 / 0.16); }
+[data-theme='dark'] :is(.border-selva-900\/5, .border-selva-900\/8, .border-selva-900\/10, .border-selva-900\/15, .border-selva-900\/20, .border-selva-800\/20) { border-color: rgb(241 235 228 / 0.12); }
+[data-theme='dark'] :is(.ring-selva-900\/5, .ring-selva-900\/10) { --tw-ring-color: rgb(241 235 228 / 0.1); }
+[data-theme='dark'] .table-tc :is(th, td) { border-color: rgb(241 235 228 / 0.1); }
+
+/* Sobre naranja y amarillo el texto sigue oscuro (contraste AA). */
+[data-theme='dark'] :is(.btn-primary, .btn-miel, .bg-naranja-400, .bg-naranja-500, .bg-miel-400, .bg-miel-500, .bg-miel-300),
+[data-theme='dark'] :is(.btn-primary, .btn-miel, .bg-naranja-400, .bg-naranja-500, .bg-miel-400, .bg-miel-500, .bg-miel-300) :is(.text-tinta, .text-selva-900, .text-selva-800, .text-pizarra) { color: #2a1e17; }
+
+/* Imágenes SVG claras (ilustraciones) un poco más suaves para no deslumbrar. */
+[data-theme='dark'] .ilustracion-clara { opacity: 0.75; }
+
+/* Transición suave al cambiar de tema (sin afectar quien pide menos movimiento). */
+html.cambiando-tema *,
+html.cambiando-tema *::before,
+html.cambiando-tema *::after { transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease !important; }
+[data-theme='dark'] :is(.bg-crema\/85, .bg-crema\/95) { background-color: rgb(18 26 25 / 0.9); }
+[data-theme='dark'] :is(.bg-arena\/40, .bg-arena\/50, .bg-arena\/60, .bg-naranja-50\/60, .bg-naranja-50\/70) { background-color: rgb(23 33 32 / 0.7); }
+
+/* Ventana "Instala TravelCol": entra subiendo y con fundido. */
+.dialogo-instalar[open] { animation: instalar-entra 0.45s var(--ease-viaje); }
+.dialogo-instalar[open]::backdrop { animation: instalar-fondo 0.3s ease; }
+@keyframes instalar-entra { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes instalar-fondo { from { opacity: 0; } to { opacity: 1; } }
+/* Utilidades propias que traen color de texto oscuro dentro (@apply). */
+[data-theme='dark'] :is(.label, .chip, .btn-ghost, .input, .table-tc td) { color: var(--oscuro-titulo); }
+[data-theme='dark'] .table-tc th { color: var(--oscuro-texto-suave); }
+[data-theme='dark'] .chip-activo { color: #ffe3cc; }
+[data-theme='dark'] .chip:hover { background-color: var(--oscuro-superficie-2); }
+[data-theme='dark'] :is(.bg-anil-100\/70, .bg-anil-100\/60, .bg-selva-100\/60, .bg-naranja-100\/60, .bg-miel-100\/60) { background-color: rgb(38 37 74 / 0.6); }
+[data-theme='dark'] select.input option { background-color: var(--oscuro-superficie); color: var(--oscuro-texto); }
+[data-theme='dark'] .auth-aurora { background: linear-gradient(160deg, #121a19, #172120 45%, #241a14); }
+[data-theme='dark'] .auth-orbe { opacity: 0.18; }
+[data-theme='dark'] .logo-montana { fill: #e6f3ee; }
+
+/* ---------- Servicios del municipio en los mapas (bancos, alcaldía, policía…) ---------- */
+.pin-lugar span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgb(20 40 30 / 0.3);
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Efectos finos (inspirados en Magic UI / Aceternity, escritos con los colores de TravelCol):
+ * foco de luz que sigue al cursor, borde con haz de luz, brillo en botones y marquesina.
+ * Con prefers-reduced-motion todo queda quieto.
+ * ------------------------------------------------------------------------------------------- */
+.tarjeta-foco {
+  transform-style: preserve-3d;
+}
+.tarjeta-foco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-viaje);
+  background: radial-gradient(420px circle at var(--foco-x, 50%) var(--foco-y, 50%), rgb(242 140 56 / 0.16), transparent 45%);
+}
+@media (hover: hover) {
+  .tarjeta-foco:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Haz de luz que recorre el borde (Premium y Recomendado). */
+@property --haz-angulo {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.borde-haz {
+  position: relative;
+  isolation: isolate;
+}
+.borde-haz::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--haz-angulo), #f9c89b 0deg 240deg, var(--haz-color, #f28c38) 290deg, #ffd98a 325deg, #f9c89b 360deg);
+  animation: haz-giro 5s linear infinite;
+}
+.borde-haz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--haz-fondo, #fff);
+}
+@keyframes haz-giro {
+  to {
+    --haz-angulo: 360deg;
+  }
+}
+
+/* Brillo que cruza el botón principal al pasar el mouse. */
+@layer components {
+  .btn-brillo,
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+  }
+}
+.btn-brillo::after,
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .btn-brillo:hover::after,
+  .btn-primary:hover::after {
+    transition: transform 0.8s var(--ease-viaje);
+    transform: translateX(120%) skewX(-20deg);
+  }
+}
+
+/* Marquesina sin fin. */
+.marquesina {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquesina-pista {
+  animation: marquesina var(--marq-dur, 40s) linear infinite;
+}
+.marquesina:hover .marquesina-pista,
+.marquesina:focus-within .marquesina-pista {
+  animation-play-state: paused;
+}
+@keyframes marquesina {
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .borde-haz::before,
+  .marquesina-pista {
+    animation: none;
+  }
+  .marquesina {
+    overflow-x: auto;
+  }
+}
+[data-theme='dark'] .borde-haz { --haz-fondo: var(--oscuro-superficie); }

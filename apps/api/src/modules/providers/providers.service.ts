@@ -22,7 +22,7 @@ export class ProvidersService {
   ) {}
 
   /** La solicitud NO otorga capacidades de proveedor: solo crea un registro PENDING para revisión. */
-  async apply(user: { id: string; role: string; emailVerified: boolean }, input: z.output<typeof providerApplicationSchema>) {
+  async apply(user: { id: string; role: string; emailVerified: boolean }, input: z.output<typeof providerApplicationSchema>, meta?: { ipHash: string | null }) {
     if (user.role !== 'TOURIST') throw new ConflictException('Tu cuenta ya tiene un rol distinto a turista');
     if (!user.emailVerified) throw new ForbiddenException('Verifica tu correo antes de enviar la solicitud');
     const destination = await this.prisma.destination.findFirst({ where: { slug: input.destinationSlug, isActive: true } });
@@ -42,6 +42,13 @@ export class ProvidersService {
           destinationId: destination.id,
         },
       });
+      // Constancia de aceptación de las condiciones para proveedores (versión vigente).
+      const terms = await this.prisma.legalDocumentVersion.findFirst({
+        where: { type: 'PROVIDER_TERMS', publishedAt: { lte: new Date() } }, orderBy: { publishedAt: 'desc' }, select: { id: true },
+      });
+      if (terms) {
+        await this.prisma.consentRecord.create({ data: { userId: user.id, legalDocumentId: terms.id, purpose: 'PROVIDER_TERMS', granted: true, ipHash: meta?.ipHash ?? null } });
+      }
       await this.notifications.notifyAdmins({ type: 'PROVIDER_APPLICATION', title: 'Nueva solicitud de proveedor', body: input.businessName, link: '/admin/proveedores' });
       await this.audit.log({ actorId: user.id, action: 'PROVIDER_APPLICATION_SUBMITTED', entityType: 'ProviderApplication', entityId: app.id });
       return { id: app.id, status: app.status };
@@ -103,7 +110,9 @@ export class ProvidersService {
     const p = await this.access.provider(userId, { requireApproved: false });
     const detected = validateUpload(file, 'document');
     const key = `private/providers/${p.id}/${randomUUID()}.${detected.ext}`;
-    const stored = await this.storage.put(key, file!.buffer);
+    // Solo PDF (validateUpload ya revisó firma y elementos activos): se guarda tal cual.
+    const content = file!.buffer;
+    const stored = await this.storage.put(key, content);
     const doc = await this.prisma.providerDocument.create({
       data: {
         providerId: p.id,
@@ -111,7 +120,7 @@ export class ProvidersService {
         storageKey: key,
         originalName: (file!.originalname || 'documento').replace(/[^\w.\- ]/g, '_').slice(0, 200),
         mimeType: detected.mime,
-        sizeBytes: file!.size,
+        sizeBytes: content.length,
         sha256: stored.sha256,
       },
     });

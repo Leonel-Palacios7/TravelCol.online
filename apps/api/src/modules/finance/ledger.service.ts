@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Booking, LedgerEntryType } from '@prisma/client';
+import type { Booking, LedgerEntryType } from '../../generated/prisma/client';
 import { Tx } from '../../common/prisma.service';
 
 /**
@@ -86,7 +86,7 @@ export class LedgerService {
     });
   }
 
-  async recordPayout(tx: Tx, providerId: string, settlementId: string, amountCop: number, actorId: string) {
+  async recordPayout(tx: Tx, providerId: string, settlementId: string, amountCop: number, actorId: string | null) {
     await this.entry(tx, {
       providerId,
       type: 'PAYOUT',
@@ -94,7 +94,7 @@ export class LedgerService {
       description: 'Pago de liquidación al proveedor',
       idempotencyKey: `payout:${settlementId}`,
       settlementId,
-      createdById: actorId,
+      createdById: actorId ?? undefined,
     });
   }
 }

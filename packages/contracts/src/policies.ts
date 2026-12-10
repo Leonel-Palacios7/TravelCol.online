@@ -18,7 +18,19 @@ export const CANCELLATION_RULES: Record<
   STRICT: [{ minHoursBefore: 168, refundPercent: 50 }],
 };
 
-export function describeCancellationPolicy(policy: CancellationPolicy): string {
+export const CANCELLATION_LABELS_EN: Record<CancellationPolicy, string> = { FLEXIBLE: 'Flexible', MODERATE: 'Moderate', STRICT: 'Strict' };
+
+export function describeCancellationPolicy(policy: CancellationPolicy, lang: 'es' | 'en' = 'es'): string {
+  if (lang === 'en') {
+    switch (policy) {
+      case 'FLEXIBLE':
+        return 'Full refund if you cancel at least 24 hours in advance. No refund after that.';
+      case 'MODERATE':
+        return 'Full refund 72 hours or more in advance; 50% between 72 and 24 hours; no refund with less than 24 hours.';
+      case 'STRICT':
+        return '50% refund if you cancel at least 7 days in advance. No refund after that.';
+    }
+  }
   switch (policy) {
     case 'FLEXIBLE':
       return 'Reembolso del 100 % si cancelas con al menos 24 horas de anticipación. Después no hay reembolso.';
@@ -35,4 +47,13 @@ export function refundPercentFor(policy: CancellationPolicy, hoursBeforeStart: n
     if (hoursBeforeStart >= rule.minHoursBefore) return rule.refundPercent;
   }
   return 0;
+}
+
+/**
+ * Momento en que ya no cabe ningún reembolso según la política (inicio menos la menor anticipación
+ * que todavía devuelve dinero). Desde ahí el dinero ya es del prestador.
+ */
+export function refundWindowClosesAt(policy: CancellationPolicy, startsAt: Date): Date {
+  const minHours = Math.min(...CANCELLATION_RULES[policy].filter((r) => r.refundPercent > 0).map((r) => r.minHoursBefore));
+  return new Date(startsAt.getTime() - minHours * 3_600_000);
 }

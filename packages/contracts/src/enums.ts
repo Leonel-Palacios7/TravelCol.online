@@ -39,6 +39,17 @@ export type ProviderDocumentType = (typeof PROVIDER_DOCUMENT_TYPES)[number];
 export const PQR_TYPES = ['PETICION', 'QUEJA', 'RECLAMO', 'SUGERENCIA', 'DATOS_PERSONALES'] as const;
 export type PqrType = (typeof PQR_TYPES)[number];
 
+/** Directorio de negocios con suscripción mensual. Coinciden con los enums de Prisma. */
+export const BUSINESS_STATUSES = ['PENDING_REVIEW', 'PENDING_PAYMENT', 'ACTIVE', 'SUSPENDED', 'REJECTED'] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+
+export const BUSINESS_INVOICE_STATUSES = ['PENDING', 'PAID', 'OVERDUE', 'VOID'] as const;
+export type BusinessInvoiceStatus = (typeof BUSINESS_INVOICE_STATUSES)[number];
+
+/** Medios con los que la administración registra el pago de una cuota. */
+export const BUSINESS_PAYMENT_METHODS = ['TRANSFERENCIA', 'EFECTIVO', 'WOMPI', 'OTRO'] as const;
+export type BusinessPaymentMethod = (typeof BUSINESS_PAYMENT_METHODS)[number];
+
 export const LABELS = {
   bookingStatus: {
     PENDING_PAYMENT: 'Pendiente de pago',
@@ -86,6 +97,25 @@ export const LABELS = {
     POLIZA: 'Póliza de responsabilidad civil',
     OTRO: 'Otro',
   } satisfies Record<ProviderDocumentType, string>,
+  businessStatus: {
+    PENDING_REVIEW: 'En revisión',
+    PENDING_PAYMENT: 'Pendiente del primer pago',
+    ACTIVE: 'Publicado',
+    SUSPENDED: 'Desactivado por pago pendiente',
+    REJECTED: 'No aprobado',
+  } satisfies Record<BusinessStatus, string>,
+  businessInvoiceStatus: {
+    PENDING: 'Por pagar',
+    PAID: 'Pagada',
+    OVERDUE: 'Vencida',
+    VOID: 'Anulada',
+  } satisfies Record<BusinessInvoiceStatus, string>,
+  businessPaymentMethod: {
+    TRANSFERENCIA: 'Transferencia bancaria',
+    EFECTIVO: 'Efectivo',
+    WOMPI: 'Wompi (enlace de pago)',
+    OTRO: 'Otro',
+  } satisfies Record<BusinessPaymentMethod, string>,
   pqrType: {
     PETICION: 'Petición',
     QUEJA: 'Queja',
@@ -94,3 +124,22 @@ export const LABELS = {
     DATOS_PERSONALES: 'Solicitud sobre datos personales (Ley 1581 de 2012)',
   } satisfies Record<PqrType, string>,
 } as const;
+
+/** Mismas etiquetas en inglés (interfaz en EN). Los documentos legales siguen en español. */
+export const LABELS_EN: { [K in keyof typeof LABELS]: Record<keyof (typeof LABELS)[K], string> } = {
+  bookingStatus: { PENDING_PAYMENT: 'Awaiting payment', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', EXPIRED: 'Expired', COMPLETED: 'Completed' },
+  paymentStatus: { CREATED: 'Started', PENDING: 'Being verified', APPROVED: 'Approved', DECLINED: 'Declined', VOIDED: 'Voided', ERROR: 'Error' },
+  serviceStatus: { DRAFT: 'Draft', IN_REVIEW: 'In review', PUBLISHED: 'Published', REJECTED: 'Rejected', ARCHIVED: 'Archived' },
+  cancellationPolicy: { FLEXIBLE: 'Flexible', MODERATE: 'Moderate', STRICT: 'Strict' },
+  providerStatus: { PENDING_REVIEW: 'In review', APPROVED: 'Approved', SUSPENDED: 'Suspended' },
+  role: { TOURIST: 'Traveler', PROVIDER: 'Provider', SUPPORT: 'Support (operations)', ADMIN: 'Administrator' },
+  documentType: {
+    RNT: 'National Tourism Registry (RNT)', RUT: 'RUT (tax registry)', CAMARA_COMERCIO: 'Chamber of Commerce certificate',
+    IDENTIFICACION: 'Legal representative ID', POLIZA: 'Liability insurance policy', OTRO: 'Other',
+  },
+  businessStatus: { PENDING_REVIEW: 'In review', PENDING_PAYMENT: 'Awaiting first payment', ACTIVE: 'Published', SUSPENDED: 'Deactivated: payment pending', REJECTED: 'Not approved' },
+  businessInvoiceStatus: { PENDING: 'To pay', PAID: 'Paid', OVERDUE: 'Overdue', VOID: 'Voided' },
+  businessPaymentMethod: { TRANSFERENCIA: 'Bank transfer', EFECTIVO: 'Cash', WOMPI: 'Wompi (payment link)', OTRO: 'Other' },
+  pqrType: { PETICION: 'Request', QUEJA: 'Complaint', RECLAMO: 'Claim', SUGERENCIA: 'Suggestion', DATOS_PERSONALES: 'Personal data request (Law 1581 of 2012)' },
+};
+export const labelsFor = (lang: 'es' | 'en' = 'es') => (lang === 'en' ? LABELS_EN : LABELS);

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Leonel-Palacios7/TravelCol.online/actions/workflows/ci.yml/badge.svg)](https://github.com/Leonel-Palacios7/TravelCol.online/actions/workflows/ci.yml)
 
-Marketplace turístico para Colombia. Conecta a turistas con prestadores locales para reservar y pagar experiencias en línea. El piloto es **Villeta, Cundinamarca**. La plataforma está en español (es-CO), cobra en pesos colombianos (COP) y usa la zona horaria `America/Bogota`. Los pagos van por **Wompi** (en este repositorio, configurado en Sandbox).
+Marketplace turístico para Colombia. Conecta a turistas con prestadores locales para reservar y pagar experiencias en línea. Los destinos iniciales son **Villeta, Sasaima y La Vega (Cundinamarca)**. La plataforma está en español (es-CO), cobra en pesos colombianos (COP) y usa la zona horaria `America/Bogota`. Los pagos van por **Wompi** (en este repositorio, configurado en Sandbox).
 
 > **Estado:** MVP funcional, verificado con pruebas automatizadas (unitarias, de integración, E2E y de imágenes Docker).
 > **Todavía no está listo para operar con dinero real.** Faltan las pruebas contra Wompi Sandbox real, conectar un proveedor de correo, la revisión jurídica de los textos legales y los demás puntos de [docs/brecha-a-produccion.md](docs/brecha-a-produccion.md).
@@ -11,7 +11,7 @@ Marketplace turístico para Colombia. Conecta a turistas con prestadores locales
 
 | Área | Contenido |
 |---|---|
-| Sitio público | Inicio, catálogo con filtros, detalle con disponibilidad en vivo, destino Villeta, perfil de operador, cómo funciona, FAQ, contacto/PQR y textos legales (borradores) |
+| Sitio público | Inicio, catálogo con filtros, detalle con disponibilidad en vivo, destinos (Villeta, Sasaima y La Vega), perfil de operador, cómo funciona, FAQ, contacto/PQR y textos legales (borradores) |
 | Turista | Registro, verificación de correo, recuperación de contraseña, reserva con retención de cupo, pago Wompi, cancelación según política, reseñas, favoritos, notificaciones, exportación de datos y solicitud de supresión (Ley 1581) |
 | Proveedor | Solicitud de habilitación, experiencias (borrador, fotos, fechas y cupos, revisión), reservas con datos de contacto, cancelación por fuerza mayor, finanzas con libro contable, documentos privados (RNT, RUT…) |
 | Administración / soporte | Indicadores, solicitudes, verificación de documentos y RNT, moderación, reservas, pagos y eventos de webhook, reembolsos, liquidaciones, usuarios y roles, comisión, auditoría, reseñas, PQR y reportes CSV |
@@ -19,7 +19,7 @@ Marketplace turístico para Colombia. Conecta a turistas con prestadores locales
 
 ## Arquitectura en una línea
 
-`Navegador → Next.js 16 (web, mismo origen) → NestJS 11 (API /api/v1) → PostgreSQL 16`, con `Wompi → webhook → API`. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
+`Navegador → Next.js 16 (web, mismo origen) → NestJS 11 (API /api/v1) → PostgreSQL 18`, con `Wompi → webhook → API`. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
 ```
 apps/
@@ -38,7 +38,7 @@ docs/         Documentación técnica, funcional, de seguridad y cumplimiento, y
 
 ## Inicio rápido (desarrollo)
 
-Requisitos: Node 22, pnpm 10 (`corepack enable`) y PostgreSQL 16 (local o `docker compose -f docker-compose.dev.yml up -d`).
+Requisitos: Node 24 LTS, pnpm 10 (`corepack enable`) y PostgreSQL 18 (local o `docker compose -f docker-compose.dev.yml up -d`).
 
 ```bash
 git clone https://github.com/Leonel-Palacios7/TravelCol.online.git && cd TravelCol.online
