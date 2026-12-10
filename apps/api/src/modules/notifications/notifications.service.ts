@@ -87,7 +87,9 @@ export class NotificationsService {
         try {
           await sendMail(
             { driver: cfg.MAIL_DRIVER, apiKey: cfg.MAIL_API_KEY, from: cfg.MAIL_FROM, replyTo: cfg.MAIL_REPLY_TO },
-            { to: mail.toEmail, subject: mail.subject, ...rendered },
+            cfg.MAIL_REDIRECT_TO
+              ? { to: cfg.MAIL_REDIRECT_TO, subject: `[Para ${mail.toEmail}] ${mail.subject}`, ...rendered }
+              : { to: mail.toEmail, subject: mail.subject, ...rendered },
           );
           await this.prisma.emailOutbox.update({
             where: { id: mail.id },

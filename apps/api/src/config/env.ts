@@ -91,6 +91,11 @@ const envSchema = z
     MAIL_FROM: z.string().default('TravelCol.online <no-responder@travelcol.online>'),
     MAIL_API_KEY: z.string().default(''),
     MAIL_REPLY_TO: z.string().email().optional().or(z.literal('').transform(() => undefined)),
+    /**
+     * Pruebas y preproducción: TODOS los correos se entregan a esta dirección (el destinatario
+     * original va en el asunto). Vacío = cada correo va a su destinatario real.
+     */
+    MAIL_REDIRECT_TO: z.string().email().optional().or(z.literal('').transform(() => undefined)),
     // ---- Alertas de operación ----
     /**
      * URL de un webhook entrante (Slack, Discord, Google Chat o Microsoft Teams) que recibe

@@ -2,6 +2,7 @@ import { Download } from 'lucide-react';
 import { requireSession } from '@/lib/session';
 import { PanelTitle, Section } from '@/components/panel/PanelShell';
 import { ProfileForm } from '@/components/account/ProfileForm';
+import { FotoPerfil } from '@/components/account/FotoPerfil';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 
 import { getT } from '@/lib/i18n/server';
@@ -11,6 +12,7 @@ export default async function PerfilPage() {
   return (
     <>
       <PanelTitle title={t('Perfil y datos personales')}>{t('Actualiza tu información y ejerce tus derechos como titular de datos (Ley 1581 de 2012).')}</PanelTitle>
+      <FotoPerfil nombre={user.fullName} url={user.avatarUrl ?? null} />
       <ProfileForm user={user} />
       <Section title={t('Tus datos personales')}>
         <div className="card space-y-4 p-6 text-sm">

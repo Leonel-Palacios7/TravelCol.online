@@ -19,7 +19,7 @@ const NAV: PanelNavItem[] = [
 export default async function ProveedorLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession('/proveedor', ['PROVIDER']);
   return (
-    <PanelShell title={user.fullName} subtitle="Proveedor" nav={NAV}>
+    <PanelShell title={user.fullName} avatarUrl={user.avatarUrl} subtitle="Proveedor" nav={NAV}>
       {children}
     </PanelShell>
   );

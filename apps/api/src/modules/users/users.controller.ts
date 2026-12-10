@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { paginationSchema, updateProfileSchema } from '@travelcol/contracts';
 import { AppRequest, AuthUser, CurrentUser } from '../../common/auth.decorators';
@@ -27,6 +29,23 @@ export class UsersController {
   @ApiZodBody(updateProfileSchema)
   update(@CurrentUser() u: AuthUser, @Body(new ZodPipe(updateProfileSchema)) body: z.output<typeof updateProfileSchema>) {
     return this.users.update(u.id, body);
+  }
+
+  /** Foto de perfil: JPG, PNG o WebP de hasta 5 MB. Se valida por contenido y se limpia de metadatos. */
+  @Put('avatar')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Sube o reemplaza la foto de perfil' })
+  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
+  setAvatar(@CurrentUser() u: AuthUser, @UploadedFile() file: Express.Multer.File | undefined) {
+    return this.users.setAvatar(u.id, file);
+  }
+
+  @Delete('avatar')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Quita la foto de perfil' })
+  removeAvatar(@CurrentUser() u: AuthUser) {
+    return this.users.removeAvatar(u.id);
   }
 
   @Get('legal-pending')

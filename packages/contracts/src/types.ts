@@ -73,6 +73,8 @@ export interface SessionUserDto {
   email: string;
   fullName: string;
   phone: string | null;
+  /** URL de la foto de perfil, si el usuario subió una. */
+  avatarUrl: string | null;
   role: UserRole;
   emailVerified: boolean;
   marketingOptIn: boolean;

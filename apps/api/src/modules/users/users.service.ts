@@ -1,3 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { StorageService } from '../storage/storage.service';
+import { validateUpload } from '../storage/file-validation';
+import { sanitizeImage } from '../storage/image-sanitizer';
+import { mediaUrl } from '../catalog/catalog.mapper';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { z } from 'zod';
 import type { updateProfileSchema } from '@travelcol/contracts';
@@ -8,7 +13,30 @@ import { cardInclude, publicServiceWhere, toCard } from '../catalog/catalog.mapp
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  async setAvatar(userId: string, file: Express.Multer.File | undefined) {
+    const type = validateUpload(file, 'image');
+    const data = await sanitizeImage(file!.buffer, type.mime);
+    const key = `public/avatars/${userId}/${randomUUID()}.${type.ext}`;
+    await this.storage.put(key, data);
+    const prev = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true } });
+    await this.prisma.user.update({ where: { id: userId }, data: { avatarKey: key } });
+    if (prev.avatarKey) await this.storage.delete(prev.avatarKey).catch(() => undefined);
+    return { avatarUrl: mediaUrl(key) };
+  }
+
+  async removeAvatar(userId: string) {
+    const prev = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarKey: true } });
+    if (prev.avatarKey) {
+      await this.prisma.user.update({ where: { id: userId }, data: { avatarKey: null } });
+      await this.storage.delete(prev.avatarKey).catch(() => undefined);
+    }
+    return { avatarUrl: null };
+  }
 
   /** Documentos que el usuario debe aceptar según su rol (Ley 1581 y Ley 1480: aceptación vigente). */
   private legalTypes(role: UserRole) {

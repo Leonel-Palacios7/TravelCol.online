@@ -51,6 +51,9 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
           {user && panel ? (
             <>
               <Link href={panel.href} className={overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'}>
+                {user?.avatarUrl && (
+                  <img src={user.avatarUrl} alt="" className="-ml-2 h-7 w-7 rounded-full object-cover ring-2 ring-naranja-500" />
+                )}
                 {panel.label}
               </Link>
               <LogoutButton light={overlay} />

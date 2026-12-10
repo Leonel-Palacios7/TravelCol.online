@@ -19,7 +19,7 @@ export interface PanelNavItem {
  * y una barra superior con migas y los módulos como pestañas. En móvil el menú lateral se oculta
  * y la barra superior muestra las secciones del módulo abierto.
  */
-export async function PanelShell({ title, subtitle, nav, children }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode }) {
+export async function PanelShell({ title, subtitle, nav, children, avatarUrl }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode; avatarUrl?: string | null }) {
   const t = await getT();
   const items = nav.map((n) => ({ ...n, group: n.group ?? 'Inicio' }));
   const grupos = [...new Set(items.map((i) => i.group))];
@@ -29,7 +29,11 @@ export async function PanelShell({ title, subtitle, nav, children }: { title: st
         <aside className="hidden min-w-0 lg:block">
           <div className="sticky top-24 rounded-xl2 bg-white p-4 shadow-tarjeta ring-1 ring-selva-900/5">
             <div className="flex items-center gap-3 rounded-xl bg-selva-950 p-3 text-white">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-naranja-500 text-sm font-bold text-tinta" aria-hidden>{initials(title) || '·'}</span>
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-naranja-500" />
+              ) : (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-naranja-500 text-sm font-bold text-tinta" aria-hidden>{initials(title) || '·'}</span>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{title}</p>
                 <p className="truncate text-xs text-white/70">{subtitle && t(subtitle)}</p>
