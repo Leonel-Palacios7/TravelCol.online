@@ -8,6 +8,8 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
+  // Sin extensión en los imports internos: así Jest y ts-node los resuelven igual que con node10.
+  importFileExtension = ""
 }
 
 datasource db {
