@@ -15,10 +15,7 @@ import { Foto } from '@/components/ui/Foto';
 import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { Inclinable } from '@/components/efectos/Inclinable';
-import { Contador } from '@/components/efectos/Contador';
 import { TextoRevelado } from '@/components/efectos/TextoRevelado';
-import { Marquesina } from '@/components/efectos/Marquesina';
-import { SERVICIOS_MUNICIPIO } from '@/lib/servicios-municipio';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
@@ -137,34 +134,8 @@ export default async function HomePage() {
           )}
         </div>
 
-        {/* ---------- Cifras y medios de pago ---------- */}
-        <section className="container-tc pt-14" aria-label={t('TravelCol en cifras')}>
-          <dl className="reveal grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {[
-              { n: destinations.length, l: 'municipios conectados', s: '' },
-              { n: destinations.reduce((a, d) => a + (d._count.businesses ?? 0), 0), l: 'negocios con horario y WhatsApp', s: '+' },
-              { n: destinations.reduce((a, d) => a + d._count.services, 0), l: 'experiencias con anfitriones locales', s: '' },
-              { n: Object.values(SERVICIOS_MUNICIPIO).reduce((a, l) => a + l.length, 0), l: 'bancos, hospitales y servicios en el mapa', s: '' },
-            ].map((c) => (
-              <div key={c.l} className="group relative overflow-hidden rounded-3xl bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5 transition hover:-translate-y-1 hover:shadow-suave sm:p-6">
-                <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-naranja-500/10 transition-transform duration-500 group-hover:scale-150" aria-hidden />
-                <dd className="relative text-3xl font-bold tracking-tight text-selva-900 tabular-nums sm:text-4xl"><Contador valor={c.n} sufijo={c.s} /></dd>
-                <dt className="relative mt-1 text-sm text-pizarra">{t(c.l)}</dt>
-              </div>
-            ))}
-          </dl>
-          <div className="reveal mt-8 flex flex-col items-center gap-3">
-            <p className="text-xs font-semibold tracking-widest text-pizarra uppercase">{t('Pagos seguros con Wompi · sin comisiones ocultas')}</p>
-            <Marquesina className="w-full max-w-4xl" lenta>
-              {['PSE', 'Nequi', 'Daviplata', 'Visa', 'Mastercard', 'Bancolombia', t('Efectivo en el negocio'), 'WhatsApp', t('Sello Verificado')].map((m) => (
-                <span key={m} className="rounded-full border border-selva-900/10 bg-white px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-selva-800 shadow-sm">{m}</span>
-              ))}
-            </Marquesina>
-          </div>
-        </section>
-
         {/* ---------- Municipios (lo principal) ---------- */}
-        <section className="container-tc pt-16 pb-20" aria-labelledby="destinos">
+        <section className="container-tc py-20" aria-labelledby="destinos">
           <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="eyebrow">{t('Lo principal: tu municipio')}</p>
