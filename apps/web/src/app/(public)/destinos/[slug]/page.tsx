@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, MapPin, Sun } from 'lucide-react';
+import { BookOpen, Clock, MapPin, Sparkles, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
@@ -15,11 +15,14 @@ import { TornEdge } from '@/components/ui/TornEdge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { destinoEditorial, TIPOS_SITIO } from '@/lib/destinos';
+import { historiaDe } from '@/lib/historia';
+import { fiestaActiva } from '@/lib/fiesta';
+import { Banderines } from '@/components/fiesta/Banderines';
 import { fotoUrl } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 
 interface Destination { slug: string; name: string; department: string; summary: string; description: string; isPilot: boolean }
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ slug: string }>; searchParams?: Promise<{ fiesta?: string }> };
 
 const load = (slug: string) => (/^[a-z0-9-]{2,80}$/.test(slug) ? apiGetOrNull<Destination>(`/destinations/${slug}`, { auth: false, revalidate: 300 }) : null);
 
@@ -36,11 +39,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default async function DestinationPage({ params }: Params) {
+export default async function DestinationPage({ params, searchParams }: Params) {
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
   const ed = destinoEditorial(d.slug);
+  const historia = historiaDe(d.slug);
+  const fiesta = fiestaActiva({ ambito: d.slug, demo: (await searchParams)?.fiesta === 'demo' });
   const [services, businesses, businessCategories, pins] = await Promise.all([
     apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 }),
     apiGetOrNull<Paged<BusinessPublic>>(`/businesses?destination=${d.slug}&pageSize=9`, { auth: false, revalidate: 60 }),
@@ -119,6 +124,16 @@ export default async function DestinationPage({ params }: Params) {
               <li>Las condiciones de cada experiencia aparecen en su ficha antes de pagar.</li>
             </ul>
           </div>
+          {historia && (
+            <Link href={`/destinos/${d.slug}/historia`} className="group mt-4 flex items-start gap-4 rounded-2xl bg-anil-100 p-5 ring-1 ring-anil-500/20 transition hover:-translate-y-0.5 hover:shadow-suave" data-testid="enlace-historia">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-anil-700"><BookOpen className="h-5 w-5" aria-hidden /></span>
+              <span>
+                <span className="block font-semibold text-selva-900">Historia de {d.name}: desde {historia.fundacion.slice(-4)}</span>
+                <span className="mt-1 flex items-start gap-1.5 text-sm text-pizarra"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-naranja-600" aria-hidden />{historia.curiosos[0]}</span>
+                <span className="mt-2 inline-block text-sm font-semibold text-anil-700 group-hover:underline">Ver historia, línea del tiempo y datos curiosos →</span>
+              </span>
+            </Link>
+          )}
         </div>
         <div className="grid h-[420px] grid-cols-2 grid-rows-2 gap-4">
           {ed.fotos.map((f, i) => (
@@ -141,7 +156,10 @@ export default async function DestinationPage({ params }: Params) {
             <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
             <p className="mt-1 text-pizarra">{ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal. Míralos en el mapa y activa tu ubicación para saber qué tienes más cerca.</p>
           </div>
-          <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} />
+          <div className={fiesta ? 'relative mt-12' : 'relative'}>
+            {fiesta && <Banderines titulo={fiesta.titulo} />}
+            <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} />
+          </div>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
             {ed.sitios.map((sitio, i) => (
               <li

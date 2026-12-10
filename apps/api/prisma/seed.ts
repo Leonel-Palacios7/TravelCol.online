@@ -660,6 +660,7 @@ async function main() {
   }
   await seedDemoBusinesses(demoPw, destIds, planIds, new Map(destinations.map((d) => [d.slug, d.name])));
   await seedDemoOnlineBusinesses(destIds, planIds);
+  await seedDemoEvents(destIds);
   await seedDemoBusinessReviews();
   await seedDemoRooms();
   await seedDemoMedia();
@@ -989,6 +990,37 @@ async function seedDemoOnlineBusinesses(destIds: Map<string, string>, planIds: M
         code: `NG-DEMOL${demo.indexOf(d)}`, businessId: b.id, planId: plan.id, amountCop: plan.priceCop,
         periodStart, periodEnd: new Date(periodStart.getTime() + 30 * DAY), dueAt: new Date(periodStart.getTime() + 5 * DAY),
         status: 'PAID', paidAt: new Date(periodStart.getTime() + DAY), paymentMethod: 'TRANSFERENCIA', paymentReference: 'DEMO-TRANSFERENCIA',
+      },
+    });
+  }
+}
+
+/** Eventos de demostración: fechas relativas a hoy para que siempre haya próximos eventos. */
+async function seedDemoEvents(destIds: Map<string, string>) {
+  const owner = await prisma.user.findUnique({ where: { email: 'negocios.demo@travelcol.local' } });
+  if (!owner) return;
+  const DAY = 86_400_000;
+  const dia = (n: number, hora: number) => {
+    const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(Date.now() + n * DAY));
+    return new Date(`${ymd}T${String(hora).padStart(2, '0')}:00:00-05:00`);
+  };
+  const demo = [
+    { slug: 'demo-noche-de-velas-villeta', title: 'Noche de faroles en el parque de Villeta (DEMO)', category: 'FIESTA' as const, dest: 'villeta', venue: 'Parque principal de Villeta', lat: 5.01129, lng: -74.47018,
+      start: dia(3, 18), end: dia(3, 23), price: 'Entrada libre', description: 'Faroles, música de cuerda y venta de amasijos y panela alrededor del parque. Evento de demostración.' },
+    { slug: 'demo-concierto-tunas-la-vega', title: 'Serenata de tunas en La Vega (DEMO)', category: 'CONCIERTO' as const, dest: 'la-vega', venue: 'Parque principal de La Vega', lat: null, lng: null,
+      start: dia(9, 19), end: dia(9, 22), price: 'Entrada libre', description: 'Tunas estudiantiles recorren el parque con boleros y música colombiana. Evento de demostración.' },
+    { slug: 'demo-feria-campesina-sasaima', title: 'Feria campesina y del café de Sasaima (DEMO)', category: 'FERIA' as const, dest: 'sasaima', venue: 'Plaza de mercado de Sasaima', lat: null, lng: null,
+      start: dia(16, 8), end: dia(17, 16), price: 'Entrada libre', description: 'Productores de café, frutas y lácteos de las veredas venden directo. Catas de café y almuerzo campesino. Evento de demostración.' },
+  ];
+  for (const e of demo) {
+    const destinationId = destIds.get(e.dest);
+    if (!destinationId || (await prisma.event.findUnique({ where: { slug: e.slug } }))) continue;
+    await prisma.event.create({
+      data: {
+        slug: e.slug, title: e.title, description: e.description, category: e.category, destinationId, venue: e.venue,
+        lat: e.lat, lng: e.lng, startsAt: e.start, endsAt: e.end, priceText: e.price,
+        organizerName: 'Organizador de demostración', organizerWhatsapp: '3001234567', status: 'PUBLISHED', isDemo: true,
+        submittedById: owner.id, reviewedAt: new Date(),
       },
     });
   }

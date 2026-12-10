@@ -1,0 +1,26 @@
+import Link from 'next/link';
+import { MapPin, Ticket } from 'lucide-react';
+import { EVENT_CATEGORY_LABELS } from '@travelcol/contracts';
+import type { EventPublic } from '@/lib/types';
+import { diaEvento, horaEvento, mesEvento } from './util';
+
+export function TarjetaEvento({ evento: e }: { evento: EventPublic }) {
+  return (
+    <Link href={`/eventos/${e.slug}`} className="card group flex gap-4 p-4 transition hover:-translate-y-1 hover:shadow-suave hover:ring-1 hover:ring-naranja-400" data-testid="tarjeta-evento">
+      <span className="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-naranja-500 py-2 text-tinta" aria-hidden>
+        <span className="text-2xl leading-none font-bold">{diaEvento(e.startsAt)}</span>
+        <span className="text-xs font-semibold uppercase">{mesEvento(e.startsAt)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="rounded-full bg-anil-100 px-2 py-0.5 font-semibold text-anil-700">{EVENT_CATEGORY_LABELS[e.category]}</span>
+          {e.isDemo && <span className="rounded-full bg-anil-600 px-2 py-0.5 font-bold text-white">DEMO</span>}
+          <span className="text-pizarra">{horaEvento(e.startsAt)}</span>
+        </span>
+        <span className="mt-1 block font-semibold text-selva-900 group-hover:text-naranja-700">{e.title}</span>
+        <span className="mt-1 flex items-center gap-1 text-sm text-pizarra"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{e.venue} · {e.destination.name}</span></span>
+        {e.priceText && <span className="mt-0.5 flex items-center gap-1 text-xs text-selva-700"><Ticket className="h-3.5 w-3.5" aria-hidden />{e.priceText}</span>}
+      </span>
+    </Link>
+  );
+}

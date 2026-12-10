@@ -221,6 +221,8 @@ model User {
   businessConversations BusinessConversation[]
   businessMessages      BusinessMessage[]
   businessReports       BusinessReport[]       @relation("BusinessReportReporter")
+  eventsSubmitted       Event[]                @relation("EventSubmittedBy")
+  eventsReviewed        Event[]                @relation("EventReviewedBy")
 
   @@index([role, status])
   @@map("users")
@@ -370,6 +372,7 @@ model Destination {
   providers    ProviderProfile[]
   applications ProviderApplication[]
   businesses   Business[]
+  events       Event[]
 
   @@map("destinations")
 }
@@ -1471,4 +1474,60 @@ model Payout {
 
   @@index([status, dueAt])
   @@map("payouts")
+}
+
+enum EventCategory {
+  FIESTA
+  CONCIERTO
+  FERIA
+  CULTURA
+  DEPORTE
+  GASTRONOMIA
+  RELIGIOSO
+  OTRO
+}
+
+enum EventStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  CANCELLED
+}
+
+/// Eventos de los municipios. Los envía cualquier usuario con cuenta y la administración los aprueba.
+model Event {
+  id                String        @id @default(uuid()) @db.Uuid
+  slug              String        @unique @db.VarChar(120)
+  title             String        @db.VarChar(120)
+  description       String        @db.VarChar(2000)
+  category          EventCategory
+  destinationId     String        @map("destination_id") @db.Uuid
+  venue             String        @db.VarChar(140)
+  address           String?       @db.VarChar(200)
+  lat               Decimal?      @db.Decimal(9, 6)
+  lng               Decimal?      @db.Decimal(9, 6)
+  startsAt          DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime?     @map("ends_at") @db.Timestamptz(3)
+  priceText         String?       @map("price_text") @db.VarChar(80)
+  organizerName     String        @map("organizer_name") @db.VarChar(120)
+  organizerWhatsapp String        @map("organizer_whatsapp") @db.VarChar(20)
+  organizerEmail    String?       @map("organizer_email") @db.VarChar(254)
+  externalUrl       String?       @map("external_url") @db.VarChar(300)
+  status            EventStatus   @default(PENDING)
+  rejectReason      String?       @map("reject_reason") @db.VarChar(500)
+  isDemo            Boolean       @default(false) @map("is_demo")
+  submittedById     String        @map("submitted_by_id") @db.Uuid
+  reviewedById      String?       @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  destination Destination @relation(fields: [destinationId], references: [id])
+  submittedBy User        @relation("EventSubmittedBy", fields: [submittedById], references: [id])
+  reviewedBy  User?       @relation("EventReviewedBy", fields: [reviewedById], references: [id])
+
+  @@index([status, startsAt])
+  @@index([destinationId, status, startsAt])
+  @@index([submittedById])
+  @@map("events")
 }

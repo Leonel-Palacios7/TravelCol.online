@@ -12,6 +12,7 @@ export default async function CuentaLayout({ children }: { children: React.React
     { href: '/cuenta/mensajes', label: 'Mensajes', icon: 'chat', badge: 'mensajes' },
     { href: '/cuenta/hospedajes', label: 'Mis hospedajes', icon: 'bed' },
     { href: '/cuenta/favoritos', label: 'Favoritos', icon: 'heart' },
+    { href: '/cuenta/eventos', label: 'Mis eventos', icon: 'party' },
     { href: '/cuenta/notificaciones', label: 'Notificaciones', icon: 'bell' },
     { href: '/cuenta/panel-negocios', label: 'Panel de negocios', icon: 'chart' },
     { href: '/cuenta/negocios', label: 'Mis negocios', icon: 'shop' },

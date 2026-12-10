@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  * o "serious". Lo automático detecta cerca de un tercio de los problemas: no reemplaza la
  * revisión manual con lector de pantalla y teclado (ver docs/operacion/accesibilidad.md).
  */
-const PAGINAS = ['/', '/destinos/villeta', '/negocios', '/ofertas', '/experiencias', '/ingresar', '/registro', '/contacto', '/legal', '/preguntas-frecuentes'];
+const PAGINAS = ['/', '/destinos/villeta', '/negocios', '/ofertas', '/experiencias', '/ingresar', '/registro', '/contacto', '/legal', '/preguntas-frecuentes', '/eventos', '/eventos/demo-noche-de-velas-villeta', '/calendario-de-fiestas', '/destinos/villeta/historia'];
 
 for (const ruta of PAGINAS) {
   test(`${ruta} sin problemas graves de accesibilidad`, async ({ page }) => {

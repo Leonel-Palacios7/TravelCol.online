@@ -15,6 +15,7 @@ const NAV_TODO: Array<{ href: string; clave: keyof Diccionario['nav']; modulo?: 
   { href: '/negocios', clave: 'comercios' },
   { href: '/negocios-en-linea', clave: 'enLinea' },
   { href: '/experiencias', clave: 'experiencias', modulo: 'experiencias' as const },
+  { href: '/eventos', clave: 'eventos' },
   { href: '/para-negocios', clave: 'publica' },
   { href: '/contacto', clave: 'contacto' },
 ];
@@ -41,7 +42,7 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             <Link
               key={n.href}
               href={n.href}
-              className={`rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${overlay ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-selva-900 hover:bg-naranja-50 hover:text-naranja-700'}`}
+              className={`rounded-full px-2 py-2 text-sm font-medium whitespace-nowrap 2xl:px-3 transition-colors ${overlay ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-selva-900 hover:bg-naranja-50 hover:text-naranja-700'}`}
             >
               {n.label}
             </Link>

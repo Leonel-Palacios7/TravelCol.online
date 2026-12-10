@@ -50,12 +50,13 @@ const EXTRA: Record<string, string> = {
 };
 
 /** Los negocios y sus cuotas reutilizan códigos (ACTIVE, PAID…) con otro significado: se rotulan aparte. */
-export type StatusKind = 'business' | 'invoice' | 'payout' | 'payoutAccount';
+export type StatusKind = 'business' | 'invoice' | 'payout' | 'payoutAccount' | 'event';
 const BY_KIND: Record<StatusKind, Record<string, string>> = {
   business: LABELS.businessStatus,
   invoice: LABELS.businessInvoiceStatus,
   payout: { SCHEDULED: 'Programada', SENT: 'Enviada a Wompi', PAID: 'Transferida', FAILED: 'Fallida', CANCELLED: 'Cancelada' },
   payoutAccount: { PENDING_REVIEW: 'En revisión', VERIFIED: 'Verificada', REJECTED: 'Rechazada' },
+  event: { PENDING: 'En revisión', PUBLISHED: 'Publicado', REJECTED: 'Rechazado', CANCELLED: 'Cancelado' },
 };
 
 export function statusLabel(status: string, kind?: StatusKind) {

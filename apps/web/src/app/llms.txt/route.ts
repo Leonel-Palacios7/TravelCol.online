@@ -20,6 +20,9 @@ ${destinos}
 - [Ofertas](${SITE}/ofertas): experiencias y hospedajes con descuento vigente; el descuento se aplica al pagar.
 - [Comercios](${SITE}/negocios): droguerías, panaderías, hoteles, tiendas, supermercados y restaurantes.
 - [Negocios en línea](${SITE}/negocios-en-linea): tiendas virtuales de la región con dominio propio verificado y envíos.
+- [Próximos eventos](${SITE}/eventos): fiestas, conciertos, ferias y planes especiales por municipio, con contacto directo al organizador por WhatsApp.
+- [Calendario de fiestas](${SITE}/calendario-de-fiestas): fiestas patronales y fechas especiales de cada municipio, más los festivos de Colombia.
+- Historia de cada municipio: [Villeta](${SITE}/destinos/villeta/historia), [Sasaima](${SITE}/destinos/sasaima/historia), [La Vega](${SITE}/destinos/la-vega/historia), con línea del tiempo, datos curiosos y fuentes.
 - [Publica tu negocio](${SITE}/para-negocios): planes mensuales sin permanencia ni comisión por venta.
 - [Preguntas frecuentes](${SITE}/preguntas-frecuentes)
 - [Centro legal](${SITE}/legal): términos, datos personales, cancelaciones, retracto, reversión y medios de pago según la ley colombiana.

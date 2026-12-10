@@ -21,6 +21,9 @@ import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, 
 import { TarjetaOfertaHospedaje } from '@/components/ofertas/TarjetaOfertaHospedaje';
 import { moduloActivo } from '@/lib/modulos';
 import { getT } from '@/lib/i18n/server';
+import { fiestaActiva } from '@/lib/fiesta';
+import { CieloFiesta } from '@/components/fiesta/CieloFiesta';
+import { AvisoFiesta } from '@/components/fiesta/AvisoFiesta';
 
 const FOTOS_HEROE = [FOTOS.heroe, FOTOS.cascada, FOTOS.calleColonial, FOTOS.canaAzucar, FOTOS.fincaPiscina, FOTOS.sendero];
 
@@ -52,7 +55,8 @@ const ICONOS_CONFIANZA = [BadgeCheck, ShieldCheck, Undo2, HeartHandshake];
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ fiesta?: string }> }) {
+  const fiesta = fiestaActiva({ demo: (await searchParams).fiesta === 'demo' });
   const [{ destinations, categories, featured, businessCategories, businesses, offers, error }, tt] = await Promise.all([loadHome(), getT()]);
   const t = tt.inicio;
   const HEROE: Diapositiva[] = FOTOS_HEROE.map((foto, i) => ({ foto, titulo: t.heroe[i] ?? '' }));
@@ -91,7 +95,9 @@ export default async function HomePage() {
         {/* ---------- Héroe a pantalla completa ---------- */}
         <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-36 pb-36 sm:pt-28 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
           <HeroCarousel slides={HEROE} />
+          {fiesta && <CieloFiesta />}
           <div className="container-tc text-white">
+            {fiesta && <AvisoFiesta titulo={fiesta.titulo} detalle={fiesta.detalle} />}
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               Villeta · Sasaima · La Vega
             </p>

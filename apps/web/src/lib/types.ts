@@ -166,3 +166,10 @@ export interface AdminReportRow {
   business: { id: string; name: string; slug: string; status: string; verified: boolean; openReports: number };
   reporter: { fullName: string; email: string };
 }
+
+export interface EventPublic {
+  id: string; slug: string; title: string; description: string; category: import('@travelcol/contracts').EventCategory;
+  venue: string; address: string | null; lat: number | null; lng: number | null; startsAt: string; endsAt: string | null;
+  priceText: string | null; organizerName: string; organizerWhatsapp: string; organizerEmail: string | null; externalUrl: string | null;
+  isDemo: boolean; destination: { slug: string; name: string };
+}

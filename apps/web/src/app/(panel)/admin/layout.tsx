@@ -21,6 +21,7 @@ const NAV: Array<PanelNavItem & { adminOnly?: boolean }> = [
   { href: '/admin/hospedaje', label: 'Pagos a hoteles', icon: 'bed' },
   { href: '/admin/pagos-a-terceros', label: 'Pago a terceros', icon: 'payments' },
   { href: '/admin/resenas', label: 'Reseñas', icon: 'star' },
+  { href: '/admin/eventos', label: 'Eventos', icon: 'party' },
   { href: '/admin/pqr', label: 'PQR', icon: 'pqr' },
   { href: '/admin/usuarios', label: 'Usuarios', icon: 'users', adminOnly: true },
   { href: '/admin/reportes', label: 'Reportes', icon: 'chart', adminOnly: true },

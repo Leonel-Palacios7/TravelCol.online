@@ -23,6 +23,8 @@ const COLUMNAS: Array<{ titulo: ClavePie; items: Array<[string, ClavePie | 'nav.
       ['/destinos', 'destinos'],
       ['/negocios', 'comercioLocal'],
       ['/negocios-en-linea', 'negociosEnLinea'],
+      ['/eventos', 'eventos'],
+      ['/calendario-de-fiestas', 'calendarioFiestas'],
       ['/como-funciona', 'comoFunciona'],
       ['/preguntas-frecuentes', 'faq'],
     ],
