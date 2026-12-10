@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { IdiomaInterceptor } from './common/i18n-en';
 import { ModuloGuard } from './common/modulos';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
@@ -71,6 +72,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
     JobsModule,
   ],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: IdiomaInterceptor },
     { provide: APP_GUARD, useClass: ModuloGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionGuard },

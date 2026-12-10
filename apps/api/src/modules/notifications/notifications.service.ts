@@ -6,6 +6,8 @@ import { renderEmail } from './email-templates';
 import { Prisma } from '../../generated/prisma/client';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
+import { aIngles, idiomaPeticion, type Idioma } from '../../common/i18n-en';
+import './i18n-correos';
 
 /** Error del proveedor de correo que no se arregla reintentando (p. ej. destinatario inválido). */
 export class PermanentMailError extends Error {}
@@ -94,8 +96,21 @@ export class NotificationsService {
     subject: string,
     payload: Prisma.InputJsonValue,
     tx?: Tx,
+    /** 'peticion' = idioma de quien hace la petición (registro, PQR…); si no, el guardado del destinatario. */
+    idioma?: Idioma | 'peticion',
   ) {
     const db = tx ?? this.prisma;
+    let lang: Idioma = 'es';
+    if (idioma === 'peticion') lang = idiomaPeticion() ?? 'es';
+    else if (idioma) lang = idioma;
+    else {
+      const u = await db.user.findUnique({ where: { email: to }, select: { locale: true } });
+      lang = u?.locale === 'en' ? 'en' : 'es';
+    }
+    if (lang === 'en' && payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      subject = aIngles(subject).slice(0, 200);
+      payload = { ...(payload as Prisma.InputJsonObject), _locale: 'en' };
+    }
     await db.emailOutbox.create({ data: { toEmail: to, template, subject, payload } });
   }
 

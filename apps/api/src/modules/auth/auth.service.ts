@@ -214,6 +214,7 @@ export class AuthService {
       type === 'PASSWORD_RESET' ? 'Restablece tu contraseña de TravelCol' : 'Confirma tu correo en TravelCol',
       { link },
       tx,
+      'peticion',
     );
   }
 

@@ -307,7 +307,7 @@ export class PaymentsService {
       unitPriceCop: booking.unitPriceCop, listUnitPriceCop: booking.listUnitPriceCop, discountPercent: booking.discountPercent,
       providerName: booking.provider.businessName, meetingPoint: service.meetingPoint, municipality: service.destination.name,
       durationMinutes: service.durationMinutes, includes: service.includes.slice(0, 8),
-      policyText: describeCancellationPolicy(booking.cancellationPolicy), link: `/cuenta/reservas/${booking.id}`,
+      policyText: describeCancellationPolicy(booking.cancellationPolicy), policyTextEn: describeCancellationPolicy(booking.cancellationPolicy, 'en'), link: `/cuenta/reservas/${booking.id}`,
     });
     await this.notifications.queueEmail(user.email, mail.template, mail.subject, mail.payload, tx);
   }

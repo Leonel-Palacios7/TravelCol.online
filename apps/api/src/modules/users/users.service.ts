@@ -1,3 +1,5 @@
+import { aIngles, type Idioma } from '../../common/i18n-en';
+import '../../common/i18n-notificaciones';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { z } from 'zod';
 import type { updateProfileSchema } from '@travelcol/contracts';
@@ -73,13 +75,14 @@ export class UsersService {
     return { favorite: false };
   }
 
-  async notifications(userId: string, page: number, pageSize: number) {
+  async notifications(userId: string, page: number, pageSize: number, idioma: Idioma = 'es') {
     const [total, unread, items] = await this.prisma.$transaction([
       this.prisma.notification.count({ where: { userId } }),
       this.prisma.notification.count({ where: { userId, readAt: null } }),
       this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
     ]);
-    return { items, unread, page, pageSize, total };
+    const traducidas = idioma === 'en' ? items.map((n) => ({ ...n, title: aIngles(n.title), body: aIngles(n.body) })) : items;
+    return { items: traducidas, unread, page, pageSize, total };
   }
 
   async readAll(userId: string) {

@@ -10,6 +10,8 @@ export interface AuthUser {
   emailVerified: boolean;
   mfaEnabled: boolean;
   sessionId: string;
+  /** Idioma guardado (es/en). */
+  locale?: string;
 }
 
 export interface AppRequest extends Request {

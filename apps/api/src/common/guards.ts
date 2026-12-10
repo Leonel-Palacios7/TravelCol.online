@@ -12,6 +12,7 @@ import { env } from '../config/env';
 import { AppRequest, IS_PUBLIC, ROLES, SKIP_CSRF } from './auth.decorators';
 import { safeEqual } from './crypto';
 import { CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE } from './cookies';
+import { COOKIE_IDIOMA } from './i18n-en';
 
 /** Guard global: resuelve la sesión y exige autenticación salvo en rutas @Public. */
 @Injectable()
@@ -26,7 +27,14 @@ export class SessionGuard implements CanActivate {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token === 'string' && token.length > 0) {
       const user = await this.sessions.resolve(token);
-      if (user) req.user = user;
+      if (user) {
+        req.user = user;
+        const idioma: unknown = req.cookies?.[COOKIE_IDIOMA];
+        if ((idioma === 'es' || idioma === 'en') && user.locale && idioma !== user.locale) {
+          await this.sessions.setLocale(user.id, idioma);
+          user.locale = idioma;
+        }
+      }
     }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()]);
     if (isPublic) return true;

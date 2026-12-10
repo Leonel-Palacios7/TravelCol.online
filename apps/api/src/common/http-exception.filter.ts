@@ -4,6 +4,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import type { AppRequest } from './auth.decorators';
+import { aIngles, idiomaDeCookies } from './i18n-en';
 
 /**
  * Manejo centralizado de errores: respuesta uniforme en español, sin filtrar detalles
@@ -47,6 +48,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error({ err: exception, requestId }, 'Error no controlado');
+    }
+    // Quien navega en inglés (cookie tc_idioma=en) recibe el mensaje traducido si está en el diccionario.
+    if (idiomaDeCookies(req.cookies as Record<string, unknown> | undefined) === 'en') {
+      if (typeof body.message === 'string') body.message = aIngles(body.message);
+      else if (Array.isArray(body.message)) body.message = body.message.map((m) => (typeof m === 'string' ? aIngles(m) : m));
     }
     const code = typeof body.code === 'string' ? body.code : undefined;
     const problem = {

@@ -21,7 +21,11 @@ export async function apiGet<T>(path: string, opts: { auth?: boolean; revalidate
   if (opts.auth !== false) {
     const store = await cookies();
     const session = store.get('tc_session');
-    if (session) headers.Cookie = `tc_session=${session.value}`;
+    const idioma = store.get('tc_idioma');
+    const partes: string[] = [];
+    if (session) partes.push(`tc_session=${session.value}`);
+    if (idioma) partes.push(`tc_idioma=${encodeURIComponent(idioma.value)}`);
+    if (partes.length) headers.Cookie = partes.join('; ');
   }
   const res = await fetch(`${API}/api/v1${path}`, {
     headers,

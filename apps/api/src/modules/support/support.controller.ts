@@ -46,7 +46,7 @@ export class SupportController {
     const tipo = LABELS.pqrType[body.type];
     await this.notifications.queueEmail(body.email, 'PQR_RECEIVED', `Recibimos tu solicitud ${ticket.radicado}`, {
       Radicado: ticket.radicado, Tipo: tipo, Asunto: body.subject, 'Respuesta a más tardar': dueDate, link: '/contacto#consultar',
-    });
+    }, undefined, 'peticion');
     // Copia al equipo (correo público de la empresa o el de alertas), para no depender de entrar al panel.
     const equipo = env().EMPRESA_CORREO || env().ALERTAS_CORREO;
     if (equipo) {

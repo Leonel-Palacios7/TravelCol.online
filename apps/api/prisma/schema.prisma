@@ -190,6 +190,8 @@ model User {
   status           UserStatus @default(ACTIVE)
   emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
   marketingOptIn   Boolean    @default(false) @map("marketing_opt_in")
+  /// Idioma de la web que usó por última vez (es/en): define el idioma de sus correos.
+  locale           String     @default("es") @db.VarChar(2)
   failedLoginCount Int        @default(0) @map("failed_login_count")
   lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
   lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)

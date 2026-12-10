@@ -437,7 +437,7 @@ export class LodgingService {
         businessName: b.businessName, roomName: b.roomName, checkIn: fromDbDate(b.checkIn), checkOut: fromDbDate(b.checkOut),
         nights: b.nights, guests: b.guests, nightlyPrices: Array.isArray(b.nightlyPrices) ? (b.nightlyPrices as Array<{ date: string; priceCop: number }>) : [],
         discountPercent: b.discountPercent, address: b.business.address, municipality: b.business.destination.name, businessPhone: b.business.phone,
-        rntNumber: b.business.rntNumber, policyText: describeCancellationPolicy(b.cancellationPolicy), link: '/cuenta/hospedajes',
+        rntNumber: b.business.rntNumber, policyText: describeCancellationPolicy(b.cancellationPolicy), policyTextEn: describeCancellationPolicy(b.cancellationPolicy, 'en'), link: '/cuenta/hospedajes',
       });
       await this.notifications.queueEmail(b.user.email, mail.template, mail.subject, mail.payload, tx);
       await this.notifications.notify({ userId: b.userId, type: 'LODGING_CONFIRMED', title: 'Reserva de hospedaje confirmada', body: `${b.businessName} · ${b.roomName} · ${fechas} (${b.code})`, link: '/cuenta/hospedajes' }, tx);

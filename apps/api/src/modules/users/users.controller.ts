@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { paginationSchema, updateProfileSchema } from '@travelcol/contracts';
 import { AppRequest, AuthUser, CurrentUser } from '../../common/auth.decorators';
 import { hashIp } from '../../common/crypto';
+import { idiomaDeCookies } from '../../common/i18n-en';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { AuthService } from '../auth/auth.service';
 import { UsersService } from './users.service';
@@ -60,8 +61,8 @@ export class UsersController {
   }
 
   @Get('notifications')
-  notifications(@CurrentUser() u: AuthUser, @Query(new ZodPipe(paginationSchema)) q: z.output<typeof paginationSchema>) {
-    return this.users.notifications(u.id, q.page, q.pageSize);
+  notifications(@CurrentUser() u: AuthUser, @Query(new ZodPipe(paginationSchema)) q: z.output<typeof paginationSchema>, @Req() req: AppRequest) {
+    return this.users.notifications(u.id, q.page, q.pageSize, idiomaDeCookies(req.cookies as Record<string, unknown> | undefined));
   }
 
   @Post('notifications/read-all')
