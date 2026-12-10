@@ -49,7 +49,7 @@ export default async function PagosATercerosPage({ searchParams }: { searchParam
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-selva-900">{c.owner.name}</p>
-                    <p className="text-xs text-pizarra">{c.owner.kind === 'provider' ? `Proveedor · ${c.owner.legalName} {tr("· NIT $", "· Tax ID $")}{c.owner.taxId}` : tr("Negocio del directorio", "Directory business")}</p>
+                    <p className="text-xs text-pizarra">{c.owner.kind === 'provider' ? tr(`Proveedor · ${c.owner.legalName} · NIT ${c.owner.taxId}`, `Provider · ${c.owner.legalName} · Tax ID ${c.owner.taxId}`) : tr("Negocio del directorio", "Directory business")}</p>
                   </div>
                   <StatusBadge status={c.status} kind="payoutAccount" />
                 </div>

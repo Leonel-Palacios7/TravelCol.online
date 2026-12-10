@@ -49,7 +49,7 @@ export async function BusinessDashboard({ d, name }: { d: Data; name: string }) 
               label={tr("Ventas de hospedaje · 30 días", "Lodging sales · 30 days")}
               value={fullCOP(k.lodgingCop30d)}
               delta={k.lodgingDelta}
-              hint={`${k.stays30d} {tr("reservas confirmadas · $", "confirmed bookings · $")}{k.nights30d} noches`}
+              hint={tr(`${k.stays30d} reservas confirmadas · ${k.nights30d} noches`, `${k.stays30d} confirmed bookings · ${k.nights30d} nights`)}
               footer={
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-white/10 p-3">

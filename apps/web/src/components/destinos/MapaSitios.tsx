@@ -9,6 +9,7 @@ import { TIPOS_SITIO_EN } from '@/lib/destinos-en';
 import { useIdioma } from '@/lib/i18n/cliente';
 import { traductor, type Tr } from '@/lib/i18n/idioma';
 import { cn } from '@/lib/cn';
+import { useCapaLugares, type MapaMontado } from '@/components/mapa/CapaLugares';
 
 type Punto = { lat: number; lng: number };
 type Yo = Punto & { precision: number };
@@ -34,7 +35,7 @@ export const comoLlegarUrl = (p: Punto) => `https://www.google.com/maps/dir/?api
  * geolocalización del navegador y se actualiza la distancia a cada sitio mientras se mueve. La
  * ubicación nunca sale del navegador: no se envía al servidor ni se guarda.
  */
-export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristico[]; centro?: Punto; municipio: string }) {
+export function MapaSitios({ sitios, centro, municipio, slug }: { sitios: SitioTuristico[]; centro?: Punto; municipio: string; /** Slug: agrega bancos, alcaldía, policía, salud y colegios. */ slug?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<import('leaflet').Map | null>(null);
   const LRef = useRef<typeof import('leaflet') | null>(null);
@@ -47,6 +48,8 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
   const tipos = idioma === 'en' ? TIPOS_SITIO_EN : TIPOS_SITIO;
   const [listo, setListo] = useState(false);
   const [error, setError] = useState(false);
+  const [montado, setMontado] = useState<MapaMontado | null>(null);
+  const { leyenda } = useCapaLugares(slug, montado);
   const [estado, setEstado] = useState<EstadoUbicacion>('apagada');
   const [yo, setYo] = useState<Yo | null>(null);
 
@@ -92,6 +95,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
         else if (centro) mapa.setView([centro.lat, centro.lng], 14);
         else mapa.setView([4.99, -74.4], 11);
         setListo(true);
+        setMontado({ L, mapa });
       } catch {
         if (!cancelado) setError(true);
       }
@@ -109,6 +113,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
       cancelado = true;
       obs.disconnect();
       mapaMarcadores.clear();
+      setMontado(null);
       mapaRef.current?.remove();
       mapaRef.current = null;
       capaYo.current = null;
@@ -189,6 +194,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
 
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]" data-testid="mapa-sitios">
+      <div>
       <div className="relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10">
         <div ref={caja} className="z-0 h-[360px] w-full bg-selva-50 sm:h-[460px]" role="region" aria-label={tr(`Mapa de sitios turísticos de ${municipio}`, `Map of attractions in ${municipio}`)} />
         {error && <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">{tr('No pudimos cargar el mapa. Revisa tu conexión.', 'We couldn’t load the map. Check your connection.')}</p>}
@@ -203,6 +209,8 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
             </button>
           )}
         </div>
+      </div>
+      {leyenda}
       </div>
 
       <aside className="card flex max-h-[460px] flex-col p-4 ring-1 ring-selva-900/5" aria-label={tr("Sitios en el mapa", "Places on the map")}>

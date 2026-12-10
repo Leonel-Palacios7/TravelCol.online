@@ -7,17 +7,20 @@ import { nombreCategoria } from '@/lib/i18n/categorias';
 import 'leaflet/dist/leaflet.css';
 import type { BusinessPin } from '@/lib/types';
 import { cn } from '@/lib/cn';
+import { useCapaLugares, type MapaMontado } from '@/components/mapa/CapaLugares';
 
 /**
  * Mapa de comercios con Leaflet y teselas de OpenStreetMap. Se carga solo cuando el mapa entra en
  * pantalla (Leaflet pesa ~40 KB) y los textos de las ventanas se crean como nodos del DOM, nunca como
  * HTML, para que un nombre de negocio no pueda inyectar código.
  */
-export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo }: { pins: BusinessPin[]; className?: string; alto?: string; titulo?: string }) {
+export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo, municipio }: { pins: BusinessPin[]; className?: string; alto?: string; titulo?: string; /** Slug del municipio: muestra bancos, alcaldía, policía, salud y colegios. */ municipio?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
   const idioma = useIdioma();
   const tr = traductor(idioma);
+  const [montado, setMontado] = useState<MapaMontado | null>(null);
+  const { leyenda } = useCapaLugares(municipio, montado);
 
   useEffect(() => {
     const el = caja.current;
@@ -63,6 +66,7 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo }: { 
         }
         if (puntos.length === 1) mapa.setView(puntos[0]!, 16);
         else mapa.fitBounds(L.latLngBounds(puntos), { padding: [36, 36], maxZoom: 16 });
+        setMontado({ L, mapa });
       } catch {
         if (!cancelado) setError(true);
       }
@@ -80,17 +84,21 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo }: { 
     return () => {
       cancelado = true;
       obs.disconnect();
+      setMontado(null);
       mapa?.remove();
     };
   }, [pins, idioma]);
 
   if (!pins.length) return null;
   return (
-    <div className={cn('relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10', className)}>
+    <div className={className}>
+    <div className="relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10">
       <div ref={caja} className={cn('z-0 w-full bg-selva-50', alto)} role="region" aria-label={titulo ?? tr('Mapa de comercios', 'Business map')} data-testid="mapa-negocios" />
       {error && (
         <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">{tr("No pudimos cargar el mapa. Revisa tu conexión.", "We couldn’t load the map. Check your connection.")}</p>
       )}
+    </div>
+    {leyenda}
     </div>
   );
 }

@@ -67,7 +67,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
                         label={tr("Registrar reembolso", "Record refund")}
                         variant="danger"
                         title={`Reembolso de ${r.code}`}
-                        description={`Haz la devolución de ${formatCOP(r.refund.cop)} {tr("en el panel de Wompi (transacción $", "in the Wompi dashboard (transaction $")}{r.payment?.providerTransactionId ?? 'del pago'}) y escribe aquí su referencia. El huésped recibirá un aviso.`}
+                        description={tr(`Haz la devolución de ${formatCOP(r.refund.cop)} en el panel de Wompi (transacción ${r.payment?.providerTransactionId ?? 'del pago'}) y escribe aquí su referencia. El huésped recibirá un aviso.`, `Refund ${formatCOP(r.refund.cop)} in the Wompi dashboard (transaction ${r.payment?.providerTransactionId ?? 'of the payment'}) and enter its reference here. The guest will be notified.`)}
                         endpoint={`/admin/lodging-bookings/${r.id}/refund`}
                         fields={[{ name: 'reference', label: tr("Referencia del reembolso en Wompi", "Wompi refund reference"), required: true }]}
                         submitLabel="Registrar"
@@ -78,7 +78,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
                         label={tr("Registrar transferencia", "Record transfer")}
                         variant="primary"
                         title={`Liquidar ${r.code}`}
-                        description={`Corresponde al hotel: ${formatCOP(retenido(r))}${r.refund ? ` (cobrado ${formatCOP(r.totalCop)} {tr("menos $", "minus $")}{formatCOP(r.refund.cop)} devueltos)` : ''}. Escribe el costo que cobró Wompi por esta transacción y la referencia de la transferencia al hotel. Se transfiere ese valor menos el costo.`}
+                        description={tr(`Corresponde al hotel: ${formatCOP(retenido(r))}${r.refund ? ` (cobrado ${formatCOP(r.totalCop)} menos ${formatCOP(r.refund.cop)} devueltos)` : ''}. Escribe el costo que cobró Wompi por esta transacción y la referencia de la transferencia al hotel. Se transfiere ese valor menos el costo.`, `Due to the hotel: ${formatCOP(retenido(r))}${r.refund ? ` (charged ${formatCOP(r.totalCop)} minus ${formatCOP(r.refund.cop)} refunded)` : ''}. Enter the fee Wompi charged for this transaction and the reference of the transfer to the hotel. That amount minus the fee is transferred.`)}
                         endpoint={`/admin/lodging-bookings/${r.id}/payout`}
                         fields={[{ name: 'feeCop', label: tr("Costo de Wompi (COP)", "Wompi fee (COP)"), type: 'number', required: true }, { name: 'reference', label: tr("Referencia de la transferencia", "Transfer reference"), required: true }]}
                         submitLabel="Registrar"

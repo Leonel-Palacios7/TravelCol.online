@@ -971,3 +971,17 @@ html.cambiando-tema *::after { transition: background-color 0.35s ease, color 0.
 [data-theme='dark'] .auth-aurora { background: linear-gradient(160deg, #121a19, #172120 45%, #241a14); }
 [data-theme='dark'] .auth-orbe { opacity: 0.18; }
 [data-theme='dark'] .logo-montana { fill: #e6f3ee; }
+
+/* ---------- Servicios del municipio en los mapas (bancos, alcaldía, policía…) ---------- */
+.pin-lugar span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgb(20 40 30 / 0.3);
+}

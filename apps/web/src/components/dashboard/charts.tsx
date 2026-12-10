@@ -173,6 +173,7 @@ export function AreaTrend({
   points, metric, format = 'cop', height = 120, color = SERIES_COLORS[0], tone = 'light',
 }: { points: SeriesPoint[]; metric: string | string[]; format?: ValueFormat; height?: number; color?: string; tone?: 'light' | 'dark' }) {
   const id = useId().replace(/:/g, '');
+  const tr = useTr();
   const [hover, setHover] = useState<number | null>(null);
   const metricKey = Array.isArray(metric) ? metric.join('|') : metric;
   const values = useMemo(() => {
@@ -193,7 +194,7 @@ export function AreaTrend({
   };
   const dark = tone === 'dark';
   return (
-    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={`Tendencia diaria: ${points[0]?.label ?? ''} a ${points.at(-1)?.label ?? ''}{tr(", máximo $", ", maximum $")}{fmtValue(Math.max(...values, 0), format, false)}`}>
+    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={tr(`Tendencia diaria: ${points[0]?.label ?? ''} a ${points.at(-1)?.label ?? ''}, máximo ${fmtValue(Math.max(...values, 0), format, false)}`, `Daily trend: ${points[0]?.label ?? ''} to ${points.at(-1)?.label ?? ''}, maximum ${fmtValue(Math.max(...values, 0), format, false)}`)}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">

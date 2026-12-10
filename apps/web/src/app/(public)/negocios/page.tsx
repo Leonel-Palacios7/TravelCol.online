@@ -218,7 +218,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
               </div>
               {vista && (
                 pins.length ? (
-                  <MapaNegocios pins={pins} className="mb-8" titulo={tr("Mapa de comercios del directorio", "Map of businesses in the directory")} />
+                  <MapaNegocios pins={pins} municipio={destination || undefined} className="mb-8" titulo={tr("Mapa de comercios del directorio", "Map of businesses in the directory")} />
                 ) : (
                   <p className="mb-8 rounded-xl2 bg-arena p-6 text-center text-sm text-pizarra">{tr("Estos comercios aún no han marcado su ubicación en el mapa.", "These businesses haven’t marked their location on the map yet.")}</p>
                 )

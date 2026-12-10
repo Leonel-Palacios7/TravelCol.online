@@ -54,4 +54,22 @@ test.describe('Mapa de sitios turísticos', () => {
     await expect(mapa.locator('.pin-yo')).toHaveCount(0);
     await expect(mapa.getByTestId('distancia-sitio')).toHaveCount(0);
   });
+
+  test('los mapas del municipio muestran bancos, alcaldía, policía, salud y colegios, con filtros', async ({ page }) => {
+    await page.goto('/destinos/villeta');
+    const mapa = page.getByTestId('mapa-sitios');
+    await mapa.scrollIntoViewIfNeeded();
+    const capa = mapa.getByTestId('capa-lugares');
+    await expect(capa).toContainText('Bancos y cajeros');
+    await expect(capa).toContainText('Alcaldía');
+    await expect(capa).toContainText('Policía');
+    // Colegios apagados al inicio para no llenar el mapa: 4 de 5 puntos visibles.
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(4);
+    await capa.getByRole('button', { name: /Colegios/ }).click();
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(5);
+    await capa.getByRole('button', { name: /Bancos y cajeros/ }).click();
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(4);
+    // Solo en los mapas: la lista de sitios turísticos no los incluye.
+    await expect(mapa.getByTestId('lista-sitios-mapa')).not.toContainText('Banco de prueba');
+  });
 });

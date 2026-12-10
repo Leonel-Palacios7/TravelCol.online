@@ -39,7 +39,7 @@ export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
             label={tr("Ingresos de TravelCol · 30 días", "TravelCol revenue · 30 days")}
             value={fullCOP(k.revenueCop30d)}
             delta={k.revenueDelta}
-            hint={`Comisiones ${compactCOP(k.commissionCop30d)} {tr("+ cuotas de negocios $", "+ business invoices $")}{compactCOP(k.subscriptionsCop30d)}`}
+            hint={tr(`Comisiones ${compactCOP(k.commissionCop30d)} + cuotas de negocios ${compactCOP(k.subscriptionsCop30d)}`, `Commissions ${compactCOP(k.commissionCop30d)} + business invoices ${compactCOP(k.subscriptionsCop30d)}`)}
             footer={
               <div className="grid grid-cols-2 gap-3">
                 <Link href="/admin/negocios" className="rounded-xl bg-white/10 p-3 transition-colors hover:bg-white/15">
@@ -71,7 +71,7 @@ export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label={tr("GMV 30 días", "GMV · 30 days")} value={compactCOP(k.gmvCop30d)} delta={k.gmvDelta} icon={TrendingUp} hint={tr("Experiencias y hospedaje", "Experiences and lodging")} />
-        <Kpi label={tr("Reservas 30 días", "Bookings · 30 days")} value={thousands(k.bookings30d)} delta={k.bookingsDelta} icon={CalendarCheck} hint={`${k.experienceBookings30d} {tr("experiencias · $", "experiences · $")}{k.lodgingBookings30d} {tr("estadías ($", "stays ($")}{k.nightsSold30d} noches)`} href="/admin/reservas" />
+        <Kpi label={tr("Reservas 30 días", "Bookings · 30 days")} value={thousands(k.bookings30d)} delta={k.bookingsDelta} icon={CalendarCheck} hint={tr(`${k.experienceBookings30d} experiencias · ${k.lodgingBookings30d} estadías (${k.nightsSold30d} noches)`, `${k.experienceBookings30d} experiences · ${k.lodgingBookings30d} stays (${k.nightsSold30d} nights)`)} href="/admin/reservas" />
         <Kpi label={tr("Usuarios nuevos", "New users")} value={thousands(k.newUsers30d)} delta={k.newUsersDelta} icon={UserPlus} hint={`${thousands(totalUsers)} cuentas en total`} href="/admin/usuarios" />
         <Kpi label={tr("Aprobación de pagos", "Payment approval rate")} value={k.paymentApprovalRate30d === null ? '—' : pct(k.paymentApprovalRate30d)} icon={CreditCard} hint={`${k.paymentAttempts30d} intentos en Wompi`} href="/admin/pagos" />
       </div>
@@ -117,10 +117,10 @@ export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
         <Panel title={tr("Experiencias más vendidas", "Best-selling experiences")} subtitle={tr("Últimos 90 días", "Last 90 days")} className="lg:col-span-6" action={<PanelLink href="/admin/servicios">{tr("Catálogo", "Catalog")}</PanelLink>}>
-          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.revenueCop, sub: `${t.bookings} {tr("reservas · $", "bookings · $")}{t.travelers} viajeros` }))} />
+          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.revenueCop, sub: tr(`${t.bookings} reservas · ${t.travelers} viajeros`, `${t.bookings} bookings · ${t.travelers} travelers`) }))} />
         </Panel>
         <Panel title={tr("Municipios que más venden", "Top-selling towns")} subtitle={tr("Últimos 90 días", "Last 90 days")} className="lg:col-span-6">
-          <RankList items={d.topDestinations.map((t) => ({ label: t.name, value: t.totalCop, sub: `Experiencias ${compactCOP(t.experiencesCop)} {tr("· Hospedaje $", "· Lodging $")}{compactCOP(t.lodgingCop)}` }))} />
+          <RankList items={d.topDestinations.map((t) => ({ label: t.name, value: t.totalCop, sub: tr(`Experiencias ${compactCOP(t.experiencesCop)} · Hospedaje ${compactCOP(t.lodgingCop)}`, `Experiences ${compactCOP(t.experiencesCop)} · Lodging ${compactCOP(t.lodgingCop)}`) }))} />
         </Panel>
       </div>
 

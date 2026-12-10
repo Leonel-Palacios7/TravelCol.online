@@ -129,7 +129,7 @@ export async function ProviderDashboard({ d, name }: { d: Data; name: string }) 
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
         <Panel title={tr("Experiencias que más te dejan", "Your top-earning experiences")} subtitle={tr("Ganancia neta, últimos 90 días", "Net earnings, last 90 days")} className="lg:col-span-5">
-          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.netCop, sub: `${t.bookings} {tr("reservas · $", "bookings · $")}{t.travelers} viajeros${t.rating ? ` · ★ ${String(t.rating).replace('.', ',')}` : ''}` }))} />
+          <RankList items={d.topServices.map((t) => ({ label: t.title, value: t.netCop, sub: `${tr(`${t.bookings} reservas · ${t.travelers} viajeros`, `${t.bookings} bookings · ${t.travelers} travelers`)}${t.rating ? ` · ★ ${String(t.rating).replace('.', ',')}` : ''}` }))} />
         </Panel>
         <Panel title={tr("Lo que dicen los viajeros", "What travelers say")} className="lg:col-span-4">
           <div className="space-y-1.5">

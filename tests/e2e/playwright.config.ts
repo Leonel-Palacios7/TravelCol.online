@@ -28,6 +28,8 @@ export const E2E_ENV = {
   MFA_REQUIRED_FOR_STAFF: 'false',
   // Sin dependencia de un servicio externo en las pruebas (se prueba aparte con fetch simulado).
   PWNED_PASSWORDS_CHECK: 'false',
+  // Servicios del municipio en los mapas: puntos de prueba en vez de consultar OpenStreetMap.
+  LUGARES_DEMO: '1',
 };
 Object.assign(process.env, E2E_ENV);
 

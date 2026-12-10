@@ -166,7 +166,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           </div>
           <div className={fiesta ? 'relative mt-12' : 'relative'}>
             {fiesta && <Banderines titulo={fiesta.titulo} prefijo={tr('De fiesta', 'Celebrating')} />}
-            <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} />
+            <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} slug={d.slug} />
           </div>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
             {ed.sitios.map((sitio, i) => (
@@ -207,7 +207,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           </nav>
         )}
         {pins && pins.length > 0 && (
-          <MapaNegocios pins={pins} className="reveal mt-6" alto="h-[360px] sm:h-[440px]" titulo={tr(`Mapa de negocios en ${d.name}`, `Map of businesses in ${d.name}`)} />
+          <MapaNegocios pins={pins} municipio={d.slug} className="reveal mt-6" alto="h-[360px] sm:h-[440px]" titulo={tr(`Mapa de negocios en ${d.name}`, `Map of businesses in ${d.name}`)} />
         )}
         {businesses && businesses.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

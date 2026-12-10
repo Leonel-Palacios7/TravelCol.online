@@ -199,6 +199,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             <section aria-labelledby="ubicacion-titulo">
               <h2 id="ubicacion-titulo" className="text-xl font-semibold text-selva-900">{tr("Ubicación", "Location")}</h2>
               <MapaNegocios
+                municipio={b.destination.slug}
                 className="mt-3"
                 alto="h-72"
                 titulo={tr(`Ubicación de ${b.name}`, `Location of ${b.name}`)}
