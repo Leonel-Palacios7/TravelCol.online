@@ -11,4 +11,4 @@ Cada hecho económico (venta, comisión, reembolso, ajuste, liquidación) es una
 ## Consecuencias
 - Auditoría completa y conciliable con Wompi.
 - Las correcciones se hacen con movimientos de ajuste, nunca editando filas.
-- No hay pagos automáticos a proveedores.
+- Los pagos automáticos a proveedores y hoteles se describen en [ADR-0010](0010-pagos-automaticos-a-proveedores.md).

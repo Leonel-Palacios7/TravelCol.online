@@ -111,7 +111,7 @@ export default async function ParaNegociosPage() {
       </section>
 
       <section id="planes" className="container-tc scroll-mt-24 py-16">
-        <h2 className="reveal text-center text-3xl font-bold text-selva-900">{tr("Elige tu plan", "Choose your plan")}</h2>
+        <h2 className="reveal aurora text-center text-3xl font-bold text-selva-900">{tr("Elige tu plan", "Choose your plan")}</h2>
         <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{tr("Empieza gratis y crece cuando quieras. Los planes pagos se cobran en pesos por mes; paga por 1, 6, 12, 24, 36 o 48 meses, o la cantidad que quieras.", "Start for free and grow whenever you want. Paid plans are billed in pesos per month; pay for 1, 6, 12, 24, 36 or 48 months, or any number you like.")}</p>
         <TarjetasPlanes plans={plans} />
         <PlazoPlanes plans={plans.filter((p) => p.priceCop > 0)} />
