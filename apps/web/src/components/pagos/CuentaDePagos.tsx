@@ -176,7 +176,7 @@ export function CuentaDePagos({ base, quien = 'tu negocio' }: { base: string; qu
             </>
           )}
           <label className="text-sm">
-            <span className="mb-1 block font-medium text-tinta">{metodo === 'BANK' ? 'Número de cuenta' : `Celular registrado en ${metodo === 'NEQUI' ? 'Nequi' : 'Daviplata'}`}</span>
+            <span className="mb-1 block font-medium text-tinta">{metodo === 'BANK' ? tr('Número de cuenta', 'Account number') : tr(`Celular registrado en ${metodo === 'NEQUI' ? 'Nequi' : 'Daviplata'}`, `Mobile number registered with ${metodo === 'NEQUI' ? 'Nequi' : 'Daviplata'}`)}</span>
             <input name="accountNumber" className="input" inputMode="numeric" autoComplete="off" required placeholder={metodo === 'BANK' ? 'Solo números' : '3001234567'} aria-invalid={!!errores.accountNumber} />
             {errores.accountNumber && <span className="mt-1 block text-xs text-coral-600">{errores.accountNumber}</span>}
           </label>
@@ -225,7 +225,7 @@ export function CuentaDePagos({ base, quien = 'tu negocio' }: { base: string; qu
                   <td className="py-2 pr-3 font-mono text-xs">{p.reference}{p.lodgingBooking && <span className="block text-pizarra">{tr("Reserva", "Booking")} {p.lodgingBooking.code}</span>}</td>
                   <td className="pr-3 font-semibold">{formatCOP(p.amountCop)}{p.feeCop > 0 && <span className="block text-xs font-normal text-pizarra">{tr("Costo Wompi:", "Wompi fee:")} {formatCOP(p.feeCop)}</span>}</td>
                   <td className="pr-3"><StatusBadge status={p.status} kind="payout" />{p.failureReason && <span className="block text-xs text-coral-600">{p.failureReason}</span>}</td>
-                  <td>{formatDate(p.paidAt ?? p.dueAt)}</td>
+                  <td>{formatDate(p.paidAt ?? p.dueAt, tr.idioma)}</td>
                 </tr>
               ))}
             </tbody>

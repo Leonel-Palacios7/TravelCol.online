@@ -29,7 +29,7 @@ export default async function NotificacionesPage({ searchParams }: { searchParam
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-selva-900">{n.title}</p>
                 <p className="text-sm text-pizarra">{n.body}</p>
-                <p className="mt-1 text-xs text-pizarra">{formatDateTime(n.createdAt)}</p>
+                <p className="mt-1 text-xs text-pizarra">{formatDateTime(n.createdAt, tr.idioma)}</p>
               </div>
               {n.link && n.link.startsWith('/') && <Link href={n.link} className="self-center text-sm font-medium text-tierra-600 hover:underline">{tr("Ver", "View")}</Link>}
             </li>

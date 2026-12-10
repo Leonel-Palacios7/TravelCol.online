@@ -29,16 +29,16 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
         <StatCard label={tr("Pagado a ti", "Paid to you")} value={formatCOP(Math.abs(s.paidOutCop))} tone="sol" />
         <StatCard label={tr("Por liquidar", "Pending payout")} value={formatCOP(s.pendingSettlementCop)} tone="neutral" hint={s.refundsCop ? `Reembolsos: ${formatCOP(Math.abs(s.refundsCop))}` : undefined} />
       </div>
-      <div className="mt-6"><CuentaDePagos base="/providers/me/payout-account" quien="tus experiencias" /></div>
+      <div className="mt-6"><CuentaDePagos base="/providers/me/payout-account" quien={tr('tus experiencias', 'your experiences')} /></div>
       <Section title={tr("Liquidaciones", "Payouts")}>
         <TableCard>
           <thead><tr><th>{tr("Corte", "Cutoff")}</th><th>{tr("Ventas", "Sales")}</th><th>{tr("Comisión", "Commission")}</th><th>{tr("Reembolsos", "Refunds")}</th><th>{tr("Neto", "Net")}</th><th>{tr("Estado", "Status")}</th><th>{tr("Referencia de pago", "Payment reference")}</th></tr></thead>
           <tbody>
             {s.settlements.map((x) => (
               <tr key={x.id}>
-                <td>{formatDate(x.periodEnd)}</td><td>{formatCOP(x.grossCop)}</td><td>{formatCOP(x.commissionCop)}</td><td>{formatCOP(x.refundsCop)}</td>
+                <td>{formatDate(x.periodEnd, tr.idioma)}</td><td>{formatCOP(x.grossCop)}</td><td>{formatCOP(x.commissionCop)}</td><td>{formatCOP(x.refundsCop)}</td>
                 <td className="font-semibold">{formatCOP(x.netCop)}</td><td><StatusBadge status={x.status} /></td>
-                <td className="font-mono text-xs">{x.payoutReference ?? '—'}{x.paidAt && <span className="block text-pizarra">{formatDate(x.paidAt)}</span>}</td>
+                <td className="font-mono text-xs">{x.payoutReference ?? '—'}{x.paidAt && <span className="block text-pizarra">{formatDate(x.paidAt, tr.idioma)}</span>}</td>
               </tr>
             ))}
             {!s.settlements.length && <tr><td colSpan={7} className="text-pizarra">{tr("Aún no hay liquidaciones. TravelCol las genera periódicamente con tu saldo por liquidar.", "No payouts yet. TravelCol generates them periodically from your pending balance.")}</td></tr>}
@@ -51,7 +51,7 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
           <tbody>
             {ledger.items.map((l) => (
               <tr key={l.id}>
-                <td className="whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
+                <td className="whitespace-nowrap">{formatDateTime(l.createdAt, tr.idioma)}</td>
                 <td>{TYPE[l.type] ?? l.type}</td>
                 <td>{l.description}{l.settlementId && <span className="ml-2 text-xs text-selva-700">(liquidado)</span>}</td>
                 <td className={`text-right font-mono ${l.amountCop < 0 ? 'text-coral-600' : 'text-selva-800'}`}>{formatCOP(l.amountCop)}</td>

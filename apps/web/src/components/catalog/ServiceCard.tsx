@@ -26,7 +26,7 @@ export async function ServiceCard({ service, prioridad = false }: { service: Ser
         <Foto
           foto={usarRespaldo ? respaldo : undefined}
           src={usarRespaldo ? undefined : service.cover?.url}
-          alt={usarRespaldo ? (respaldo?.alt ?? '') : service.cover?.alt}
+          alt={usarRespaldo ? (respaldo ? tr(respaldo.alt, respaldo.altEn ?? respaldo.alt) : '') : service.cover?.alt}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           prioridad={prioridad}
           className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110"

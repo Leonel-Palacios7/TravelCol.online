@@ -29,7 +29,7 @@ export default async function ServiciosAdmin({ searchParams }: { searchParams: P
             <article key={s.id} className="card flex flex-wrap items-start gap-4 p-5">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-selva-900">{s.title} {s.isDemo && <DemoBadge />}</p>
-                <p className="text-sm text-pizarra">{s.provider.businessName} · {s.category.name} · {formatCOP(s.priceCop)} · {s._count.media} {tr("fotos ·", "photos ·")} {s._count.availability} {tr("fechas ·", "dates ·")} {formatDate(s.updatedAt)}</p>
+                <p className="text-sm text-pizarra">{s.provider.businessName} · {s.category.name} · {formatCOP(s.priceCop)} · {s._count.media} {tr("fotos ·", "photos ·")} {s._count.availability} {tr("fechas ·", "dates ·")} {formatDate(s.updatedAt, tr.idioma)}</p>
                 <p className="mt-1 text-sm">{s.summary}</p>
                 {!s.provider.rntVerifiedAt && <p className="mt-1 text-xs font-semibold text-coral-600">{tr("El proveedor no tiene RNT verificado.", "The provider does not have a verified RNT.")}</p>}
                 {s.rejectionReason && <p className="mt-1 text-xs text-pizarra">{tr("Motivo:", "Reason:")} {s.rejectionReason}</p>}

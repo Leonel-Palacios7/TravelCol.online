@@ -31,7 +31,7 @@ export default async function ReembolsosPage({ searchParams }: { searchParams: P
                 <p className="text-sm text-pizarra">{tr("Reserva", "Booking")} <span className="font-mono">{r.booking.code}</span> · {r.booking.serviceTitle} · {r.booking.user.email}</p>
                 <p className="text-sm text-pizarra">{tr("Pago", "Payment")} <span className="font-mono">{r.payment.reference}</span> {tr("· Transacción Wompi", "· Wompi transaction")} <span className="font-mono">{r.payment.providerTransactionId ?? '—'}</span></p>
                 <p className="mt-1 text-sm">{tr("Motivo:", "Reason:")} {r.reason}</p>
-                {r.externalReference && <p className="text-sm">{tr("Referencia de reembolso:", "Refund reference:")} <span className="font-mono">{r.externalReference}</span> · {r.executedAt && formatDateTime(r.executedAt)}</p>}
+                {r.externalReference && <p className="text-sm">{tr("Referencia de reembolso:", "Refund reference:")} <span className="font-mono">{r.externalReference}</span> · {r.executedAt && formatDateTime(r.executedAt, tr.idioma)}</p>}
                 {r.notes && <p className="text-sm text-pizarra">{tr("Notas:", "Notes:")} {r.notes}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2">

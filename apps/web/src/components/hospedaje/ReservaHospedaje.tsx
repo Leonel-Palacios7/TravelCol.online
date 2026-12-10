@@ -93,7 +93,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
       <h2 id="hospedaje-titulo" className="text-xl font-semibold text-selva-900">{tr("Habitaciones y disponibilidad", "Rooms and availability")}</h2>
       <p className="mt-1 text-sm text-pizarra">
         {tr("Elige tus fechas, compara habitaciones y reserva con pago seguro por Wompi.", "Choose your dates, compare rooms and book with secure payment via Wompi.")}
-        {cancelacion ? ` Cancelación ${NOMBRE_POLITICA[cancelacion.policy].toLowerCase()}.` : ''}
+        {cancelacion ? (idioma === 'en' ? ` ${CANCELLATION_LABELS_EN[cancelacion.policy]} cancellation.` : ` Cancelación ${NOMBRE_POLITICA[cancelacion.policy].toLowerCase()}.`) : ''}
       </p>
 
       <form
@@ -133,7 +133,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                     <BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}
                     {r.promo && <InsigniaOferta percent={r.promo.percent} />}
                   </h3>
-                  {r.promo && <p className="mt-0.5 text-xs font-medium text-coral-600">Oferta {hastaTexto(r.promo.endsAt).toLowerCase()} en todas las noches</p>}
+                  {r.promo && <p className="mt-0.5 text-xs font-medium text-coral-600">{tr('Oferta', 'Deal')} {hastaTexto(r.promo.endsAt, idioma).toLowerCase()} {tr('en todas las noches', 'on every night')}</p>}
                   <p className="mt-1 text-sm text-pizarra">{r.beds} · {tr(`hasta ${r.maxGuests} ${r.maxGuests === 1 ? 'huésped' : 'huéspedes'}`, `up to ${r.maxGuests} ${r.maxGuests === 1 ? 'guest' : 'guests'}`)}</p>
                   <p className="mt-2 text-sm text-tinta/90">{r.description}</p>
                   {r.amenities.length > 0 && (
@@ -168,7 +168,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                       <p className="text-xs text-pizarra">{tr("Desde", "From")}</p>
                       {r.promo && <PrecioAntes cop={r.basePriceCop} />}
                       <p className={cn('text-2xl font-bold', r.promo ? 'text-coral-600' : 'text-selva-900')}>{formatCOP(r.promo?.priceFromCop ?? r.basePriceCop)}</p>
-                      <p className="text-xs text-pizarra">por noche</p>
+                      <p className="text-xs text-pizarra">{tr("por noche", "per night")}</p>
                     </>
                   )}
                 </div>
@@ -187,7 +187,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                     <li className="flex justify-between border-t border-selva-900/10 pt-1 font-semibold"><span>Total</span><span>{formatCOP(q.totalCop)}</span></li>
                   </ul>
                   {loggedIn ? (
-                    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void reservar(); }} aria-label={`Reservar ${r.name}`}>
+                    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void reservar(); }} aria-label={tr(`Reservar ${r.name}`, `Book ${r.name}`)}>
                       <div>
                         <label htmlFor="tel-hospedaje" className="label">{tr("Celular de contacto", "Contact mobile")}</label>
                         <input id="tel-hospedaje" className="input" inputMode="tel" autoComplete="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="310 555 1234" required />

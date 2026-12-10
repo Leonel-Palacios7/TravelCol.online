@@ -40,7 +40,7 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
           <tbody>
             {ev.items.map((e) => (
               <tr key={e.id}>
-                <td className="whitespace-nowrap">{formatDateTime(e.receivedAt)}</td>
+                <td className="whitespace-nowrap">{formatDateTime(e.receivedAt, tr.idioma)}</td>
                 <td>{e.eventType}<span className="block font-mono text-xs text-pizarra">{e.transactionId ?? '—'}</span></td>
                 <td className="font-mono text-xs">{e.reference ?? '—'}</td>
                 <td>{e.reportedStatus ? <StatusBadge status={e.reportedStatus} /> : '—'}</td>
@@ -70,7 +70,7 @@ export default async function PagosAdmin({ searchParams }: { searchParams: Promi
         <tbody>
           {data.items.map((p) => (
             <tr key={p.id}>
-              <td className="font-mono text-xs">{p.reference}<span className="block text-pizarra">{formatDateTime(p.createdAt)}</span></td>
+              <td className="font-mono text-xs">{p.reference}<span className="block text-pizarra">{formatDateTime(p.createdAt, tr.idioma)}</span></td>
               <td className="font-mono text-xs">{p.booking.code}{p.booking.needsAttention && <span className="block font-sans font-semibold text-tierra-600">{tr("Requiere atención", "Needs attention")}</span>}</td>
               <td>{formatCOP(p.amountCop)}</td>
               <td>{p.paymentMethodType ?? '—'}</td>

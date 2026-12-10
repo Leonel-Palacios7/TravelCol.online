@@ -6,8 +6,9 @@ import { useTr } from '@/lib/i18n/cliente';
 
 /** Calificación de 0 a 5 con estrellas (medias estrellas incluidas). */
 export function Estrellas({ valor, className, tam = 'h-4 w-4' }: { valor: number; className?: string; tam?: string }) {
+  const tr = useTr();
   return (
-    <span className={cn('inline-flex items-center gap-0.5', className)} role="img" aria-label={`${valor.toFixed(1)} de 5 estrellas`}>
+    <span className={cn('inline-flex items-center gap-0.5', className)} role="img" aria-label={tr(`${valor.toFixed(1)} de 5 estrellas`, `${valor.toFixed(1)} out of 5 stars`)}>
       {[1, 2, 3, 4, 5].map((n) => {
         const relleno = Math.max(0, Math.min(1, valor - (n - 1)));
         return (

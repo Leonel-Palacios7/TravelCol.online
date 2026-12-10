@@ -100,8 +100,8 @@ export async function AdminDashboard({ d, name, municipio }: { d: Data; name: st
           <ul className="divide-y divide-selva-900/5 text-sm">
             {d.planMix.map((p) => (
               <li key={p.name} className="flex items-center justify-between py-2">
-                <span className="font-medium text-selva-900">Plan {p.name} <span className="text-xs font-normal text-pizarra">· {p.count} {p.count === 1 ? 'negocio' : 'negocios'}</span></span>
-                <span className="font-semibold tabular-nums">{compactCOP(p.mrr)}/mes</span>
+                <span className="font-medium text-selva-900">Plan {p.name} <span className="text-xs font-normal text-pizarra">· {p.count} {p.count === 1 ? tr('negocio', 'business') : tr('negocios', 'businesses')}</span></span>
+                <span className="font-semibold tabular-nums">{compactCOP(p.mrr)}{tr('/mes', '/mo')}</span>
               </li>
             ))}
           </ul>
@@ -148,7 +148,7 @@ export async function AdminDashboard({ d, name, municipio }: { d: Data; name: st
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title={tr("Comunidad", "Community")} subtitle={`${thousands(newUsers)} registros en los últimos 12 meses`} className="lg:col-span-7" action={<PanelLink href="/admin/usuarios">{tr("Usuarios", "Users")}</PanelLink>}>
+        <Panel title={tr("Comunidad", "Community")} subtitle={tr(`${thousands(newUsers)} registros en los últimos 12 meses`, `${thousands(newUsers)} sign-ups in the last 12 months`)} className="lg:col-span-7" action={<PanelLink href="/admin/usuarios">{tr("Usuarios", "Users")}</PanelLink>}>
           <AreaTrend points={d.series.monthly} metric="usuarios" format="int" color={SERIES_COLORS[2]} height={90} />
           <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
             {roles.map(([r, n]) => (

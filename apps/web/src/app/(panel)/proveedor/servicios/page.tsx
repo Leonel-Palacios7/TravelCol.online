@@ -30,7 +30,7 @@ export default async function ServiciosPage() {
                 <td><StatusBadge status={r.status} /></td>
                 <td>{formatCOP(r.priceCop)}</td>
                 <td>{r.upcomingSlots}</td>
-                <td>{formatDate(r.updatedAt)}</td>
+                <td>{formatDate(r.updatedAt, tr.idioma)}</td>
               </tr>
             ))}
           </tbody>

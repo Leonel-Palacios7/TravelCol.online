@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { esFotoRemota, fotoUrl, type Foto as FotoDatos } from '@/lib/fotos';
 import { cn } from '@/lib/cn';
+import { useTr } from '@/lib/i18n/cliente';
 
 interface Props {
   /** Foto del catálogo (src/lib/fotos.ts) o URL de una imagen propia (/api/v1/media/…, /illustrations/…). */
@@ -27,7 +28,8 @@ interface Props {
  */
 export function Foto({ foto, src, alt, sizes, className, prioridad = false }: Props) {
   const url = foto ? fotoUrl(foto) : (src ?? '');
-  const texto = alt ?? foto?.alt ?? '';
+  const tr = useTr();
+  const texto = alt ?? (foto ? tr(foto.alt, foto.altEn ?? foto.alt) : '');
   const clases = cn('object-cover', className);
   const [fallo, setFallo] = useState<string | null>(null);
 

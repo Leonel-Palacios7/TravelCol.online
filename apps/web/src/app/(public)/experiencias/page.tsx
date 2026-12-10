@@ -106,7 +106,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
       </div>
       <section className="container-tc py-10">
         <div className="flex flex-col gap-4 lg:flex-row">
-          <aside className="lg:w-60 lg:shrink-0" aria-label="Filtros">
+          <aside className="lg:w-60 lg:shrink-0" aria-label={tr("Filtros", "Filters")}>
             <form action="/experiencias" className="card space-y-4 p-5">
               {(['destination', 'category', 'date', 'participants'] as const).map((k) =>
                 typeof sp[k] === 'string' && sp[k] ? <input key={k} type="hidden" name={k} value={sp[k] as string} /> : null,

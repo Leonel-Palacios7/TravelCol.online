@@ -137,7 +137,7 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
             {days.get(day)!.map((s) => (
               <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm has-[:checked]:border-selva-700 has-[:checked]:bg-selva-50 ${s.remaining < count ? 'opacity-50' : ''}`}>
                 <input type="radio" value={s.id} className="sr-only" disabled={s.remaining < count} {...form.register('availabilityId')} />
-                <span className="block font-semibold text-selva-900">{formatTime(s.startsAt)}</span>
+                <span className="block font-semibold text-selva-900">{formatTime(s.startsAt, tr.idioma)}</span>
                 <span className="text-xs text-pizarra">{s.remaining} {tr(s.remaining === 1 ? 'cupo' : 'cupos', s.remaining === 1 ? 'spot' : 'spots')}</span>
               </label>
             ))}
@@ -183,7 +183,7 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
         <p className="pt-1 text-xs text-pizarra">{tr("El total definitivo lo calcula nuestro sistema al crear la reserva.", "The final total is calculated by our system when the booking is created.")}</p>
       </dl>
 
-      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
+      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy, tr.idioma)}</p>
 
       {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-coral-600">{serverError}</p>}
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={form.formState.isSubmitting || !slots?.length}>

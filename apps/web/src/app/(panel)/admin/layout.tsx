@@ -44,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (user.mfaEnrollmentRequired) redirect('/cuenta/seguridad?requerido=1');
   const nav = NAV.filter((n) => !n.adminOnly || user.role === 'ADMIN').map((n) => ({ href: n.href, label: n.label, icon: n.icon, exact: n.exact, group: n.group }));
   return (
-    <PanelShell avatarUrl={user.avatarUrl} title={user.fullName} subtitle={user.role === 'ADMIN' ? 'Administración' : 'Soporte'} nav={nav}>
+    <PanelShell avatarUrl={user.avatarUrl} title={user.fullName} subtitle={user.role === 'ADMIN' ? tr('Administración', 'Administration') : tr('Soporte', 'Support')} nav={nav}>
       {children}
     </PanelShell>
   );

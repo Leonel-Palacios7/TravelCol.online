@@ -120,7 +120,7 @@ export function ServiceForm({ serviceId, initial, categories, destinations }: {
             <label key={p} className={`cursor-pointer rounded-xl border p-3 text-sm ${policy === p ? 'border-selva-600 bg-selva-50' : 'border-selva-900/15 bg-white'}`}>
               <input type="radio" name="cancellationPolicy" value={p} checked={policy === p} onChange={() => setPolicy(p)} className="sr-only" />
               <span className="block font-semibold text-selva-900">{LBL.cancellationPolicy[p]}</span>
-              <span className="text-xs text-pizarra">{describeCancellationPolicy(p)}</span>
+              <span className="text-xs text-pizarra">{describeCancellationPolicy(p, tr.idioma)}</span>
             </label>
           ))}
         </div>

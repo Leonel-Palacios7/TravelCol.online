@@ -26,7 +26,7 @@ import { TarjetaOfertaHospedaje } from '@/components/ofertas/TarjetaOfertaHosped
 import { moduloActivo } from '@/lib/modulos';
 import { getIdioma, getT } from '@/lib/i18n/server';
 import { fiestaActiva } from '@/lib/fiesta';
-import { destinoEnIdioma } from '@/lib/destinos-en';
+import { destinoEnIdioma, textoDestino } from '@/lib/destinos-en';
 import { CieloFiesta } from '@/components/fiesta/CieloFiesta';
 import { AvisoFiesta } from '@/components/fiesta/AvisoFiesta';
 
@@ -162,7 +162,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                         <Sun className="h-3.5 w-3.5" aria-hidden /> {ed.clima} · {ed.desdeBogota}
                       </p>
                       <h3 className="mt-1 text-2xl font-bold">{d.name}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-white/80">{d.summary}</p>
+                      <p className="mt-1 line-clamp-2 text-sm text-white/80">{textoDestino(d.slug, 'summary', d.summary, idioma)}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-1">
                         {pl(d._count.businesses ?? 0, t.negocio, t.negocios)} · {pl(d._count.services, t.experiencia, t.experienciasPl)} <ArrowRight className="h-4 w-4" aria-hidden />
                       </span>

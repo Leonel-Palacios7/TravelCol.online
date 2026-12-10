@@ -14,7 +14,7 @@ export default async function DocumentosPage() {
   return (
     <>
       <PanelTitle title={tr("Documentos de verificación", "Verification documents")}>
-        {tr("Sube el certificado de RNT vigente, RUT, Cámara de Comercio y pólizas. Estado del RNT:", "Upload the valid RNT certificate, RUT, Chamber of Commerce and insurance policies. RNT status:")} <strong>{me.rntVerified ? 'verificado' : 'pendiente de verificación'}</strong>.
+        {tr("Sube el certificado de RNT vigente, RUT, Cámara de Comercio y pólizas. Estado del RNT:", "Upload the valid RNT certificate, RUT, Chamber of Commerce and insurance policies. RNT status:")} <strong>{me.rntVerified ? tr('verificado', 'verified') : tr('pendiente de verificación', 'pending verification')}</strong>.
       </PanelTitle>
       <DocumentUpload />
       <Section title={tr("Documentos enviados", "Documents sent")}>
@@ -25,7 +25,7 @@ export default async function DocumentosPage() {
               <tr key={d.id}>
                 <td>{LBL.documentType[d.type as ProviderDocumentType] ?? d.type}</td>
                 <td className="max-w-48 truncate">{d.originalName}</td>
-                <td>{formatDate(d.createdAt)}</td>
+                <td>{formatDate(d.createdAt, tr.idioma)}</td>
                 <td><StatusBadge status={d.status} />{d.reviewNotes && <p className="mt-1 text-xs text-pizarra">{d.reviewNotes}</p>}</td>
                 <td><a className="text-sm text-tierra-600 hover:underline" href={`/api/v1/providers/me/documents/${d.id}/file`}>{tr("Descargar", "Download")}</a></td>
               </tr>

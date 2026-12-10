@@ -9,7 +9,7 @@ import { contactSchema, PQR_TYPES, type ContactInput, type PqrType } from '@trav
 import { api, ClientApiError } from '@/lib/api-client';
 import { formatFechaCivil } from '@/lib/format';
 import { Field, FormAlert } from './Field';
-import { useT } from '@/lib/i18n/cliente';
+import { useT, useTr } from '@/lib/i18n/cliente';
 import type { Diccionario } from '@/lib/i18n/diccionario';
 
 const CAMPOS = ['fullName', 'email', 'phone', 'type', 'subject', 'message', 'acceptPrivacy'] as const;
@@ -29,6 +29,7 @@ export function ContactForm({ initialType, correo, prellenado }: { initialType?:
   const [hecho, setHecho] = useState<{ radicado: string; dueDate: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const t = useT().contacto;
+  const tr = useTr();
   const [error, setError] = useState<string | null>(null);
   const type = (PQR_TYPES as readonly string[]).includes(initialType ?? '') ? (initialType as PqrType) : 'PETICION';
   const { register, handleSubmit, formState, reset, control, setError: setFieldError, setFocus } = useForm<ContactInput>({ resolver: zodResolver(contactSchema), defaultValues: { type, ...prellenado } });
@@ -53,7 +54,7 @@ export function ContactForm({ initialType, correo, prellenado }: { initialType?:
             </button>
             {copiado && <span className="text-xs font-normal text-selva-700" role="status">{t.copiado}</span>}
           </p>
-          <p className="mt-2 text-sm text-tinta">{t.plazoRespuestaA} <strong>{formatFechaCivil(hecho.dueDate)}</strong> {t.plazoRespuestaB}</p>
+          <p className="mt-2 text-sm text-tinta">{t.plazoRespuestaA} <strong>{formatFechaCivil(hecho.dueDate, tr.idioma)}</strong> {t.plazoRespuestaB}</p>
         </div>
         <p className="text-sm text-pizarra">{t.guardaRadicado}</p>
         <button className="btn-ghost" onClick={() => { setHecho(null); setCopiado(false); reset({ type, ...prellenado }); }}>{t.otra}</button>

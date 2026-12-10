@@ -57,7 +57,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                   <h2 className="text-lg font-semibold text-selva-900">{b.name}</h2>
                   <p className="text-sm text-pizarra">{b.category.name} · {b.destination.name} {tr("· Plan", "· Plan")} {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes)</p>
                   <p className="mt-1 text-sm text-pizarra">{AYUDA[b.status] ? tr(AYUDA[b.status]!) : null}</p>
-                  {b.paidThrough && <p className="text-xs text-pizarra">{tr("Pagado hasta el", "Paid until")} {formatDate(b.paidThrough)}</p>}
+                  {b.paidThrough && <p className="text-xs text-pizarra">{tr("Pagado hasta el", "Paid until")} {formatDate(b.paidThrough, tr.idioma)}</p>}
                   {b.reviewNotes && <p className="mt-1 text-sm text-pizarra">{tr("Nota del equipo:", "Team note:")} {b.reviewNotes}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -81,13 +81,13 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
                       {b.invoices.map((i) => (
                         <tr key={i.id} className="border-t border-selva-900/5">
                           <td className="py-2 pr-3 font-mono text-xs">{i.code}</td>
-                          <td className="pr-3">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
+                          <td className="pr-3">{formatDate(i.periodStart, tr.idioma)} – {formatDate(i.periodEnd, tr.idioma)}</td>
                           <td className="pr-3 font-semibold">
                             {formatCOP(i.amountCop)}
                             {(i.months ?? 1) > 1 && <span className="block text-xs font-normal text-pizarra">{i.months} {tr("meses", "months")}</span>}
                             {(i.bonusMonths ?? 0) > 0 && <span className="block text-xs font-semibold text-naranja-800">+{i.bonusMonths} {tr("mes de regalo", "free month")}</span>}
                           </td>
-                          <td className="pr-3">{formatDate(i.dueAt)}</td>
+                          <td className="pr-3">{formatDate(i.dueAt, tr.idioma)}</td>
                           <td className="pr-3">
                             <StatusBadge status={i.status} kind="invoice" />
                             {i.paymentMethod && <span className="ml-1 text-xs text-pizarra">{(LBL.businessPaymentMethod as Record<string, string>)[i.paymentMethod]}</span>}

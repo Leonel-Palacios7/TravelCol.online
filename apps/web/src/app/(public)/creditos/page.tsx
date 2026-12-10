@@ -26,7 +26,7 @@ export default async function CreditosPage() {
                 <Foto foto={f} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
               </div>
               <p className="p-4 text-sm text-pizarra">
-                <span className="block font-medium text-selva-900">{f.alt}</span>
+                <span className="block font-medium text-selva-900">{tr(f.alt, f.altEn ?? f.alt)}</span>
                 {tr(`Foto de ${f.autor} en`, `Photo by ${f.autor} on`)}{' '}
                 <a href="https://unsplash.com/?utm_source=travelcol&utm_medium=referral" className="text-naranja-700 underline" rel="noopener noreferrer" target="_blank">
                   Unsplash

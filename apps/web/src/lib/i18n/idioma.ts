@@ -12,8 +12,10 @@ export const par = (es: string, en: string): Par => [es, en];
 export interface Tr {
   (es: string, en: string): string;
   (texto: Par): string;
+  /** Idioma activo, para formatear fechas: `formatDate(iso, tr.idioma)`. */
+  readonly idioma: Idioma;
 }
 export const traductor = (idioma: Idioma): Tr =>
-  ((a: string | Par, b?: string) => (typeof a === 'string' ? (idioma === 'en' ? (b ?? a) : a) : a[idioma === 'en' ? 1 : 0])) as Tr;
+  Object.assign((a: string | Par, b?: string) => (typeof a === 'string' ? (idioma === 'en' ? (b ?? a) : a) : a[idioma === 'en' ? 1 : 0]), { idioma }) as Tr;
 /** Configuración regional para fechas y números según el idioma. */
 export const LOCALE: Record<Idioma, string> = { es: 'es-CO', en: 'en-US' };

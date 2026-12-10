@@ -14,7 +14,7 @@ import {
 } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { Field, FormAlert } from './Field';
-import { useT } from '@/lib/i18n/cliente';
+import { useT, useTr } from '@/lib/i18n/cliente';
 
 /** Solo se permiten redirecciones internas (evita open redirect). */
 function safeNext(next: string | null, fallback: string) {
@@ -240,6 +240,7 @@ export function RegisterForm() {
 }
 
 export function ForgotPasswordForm() {
+  const tr = useTr();
   const [done, setDone] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<{ email: string }>({ resolver: zodResolver(forgotPasswordSchema) });
   if (done) return <FormAlert kind="success">{done}</FormAlert>;
@@ -248,8 +249,8 @@ export function ForgotPasswordForm() {
       const r = await api<{ message: string }>('/auth/forgot-password', { body: v }).catch((e: Error) => ({ message: e.message }));
       setDone(r.message);
     })}>
-      <Field id="email" label="Correo electrónico" error={formState.errors.email?.message}><input id="email" type="email" autoComplete="email" className="input" {...register('email')} /></Field>
-      <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>Enviar enlace</button>
+      <Field id="email" label={tr('Correo electrónico', 'Email')} error={formState.errors.email?.message}><input id="email" type="email" autoComplete="email" className="input" {...register('email')} /></Field>
+      <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>{tr('Enviar enlace', 'Send link')}</button>
     </form>
   );
 }
@@ -257,12 +258,13 @@ export function ForgotPasswordForm() {
 const resetForm = resetPasswordSchema.pick({ password: true }).extend({ confirm: z.string() }).refine((v) => v.password === v.confirm, { message: 'Las contraseñas no coinciden', path: ['confirm'] });
 
 export function ResetPasswordForm() {
+  const tr = useTr();
   const sp = useSearchParams();
   const token = sp.get('token') ?? '';
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const { register, handleSubmit, formState } = useForm<z.infer<typeof resetForm>>({ resolver: zodResolver(resetForm) });
-  if (!token) return <FormAlert>El enlace no es válido. Solicita uno nuevo.</FormAlert>;
-  if (msg?.kind === 'success') return <div className="space-y-4"><FormAlert kind="success">{msg.text}</FormAlert><Link href="/ingresar" className="btn-primary">Ingresar</Link></div>;
+  if (!token) return <FormAlert>{tr('El enlace no es válido. Solicita uno nuevo.', 'This link is not valid. Request a new one.')}</FormAlert>;
+  if (msg?.kind === 'success') return <div className="space-y-4"><FormAlert kind="success">{msg.text}</FormAlert><Link href="/ingresar" className="btn-primary">{tr('Ingresar', 'Sign in')}</Link></div>;
   return (
     <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
       try {
@@ -272,19 +274,20 @@ export function ResetPasswordForm() {
         setMsg({ kind: 'error', text: (e as Error).message });
       }
     })}>
-      <Field id="password" label="Nueva contraseña" error={formState.errors.password?.message}><ClaveInput id="password" autoComplete="new-password" invalid={!!formState.errors.password} {...register('password')} /></Field>
-      <Field id="confirm" label="Confirmar contraseña" error={formState.errors.confirm?.message}><ClaveInput id="confirm" autoComplete="new-password" invalid={!!formState.errors.confirm} {...register('confirm')} /></Field>
+      <Field id="password" label={tr('Nueva contraseña', 'New password')} error={formState.errors.password?.message}><ClaveInput id="password" autoComplete="new-password" invalid={!!formState.errors.password} {...register('password')} /></Field>
+      <Field id="confirm" label={tr('Confirmar contraseña', 'Confirm password')} error={formState.errors.confirm?.message}><ClaveInput id="confirm" autoComplete="new-password" invalid={!!formState.errors.confirm} {...register('confirm')} /></Field>
       {msg && <FormAlert>{msg.text}</FormAlert>}
-      <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>Guardar contraseña</button>
+      <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>{tr('Guardar contraseña', 'Save password')}</button>
     </form>
   );
 }
 
 export function VerifyEmail() {
+  const tr = useTr();
   const sp = useSearchParams();
   const token = sp.get('token');
   const [state, setState] = useState<{ kind: 'loading' | 'error' | 'success'; text: string }>(() =>
-    token ? { kind: 'loading', text: 'Verificando…' } : { kind: 'error', text: 'El enlace no es válido.' },
+    token ? { kind: 'loading', text: tr('Verificando…', 'Verifying…') } : { kind: 'error', text: tr('El enlace no es válido.', 'This link is not valid.') },
   );
   const once = useRef(false);
   useEffect(() => {
@@ -295,5 +298,5 @@ export function VerifyEmail() {
       .catch((e: Error) => setState({ kind: 'error', text: e.message }));
   }, [token]);
   if (state.kind === 'loading') return <p className="flex items-center gap-2 text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{state.text}</p>;
-  return <div className="space-y-4"><FormAlert kind={state.kind}>{state.text}</FormAlert><Link href="/cuenta" className="btn-primary">Ir a mi cuenta</Link></div>;
+  return <div className="space-y-4"><FormAlert kind={state.kind}>{state.text}</FormAlert><Link href="/cuenta" className="btn-primary">{tr('Ir a mi cuenta', 'Go to my account')}</Link></div>;
 }

@@ -136,7 +136,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
               {BILLING_TERMS.map((m) => (
                 <button key={m} type="button" onClick={() => field.onChange(m)} aria-pressed={Number(field.value) === m}
                   className={Number(field.value) === m ? 'chip chip-activo' : 'chip'}>
-                  {m === 1 ? '1 mes' : `${m} meses`}
+                  {m === 1 ? tr('1 mes', '1 month') : tr(`${m} meses`, `${m} months`)}
                 </button>
               ))}
               <label className="flex items-center gap-2 text-sm text-pizarra">
@@ -150,7 +150,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         {e.billingMonths && <p className="field-error">{e.billingMonths.message}</p>}
         {plan && (
           <p className="mt-3 text-sm text-tinta" aria-live="polite">
-            {tr("Pagas", "You pay")} <strong>{formatCOP(plan.priceCop * meses)}</strong> por {meses === 1 ? '1 mes' : `${meses} meses`} ({formatCOP(plan.priceCop)} × {meses}{tr(", sin descuentos ni cargos ocultos).", ", with no discounts or hidden charges).")}
+            {tr("Pagas", "You pay")} <strong>{formatCOP(plan.priceCop * meses)}</strong> {tr('por', 'for')} {meses === 1 ? tr('1 mes', '1 month') : tr(`${meses} meses`, `${meses} months`)} ({formatCOP(plan.priceCop)} × {meses}{tr(", sin descuentos ni cargos ocultos).", ", with no discounts or hidden charges).")}
             {!editing && <> <span className="font-semibold text-naranja-800">{tr("Y por ser nuevo te regalamos", "And as a new business we give you")} {WELCOME_BONUS_MONTHS} {tr("mes adicional.", "extra month.")}</span></>}
             {editing && <span className="block text-xs text-pizarra">{tr("Si tienes una cuota pendiente sin pagar, se recalcula con el nuevo plazo.", "If you have an unpaid invoice, it is recalculated with the new term.")}</span>}
           </p>

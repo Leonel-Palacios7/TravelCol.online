@@ -37,7 +37,7 @@ export default async function AdminVerificacionPage({ searchParams }: { searchPa
                     {d.business.verifiedAt && <SelloVerificado />}
                   </p>
                   <p className="text-xs text-pizarra">{d.business.address}, {d.business.destination.name} · {formatPhone(d.business.phone)} {tr("· Dueño:", "· Owner:")} {d.business.owner.fullName}</p>
-                  <p className="mt-2 text-sm"><strong>{VERIFICATION_DOC_LABELS[d.type]}</strong> · {d.originalName} · {(d.sizeBytes / 1024).toFixed(0)} {tr("KB · enviado el", "KB · sent on")} {formatDate(d.createdAt)}</p>
+                  <p className="mt-2 text-sm"><strong>{VERIFICATION_DOC_LABELS[d.type]}</strong> · {d.originalName} · {(d.sizeBytes / 1024).toFixed(0)} {tr("KB · enviado el", "KB · sent on")} {formatDate(d.createdAt, tr.idioma)}</p>
                   {d.reviewNotes && <p className="mt-1 text-xs text-pizarra">{tr("Nota:", "Note:")} {d.reviewNotes}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -57,7 +57,7 @@ export default async function AdminVerificacionPage({ searchParams }: { searchPa
           ))}
         </ul>
       ) : (
-        <EmptyState title={status === 'PENDING' ? 'No hay documentos por revisar' : tr("No hay documentos en este estado", "No documents with this status")} />
+        <EmptyState title={status === 'PENDING' ? tr('No hay documentos por revisar', 'No documents to review') : tr("No hay documentos en este estado", "No documents with this status")} />
       )}
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} basePath="/admin/negocios/verificacion" params={{ status: status === 'PENDING' ? undefined : status }} />
     </>

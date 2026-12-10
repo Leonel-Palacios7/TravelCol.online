@@ -55,7 +55,7 @@ export async function TravelerDashboard({ d, name, municipio }: { d: Data; name:
                   <h2 className="mt-2 text-xl font-bold">{next.title}</h2>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/80">
                     <span className="flex items-center gap-1"><MapPin className="h-4 w-4" aria-hidden />{next.destination}</span>
-                    <span>{next.kind === 'HOSPEDAJE' ? formatDate(next.at) : formatShort(next.at)}</span>
+                    <span>{next.kind === 'HOSPEDAJE' ? formatDate(next.at, tr.idioma) : formatShort(next.at, tr.idioma)}</span>
                     <span>{next.detail}</span>
                   </p>
                   {next.meetingPoint && <p className="mt-2 line-clamp-1 text-xs text-white/70">{tr("Punto de encuentro:", "Meeting point:")} {next.meetingPoint}</p>}
@@ -82,11 +82,11 @@ export async function TravelerDashboard({ d, name, municipio }: { d: Data; name:
         <Kpi label={tr("Experiencias vividas", "Experiences enjoyed")} value={thousands(k.experiencesDone)} icon={Mountain} hint={`${k.travelersHosted} cupos en total`} href="/cuenta/reservas" />
         <Kpi label={tr("Noches de descanso", "Nights of rest")} value={thousands(k.nightsStayed)} icon={Moon} hint={tr("En hoteles del directorio", "At hotels in the directory")} href="/cuenta/hospedajes" />
         <Kpi label={tr("Municipios visitados", "Towns visited")} value={`${k.placesVisited}/3`} icon={MapPin} hint={k.places.length ? k.places.join(', ') : tr("Villeta, Sasaima y La Vega te esperan", "Villeta, Sasaima and La Vega are waiting for you")} />
-        <Kpi label={tr("Invertido en 12 meses", "Spent in 12 months")} value={fullCOP(k.spentCop12m)} icon={Wallet} hint={`${k.favorites} favoritos · ${k.reviewsWritten} reseñas escritas`} />
+        <Kpi label={tr("Invertido en 12 meses", "Spent in 12 months")} value={fullCOP(k.spentCop12m)} icon={Wallet} hint={tr(`${k.favorites} favoritos · ${k.reviewsWritten} reseñas escritas`, `${k.favorites} favorites · ${k.reviewsWritten} reviews written`)} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title={tr("Tu agenda", "Your schedule")} subtitle={`${k.upcoming} planes confirmados o por pagar`} className="lg:col-span-7" action={<PanelLink href="/cuenta/reservas">{tr("Mis reservas", "My bookings")}</PanelLink>}>
+        <Panel title={tr("Tu agenda", "Your schedule")} subtitle={tr(`${k.upcoming} planes confirmados o por pagar`, `${k.upcoming} plans confirmed or awaiting payment`)} className="lg:col-span-7" action={<PanelLink href="/cuenta/reservas">{tr("Mis reservas", "My bookings")}</PanelLink>}>
           <ol className="relative space-y-4 border-l-2 border-dashed border-naranja-200 pl-6">
             {d.timeline.map((t) => (
               <li key={`${t.kind}${t.id}`} className="relative">
@@ -98,7 +98,7 @@ export async function TravelerDashboard({ d, name, municipio }: { d: Data; name:
                     <p className="text-sm font-semibold text-selva-900">{t.title}</p>
                     <StatusDot status={t.status} />
                   </div>
-                  <p className="text-xs text-pizarra">{t.kind === 'HOSPEDAJE' ? formatDate(t.at) : formatShort(t.at)} · {t.destination} · {t.detail} · {fullCOP(t.totalCop)}</p>
+                  <p className="text-xs text-pizarra">{t.kind === 'HOSPEDAJE' ? formatDate(t.at, tr.idioma) : formatShort(t.at, tr.idioma)} · {t.destination} · {t.detail} · {fullCOP(t.totalCop)}</p>
                 </Link>
               </li>
             ))}
@@ -114,7 +114,7 @@ export async function TravelerDashboard({ d, name, municipio }: { d: Data; name:
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-miel-100 text-[#7a5600]"><PenLine className="h-4 w-4" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-selva-900">{r.title}</p>
-                    <p className="text-xs text-pizarra">{r.destination} · {formatDate(r.startsAt)}</p>
+                    <p className="text-xs text-pizarra">{r.destination} · {formatDate(r.startsAt, tr.idioma)}</p>
                   </div>
                   <Link href="/cuenta/reservas" className="text-xs font-semibold text-naranja-700 hover:underline">{tr("Calificar", "Rate")}</Link>
                 </li>

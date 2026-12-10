@@ -215,7 +215,7 @@ export function PaymentPanel({ initialBooking, returnedPaymentId, wompiTransacti
           {booking.price.feesCop > 0 && <div className="flex justify-between gap-4"><dt className="text-pizarra">{tr("Cargos", "Fees")}</dt><dd className="font-medium">{formatCOP(booking.price.feesCop)}</dd></div>}
           <div className="flex justify-between gap-4 border-t border-selva-900/10 pt-3 text-base"><dt className="font-semibold">Total</dt><dd className="font-bold text-selva-900">{formatCOP(booking.price.totalCop)}</dd></div>
         </dl>
-        <p className="mt-4 rounded-xl bg-selva-50 p-3 text-xs text-selva-900">{describeCancellationPolicy(booking.cancellationPolicy)}</p>
+        <p className="mt-4 rounded-xl bg-selva-50 p-3 text-xs text-selva-900">{describeCancellationPolicy(booking.cancellationPolicy, tr.idioma)}</p>
         <p className="mt-3 text-xs text-pizarra">{tr("Precios en pesos colombianos (COP), impuestos incluidos según lo informado por el operador.", "Prices in Colombian pesos (COP), taxes included as reported by the operator.")}</p>
       </aside>
     </div>

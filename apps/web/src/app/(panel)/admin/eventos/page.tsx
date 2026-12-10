@@ -36,14 +36,14 @@ export default async function AdminEventosPage({ searchParams }: { searchParams:
                   {e.status === 'PUBLISHED' ? <Link href={`/eventos/${e.slug}`} className="hover:underline">{e.title}</Link> : e.title}
                   {e.isDemo && <span className="ml-2 chip">Demo</span>}
                 </p>
-                <p className="text-sm text-pizarra">{EVENT_CATEGORY_LABELS[e.category]} · {e.destination.name} · {cuandoEvento(e)}</p>
+                <p className="text-sm text-pizarra">{EVENT_CATEGORY_LABELS[e.category]} · {e.destination.name} · {cuandoEvento(e, tr.idioma)}</p>
                 <p className="text-sm text-pizarra">{e.venue}{e.address ? `, ${e.address}` : ''}{e.priceText ? ` · ${e.priceText}` : ''}</p>
                 <p className="line-clamp-3 text-sm">{e.description}</p>
                 <p className="text-xs text-pizarra">
                   {tr("Organiza", "Organized by")} {e.organizerName} {tr("· WhatsApp", "· WhatsApp")} {e.organizerWhatsapp}{e.organizerEmail ? ` · ${e.organizerEmail}` : ''}
                   {e.externalUrl && <> · <a href={e.externalUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{tr("enlace", "link")}</a></>}
                 </p>
-                <p className="text-xs text-pizarra">{tr("Enviado por", "Sent by")} {e.submittedBy.fullName} ({e.submittedBy.email}{tr(") el", ") on")} {formatDate(e.createdAt)}</p>
+                <p className="text-xs text-pizarra">{tr("Enviado por", "Sent by")} {e.submittedBy.fullName} ({e.submittedBy.email}{tr(") el", ") on")} {formatDate(e.createdAt, tr.idioma)}</p>
                 {e.rejectReason && <p className="text-xs text-coral-600">{tr("Motivo:", "Reason:")} {e.rejectReason}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2">

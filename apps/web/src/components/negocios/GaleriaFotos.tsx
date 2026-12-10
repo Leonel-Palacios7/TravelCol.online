@@ -94,7 +94,7 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, grande = false, 
             </div>
             <p className="px-4 pt-3 text-xs text-white/75">{actual.alt}{actual.credit ? ` · ${actual.credit}` : ''}</p>
             {fotos.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto px-4 py-3" aria-label="Miniaturas">
+              <div className="flex gap-2 overflow-x-auto px-4 py-3" aria-label={tr("Miniaturas", "Thumbnails")}>
                 {fotos.map((f, i) => (
                   <button
                     key={f.id}

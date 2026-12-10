@@ -13,10 +13,10 @@ import { cn } from '@/lib/cn';
 
 export const metadata = { title: 'Mensajes' };
 
-const cuando = (iso: string) => {
+const cuando = (iso: string, idioma: 'es' | 'en') => {
   const d = new Date(iso);
   const hoy = new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota' }) === d.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' });
-  return new Intl.DateTimeFormat('es-CO', hoy ? { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' } : { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }).format(d);
+  return new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-CO', hoy ? { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' } : { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }).format(d);
 };
 
 /** Bandeja: conversaciones con negocios (como viajero) y, si tiene negocios, las que le escriben a ellos. */
@@ -33,7 +33,7 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
     <>
       <PanelTitle title={tr("Mensajes", "Messages")}>
         {como === 'viajero'
-          ? 'Tus conversaciones con los negocios del directorio. Escríbeles desde la ficha de cada negocio con «Enviar mensaje».'
+          ? tr('Tus conversaciones con los negocios del directorio. Escríbeles desde la ficha de cada negocio con «Enviar mensaje».', 'Your conversations with directory businesses. Write to them from each business page with “Send message”.')
           : tr("Lo que los viajeros les escriben a tus negocios. Responder rápido mejora el tiempo de respuesta que ven en tu ficha.", "What travelers write to your businesses. Replying quickly improves the response time shown on your page.")}
       </PanelTitle>
       {negocios.length > 0 && (
@@ -50,7 +50,7 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className={cn('truncate text-selva-900', c.unread ? 'font-bold' : 'font-semibold')}>{c.title}</span>
-                    <span className="shrink-0 text-xs text-pizarra">{cuando(c.lastMessageAt)}</span>
+                    <span className="shrink-0 text-xs text-pizarra">{cuando(c.lastMessageAt, tr.idioma)}</span>
                   </span>
                   <span className="block truncate text-xs text-pizarra">{c.subtitle}{c.blocked ? ' · Bloqueada' : ''}</span>
                   <span className={cn('mt-0.5 block truncate text-sm', c.unread ? 'font-medium text-tinta' : 'text-pizarra')}>{c.preview}</span>

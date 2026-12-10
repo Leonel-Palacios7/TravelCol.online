@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { REPORT_REASON_LABELS } from '@travelcol/contracts';
+import { REPORT_REASON_LABELS, REPORT_REASON_LABELS_EN } from '@travelcol/contracts';
 import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
@@ -34,9 +34,9 @@ export default async function AdminReportesNegociosPage({ searchParams }: { sear
                 <Link href={`/negocios/${r.business.slug}`} className="font-semibold text-selva-900 hover:underline">{r.business.name}</Link>
                 {r.business.verified && <SelloVerificado />}
                 {r.business.openReports > 1 && <span className="rounded-full bg-coral-100 px-2 py-0.5 text-xs font-semibold text-coral-600">{r.business.openReports} {tr("reportes abiertos", "open reports")}</span>}
-                <span className="ml-auto text-xs text-pizarra">{formatDate(r.createdAt)}</span>
+                <span className="ml-auto text-xs text-pizarra">{formatDate(r.createdAt, tr.idioma)}</span>
               </div>
-              <p className="mt-2 text-sm font-semibold">{REPORT_REASON_LABELS[r.reason as keyof typeof REPORT_REASON_LABELS] ?? r.reason}</p>
+              <p className="mt-2 text-sm font-semibold">{(tr.idioma === 'en' ? REPORT_REASON_LABELS_EN : REPORT_REASON_LABELS)[r.reason as keyof typeof REPORT_REASON_LABELS] ?? r.reason}</p>
               <p className="mt-1 text-sm whitespace-pre-line">{r.details}</p>
               <p className="mt-2 text-xs text-pizarra">{tr("Reportado por", "Reported by")} {r.reporter.fullName} ({r.reporter.email})</p>
               {r.resolutionNote && <p className="mt-2 rounded-lg bg-arena p-2 text-xs">{tr("Respuesta:", "Reply:")} {r.resolutionNote}</p>}
