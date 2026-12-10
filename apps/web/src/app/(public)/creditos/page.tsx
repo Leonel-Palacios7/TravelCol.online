@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getTr } from '@/lib/i18n/server';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Foto } from '@/components/ui/Foto';
 import { FOTOS } from '@/lib/fotos';
@@ -9,12 +10,13 @@ export const metadata: Metadata = {
   alternates: { canonical: '/creditos' },
 };
 
-export default function CreditosPage() {
+export default async function CreditosPage() {
   const fotos = Object.values(FOTOS);
+  const tr = await getTr();
   return (
     <>
-      <PageHeader eyebrow="Gracias" title="Créditos de fotografías">
-        Usamos fotografías de Unsplash bajo su licencia gratuita. Las experiencias muestran además las fotos que suben sus anfitriones.
+      <PageHeader eyebrow={tr("Gracias", "Thank you")} title={tr("Créditos de fotografías", "Photo credits")}>
+        {tr("Usamos fotografías de Unsplash bajo su licencia gratuita. Las experiencias muestran además las fotos que suben sus anfitriones.", "We use Unsplash photos under its free license. Experiences also show the photos their hosts upload.")}
       </PageHeader>
       <section className="container-tc py-12">
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -25,7 +27,7 @@ export default function CreditosPage() {
               </div>
               <p className="p-4 text-sm text-pizarra">
                 <span className="block font-medium text-selva-900">{f.alt}</span>
-                Foto de {f.autor} en{' '}
+                {tr(`Foto de ${f.autor} en`, `Photo by ${f.autor} on`)}{' '}
                 <a href="https://unsplash.com/?utm_source=travelcol&utm_medium=referral" className="text-naranja-700 underline" rel="noopener noreferrer" target="_blank">
                   Unsplash
                 </a>

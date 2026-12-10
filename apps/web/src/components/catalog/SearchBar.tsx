@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTr } from '@/lib/i18n/cliente';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { useTr, useIdioma } from '@/lib/i18n/cliente';
 import { useState } from 'react';
 import { CalendarDays, Compass, MapPin, Search, Users } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export function SearchBar({
 }) {
   const router = useRouter();
   const tr = useTr();
+  const idioma = useIdioma();
   const [destination, setDestination] = useState(initial.destination ?? '');
   const [category, setCategory] = useState(initial.category ?? '');
   const [date, setDate] = useState(initial.date ?? '');
@@ -72,7 +74,7 @@ export function SearchBar({
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={control}>
             <option value="">{tr("Todas", "All")}</option>
             {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
+              <option key={c.slug} value={c.slug}>{nombreCategoria(c, idioma)}</option>
             ))}
           </select>
         </span>

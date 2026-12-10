@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTr } from '@/lib/i18n/server';
+import { getTr, getIdioma } from '@/lib/i18n/server';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import { todayInBogota } from '@travelcol/contracts';
 import Link from 'next/link';
 import { Globe, List, Map as MapIcon, Store } from 'lucide-react';
@@ -35,6 +36,7 @@ const str = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '
 
 export default async function NegociosPage({ searchParams }: { searchParams: Promise<SP> }) {
   const tr = await getTr();
+  const idioma = await getIdioma();
   const tl = (await getT()).listados;
   const sp = await searchParams;
   const q = str(sp.q).slice(0, 80);
@@ -188,7 +190,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
           {categories.map((c) => (
             <Link key={c.slug} href={link({ category: c.slug, page: null })} className={cn('chip', category === c.slug && 'chip-activo')} aria-current={category === c.slug ? 'page' : undefined}>
               <BusinessIcon icon={c.icon} className="h-4 w-4" />
-              {c.name}
+              {nombreCategoria(c, idioma)}
               <span className="text-xs opacity-70">{c._count.businesses}</span>
             </Link>
           ))}

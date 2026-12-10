@@ -1,3 +1,5 @@
+'use client';
+
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useTr } from '@/lib/i18n/cliente';

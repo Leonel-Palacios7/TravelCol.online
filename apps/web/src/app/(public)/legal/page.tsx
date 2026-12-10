@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AvisoSoloEspanol } from '@/components/legal/AvisoSoloEspanol';
 import { ArrowRight, BadgeCheck, Ban, BookOpenCheck, Check, Landmark, Scale, ShieldCheck, Users, X } from 'lucide-react';
 import { migasJsonLd } from '@/lib/seo';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -80,6 +81,7 @@ export default function CentroLegalPage() {
       <PageHeader eyebrow="Centro legal" title="Tus derechos, en lenguaje claro">
         Resumimos las normas colombianas que protegen tu viaje: desde la Constitución hasta las leyes de turismo, consumo y datos personales.
       </PageHeader>
+      <AvisoSoloEspanol />
       <LegalLayout actual="/legal">
         <div className="space-y-12">
           <section aria-labelledby="docs">

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { AvisoSoloEspanol } from '@/components/legal/AvisoSoloEspanol';
 import { apiGetOrNull } from '@/lib/api-server';
 import { formatDate } from '@/lib/format';
 import { migasJsonLd } from '@/lib/seo';
@@ -46,6 +47,7 @@ export default async function LegalPage({ params }: Params) {
     <>
       <JsonLd data={migasJsonLd([{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Legal', ruta: '/legal' }, { nombre: d.title, ruta: `/legal/${doc}` }])} />
       <PageHeader eyebrow="Legal" title={d.title}>Versión {d.version} · vigente desde {formatDate(d.publishedAt)}</PageHeader>
+      <AvisoSoloEspanol />
       <LegalLayout actual={`/legal/${doc}`} indice={indice}>
         <article><SimpleMarkdown source={d.content} /></article>
       </LegalLayout>

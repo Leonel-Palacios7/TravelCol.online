@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { api } from '@/lib/api-client';
@@ -20,6 +21,7 @@ export function FavoriteButton({
   slug?: string;
 }) {
   const [fav, setFav] = useState(initial);
+  const tr = useTr();
   const [sugerir, setSugerir] = useState(false);
   const cerrar = useCallback(() => setSugerir(false), []);
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export function FavoriteButton({
         className="btn-ghost"
       >
         <Heart className={`h-4 w-4 ${fav ? 'fill-coral-600 text-coral-600' : ''}`} aria-hidden />
-        {fav ? 'Guardado' : 'Guardar'}
+        {fav ? tr("Guardado", "Saved") : tr("Guardar", "Save")}
       </button>
       {municipio && (
         <ModalOfertasCercanas

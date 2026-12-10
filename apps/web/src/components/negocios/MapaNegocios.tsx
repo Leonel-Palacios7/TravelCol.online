@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useIdioma } from '@/lib/i18n/cliente';
+import { traductor } from '@/lib/i18n/idioma';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import 'leaflet/dist/leaflet.css';
 import type { BusinessPin } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -10,9 +13,11 @@ import { cn } from '@/lib/cn';
  * pantalla (Leaflet pesa ~40 KB) y los textos de las ventanas se crean como nodos del DOM, nunca como
  * HTML, para que un nombre de negocio no pueda inyectar código.
  */
-export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Mapa de comercios' }: { pins: BusinessPin[]; className?: string; alto?: string; titulo?: string }) {
+export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo }: { pins: BusinessPin[]; className?: string; alto?: string; titulo?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
+  const idioma = useIdioma();
+  const tr = traductor(idioma);
 
   useEffect(() => {
     const el = caja.current;
@@ -40,7 +45,7 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Ma
           contenido.className = 'pin-popup';
           const cat = document.createElement('p');
           cat.className = 'pin-popup-cat';
-          cat.textContent = p.category.name;
+          cat.textContent = nombreCategoria(p.category, idioma);
           const enlace = document.createElement('a');
           enlace.href = `/negocios/${encodeURIComponent(p.slug)}`;
           enlace.textContent = p.name;
@@ -77,14 +82,14 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Ma
       obs.disconnect();
       mapa?.remove();
     };
-  }, [pins]);
+  }, [pins, idioma]);
 
   if (!pins.length) return null;
   return (
     <div className={cn('relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10', className)}>
-      <div ref={caja} className={cn('z-0 w-full bg-selva-50', alto)} role="region" aria-label={titulo} data-testid="mapa-negocios" />
+      <div ref={caja} className={cn('z-0 w-full bg-selva-50', alto)} role="region" aria-label={titulo ?? tr('Mapa de comercios', 'Business map')} data-testid="mapa-negocios" />
       {error && (
-        <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">No pudimos cargar el mapa. Revisa tu conexión.</p>
+        <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">{tr("No pudimos cargar el mapa. Revisa tu conexión.", "We couldn’t load the map. Check your connection.")}</p>
       )}
     </div>
   );

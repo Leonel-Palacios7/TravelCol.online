@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Clock, CreditCard, HeartHandshake, Map, MapPin, ShieldCheck, Sun, Undo2 } from 'lucide-react';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import type { ServiceCardDto } from '@travelcol/contracts';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -218,7 +219,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       <BusinessIcon icon={c.icon} className="h-4 w-4" />
                     </span>
                     <span className="absolute inset-x-3 bottom-3 text-white">
-                      <span className="block text-sm font-semibold">{c.name}</span>
+                      <span className="block text-sm font-semibold">{nombreCategoria(c, idioma)}</span>
                       <span className="text-xs text-white/80">{pl(c._count.businesses, t.negocio, t.negocios)}</span>
                     </span>
                   </Link>
@@ -278,7 +279,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                         <CategoryIcon icon={c.icon} className="h-5 w-5 text-tierra-500" />
                       </span>
                     </span>
-                    <span className="mt-9 font-semibold text-selva-900 group-hover:text-tierra-600">{c.name}</span>
+                    <span className="mt-9 font-semibold text-selva-900 group-hover:text-tierra-600">{nombreCategoria(c, idioma)}</span>
                     <span className="text-xs text-pizarra">
                       {pl(c._count.services, t.experiencia, t.experienciasPl)}
                     </span>

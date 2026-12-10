@@ -13,7 +13,9 @@ function fmt(opts: Intl.DateTimeFormatOptions, locale = 'es-CO') {
 }
 
 export const formatDateTime = fmt({ dateStyle: 'full', timeStyle: 'short' });
-export const formatDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
+const formatDateEs = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
+const formatDateEn = fmt({ day: 'numeric', month: 'short', year: 'numeric' }, 'en-US');
+export const formatDate = (iso: string, idioma: 'es' | 'en' = 'es') => (idioma === 'en' ? formatDateEn : formatDateEs)(iso);
 export const formatShort = fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 export const formatTime = fmt({ hour: 'numeric', minute: '2-digit' });
 export const formatDay = fmt({ day: '2-digit' });
@@ -21,11 +23,11 @@ export const formatMonthShort = fmt({ month: 'short' });
 /** Clave AAAA-MM-DD del día en hora de Colombia. */
 export const dayKey = fmt({}, 'en-CA');
 
-export function formatDuration(minutes: number) {
+export function formatDuration(minutes: number, idioma: 'es' | 'en' = 'es') {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (h >= 24) return `${Math.round(h / 24)} día(s)`;
+  if (h >= 24) { const d = Math.round(h / 24); return idioma === 'en' ? `${d} day${d === 1 ? '' : 's'}` : `${d} día(s)`; }
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 

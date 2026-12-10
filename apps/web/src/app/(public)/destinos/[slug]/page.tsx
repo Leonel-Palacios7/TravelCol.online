@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { historiaEn } from '@/lib/historia';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import { destinoEnIdioma, TIPOS_SITIO_EN } from '@/lib/destinos-en';
 import { getIdioma } from '@/lib/i18n/server';
 import { getTr } from '@/lib/i18n/server';
@@ -200,7 +201,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
             {businessCategories.map((c) => (
               <Link key={c.slug} href={`/directorio/${d.slug}/${c.slug}`} className="chip">
                 <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" />
-                {c.name}
+                {nombreCategoria(c, idioma)}
               </Link>
             ))}
           </nav>

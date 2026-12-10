@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import { Compass, MapPin, Search, Store } from 'lucide-react';
 import { SearchBar } from '@/components/catalog/SearchBar';
 import { cn } from '@/lib/cn';
-import { useT } from '@/lib/i18n/cliente';
+import { useT, useIdioma } from '@/lib/i18n/cliente';
 
 interface Option {
   slug: string;
@@ -18,6 +19,7 @@ interface Option {
 export function HomeSearch({ destinations, businessCategories, experienceCategories, conExperiencias = true }: { destinations: Option[]; businessCategories: Option[]; experienceCategories: Option[]; conExperiencias?: boolean }) {
   const [tab, setTab] = useState<'negocios' | 'experiencias'>('negocios');
   const t = useT().buscador;
+  const idioma = useIdioma();
   const field = 'flex items-center gap-3 rounded-2xl px-4 py-3 hover:bg-naranja-50 focus-within:bg-naranja-50';
   const control = 'w-full bg-transparent text-sm font-medium text-selva-900 focus:outline-none';
   const pestana = (id: typeof tab, label: string, Icon: typeof Store) => (
@@ -72,7 +74,7 @@ export function HomeSearch({ destinations, businessCategories, experienceCategor
               <span className="block text-xs text-pizarra">{t.tipo}</span>
               <select name="category" defaultValue="" className={control}>
                 <option value="">{t.todos}</option>
-                {businessCategories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                {businessCategories.map((c) => <option key={c.slug} value={c.slug}>{nombreCategoria(c, idioma)}</option>)}
               </select>
             </span>
           </label>

@@ -1,6 +1,7 @@
 import { par } from '@/lib/i18n/idioma';
 import type { Metadata } from 'next';
-import { getTr } from '@/lib/i18n/server';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Globe, ShieldCheck, Truck } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
@@ -31,6 +32,7 @@ const PASOS = [
 
 export default async function NegociosEnLineaPage({ searchParams }: { searchParams: Promise<SP> }) {
   const tr = await getTr();
+  const idioma = await getIdioma();
   const tl = (await getT()).listados;
   const sp = await searchParams;
   const q = str(sp.q).slice(0, 80);
@@ -97,7 +99,7 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
         <nav aria-label="Categorías" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2">
           <Link href={link({ category: null, page: null })} className={cn('chip shrink-0', !category && 'chip-activo')}>{tr("Todas", "All")}</Link>
           {categories.map((c) => (
-            <Link key={c.slug} href={link({ category: c.slug, page: null })} className={cn('chip shrink-0', category === c.slug && 'chip-activo')} aria-current={category === c.slug ? 'page' : undefined}>{c.name}</Link>
+            <Link key={c.slug} href={link({ category: c.slug, page: null })} className={cn('chip shrink-0', category === c.slug && 'chip-activo')} aria-current={category === c.slug ? 'page' : undefined}>{nombreCategoria(c, idioma)}</Link>
           ))}
         </nav>
 

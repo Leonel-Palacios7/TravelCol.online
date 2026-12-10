@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AvisoSoloEspanol } from '@/components/legal/AvisoSoloEspanol';
 import { BadgeCheck, CreditCard, FileCheck2, Landmark, Lock, Receipt, RotateCcw, Scale, ShieldCheck, Smartphone, Undo2, Wallet, Zap } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -90,6 +91,7 @@ export default function MediosDePagoPage() {
       <PageHeader eyebrow="Paga tranquilo" title="Medios de pago, seguridad y tus derechos">
         Así se pagan las experiencias y los hospedajes en TravelCol, quién procesa tu dinero y qué derechos te da la ley colombiana.
       </PageHeader>
+      <AvisoSoloEspanol />
 
       <div className="container-tc max-w-5xl space-y-16 py-12">
         <section aria-labelledby="medios">

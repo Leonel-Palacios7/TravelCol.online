@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AvisoSoloEspanol } from '@/components/legal/AvisoSoloEspanol';
 import { Clock, Download, Eye, FileSearch, PencilLine, ShieldCheck, Trash2, UserX } from 'lucide-react';
 import { migasJsonLd } from '@/lib/seo';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -29,6 +30,7 @@ export default function TusDatosPage() {
       <PageHeader eyebrow="Habeas data" title="Tus datos personales, bajo tu control">
         El artículo 15 de la Constitución y la Ley 1581 de 2012 te dan derechos sobre tu información. Así los ejerces en TravelCol.
       </PageHeader>
+      <AvisoSoloEspanol />
       <LegalLayout actual="/legal/tus-datos">
         <div className="space-y-12">
           <section aria-labelledby="derechos">

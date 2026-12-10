@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { CANCELLATION_LABELS_EN } from '@travelcol/contracts';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AlertTriangle, ArrowRight, Check, Clock, MapPin, ShieldCheck, Star, Users, X } from 'lucide-react';
@@ -39,6 +42,8 @@ export default async function ServiceDetail({ params }: Params) {
   const { slug } = await params;
   const s = await load(slug);
   if (!s) notFound();
+  const tr = await getTr();
+  const idioma = await getIdioma();
   // Otras experiencias: primero las del mismo municipio y luego las de los municipios vecinos.
   const municipios = [s.destination.slug, ...municipiosCercanos(s.destination.slug)];
   const [user, ...listas] = await Promise.all([
@@ -86,8 +91,8 @@ export default async function ServiceDetail({ params }: Params) {
           ]),
         ]}
       />
-      <nav aria-label="Ruta de navegación" className="mb-4 text-sm text-pizarra">
-        <Link href="/experiencias" className="hover:underline">Experiencias</Link> /{' '}
+      <nav aria-label={tr("Ruta de navegación", "Breadcrumb")} className="mb-4 text-sm text-pizarra">
+        <Link href="/experiencias" className="hover:underline">{tr('Experiencias', 'Experiences')}</Link> /{' '}
         <Link href={`/destinos/${s.destination.slug}`} className="hover:underline">{s.destination.name}</Link> /{' '}
         <span className="text-selva-900">{s.title}</span>
       </nav>
@@ -95,7 +100,7 @@ export default async function ServiceDetail({ params }: Params) {
       {s.isDemo && (
         <div role="note" className="mb-6 flex gap-3 rounded-2xl border border-anil-600/20 bg-anil-100 p-4 text-sm text-anil-600">
           <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
-          <p><strong>Experiencia de demostración.</strong> Publicada para probar la plataforma: el proveedor no es real y el precio es ilustrativo. No uses datos de pago reales.</p>
+          <p><strong>{tr('Experiencia de demostración.', 'Demo experience.')}</strong> {tr('Publicada para probar la plataforma: el proveedor no es real y el precio es ilustrativo. No uses datos de pago reales.', 'Published to test the platform: the provider is not real and the price is illustrative. Do not use real payment details.')}</p>
         </div>
       )}
 
@@ -117,75 +122,75 @@ export default async function ServiceDetail({ params }: Params) {
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-selva-100 px-3 py-1 text-xs font-semibold text-selva-800">{s.category.name}</span>
+            <span className="rounded-full bg-selva-100 px-3 py-1 text-xs font-semibold text-selva-800">{nombreCategoria(s.category, idioma)}</span>
             {s.isDemo && <DemoBadge />}
           </div>
           <h1 className="mt-3 text-3xl font-bold text-selva-900 sm:text-4xl">{s.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-pizarra">
             <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4 text-tierra-500" aria-hidden />{s.destination.name}, {s.destination.department}</span>
-            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-tierra-500" aria-hidden />{formatDuration(s.durationMinutes)}</span>
-            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4 text-tierra-500" aria-hidden />Hasta {s.maxParticipantsPerBooking} por reserva</span>
+            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-tierra-500" aria-hidden />{formatDuration(s.durationMinutes, idioma)}</span>
+            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4 text-tierra-500" aria-hidden />{tr(`Hasta ${s.maxParticipantsPerBooking} por reserva`, `Up to ${s.maxParticipantsPerBooking} per booking`)}</span>
             {s.reviewCount > 0 && s.ratingAverage && (
-              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} reseñas verificadas)</span>
+              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} {tr('reseñas verificadas', 'verified reviews')})</span>
             )}
           </div>
           <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={{ slug: s.destination.slug, name: s.destination.name }} slug={s.slug} /></div>
 
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-selva-900">Sobre la experiencia</h2>
+            <h2 className="text-xl font-semibold text-selva-900">{tr("Sobre la experiencia", "About the experience")}</h2>
             <div className="mt-3 space-y-3 whitespace-pre-line text-pizarra">{s.description}</div>
           </section>
 
           <section className="mt-8 grid gap-6 sm:grid-cols-2">
             <div className="card p-5">
-              <h2 className="font-semibold text-selva-900">Incluye</h2>
+              <h2 className="font-semibold text-selva-900">{tr("Incluye", "Included")}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
+                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{i}</li>) : <li className="text-pizarra">{tr("Sin información", "No information")}</li>}
               </ul>
             </div>
             <div className="card p-5">
-              <h2 className="font-semibold text-selva-900">No incluye</h2>
+              <h2 className="font-semibold text-selva-900">{tr("No incluye", "Not included")}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">Sin información</li>}
+                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">{tr("Sin información", "No information")}</li>}
               </ul>
             </div>
           </section>
 
           <section className="mt-8 grid gap-6 sm:grid-cols-2">
             <div>
-              <h2 className="text-xl font-semibold text-selva-900">Requisitos</h2>
+              <h2 className="text-xl font-semibold text-selva-900">{tr("Requisitos", "Requirements")}</h2>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-pizarra">
-                {s.minAge ? <li>Edad mínima: {s.minAge} años</li> : null}
+                {s.minAge ? <li>{tr(`Edad mínima: ${s.minAge} años`, `Minimum age: ${s.minAge}`)}</li> : null}
                 {s.requirements.map((r) => <li key={r}>{r}</li>)}
-                {!s.minAge && s.requirements.length === 0 && <li>Sin requisitos especiales</li>}
+                {!s.minAge && s.requirements.length === 0 && <li>{tr("Sin requisitos especiales", "No special requirements")}</li>}
               </ul>
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-selva-900">Punto de encuentro</h2>
+              <h2 className="text-xl font-semibold text-selva-900">{tr("Punto de encuentro", "Meeting point")}</h2>
               <p className="mt-3 text-sm text-pizarra">{s.meetingPoint}</p>
             </div>
           </section>
 
           <section className="mt-8 rounded-2xl bg-miel-100 p-5">
-            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />Política de cancelación: {LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
-            <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy)}</p>
-            <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">Ver política completa</Link>
+            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />{tr('Política de cancelación: ', 'Cancellation policy: ')}{idioma === 'en' ? CANCELLATION_LABELS_EN[s.cancellationPolicy] : LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
+            <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy, idioma)}</p>
+            <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">{tr("Ver política completa", "See full policy")}</Link>
           </section>
 
           <section className="mt-8 card p-5">
-            <h2 className="font-semibold text-selva-900">Ofrecido por</h2>
+            <h2 className="font-semibold text-selva-900">{tr("Ofrecido por", "Offered by")}</h2>
             <Link href={`/operadores/${s.provider.slug}`} className="mt-2 inline-block text-lg font-semibold text-tierra-600 hover:underline">{s.provider.businessName}</Link>
             <p className="mt-1 text-sm text-pizarra">
-              {s.provider.rntVerified ? 'Registro Nacional de Turismo verificado por TravelCol.' : 'RNT pendiente de verificación.'}
+              {s.provider.rntVerified ? tr('Registro Nacional de Turismo verificado por TravelCol.', 'National Tourism Registry (RNT) verified by TravelCol.') : tr('RNT pendiente de verificación.', 'RNT pending verification.')}
             </p>
           </section>
 
           {otras.length > 0 && (
             <section className="mt-10" aria-labelledby="otras-experiencias" data-testid="otras-experiencias">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">Otras experiencias en {s.destination.name} y cerca</h2>
+                <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">{tr(`Otras experiencias en ${s.destination.name} y cerca`, `More experiences in and near ${s.destination.name}`)}</h2>
                 <Link href={`/destinos/${s.destination.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-naranja-700 hover:underline">
-                  Ver todo en {s.destination.name}<ArrowRight className="h-4 w-4" aria-hidden />
+                  {tr(`Ver todo en ${s.destination.name}`, `See all in ${s.destination.name}`)}<ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
               <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -205,7 +210,7 @@ export default async function ServiceDetail({ params }: Params) {
             policy={s.cancellationPolicy}
             loggedIn={!!user}
           />
-          <p className="mt-3 text-center text-xs text-pizarra">Desde {formatCOP(s.priceCop)} por persona · Precios en COP</p>
+          <p className="mt-3 text-center text-xs text-pizarra">{tr(`Desde ${formatCOP(s.priceCop)} por persona · Precios en COP`, `From ${formatCOP(s.priceCop)} per person · Prices in COP`)}</p>
         </aside>
       </div>
     </div>

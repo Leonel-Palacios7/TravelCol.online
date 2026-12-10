@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useIdioma } from '@/lib/i18n/cliente';
+import { useTr } from '@/lib/i18n/cliente';
 import { useRouter } from 'next/navigation';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,6 +27,8 @@ interface Props {
 export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipants, maxParticipants, policy, loggedIn }: Props) {
   const router = useRouter();
   const [slots, setSlots] = useState<AvailabilitySlotDto[] | null>(null);
+  const tr = useTr();
+  const idioma = useIdioma();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [day, setDay] = useState<string>('');
   const [serverError, setServerError] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
           if (data[0]) setDay(dayKey(data[0].startsAt));
         }
       })
-      .catch(() => alive && setLoadError('No pudimos consultar la disponibilidad. Recarga la página.'));
+      .catch(() => alive && setLoadError("carga"));
     return () => {
       alive = false;
     };
@@ -86,33 +90,33 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
         router.push(`/ingresar?next=${encodeURIComponent(`/experiencias/${slug}`)}`);
         return;
       }
-      setServerError(e instanceof Error ? e.message : 'No fue posible crear la reserva');
+      setServerError(e instanceof Error ? e.message : tr("No fue posible crear la reserva", "We couldn’t create the booking"));
     }
   }
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="card space-y-5 p-6" noValidate aria-labelledby="reserva-titulo">
       <div>
-        <p className="flex items-center gap-2 text-sm text-pizarra">Precio por persona {promo && <InsigniaOferta percent={promo.percent} />}</p>
+        <p className="flex items-center gap-2 text-sm text-pizarra">{tr('Precio por persona', 'Price per person')} {promo && <InsigniaOferta percent={promo.percent} />}</p>
         <p className="flex items-baseline gap-2">
           <span className={promo ? 'text-3xl font-bold text-coral-600' : 'text-3xl font-bold text-selva-900'}>{formatCOP(priceCop)}</span>
           {promo && <PrecioAntes cop={promo.listPriceCop} />}
         </p>
-        {promo && <p className="mt-1 text-xs font-medium text-coral-600" data-testid="vigencia-oferta">Oferta {hastaTexto(promo.endsAt).toLowerCase()}. El descuento se aplica al reservar.</p>}
+        {promo && <p className="mt-1 text-xs font-medium text-coral-600" data-testid="vigencia-oferta">{tr('Oferta ', 'Offer ')}{hastaTexto(promo.endsAt, idioma).toLowerCase()}. {tr('El descuento se aplica al reservar.', 'The discount is applied when you book.')}</p>}
       </div>
-      <h2 id="reserva-titulo" className="sr-only">Reservar</h2>
+      <h2 id="reserva-titulo" className="sr-only">{tr('Reservar', 'Book')}</h2>
 
       <fieldset>
-        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-tierra-500" aria-hidden />Fecha</legend>
-        {loadError && <p role="alert" className="field-error">{loadError}</p>}
+        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-tierra-500" aria-hidden />{tr('Fecha', 'Date')}</legend>
+        {loadError && <p role="alert" className="field-error">{tr("No pudimos consultar la disponibilidad. Recarga la página.", "We couldn’t check availability. Reload the page.")}</p>}
         {!slots && !loadError && (
-          <p className="flex items-center gap-2 text-sm text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Consultando disponibilidad…</p>
+          <p className="flex items-center gap-2 text-sm text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{tr('Consultando disponibilidad…', 'Checking availability…')}</p>
         )}
-        {slots && slots.length === 0 && <p className="rounded-xl bg-arena px-3 py-2 text-sm text-pizarra">No hay fechas disponibles por ahora.</p>}
+        {slots && slots.length === 0 && <p className="rounded-xl bg-arena px-3 py-2 text-sm text-pizarra">{tr("No hay fechas disponibles por ahora.", "No dates available right now.")}</p>}
         {slots && slots.length > 0 && (
           <select
             className="input"
-            aria-label="Elige la fecha"
+            aria-label={tr("Elige la fecha", "Choose the date")}
             value={day}
             onChange={(e) => {
               setDay(e.target.value);
@@ -120,7 +124,7 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
             }}
           >
             {[...days.keys()].map((d) => (
-              <option key={d} value={d}>{formatDate(`${d}T12:00:00-05:00`)}</option>
+              <option key={d} value={d}>{formatDate(`${d}T12:00:00-05:00`, idioma)}</option>
             ))}
           </select>
         )}
@@ -128,37 +132,37 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
 
       {day && days.get(day) && (
         <fieldset>
-          <legend className="label">Horario</legend>
+          <legend className="label">{tr("Horario", "Time")}</legend>
           <div className="grid grid-cols-2 gap-2">
             {days.get(day)!.map((s) => (
               <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm has-[:checked]:border-selva-700 has-[:checked]:bg-selva-50 ${s.remaining < count ? 'opacity-50' : ''}`}>
                 <input type="radio" value={s.id} className="sr-only" disabled={s.remaining < count} {...form.register('availabilityId')} />
                 <span className="block font-semibold text-selva-900">{formatTime(s.startsAt)}</span>
-                <span className="text-xs text-pizarra">{s.remaining} {s.remaining === 1 ? 'cupo' : 'cupos'}</span>
+                <span className="text-xs text-pizarra">{s.remaining} {tr(s.remaining === 1 ? 'cupo' : 'cupos', s.remaining === 1 ? 'spot' : 'spots')}</span>
               </label>
             ))}
           </div>
-          {form.formState.errors.availabilityId && <p className="field-error">Elige un horario</p>}
+          {form.formState.errors.availabilityId && <p className="field-error">{tr("Elige un horario", "Choose a time")}</p>}
         </fieldset>
       )}
 
       <fieldset>
-        <legend className="label">Participantes</legend>
+        <legend className="label">{tr("Participantes", "Participants")}</legend>
         <div className="mb-3 flex items-center gap-3">
-          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count > minParticipants && remove(count - 1)} disabled={count <= minParticipants} aria-label="Quitar participante">
+          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count > minParticipants && remove(count - 1)} disabled={count <= minParticipants} aria-label={tr("Quitar participante", "Remove participant")}>
             <Minus className="h-4 w-4" aria-hidden />
           </button>
           <span className="w-8 text-center text-lg font-semibold" aria-live="polite">{count}</span>
-          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count < maxForSlot && append({ fullName: '' })} disabled={count >= maxForSlot} aria-label="Agregar participante">
+          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count < maxForSlot && append({ fullName: '' })} disabled={count >= maxForSlot} aria-label={tr("Agregar participante", "Add participant")}>
             <Plus className="h-4 w-4" aria-hidden />
           </button>
-          <span className="text-xs text-pizarra">Máx. {maxForSlot}</span>
+          <span className="text-xs text-pizarra">{tr('Máx.', 'Max.')} {maxForSlot}</span>
         </div>
         <div className="space-y-2">
           {fields.map((f, i) => (
             <div key={f.id}>
-              <label htmlFor={`p-${i}`} className="sr-only">Nombre completo del participante {i + 1}</label>
-              <input id={`p-${i}`} className="input" placeholder={`Nombre completo participante ${i + 1}`} autoComplete={i === 0 ? 'name' : 'off'}
+              <label htmlFor={`p-${i}`} className="sr-only">{tr(`Nombre completo del participante ${i + 1}`, `Full name of participant ${i + 1}`)}</label>
+              <input id={`p-${i}`} className="input" placeholder={tr(`Nombre completo participante ${i + 1}`, `Participant ${i + 1} full name`)} autoComplete={i === 0 ? 'name' : 'off'}
                 aria-invalid={!!form.formState.errors.participants?.[i]?.fullName} {...form.register(`participants.${i}.fullName`)} />
               {form.formState.errors.participants?.[i]?.fullName && <p className="field-error">{form.formState.errors.participants[i]?.fullName?.message}</p>}
             </div>
@@ -167,16 +171,16 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
       </fieldset>
 
       <div>
-        <label htmlFor="contactPhone" className="label">Celular de contacto</label>
+        <label htmlFor="contactPhone" className="label">{tr("Celular de contacto", "Contact mobile")}</label>
         <input id="contactPhone" type="tel" inputMode="tel" autoComplete="tel" placeholder="300 123 4567" className="input" aria-invalid={!!form.formState.errors.contactPhone} {...form.register('contactPhone')} />
         {form.formState.errors.contactPhone && <p className="field-error">{form.formState.errors.contactPhone.message}</p>}
       </div>
 
       <dl className="space-y-1 rounded-xl bg-crema p-4 text-sm">
         <div className="flex justify-between"><dt>{formatCOP(priceCop)} × {count}</dt><dd>{formatCOP(estimated)}</dd></div>
-        <div className="flex justify-between text-pizarra"><dt>Cargos adicionales</dt><dd>{formatCOP(0)}</dd></div>
+        <div className="flex justify-between text-pizarra"><dt>{tr('Cargos adicionales', 'Additional charges')}</dt><dd>{formatCOP(0)}</dd></div>
         <div className="flex justify-between border-t border-selva-900/10 pt-2 text-base font-bold text-selva-900"><dt>Total</dt><dd>{formatCOP(estimated)}</dd></div>
-        <p className="pt-1 text-xs text-pizarra">El total definitivo lo calcula nuestro sistema al crear la reserva.</p>
+        <p className="pt-1 text-xs text-pizarra">{tr("El total definitivo lo calcula nuestro sistema al crear la reserva.", "The final total is calculated by our system when the booking is created.")}</p>
       </dl>
 
       <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
@@ -184,9 +188,9 @@ export function BookingWidget({ serviceId, slug, priceCop, promo, minParticipant
       {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-coral-600">{serverError}</p>}
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={form.formState.isSubmitting || !slots?.length}>
         {form.formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {loggedIn ? 'Reservar y continuar al pago' : 'Inicia sesión para reservar'}
+        {loggedIn ? tr('Reservar y continuar al pago', 'Book and continue to payment') : tr('Inicia sesión para reservar', 'Sign in to book')}
       </button>
-      <p className="text-center text-xs text-pizarra">Apartamos tus cupos durante unos minutos mientras pagas.</p>
+      <p className="text-center text-xs text-pizarra">{tr("Apartamos tus cupos durante unos minutos mientras pagas.", "We hold your spots for a few minutes while you pay.")}</p>
     </form>
   );
 }

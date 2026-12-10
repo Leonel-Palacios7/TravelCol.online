@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 
 const VISTO = 'tc_splash_visto';
 const MINIMO_MS = 900;
@@ -15,6 +16,7 @@ const MINIMO_MS = 900;
  * - Es decorativa: aria-hidden, y el contenido real ya está en el DOM para lectores y buscadores.
  */
 export function Splash() {
+  const tr = useTr();
   const [listo, setListo] = useState(false);
   const [fuera, setFuera] = useState(false);
 
@@ -56,7 +58,7 @@ export function Splash() {
           <span className="block text-3xl font-bold tracking-tight">
             Travel<span className="text-naranja-600">Col</span>
           </span>
-          <span className="font-script text-2xl text-naranja-700">Tu próximo destino te espera</span>
+          <span className="font-script text-2xl text-naranja-700">{tr('Tu próximo destino te espera', 'Your next destination awaits')}</span>
         </p>
         <span className="h-1 w-40 overflow-hidden rounded-full bg-white/70">
           <span className="splash-barra block h-full w-full rounded-full bg-gradient-to-r from-naranja-300 via-naranja-500 to-anil-500" />

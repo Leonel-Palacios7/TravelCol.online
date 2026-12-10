@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { par, type Tr } from '@/lib/i18n/idioma';
-import { getTr } from '@/lib/i18n/server';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGet } from '@/lib/api-server';
@@ -46,6 +47,7 @@ const etiquetas = (tr: Tr): Record<string, (v: string) => string> => ({
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const tr = await getTr();
+  const idioma = await getIdioma();
   const ETIQUETA = etiquetas(tr);
   const tl = (await getT()).listados;
   const sp = await searchParams;
@@ -173,7 +175,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
               <Link href={link({ rating: val('rating') === '4' ? null : '4', page: null })} className={chip(val('rating') === '4')}>{tr("4 estrellas o más", "4 stars or more")}</Link>
               <Link href={link({ cancellation: val('cancellation') === 'FLEXIBLE' ? null : 'FLEXIBLE', page: null })} className={chip(val('cancellation') === 'FLEXIBLE')}>{tr("Cancelación flexible", "Flexible cancellation")}</Link>
               {categories.slice(0, 6).map((c) => (
-                <Link key={c.slug} href={link({ category: val('category') === c.slug ? null : c.slug, page: null })} className={chip(val('category') === c.slug)}>{c.name}</Link>
+                <Link key={c.slug} href={link({ category: val('category') === c.slug ? null : c.slug, page: null })} className={chip(val('category') === c.slug)}>{nombreCategoria(c, idioma)}</Link>
               ))}
             </nav>
             {activos.length > 0 && (

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { getIdioma } from '@/lib/i18n/server';
-import { getTr } from '@/lib/i18n/server';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { getTr, getIdioma } from '@/lib/i18n/server';
 import { Clock, MapPin, ShieldCheck, Star } from 'lucide-react';
 import { LABELS, type ServiceCardDto } from '@travelcol/contracts';
 import { formatCOP, formatDuration } from '@/lib/format';
@@ -15,6 +15,7 @@ import { Foto } from '../ui/Foto';
  */
 export async function ServiceCard({ service, prioridad = false }: { service: ServiceCardDto; prioridad?: boolean }) {
   const tr = await getTr();
+  const idioma = await getIdioma();
   const respaldo = FOTO_CATEGORIA[service.category.slug];
   // Las ilustraciones SVG de la semilla antigua se cambian por la foto de su categoría.
   const usarRespaldo = !service.cover || (service.cover.url.endsWith('.svg') && !!respaldo);
@@ -31,7 +32,7 @@ export async function ServiceCard({ service, prioridad = false }: { service: Ser
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-selva-950/55 to-transparent" aria-hidden />
         <div className="absolute top-3 left-3 flex gap-1.5">
-          <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm backdrop-blur">{service.category.name}</span>
+          <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm backdrop-blur">{nombreCategoria(service.category, idioma)}</span>
           {service.isDemo && <DemoBadge />}
           {service.promo && <InsigniaOferta percent={service.promo.percent} />}
         </div>
@@ -73,7 +74,7 @@ export async function ServiceCard({ service, prioridad = false }: { service: Ser
             <span className="text-xs text-pizarra">{tr("por persona", "per person")}</span>
           </p>
           {service.promo ? (
-            <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(service.promo.endsAt, await getIdioma())}</p>
+            <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(service.promo.endsAt, idioma)}</p>
           ) : service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">{tr("Nuevo", "New")}</p>}
         </div>
       </div>

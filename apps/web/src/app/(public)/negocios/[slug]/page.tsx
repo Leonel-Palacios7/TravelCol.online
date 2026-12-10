@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { nombreCategoria } from '@/lib/i18n/categorias';
+import { getIdioma } from '@/lib/i18n/server';
+import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -66,6 +69,9 @@ const digitos = (t: string) => t.replace(/\D/g, '').replace(/^57/, '');
 export default async function NegocioPage({ params }: { params: Promise<{ slug: string }> }) {
   const b = await load((await params).slug);
   if (!b) notFound();
+  const tr = await getTr();
+  const idioma = await getIdioma();
+  const categoria = nombreCategoria(b.category, idioma);
   const [user, resenas, hospedaje] = await Promise.all([
     getSession(),
     apiGetOrNull<BusinessReviewPage>(`/businesses/${encodeURIComponent(b.slug)}/reviews?pageSize=20`, { auth: false }),
@@ -127,21 +133,21 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
       <RegistrarVisto slug={b.slug} nombre={b.name} categoria={b.category.name} categoriaSlug={b.category.slug} municipio={b.destination.name} foto={portada?.url ?? ''} />
       {/* Cabecera sobria y galería protagonista (estilo portales de viaje). */}
       <section className="container-tc pt-8 pb-6">
-        <nav aria-label="Migas de pan" className="flex flex-wrap items-center gap-1 text-sm text-pizarra">
+        <nav aria-label={tr("Migas de pan", "Breadcrumb")} className="flex flex-wrap items-center gap-1 text-sm text-pizarra">
           <Link href={`/destinos/${b.destination.slug}`} className="hover:text-naranja-700 hover:underline">{b.destination.name}</Link>
           <ChevronRight className="h-4 w-4" aria-hidden />
-          <Link href={`/directorio/${b.destination.slug}/${b.category.slug}`} className="hover:text-naranja-700 hover:underline">{b.category.name} en {b.destination.name}</Link>
+          <Link href={`/directorio/${b.destination.slug}/${b.category.slug}`} className="hover:text-naranja-700 hover:underline">{tr(`${categoria} en ${b.destination.name}`, `${categoria} in ${b.destination.name}`)}</Link>
         </nav>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-naranja-50 px-3 py-1 text-xs font-semibold text-selva-900">
-                <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{b.category.name}
+                <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />{categoria}
               </span>
               {b.verified && <SelloVerificado className="px-3 py-1" />}
               {b.isOnline && <ChipEnLinea />}
               {b.isOnline && b.domainVerified && <SelloDominio className="px-3 py-1" />}
-              {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">Destacado</span>}
+              {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">{tr("Destacado", "Featured")}</span>}
               {b.isDemo && <DemoBadge />}
             </div>
             <h1 className="mt-2 text-3xl font-bold text-selva-900 sm:text-4xl">{b.name}</h1>
@@ -156,24 +162,24 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
         <GaleriaFotos fotos={galeria} titulo={b.name} className="mt-6" grande />
-        {!b.photos.length && <p className="mt-2 text-xs text-pizarra">Fotos de referencia de la categoría y del municipio: el negocio aún no sube las suyas. Créditos en /creditos.</p>}
+        {!b.photos.length && <p className="mt-2 text-xs text-pizarra">{tr("Fotos de referencia de la categoría y del municipio: el negocio aún no sube las suyas. Créditos en /creditos.", "Reference photos of the category and the town: the business hasn’t uploaded its own yet. Credits at /creditos.")}</p>}
       </section>
 
       <section className="container-tc grid gap-10 overflow-x-clip pb-12 lg:grid-cols-[1fr_360px]">
         <div className="reveal divide-y divide-selva-900/10 [&>*]:py-8 [&>*:first-child]:pt-2">
           <div>
-          <h2 className="text-xl font-semibold text-selva-900">Sobre el negocio</h2>
+          <h2 className="text-xl font-semibold text-selva-900">{tr("Sobre el negocio", "About the business")}</h2>
           <p className="mt-3 leading-relaxed whitespace-pre-line text-tinta/90">{b.description}</p>
           {b.category.adultsOnly && (
             <p className="mt-6 flex items-start gap-2 rounded-xl bg-coral-600/5 p-4 text-sm text-coral-600">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).
+              {tr("Venta exclusiva para mayores de 18 años. El consumo de alcohol en exceso es perjudicial para la salud (Ley 124 de 1994).", "Sales to adults 18 and over only. Excessive alcohol consumption is harmful to your health (Colombian Law 124 of 1994).")}
             </p>
           )}
           </div>
           {b.category.supportsLodging && !b.lodgingEnabled && moduloActivo('hospedaje') && (
             <p className="mt-8 rounded-xl bg-miel-100 p-4 text-sm text-tinta" data-testid="rnt-pendiente">
-              Las reservas en línea de este hospedaje se habilitan cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.
+              {tr("Las reservas en línea de este hospedaje se habilitan cuando verifiquemos su Registro Nacional de Turismo (RNT), como exige la Ley 2068 de 2020. Mientras tanto, contáctalo directamente.", "Online bookings for this lodging open once we verify its National Tourism Registry (RNT), as required by Colombian Law 2068 of 2020. Meanwhile, contact it directly.")}
             </p>
           )}
           {hospedaje && hospedaje.rooms.length > 0 && (
@@ -182,26 +188,26 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
           {b.weeklyHours?.length ? (
             <section aria-labelledby="horario-titulo">
-              <h2 id="horario-titulo" className="text-xl font-semibold text-selva-900">Horario de atención</h2>
-              <p className="mt-1 text-xs text-pizarra">Hora de Colombia. Festivos: confirma con el negocio.</p>
+              <h2 id="horario-titulo" className="text-xl font-semibold text-selva-900">{tr("Horario de atención", "Opening hours")}</h2>
+              <p className="mt-1 text-xs text-pizarra">{tr("Hora de Colombia. Festivos: confirma con el negocio.", "Colombia time. On public holidays, check with the business.")}</p>
               <div className="mt-3 max-w-md"><HoursWeek hours={b.weeklyHours} /></div>
             </section>
           ) : null}
 
           {b.location && (
             <section aria-labelledby="ubicacion-titulo">
-              <h2 id="ubicacion-titulo" className="text-xl font-semibold text-selva-900">Ubicación</h2>
+              <h2 id="ubicacion-titulo" className="text-xl font-semibold text-selva-900">{tr("Ubicación", "Location")}</h2>
               <MapaNegocios
                 className="mt-3"
                 alto="h-72"
-                titulo={`Ubicación de ${b.name}`}
+                titulo={tr(`Ubicación de ${b.name}`, `Location of ${b.name}`)}
                 pins={[{ slug: b.slug, name: b.name, lat: b.location.lat, lng: b.location.lng, address: b.address, rating: b.rating, category: b.category }]}
               />
             </section>
           )}
 
           <section aria-labelledby="resenas-titulo" id="resenas">
-            <h2 id="resenas-titulo" className="text-xl font-semibold text-selva-900">Reseñas de visitantes</h2>
+            <h2 id="resenas-titulo" className="text-xl font-semibold text-selva-900">{tr("Reseñas de visitantes", "Visitor reviews")}</h2>
             <div className="mt-4 space-y-6">
               {resenas && <Resenas data={resenas} rating={b.rating} />}
               <ResenaForm businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}#resenas`} />
@@ -210,8 +216,8 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
 
           <div>
           <p className="text-xs text-pizarra">
-            La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.
-            {b.verified ? ' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).' : ''}
+            {tr("La información la publica el propio negocio y TravelCol.online la revisa antes de mostrarla. Confirma precios, horarios y disponibilidad directamente con el comercio.", "The business publishes this information and TravelCol.online reviews it before showing it. Confirm prices, hours and availability directly with the business.")}
+            {b.verified ? tr(' El sello «Verificado» indica que revisamos sus documentos legales (RUT, Cámara de Comercio o RNT).', ' The “Verified” badge means we reviewed its legal documents (tax ID, Chamber of Commerce or RNT).') : ''}
           </p>
           <div className="mt-3"><ReportarNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} /></div>
           </div>
@@ -222,10 +228,10 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             {b.isOnline && b.website ? (
               <>
                 <a href={b.website} target="_blank" rel="noopener sponsored" className="btn-miel w-full" data-testid="visitar-tienda">
-                  <Globe className="h-4 w-4" aria-hidden />Visitar {b.domain ?? 'la tienda en línea'}
+                  <Globe className="h-4 w-4" aria-hidden />{tr('Visitar ', 'Visit ')}{b.domain ?? tr('la tienda en línea', 'the online store')}
                 </a>
                 <p className="-mt-2 text-center text-xs text-pizarra">
-                  {b.domainVerified ? 'Dominio verificado: el negocio demostró que este sitio es suyo.' : 'Dominio aún sin verificar.'} Las compras en su sitio son con el negocio.
+                  {b.domainVerified ? tr('Dominio verificado: el negocio demostró que este sitio es suyo.', 'Verified domain: the business proved this site is theirs.') : tr('Dominio aún sin verificar.', 'Domain not verified yet.')} {tr('Las compras en su sitio son con el negocio.', 'Purchases on its site are made with the business.')}
                 </p>
                 <Cobertura value={b.onlineCoverage} className="text-sm" />
               </>
@@ -234,39 +240,39 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             )}
             {b.lodgingFromCop && moduloActivo('hospedaje') && (
               <a href="#hospedaje" className="block rounded-xl bg-naranja-50 p-3 text-center ring-1 ring-naranja-200 transition hover:bg-naranja-100">
-                <span className="block text-xs text-pizarra">Habitaciones desde</span>
+                <span className="block text-xs text-pizarra">{tr("Habitaciones desde", "Rooms from")}</span>
                 <span className="text-xl font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span>
-                <span className="text-xs text-pizarra"> / noche</span>
-                <span className="mt-1 block text-sm font-semibold text-naranja-700">Ver disponibilidad y reservar</span>
+                <span className="text-xs text-pizarra">{tr(" / noche", " / night")}</span>
+                <span className="mt-1 block text-sm font-semibold text-naranja-700">{tr("Ver disponibilidad y reservar", "Check availability and book")}</span>
               </a>
             )}
-            <a href={`tel:${tel}`} className="btn-primary w-full"><Phone className="h-4 w-4" aria-hidden />Llamar {formatPhone(b.phone)}</a>
+            <a href={`tel:${tel}`} className="btn-primary w-full"><Phone className="h-4 w-4" aria-hidden />{tr('Llamar ', 'Call ')}{formatPhone(b.phone)}</a>
             {wa && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn w-full bg-selva-100 text-selva-900 hover:bg-selva-50">
-                <MessageCircle className="h-4 w-4" aria-hidden />Escribir por WhatsApp
+                <MessageCircle className="h-4 w-4" aria-hidden />{tr('Escribir por WhatsApp', 'Message on WhatsApp')}
               </a>
             )}
             <EscribirNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} responseMinutes={b.responseMinutes} responseRate={b.responseRate} />
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
               {b.isOnline ? (
                 <div className="flex gap-2">
-                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Origen" /></dt>
-                  <dd>Negocio en línea con origen en {b.destination.name}, {b.destination.department}</dd>
+                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label={tr("Origen", "Based in")} /></dt>
+                  <dd>{tr('Negocio en línea con origen en ', 'Online business based in ')}{b.destination.name}, {b.destination.department}</dd>
                 </div>
               ) : (
                 <div className="flex gap-2">
-                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label="Dirección" /></dt>
-                  <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Ver en el mapa</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">Cómo llegar</a></span></dd>
+                  <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label={tr("Dirección", "Address")} /></dt>
+                  <dd>{direccion}<br /><span className="mt-1 flex flex-wrap gap-x-3"><a href={mapa} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">{tr("Ver en el mapa", "View on map")}</a><a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="text-naranja-700 underline">{tr("Cómo llegar", "Directions")}</a></span></dd>
                 </div>
               )}
               {b.openingHours && (
-                <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label="Horario" /></dt><dd>{b.openingHours}{b.weeklyHours?.length ? <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">Ver por día</a> : null}</dd></div>
+                <div className="flex gap-2"><dt><Clock className="h-4 w-4 text-naranja-600" aria-label={tr("Horario", "Hours")} /></dt><dd>{b.openingHours}{b.weeklyHours?.length ? <a href="#horario-titulo" className="ml-1 text-naranja-700 underline">{tr("Ver por día", "See by day")}</a> : null}</dd></div>
               )}
               {b.rntNumber && (
-                <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label="Registro Nacional de Turismo" /></dt><dd>RNT n.º {b.rntNumber}<span className="block text-xs text-pizarra">Registro Nacional de Turismo (Ley 2068 de 2020){b.rntVerified ? ' · verificado por TravelCol' : ''}</span></dd></div>
+                <div className="flex gap-2" data-testid="rnt-negocio"><dt><ShieldCheck className="h-4 w-4 text-naranja-600" aria-label={tr("Registro Nacional de Turismo", "National Tourism Registry")} /></dt><dd>{tr('RNT n.º ', 'RNT no. ')}{b.rntNumber}<span className="block text-xs text-pizarra">{tr('Registro Nacional de Turismo (Ley 2068 de 2020)', 'National Tourism Registry (Law 2068 of 2020)')}{b.rntVerified ? tr(' · verificado por TravelCol', ' · verified by TravelCol') : ''}</span></dd></div>
               )}
               {b.website && !b.isOnline && (
-                <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label="Sitio web" /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
+                <div className="flex gap-2"><dt><Globe className="h-4 w-4 text-naranja-600" aria-label={tr("Sitio web", "Website")} /></dt><dd><a href={b.website} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-naranja-700 underline">{b.website.replace(/^https:\/\//, '')}</a></dd></div>
               )}
             </dl>
           </div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getTr } from '@/lib/i18n/server';
+import { getTr, getIdioma } from '@/lib/i18n/server';
+import { nombreCategoria } from '@/lib/i18n/categorias';
 import { Crown, Globe, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { ChipEnLinea, Cobertura, SelloDominio } from './EnLinea';
 import { SelloVerificado } from '../confianza/SelloVerificado';
@@ -22,6 +23,7 @@ export async function BusinessCard({
   prioridad?: boolean;
 }) {
   const tr = await getTr();
+  const idioma = await getIdioma();
   const foto = fotoNegocio(b.category.slug);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
@@ -41,7 +43,7 @@ export async function BusinessCard({
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-selva-900 shadow-sm">
             <BusinessIcon icon={b.category.icon} className="h-3.5 w-3.5 text-naranja-600" />
-            {b.category.name}
+            {nombreCategoria(b.category, idioma)}
           </span>
           {b.plan.slug === 'premium' ? (
             <span className="insignia-premium inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">

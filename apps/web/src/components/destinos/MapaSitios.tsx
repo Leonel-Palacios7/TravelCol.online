@@ -5,6 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import { LocateFixed, MapPin, Navigation, X } from 'lucide-react';
 import type { SitioTuristico, TipoSitio } from '@/lib/destinos';
 import { TIPOS_SITIO } from '@/lib/destinos';
+import { TIPOS_SITIO_EN } from '@/lib/destinos-en';
+import { useIdioma } from '@/lib/i18n/cliente';
+import { traductor, type Tr } from '@/lib/i18n/idioma';
 import { cn } from '@/lib/cn';
 
 type Punto = { lat: number; lng: number };
@@ -39,6 +42,9 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
   const capaYo = useRef<import('leaflet').LayerGroup | null>(null);
   const vigilancia = useRef<number | null>(null);
   const primeraVez = useRef(true);
+  const idioma = useIdioma();
+  const tr = traductor(idioma);
+  const tipos = idioma === 'en' ? TIPOS_SITIO_EN : TIPOS_SITIO;
   const [listo, setListo] = useState(false);
   const [error, setError] = useState(false);
   const [estado, setEstado] = useState<EstadoUbicacion>('apagada');
@@ -71,7 +77,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
         for (const s of conPunto) {
           const icono = L.divIcon({ className: `pin-sitio pin-sitio--${s.tipo}`, html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
           const m = L.marker([s.punto.lat, s.punto.lng], { icon: icono, title: s.nombre, alt: s.nombre, keyboard: true })
-            .bindPopup(popupSitio(s))
+            .bindPopup(popupSitio(s, tr, tipos))
             .addTo(mapa);
           // Zona aproximada: círculo punteado del color del tipo de sitio.
           if (s.punto.zona) {
@@ -125,7 +131,7 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
     const icono = L.divIcon({ className: 'pin-yo', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] });
     capaYo.current = L.layerGroup([
       L.circle([yo.lat, yo.lng], { radius: Math.min(yo.precision, 2000), color: '#2563eb', weight: 1, fillOpacity: 0.12 }),
-      L.marker([yo.lat, yo.lng], { icon: icono, title: 'Tu ubicación', alt: 'Tu ubicación', interactive: false }),
+      L.marker([yo.lat, yo.lng], { icon: icono, title: tr('Tu ubicación', 'Your location'), alt: tr('Tu ubicación', 'Your location'), interactive: false }),
     ]).addTo(mapa);
     if (primeraVez.current) {
       primeraVez.current = false;
@@ -184,28 +190,28 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]" data-testid="mapa-sitios">
       <div className="relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10">
-        <div ref={caja} className="z-0 h-[360px] w-full bg-selva-50 sm:h-[460px]" role="region" aria-label={`Mapa de sitios turísticos de ${municipio}`} />
-        {error && <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">No pudimos cargar el mapa. Revisa tu conexión.</p>}
+        <div ref={caja} className="z-0 h-[360px] w-full bg-selva-50 sm:h-[460px]" role="region" aria-label={tr(`Mapa de sitios turísticos de ${municipio}`, `Map of attractions in ${municipio}`)} />
+        {error && <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">{tr('No pudimos cargar el mapa. Revisa tu conexión.', 'We couldn’t load the map. Check your connection.')}</p>}
         <div className="absolute top-3 right-3 z-[500]">
           {estado === 'activa' || estado === 'buscando' ? (
             <button type="button" onClick={apagarUbicacion} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-semibold text-selva-900 shadow-tarjeta ring-1 ring-selva-900/10 hover:ring-naranja-500" data-testid="apagar-ubicacion">
-              <X className="h-4 w-4" aria-hidden /> Dejar de seguirme
+              <X className="h-4 w-4" aria-hidden /> {tr('Dejar de seguirme', 'Stop following me')}
             </button>
           ) : (
             <button type="button" onClick={activarUbicacion} className="inline-flex items-center gap-1.5 rounded-full bg-naranja-500 px-3 py-2 text-xs font-semibold text-selva-950 shadow-tarjeta hover:bg-naranja-400" data-testid="activar-ubicacion">
-              <LocateFixed className="h-4 w-4" aria-hidden /> Ver mi ubicación en tiempo real
+              <LocateFixed className="h-4 w-4" aria-hidden /> {tr('Ver mi ubicación en tiempo real', 'Show my live location')}
             </button>
           )}
         </div>
       </div>
 
-      <aside className="card flex max-h-[460px] flex-col p-4 ring-1 ring-selva-900/5" aria-label="Sitios en el mapa">
+      <aside className="card flex max-h-[460px] flex-col p-4 ring-1 ring-selva-900/5" aria-label={tr("Sitios en el mapa", "Places on the map")}>
         <p className="text-xs text-pizarra" role="status" aria-live="polite" data-testid="estado-ubicacion">
-          {estado === 'apagada' && 'Activa tu ubicación para ver a qué distancia está cada sitio. No la guardamos.'}
-          {estado === 'buscando' && 'Buscando tu ubicación…'}
-          {estado === 'activa' && yo && `Siguiendo tu ubicación (precisión ±${Math.round(yo.precision)} m). Distancias en línea recta.`}
-          {estado === 'denegada' && 'No diste permiso de ubicación. Puedes activarlo en la configuración del navegador.'}
-          {estado === 'no-disponible' && 'Tu navegador no pudo darnos la ubicación. Prueba con el GPS encendido.'}
+          {estado === 'apagada' && tr('Activa tu ubicación para ver a qué distancia está cada sitio. No la guardamos.', 'Turn on your location to see how far each place is. We don’t store it.')}
+          {estado === 'buscando' && tr('Buscando tu ubicación…', 'Finding your location…')}
+          {estado === 'activa' && yo && tr(`Siguiendo tu ubicación (precisión ±${Math.round(yo.precision)} m). Distancias en línea recta.`, `Following your location (accuracy ±${Math.round(yo.precision)} m). Straight-line distances.`)}
+          {estado === 'denegada' && tr('No diste permiso de ubicación. Puedes activarlo en la configuración del navegador.', 'You didn’t allow location access. You can enable it in your browser settings.')}
+          {estado === 'no-disponible' && tr('Tu navegador no pudo darnos la ubicación. Prueba con el GPS encendido.', 'Your browser couldn’t get your location. Try with GPS on.')}
         </p>
         <ul className="mt-3 -mr-2 flex-1 space-y-1 overflow-y-auto pr-2" data-testid="lista-sitios-mapa">
           {ordenados.map((s) => (
@@ -215,13 +221,13 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
                 <button type="button" onClick={() => enfocar(s.nombre)} className="text-left text-sm font-semibold text-selva-900 hover:text-naranja-700">
                   {s.nombre}
                 </button>
-                {s.punto.zona && <span className="ml-1 text-xs text-pizarra">· zona</span>}
+                {s.punto.zona && <span className="ml-1 text-xs text-pizarra">· {tr('zona', 'area')}</span>}
                 <p className="text-xs text-pizarra">
-                  {TIPOS_SITIO[s.tipo]}
-                  {yo && <span className="font-semibold text-selva-700" data-testid="distancia-sitio"> · a {formatoKm(distanciaKm(yo, s.punto))}</span>}
+                  {tipos[s.tipo]}
+                  {yo && <span className="font-semibold text-selva-700" data-testid="distancia-sitio"> · {tr('a ', '')}{formatoKm(distanciaKm(yo, s.punto))}{tr('', ' away')}</span>}
                 </p>
               </div>
-              <a href={comoLlegarUrl(s.punto)} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full p-1.5 text-selva-700 hover:bg-white hover:text-naranja-700" aria-label={`Cómo llegar a ${s.nombre}`} title="Cómo llegar">
+              <a href={comoLlegarUrl(s.punto)} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full p-1.5 text-selva-700 hover:bg-white hover:text-naranja-700" aria-label={tr(`Cómo llegar a ${s.nombre}`, `Directions to ${s.nombre}`)} title={tr('Cómo llegar', 'Directions')}>
                 <Navigation className="h-4 w-4" aria-hidden />
               </a>
             </li>
@@ -229,14 +235,14 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
         </ul>
         {sinPunto.length > 0 && (
           <div className="mt-3 border-t border-selva-900/10 pt-3">
-            <p className="text-xs font-semibold text-selva-900">Aún sin punto exacto en el mapa</p>
+            <p className="text-xs font-semibold text-selva-900">{tr('Aún sin punto exacto en el mapa', 'No exact point on the map yet')}</p>
             <p className="mt-1 text-xs text-pizarra" data-testid="sitios-sin-punto">
               <MapPin className="mr-1 inline h-3 w-3" aria-hidden />
               {sinPunto.map((s) => s.nombre).join(' · ')}
             </p>
           </div>
         )}
-        <p className="mt-3 text-[11px] text-pizarra">Ubicaciones aproximadas para orientarte; confirma la ruta con un guía local.</p>
+        <p className="mt-3 text-[11px] text-pizarra">{tr('Ubicaciones aproximadas para orientarte; confirma la ruta con un guía local.', 'Approximate locations to help you get your bearings; confirm the route with a local guide.')}</p>
       </aside>
     </div>
   );
@@ -252,12 +258,12 @@ const COLOR_TIPO: Record<TipoSitio, string> = {
 };
 
 /** Ventana del pin creada con nodos del DOM (nunca HTML en texto). */
-function popupSitio(s: SitioTuristico & { punto: NonNullable<SitioTuristico['punto']> }): HTMLElement {
+function popupSitio(s: SitioTuristico & { punto: NonNullable<SitioTuristico['punto']> }, tr: Tr, tipos: Record<TipoSitio, string>): HTMLElement {
   const div = document.createElement('div');
   div.className = 'pin-popup';
   const tipo = document.createElement('p');
   tipo.className = 'pin-popup-cat';
-  tipo.textContent = TIPOS_SITIO[s.tipo];
+  tipo.textContent = tipos[s.tipo];
   const nombre = document.createElement('strong');
   nombre.textContent = s.nombre;
   const desc = document.createElement('p');
@@ -272,10 +278,10 @@ function popupSitio(s: SitioTuristico & { punto: NonNullable<SitioTuristico['pun
   ir.href = comoLlegarUrl(s.punto);
   ir.target = '_blank';
   ir.rel = 'noopener noreferrer';
-  ir.textContent = 'Cómo llegar →';
+  ir.textContent = tr('Cómo llegar →', 'Directions →');
   const fuente = document.createElement('p');
   fuente.className = 'pin-popup-fuente';
-  fuente.textContent = `${s.punto.zona ? 'Zona aproximada' : 'Ubicación de referencia'} · ${s.punto.fuente}`;
+  fuente.textContent = `${s.punto.zona ? tr('Zona aproximada', 'Approximate area') : tr('Ubicación de referencia', 'Reference location')} · ${s.punto.fuente}`;
   div.append(ir, fuente);
   return div;
 }
