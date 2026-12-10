@@ -1,6 +1,7 @@
 'use client';
 
 import { Copy, Plus, Trash2 } from 'lucide-react';
+import { useTr } from '@/lib/i18n/cliente';
 import { DIAS, ORDEN_SEMANA, type WeeklyHours } from '@travelcol/contracts';
 import { cn } from '@/lib/cn';
 
@@ -14,6 +15,7 @@ const es24 = (r: { open: string; close: string }) => r.open === '00:00' && r.clo
  * siguiente (bares y licoreras que cierran después de medianoche).
  */
 export function EditorHorario({ value, onChange }: { value: WeeklyHours | null | undefined; onChange: (v: WeeklyHours | null) => void }) {
+  const tr = useTr();
   const horas = value ?? [];
   const delDia = (d: number) => horas.filter((r) => r.day === d);
   const cambiarDia = (d: number, franjas: Array<{ open: string; close: string }>) => {
@@ -30,7 +32,7 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
   };
 
   return (
-    <div className="space-y-2" role="group" aria-label="Horario por día">
+    <div className="space-y-2" role="group" aria-label={tr("Horario por día", "Hours by day")}>
       {ORDEN_SEMANA.map((d) => {
         const franjas = delDia(d);
         const abierto = franjas.length > 0;
@@ -57,17 +59,17 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
                     checked={todoElDia}
                     onChange={(e) => cambiarDia(d, e.target.checked ? [{ open: '00:00', close: '23:59' }] : [{ open: '08:00', close: '18:00' }])}
                   />
-                  24 horas
+                  {tr("24 horas", "24 hours")}
                 </label>
               )}
               {abierto && d === 1 && (
                 <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-naranja-700 hover:underline" onClick={() => copiar(1, DIAS_HABILES)}>
-                  <Copy className="h-3.5 w-3.5" aria-hidden />Copiar a martes–viernes
+                  <Copy className="h-3.5 w-3.5" aria-hidden />{tr("Copiar a martes–viernes", "Copy to Tuesday–Friday")}
                 </button>
               )}
               {abierto && d === 6 && (
                 <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-naranja-700 hover:underline" onClick={() => copiar(6, [6, 0])}>
-                  <Copy className="h-3.5 w-3.5" aria-hidden />Copiar al domingo
+                  <Copy className="h-3.5 w-3.5" aria-hidden />{tr("Copiar al domingo", "Copy to Sunday")}
                 </button>
               )}
             </div>
@@ -100,7 +102,7 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
                 ))}
                 {franjas.length < MAX_FRANJAS && (
                   <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-naranja-700 hover:underline" onClick={() => cambiarDia(d, [...franjas, { open: '14:00', close: '18:00' }])}>
-                    <Plus className="h-3.5 w-3.5" aria-hidden />Agregar franja (p. ej. jornada partida)
+                    <Plus className="h-3.5 w-3.5" aria-hidden />{tr("Agregar franja (p. ej. jornada partida)", "Add time slot (e.g. split shift)")}
                   </button>
                 )}
               </div>

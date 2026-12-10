@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { useRouter } from 'next/navigation';
 import { BedDouble, CalendarDays, Image as ImageIcon, Pencil, Plus, Tag } from 'lucide-react';
 import { api } from '@/lib/api-client';
@@ -14,6 +15,7 @@ import { InsigniaOferta } from '../ofertas/Oferta';
 
 /** Lista de tipos de habitación del dueño con edición y calendario por habitación. */
 export function HabitacionesPanel({ businessId, rooms }: { businessId: string; rooms: LodgingRoomOwner[] }) {
+  const tr = useTr();
   const router = useRouter();
   const [nueva, setNueva] = useState(rooms.length === 0);
   const [editando, setEditando] = useState<string | null>(null);
@@ -30,23 +32,23 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
             <div>
               <h3 className="flex items-center gap-2 font-semibold text-selva-900">
                 <BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}
-                {!r.isActive && <span className="rounded-full bg-arena px-2 py-0.5 text-xs text-pizarra">Oculta</span>}
+                {!r.isActive && <span className="rounded-full bg-arena px-2 py-0.5 text-xs text-pizarra">{tr("Oculta", "Hidden")}</span>}
                 {r.promoPercent && r.promoEndsAt && new Date(r.promoEndsAt).getTime() > ahora && <InsigniaOferta percent={r.promoPercent} />}
               </h3>
-              <p className="text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} huéspedes · {r.units} {r.units === 1 ? 'habitación' : 'habitaciones'} · {formatCOP(r.basePriceCop)} por noche</p>
+              <p className="text-sm text-pizarra">{r.beds} {tr("· hasta", "· up to")} {r.maxGuests} {tr("huéspedes ·", "guests ·")} {r.units} {r.units === 1 ? 'habitación' : 'habitaciones'} · {formatCOP(r.basePriceCop)} {tr("por noche", "per night")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setCalendario(calendario === r.id ? null : r.id)} aria-expanded={calendario === r.id}>
-                <CalendarDays className="h-4 w-4" aria-hidden />Calendario
+                <CalendarDays className="h-4 w-4" aria-hidden />{tr("Calendario", "Calendar")}
               </button>
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setFotos(fotos === r.id ? null : r.id)} aria-expanded={fotos === r.id}>
-                <ImageIcon className="h-4 w-4" aria-hidden />Fotos
+                <ImageIcon className="h-4 w-4" aria-hidden />{tr("Fotos", "Photos")}
               </button>
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setOferta(oferta === r.id ? null : r.id)} aria-expanded={oferta === r.id}>
-                <Tag className="h-4 w-4" aria-hidden />Oferta
+                <Tag className="h-4 w-4" aria-hidden />{tr("Oferta", "Offer")}
               </button>
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setEditando(editando === r.id ? null : r.id)} aria-expanded={editando === r.id}>
-                <Pencil className="h-4 w-4" aria-hidden />Editar
+                <Pencil className="h-4 w-4" aria-hidden />{tr("Editar", "Edit")}
               </button>
               <button
                 type="button"
@@ -78,11 +80,11 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
       ))}
       {nueva ? (
         <div className="card p-5">
-          <h3 className="mb-3 font-semibold text-selva-900">Nueva habitación</h3>
+          <h3 className="mb-3 font-semibold text-selva-900">{tr("Nueva habitación", "New room")}</h3>
           <HabitacionForm businessId={businessId} rooms={rooms} onDone={() => setNueva(false)} />
         </div>
       ) : (
-        <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Plus className="h-4 w-4" aria-hidden />Agregar tipo de habitación</button>
+        <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Plus className="h-4 w-4" aria-hidden />{tr("Agregar tipo de habitación", "Add room type")}</button>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { AMENITY_LABELS, LODGING_AMENITIES } from '@travelcol/contracts';
@@ -17,11 +18,13 @@ const OTRO = '__otro__';
  */
 type Opcion = { value: string; label: string };
 
-function SelectConOtro({ id, label, value, onChange, opciones, propias = [], placeholder, otroLabel = 'Otro… (escribir)', inputMode, error }: {
+function SelectConOtro({ id, label, value, onChange, opciones, propias = [], placeholder, otroLabel, inputMode, error }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
   opciones: Opcion[]; propias?: Opcion[]; placeholder: string; otroLabel?: string;
   inputMode?: 'numeric' | 'text'; error?: React.ReactNode;
 }) {
+  const tr = useTr();
+  otroLabel ??= tr("Otro… (escribir)", "Other… (type it)");
   // Primero lo que el hotel ya usa en sus habitaciones; luego las opciones comunes sin repetir.
   const comunes = opciones.filter((o) => !propias.some((p) => p.value === o.value));
   const [otro, setOtro] = useState(() => value !== '' && ![...propias, ...comunes].some((o) => o.value === value));
@@ -41,10 +44,10 @@ function SelectConOtro({ id, label, value, onChange, opciones, propias = [], pla
         <option value="" disabled>{placeholder}</option>
         {propias.length > 0 ? (
           <>
-            <optgroup label="Usadas en tu hotel">
+            <optgroup label={tr("Usadas en tu hotel", "Used at your hotel")}>
               {propias.map((o) => <option key={`p-${o.value}`} value={o.value}>{o.label}</option>)}
             </optgroup>
-            <optgroup label="Opciones comunes">
+            <optgroup label={tr("Opciones comunes", "Common options")}>
               {comunes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </optgroup>
           </>
@@ -60,7 +63,7 @@ function SelectConOtro({ id, label, value, onChange, opciones, propias = [], pla
           value={value}
           inputMode={inputMode}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Escribe el valor"
+          placeholder={tr("Escribe el valor", "Type the value")}
           autoFocus
           required
         />
@@ -84,6 +87,7 @@ function usados<T extends string | number>(rooms: LodgingRoomOwner[], campo: (r:
 }
 
 export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { businessId: string; room?: LodgingRoomOwner; onDone?: () => void; rooms?: LodgingRoomOwner[] }) {
+  const tr = useTr();
   const router = useRouter();
   const [v, setV] = useState({
     name: room?.name ?? '',
@@ -131,7 +135,7 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"
-      aria-label={room ? `Editar ${room.name}` : 'Nueva habitación'}
+      aria-label={room ? `Editar ${room.name}` : tr("Nueva habitación", "New room")}
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
@@ -159,62 +163,62 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
     >
       {!room && otras.length > 0 && (
         <div className="sm:col-span-2">
-          <label htmlFor={id('copiar')} className="label">Partir de una habitación de tu hotel</label>
+          <label htmlFor={id('copiar')} className="label">{tr("Partir de una habitación de tu hotel", "Start from one of your hotel’s rooms")}</label>
           <select id={id('copiar')} className="input" value="" data-testid="partir-de" onChange={(e) => partirDe(e.target.value)}>
-            <option value="" disabled>Copiar camas, precio y servicios de…</option>
+            <option value="" disabled>{tr("Copiar camas, precio y servicios de…", "Copy beds, price and amenities from…")}</option>
             {otras.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.beds} · {cop(r.basePriceCop)}</option>)}
           </select>
         </div>
       )}
       <SelectConOtro
-        id={id('name')} label="Tipo de habitación" value={v.name} onChange={elegirTipo} placeholder="Escoge el tipo"
+        id={id('name')} label={tr("Tipo de habitación", "Room type")} value={v.name} onChange={elegirTipo} placeholder={tr("Escoge el tipo", "Choose the type")}
         opciones={TIPOS_HABITACION.map((t) => ({ value: t.nombre, label: t.nombre }))} propias={propias.nombre} error={err('name')}
       />
       <SelectConOtro
         key={`camas-${sugerido}`}
-        id={id('beds')} label="Camas" value={v.beds} onChange={val('beds')} placeholder="Escoge las camas"
+        id={id('beds')} label={tr("Camas", "Beds")} value={v.beds} onChange={val('beds')} placeholder={tr("Escoge las camas", "Choose the beds")}
         opciones={CAMAS.map((c) => ({ value: c, label: c }))} propias={propias.camas} error={err('beds')}
       />
       <div className="sm:col-span-2">
-        <label htmlFor={id('description')} className="label">Descripción</label>
+        <label htmlFor={id('description')} className="label">{tr("Descripción", "Description")}</label>
         <select
-          aria-label="Usar una descripción sugerida"
+          aria-label={tr("Usar una descripción sugerida", "Use a suggested description")}
           className="input mb-2"
           value=""
           onChange={(e) => { if (e.target.value) setV((p) => ({ ...p, description: e.target.value })); }}
         >
-          <option value="">Escoge una descripción sugerida (luego la puedes editar)</option>
+          <option value="">{tr("Escoge una descripción sugerida (luego la puedes editar)", "Choose a suggested description (you can edit it later)")}</option>
           {propias.descripciones.length > 0 && (
-            <optgroup label="Usadas en tu hotel">
+            <optgroup label={tr("Usadas en tu hotel", "Used at your hotel")}>
               {propias.descripciones.map((d) => <option key={`p-${d.value}`} value={d.value}>{d.label.length > 90 ? `${d.label.slice(0, 90)}…` : d.label}</option>)}
             </optgroup>
           )}
-          <optgroup label="Sugeridas">
+          <optgroup label={tr("Sugeridas", "Suggested")}>
             {DESCRIPCIONES.map((d) => <option key={d} value={d}>{d.length > 90 ? `${d.slice(0, 90)}…` : d}</option>)}
           </optgroup>
         </select>
-        <textarea id={id('description')} className="input min-h-20" value={v.description} onChange={set('description')} placeholder="Vista, ventilación, baño, lo que la hace especial (mínimo 20 caracteres)" required />
+        <textarea id={id('description')} className="input min-h-20" value={v.description} onChange={set('description')} placeholder={tr("Vista, ventilación, baño, lo que la hace especial (mínimo 20 caracteres)", "View, ventilation, bathroom, what makes it special (at least 20 characters)")} required />
         {err('description')}
       </div>
       <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
         <SelectConOtro
           key={`huespedes-${sugerido}`}
-          id={id('maxGuests')} label="Huéspedes máx." value={v.maxGuests} onChange={val('maxGuests')} placeholder="Escoge" inputMode="numeric"
+          id={id('maxGuests')} label={tr("Huéspedes máx.", "Max. guests")} value={v.maxGuests} onChange={val('maxGuests')} placeholder={tr("Escoge", "Choose")} inputMode="numeric"
           opciones={HUESPEDES.map((n) => ({ value: String(n), label: n === 1 ? '1 huésped' : `${n} huéspedes` }))} otroLabel="Otro número…" propias={propias.huespedes}
         />
         <SelectConOtro
           key={`unidades-${sugerido}`}
-          id={id('units')} label="Cuántas hay" value={v.units} onChange={val('units')} placeholder="Escoge" inputMode="numeric"
+          id={id('units')} label={tr("Cuántas hay", "How many there are")} value={v.units} onChange={val('units')} placeholder={tr("Escoge", "Choose")} inputMode="numeric"
           opciones={UNIDADES.map((n) => ({ value: String(n), label: n === 1 ? '1 habitación' : `${n} habitaciones` }))} otroLabel="Otro número…" propias={propias.unidades}
         />
         <SelectConOtro
           key={`precio-${sugerido}`}
-          id={id('price')} label="Precio por noche" value={v.basePriceCop} onChange={val('basePriceCop')} placeholder="Escoge el precio" inputMode="numeric"
+          id={id('price')} label={tr("Precio por noche", "Price per night")} value={v.basePriceCop} onChange={val('basePriceCop')} placeholder={tr("Escoge el precio", "Choose the price")} inputMode="numeric"
           opciones={PRECIOS.map((n) => ({ value: String(n), label: cop(n) }))} otroLabel="Otro valor…" propias={propias.precios} error={err('basePriceCop')}
         />
       </div>
       <fieldset className="sm:col-span-2">
-        <legend className="label">Servicios incluidos{serviciosHotel.size > 0 && <span className="font-normal text-pizarra"> · primero los que ya ofrece tu hotel</span>}</legend>
+        <legend className="label">{tr("Servicios incluidos", "Included amenities")}{serviciosHotel.size > 0 && <span className="font-normal text-pizarra"> {tr("· primero los que ya ofrece tu hotel", "· your hotel’s existing amenities first")}</span>}</legend>
         <div className="flex flex-wrap gap-2">
           {servicios.map((a) => (
             <label key={a} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-arena px-3 py-1 text-sm has-[:checked]:bg-naranja-100 has-[:checked]:text-selva-900">
@@ -232,9 +236,9 @@ export function HabitacionForm({ businessId, room, onDone, rooms = [] }: { busin
       {error && <div className="sm:col-span-2"><FormAlert>{error}</FormAlert></div>}
       <div className="flex gap-2 sm:col-span-2">
         <button type="submit" className="btn-primary" disabled={busy}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{room ? 'Guardar cambios' : 'Agregar habitación'}
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{room ? 'Guardar cambios' : tr("Agregar habitación", "Add room")}
         </button>
-        {onDone && <button type="button" className="btn-ghost" onClick={onDone}>Cerrar</button>}
+        {onDone && <button type="button" className="btn-ghost" onClick={onDone}>{tr("Cerrar", "Close")}</button>}
       </div>
     </form>
   );

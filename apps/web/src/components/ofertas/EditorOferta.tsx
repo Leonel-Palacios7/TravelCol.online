@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { useRouter } from 'next/navigation';
 import { Loader2, Percent, Tag, X } from 'lucide-react';
 import { addDays, discounted, PROMO_MAX_DAYS, PROMO_MAX_PERCENT, PROMO_MIN_PERCENT, todayInBogota } from '@travelcol/contracts';
@@ -27,6 +28,7 @@ export function EditorOferta({
   actual: { percent: number; endsAt: string } | null;
   unidad?: string;
 }) {
+  const tr = useTr();
   const router = useRouter();
   const [ahora] = useState(() => Date.now());
   const hoy = todayInBogota(new Date(ahora));
@@ -45,10 +47,10 @@ export function EditorOferta({
     setOk(null);
     try {
       await api(endpoint, method === 'PUT' ? { method, body: { percent: pct, endsOn } } : { method });
-      setOk(method === 'PUT' ? 'Oferta guardada. Ya se ve en las tarjetas y en Ofertas.' : 'Oferta terminada. Las reservas nuevas vuelven al precio normal.');
+      setOk(method === 'PUT' ? 'Oferta guardada. Ya se ve en las tarjetas y en Ofertas.' : tr("Oferta terminada. Las reservas nuevas vuelven al precio normal.", "Offer ended. New bookings return to the regular price."));
       router.refresh();
     } catch (e) {
-      setError(e instanceof ClientApiError ? e.message : 'No fue posible guardar la oferta');
+      setError(e instanceof ClientApiError ? e.message : tr("No fue posible guardar la oferta", "We couldn’t save the offer"));
     } finally {
       setBusy(false);
     }
@@ -57,42 +59,42 @@ export function EditorOferta({
   return (
     <div className="rounded-2xl border border-naranja-200 bg-naranja-50/60 p-4" data-testid="editor-oferta">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-semibold text-selva-900"><Tag className="h-4 w-4 text-naranja-600" aria-hidden />Oferta</p>
+        <p className="flex items-center gap-2 font-semibold text-selva-900"><Tag className="h-4 w-4 text-naranja-600" aria-hidden />{tr("Oferta", "Offer")}</p>
         {vigente ? (
           <span className="flex items-center gap-2 text-xs text-coral-600"><InsigniaOferta percent={vigente.percent} />{hastaTexto(vigente.endsAt)}</span>
         ) : (
-          <span className="text-xs text-pizarra">Sin oferta activa</span>
+          <span className="text-xs text-pizarra">{tr("Sin oferta activa", "No active offer")}</span>
         )}
       </div>
       <form
         className="mt-3 grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end"
         onSubmit={(e) => { e.preventDefault(); if (valido) void enviar('PUT'); }}
-        aria-label="Crear o cambiar la oferta"
+        aria-label={tr("Crear o cambiar la oferta", "Create or change the offer")}
       >
         <div>
-          <label className="label" htmlFor={`${endpoint}-pct`}>Descuento</label>
+          <label className="label" htmlFor={`${endpoint}-pct`}>{tr("Descuento", "Discount")}</label>
           <div className="relative">
             <input id={`${endpoint}-pct`} className="input pr-8" type="number" inputMode="numeric" min={PROMO_MIN_PERCENT} max={PROMO_MAX_PERCENT} value={percent} onChange={(e) => setPercent(e.target.value)} aria-invalid={!valido} />
             <Percent className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-pizarra" aria-hidden />
           </div>
         </div>
         <div>
-          <label className="label" htmlFor={`${endpoint}-fin`}>Termina el</label>
+          <label className="label" htmlFor={`${endpoint}-fin`}>{tr("Termina el", "Ends on")}</label>
           <input id={`${endpoint}-fin`} className="input" type="date" min={hoy} max={addDays(hoy, PROMO_MAX_DAYS)} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
         </div>
         <button type="submit" className="btn-primary" disabled={busy || !valido}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{vigente ? 'Actualizar' : 'Activar oferta'}
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{vigente ? 'Actualizar' : tr("Activar oferta", "Activate offer")}
         </button>
       </form>
       <p className="mt-2 text-xs text-pizarra">
         {valido
-          ? <>Con {pct} % el precio pasa de {formatCOP(precioCop)} a <strong className="text-coral-600">{formatCOP(discounted(precioCop, pct))}</strong> {unidad}. </>
-          : <>El descuento va de {PROMO_MIN_PERCENT} % a {PROMO_MAX_PERCENT} %. </>}
-        La oferta dura máximo {PROMO_MAX_DAYS} días y termina a las 11:59 p. m. del día elegido. La vigencia se muestra al viajero.
+          ? <>{tr("Con", "With")} {pct} {tr("% el precio pasa de", "% the price goes from")} {formatCOP(precioCop)} a <strong className="text-coral-600">{formatCOP(discounted(precioCop, pct))}</strong> {unidad}. </>
+          : <>{tr("El descuento va de", "The discount ranges from")} {PROMO_MIN_PERCENT} % a {PROMO_MAX_PERCENT} %. </>}
+        {tr("La oferta dura máximo", "The offer lasts at most")} {PROMO_MAX_DAYS} {tr("días y termina a las 11:59 p. m. del día elegido. La vigencia se muestra al viajero.", "days and ends at 11:59 p.m. on the chosen day. The end date is shown to travelers.")}
       </p>
       {vigente && (
         <button type="button" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-coral-600 hover:underline" disabled={busy} onClick={() => void enviar('DELETE')}>
-          <X className="h-3.5 w-3.5" aria-hidden />Terminar oferta ahora
+          <X className="h-3.5 w-3.5" aria-hidden />{tr("Terminar oferta ahora", "End offer now")}
         </button>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-coral-600">{error}</p>}

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { traductor, type Idioma } from './idioma';
 import { DICCIONARIOS, type Diccionario } from './diccionario';
 
@@ -13,4 +13,4 @@ export function IdiomaProvider({ idioma, children }: { idioma: Idioma; children:
 export const useIdioma = () => useContext(Contexto);
 export const useT = (): Diccionario => DICCIONARIOS[useContext(Contexto)];
 /** Traductor en línea para componentes de cliente: `tr('Hola', 'Hello')`. */
-export const useTr = () => traductor(useContext(Contexto));
+export const useTr = () => { const idioma = useContext(Contexto); return useMemo(() => traductor(idioma), [idioma]); };
