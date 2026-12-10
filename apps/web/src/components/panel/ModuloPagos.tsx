@@ -45,10 +45,17 @@ export async function ModuloPagos({ vista, base, sp, tipos }: { vista: Vista; ba
   const ESTADO: Record<Estado | 'TODOS', string> = {
     APROBADO: tr('Aprobados', 'Approved'), PENDIENTE: tr('Pendientes', 'Pending'), RECHAZADO: tr('Rechazados', 'Declined'), ANULADO: tr('Anulados', 'Voided'), TODOS: tr('Todos', 'All'),
   };
+  const ESTADO_FILA: Record<Estado, string> = {
+    APROBADO: tr('Aprobado', 'Approved'), PENDIENTE: tr('Pendiente', 'Pending'), RECHAZADO: tr('Rechazado', 'Declined'), ANULADO: tr('Anulado', 'Voided'),
+  };
+  const MEDIO: Record<string, string> = {
+    CARD: tr('Tarjeta', 'Card'), PSE: 'PSE', NEQUI: 'Nequi', DAVIPLATA: 'Daviplata', BANCOLOMBIA_TRANSFER: tr('Transferencia Bancolombia', 'Bancolombia transfer'),
+    BANCOLOMBIA_QR: 'QR Bancolombia', PAYPAL: 'PayPal', CASH: tr('Efectivo', 'Cash'), EFECTIVO: tr('Efectivo', 'Cash'),
+  };
   const enlace = (cambios: Record<string, string | null>) => {
     const p = new URLSearchParams();
     for (const k of FILTROS) if (val(k) && k !== 'page') p.set(k, val(k));
-    for (const [k, v] of Object.entries(cambios)) (v ? p.set(k, v) : p.delete(k));
+    for (const [k, v] of Object.entries(cambios)) { if (v) p.set(k, v); else p.delete(k); }
     const s = p.toString();
     return s ? `${base}?${s}` : base;
   };
@@ -90,7 +97,7 @@ export async function ModuloPagos({ vista, base, sp, tipos }: { vista: Vista; ba
         </div>
       )}
 
-      <form method="get" action={base} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)_auto]" aria-label={tr('Filtros de pagos', 'Payment filters')}>
+      <form method="get" action={base} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[1.6fr_repeat(4,minmax(0,1fr))_auto]" aria-label={tr('Filtros de pagos', 'Payment filters')}>
         {municipio && <input type="hidden" name="municipio" value={municipio} />}
         <label className="relative">
           <span className="sr-only">{tr('Buscar', 'Search')}</span>
@@ -112,7 +119,7 @@ export async function ModuloPagos({ vista, base, sp, tipos }: { vista: Vista; ba
       {!data ? (
         <p className="card p-6 text-center text-sm text-pizarra">{tr('No pudimos cargar los pagos. Intenta de nuevo.', 'We could not load payments. Try again.')}</p>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
+        <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_300px]">
           <section className="card min-w-0 p-4 sm:p-5" aria-labelledby="mov-titulo">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 id="mov-titulo" className="font-semibold text-selva-900">{tr('Movimientos', 'Transactions')}</h2>
@@ -150,8 +157,8 @@ export async function ModuloPagos({ vista, base, sp, tipos }: { vista: Vista; ba
                           <td className="px-2 py-2.5 font-mono text-xs text-pizarra">{r.code}</td>
                           <td className="px-2 py-2.5 text-xs">{r.municipio.name}</td>
                           <td className="px-2 py-2.5 text-xs whitespace-nowrap">{formatDate(r.at, en ? 'en' : 'es')}<span className="block text-[11px] text-pizarra">{formatTime(r.at, en ? 'en' : 'es')}</span></td>
-                          <td className="px-2 py-2.5"><span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', ESTADO_CLS[r.estado])}>{ESTADO[r.estado]}</span></td>
-                          <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{fullCOP(r.amountCop)}<span className="block text-[11px] font-normal text-pizarra">{r.method ?? '—'}</span></td>
+                          <td className="px-2 py-2.5"><span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', ESTADO_CLS[r.estado])}>{ESTADO_FILA[r.estado]}</span></td>
+                          <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{fullCOP(r.amountCop)}<span className="block text-[11px] font-normal text-pizarra">{r.method ? (MEDIO[r.method] ?? r.method.replace(/_/g, ' ').toLowerCase()) : '—'}</span></td>
                         </tr>
                       );
                     })}
