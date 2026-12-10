@@ -6,6 +6,8 @@ import 'leaflet/dist/leaflet.css';
 import { LocateFixed, Loader2, Navigation } from 'lucide-react';
 import type { SitioTuristico } from '@/lib/destinos';
 import { MapaDeFiesta } from '@/components/fiesta/ModoFiesta';
+import { agregarCapaServicios } from '@/components/mapas/capaServicios';
+import { municipiosCercanos } from '@/lib/servicios-municipio';
 
 const COLOR: Record<SitioTuristico['tipo'], string> = {
   Agua: '#2f80c9', Naturaleza: '#2a645e', Mirador: '#7a5bd6', Aventura: '#d9701c', Cultura: '#b9473a', Gastronomía: '#c58a12', Religioso: '#6b5b4b',
@@ -77,6 +79,8 @@ export function MapaSitios({ sitios, centro, municipio }: { sitios: SitioTuristi
         }
         if (puntos.length) mapa.fitBounds(L.latLngBounds(puntos), { padding: [40, 40], maxZoom: 14 });
         else if (centro) mapa.setView([centro.lat, centro.lng], 13);
+        // Solo los servicios de ESTE municipio (el más cercano a su centro).
+        if (centro) await agregarCapaServicios(L, mapa, municipiosCercanos([centro], 1), t);
       } catch {
         if (!cancelado) setError(true);
       }

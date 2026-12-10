@@ -1,3 +1,5 @@
+import { Asistente, ConAsistente } from '@/components/dashboard/Asistente';
+import { avisosViajero } from '@/components/dashboard/avisos';
 import Link from 'next/link';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
@@ -16,7 +18,7 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
     <>
       {sp.acceso === 'denegado' && <div className="mb-6"><FormAlert>{t('No tienes permisos para ver esa sección.')}</FormAlert></div>}
       {!user.emailVerified && <ResendVerification />}
-      <TravelerDashboard d={d} name={user.fullName} />
+      <ConAsistente asistente={<Asistente {...avisosViajero(d)} />}><TravelerDashboard d={d} name={user.fullName} /></ConAsistente>
       {user.role === 'TOURIST' && (
         <section className="mt-5 card flex flex-wrap items-center justify-between gap-4 bg-naranja-50 p-6 ring-1 ring-naranja-200">
           <div className="max-w-lg">

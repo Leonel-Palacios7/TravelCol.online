@@ -3,6 +3,8 @@ import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
+import { agregarCapaServicios } from '@/components/mapas/capaServicios';
+import { municipiosCercanos } from '@/lib/servicios-municipio';
 
 /** Mapa pequeño (Leaflet + OpenStreetMap) con el punto del evento. */
 export function MapaEvento({ lat, lng, titulo }: { lat: number; lng: number; titulo: string }) {
@@ -23,14 +25,15 @@ export function MapaEvento({ lat, lng, titulo }: { lat: number; lng: number; tit
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
         }).addTo(mapa);
         const icono = L.divIcon({ className: 'pin-sitio', html: '<span style="--pin:#e0762a"></span>', iconSize: [28, 28], iconAnchor: [14, 28] });
-        L.marker([lat, lng], { icon: icono, title: titulo }).addTo(mapa);
+        L.marker([lat, lng], { icon: icono, title: titulo, zIndexOffset: 500 }).addTo(mapa);
+        void agregarCapaServicios(L, mapa, municipiosCercanos([{ lat, lng }]), t, { leyenda: false });
       })
       .catch(() => setError(true));
     return () => {
       cancelado = true;
       mapa?.remove();
     };
-  }, [lat, lng, titulo]);
+  }, [lat, lng, titulo, t]);
   return (
     <div className="relative isolate overflow-hidden rounded-2xl ring-1 ring-selva-900/10">
       <div ref={caja} className="z-0 h-48 w-full bg-selva-50" role="region" aria-label={titulo} />

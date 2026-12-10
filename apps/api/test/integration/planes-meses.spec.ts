@@ -33,7 +33,7 @@ const body = (name: string, billingMonths?: number) => ({
 const monthsBetween = (a: Date, b: Date) => (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
 
 describe('Planes por meses, regalo de bienvenida y ajustes de la administración', () => {
-  it('cobra el plan × meses, regala 1 mes al primer negocio y envía el correo de pago con la marca', async () => {
+  it('cobra el plan × meses, regala 1 mes al primer negocio y 3 por prepagar un año y envía el correo de pago con la marca', async () => {
     const owner = await createUser(ctx.prisma);
     const admin = await createUser(ctx.prisma, 'ADMIN');
     const ownerC = await login(ctx.app, owner.email);
@@ -47,13 +47,14 @@ describe('Planes por meses, regalo de bienvenida y ajustes de la administración
     expect((await adminC.post(`/admin/businesses/${id}/review`, { decision: 'APPROVE', notes: 'Datos verificados' })).status).toBe(200);
     const inv = await ctx.prisma.businessInvoice.findFirstOrThrow({ where: { businessId: id } });
     expect(inv.months).toBe(12);
-    expect(inv.bonusMonths).toBe(1);
+    // 1 mes de bienvenida + 3 de regalo por prepagar 12 meses.
+    expect(inv.bonusMonths).toBe(4);
     expect(inv.amountCop).toBe(79_900 * 12);
 
     const paid = await adminC.post(`/admin/business-invoices/${inv.id}/pay`, { method: 'PAYPAL', reference: 'CAP-123' });
     expect(paid.status).toBe(200);
     const b = await ctx.prisma.business.findUniqueOrThrow({ where: { id } });
-    expect(monthsBetween(inv.periodStart, b.paidThrough!)).toBe(13);
+    expect(monthsBetween(inv.periodStart, b.paidThrough!)).toBe(16);
 
     const mail = await ctx.prisma.emailOutbox.findFirstOrThrow({ where: { toEmail: owner.email, template: 'BUSINESS_INVOICE_PAID' } });
     const payload = mail.payload as { html: string; text: string };

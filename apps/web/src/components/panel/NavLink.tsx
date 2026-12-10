@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BadgeCheck, Banknote, BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, Heart,
-  LayoutDashboard, MessageSquare, Receipt, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Star, Store, User, Users, Webhook, BedDouble, MessagesSquare, Flag } from 'lucide-react';
+  LayoutDashboard, MessageSquare, Receipt, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Star, Store, User, Users, Webhook, BedDouble, MessagesSquare, Flag, Wallet } from 'lucide-react';
 import { useMensajesNoLeidos } from '@/components/confianza/mensajesNoLeidos';
 import { cn } from '@/lib/cn';
 
@@ -13,7 +13,7 @@ const ICONS = {
   dashboard: LayoutDashboard, bookings: CalendarCheck, heart: Heart, bell: Bell, user: User, store: Store,
   services: BookOpen, money: Banknote, docs: FileText, applications: ClipboardList, verified: BadgeCheck,
   payments: CreditCard, webhook: Webhook, refund: RotateCcw, receipt: Receipt, users: Users, settings: Settings,
-  audit: ScrollText, calendar: CalendarDays, star: Star, pqr: MessageSquare, chart: BarChart3, shield: ShieldCheck, shop: ShoppingBag, bed: BedDouble, chat: MessagesSquare, flag: Flag,
+  audit: ScrollText, calendar: CalendarDays, star: Star, pqr: MessageSquare, chart: BarChart3, shield: ShieldCheck, shop: ShoppingBag, bed: BedDouble, chat: MessagesSquare, flag: Flag, wallet: Wallet,
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -34,8 +34,8 @@ export function NavLink({ href, label, icon, exact, badge }: { href: string; lab
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors',
-        active ? 'bg-naranja-500 text-tinta' : 'text-selva-900 hover:bg-selva-50',
+        'flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+        active ? 'bg-naranja-500 font-semibold text-tinta shadow-sm' : 'text-selva-900 hover:bg-selva-50',
       )}
     >
       <Icon className="h-4 w-4" aria-hidden />

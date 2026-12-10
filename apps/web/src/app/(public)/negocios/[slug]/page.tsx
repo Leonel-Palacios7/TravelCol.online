@@ -19,7 +19,7 @@ import type {
   LodgingRoomPublic,
 } from '@/lib/types';
 import { ReservaHospedaje } from '@/components/hospedaje/ReservaHospedaje';
-import { hoursJsonLd } from '@travelcol/contracts';
+import { hoursJsonLd, FREE_PLAN_SLUG } from '@travelcol/contracts';
 import { getSession } from '@/lib/session';
 import { HoursWeek, OpenNowBadge } from '@/components/negocios/Horario';
 import { FavoritoNegocio } from '@/components/negocios/FavoritoNegocio';
@@ -118,6 +118,8 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
     ? `https://wa.me/57${digitos(b.whatsapp)}?text=${encodeURIComponent(`Hola, los encontré en TravelCol.online. Quisiera información sobre ${b.name}.`)}`
     : null;
   const web = b.isOnline ? dominio(b.website) : null;
+  // El enlace al sitio web o red social es del plan Destacado o Premium (los negocios en línea siempre lo muestran).
+  const muestraWeb = !!b.website && (b.isOnline || b.plan.slug !== FREE_PLAN_SLUG);
   const direccion = [
     b.address,
     b.neighborhood,
@@ -150,7 +152,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               addressRegion: b.destination.department,
               addressCountry: 'CO',
             },
-            ...(b.website ? { sameAs: [b.website] } : {}),
+            ...(muestraWeb && b.website ? { sameAs: [b.website] } : {}),
             ...(b.lodgingFromCop
               ? { priceRange: `Desde ${formatCOP(b.lodgingFromCop)} por noche` }
               : {}),
@@ -456,7 +458,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                   </dd>
                 </div>
               )}
-              {b.website && (
+              {muestraWeb && b.website && (
                 <div className="flex gap-2">
                   <dt>
                     <Globe className="h-4 w-4 text-naranja-600" aria-label={t('Sitio web')} />

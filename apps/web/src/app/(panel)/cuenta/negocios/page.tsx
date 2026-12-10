@@ -57,7 +57,7 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-selva-900">{b.name}</h2>
-                  <p className="text-sm text-pizarra">{b.category.name} · {b.destination.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}{t('/mes)')}</p>
+                  <p className="text-sm text-pizarra">{t(b.category.name)} · {b.destination.name} · {t('Plan {plan}', { plan: t(b.plan.name) })} ({b.plan.priceCop === 0 ? t('sin costo') : `${formatCOP(b.plan.priceCop)}${t('/mes')}`})</p>
                   <p className="mt-1 text-sm text-pizarra">{AYUDA[b.status] && t(AYUDA[b.status]!)}</p>
                   {b.paidThrough && <p className="text-xs text-pizarra">{t('Pagado hasta el')} {formatDate(b.paidThrough, idioma)}</p>}
                   {b.reviewNotes && <p className="mt-1 text-sm text-pizarra">{t('Nota del equipo:')} {b.reviewNotes}</p>}

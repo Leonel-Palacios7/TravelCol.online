@@ -797,3 +797,36 @@ main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, d
 .oscuro img:not([src$='.svg']) {
   filter: brightness(0.92);
 }
+
+/* Capa «Servicios del municipio» en los mapas: pines redondos con ícono y leyenda. */
+.pin-servicio span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--pin, var(--color-selva-900));
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px -3px rgb(16 48 45 / 0.5);
+  transition: transform 0.2s ease;
+}
+.pin-servicio:hover span,
+.pin-servicio:focus span { transform: scale(1.15); }
+.capa-servicios {
+  max-width: 15rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.96);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-selva-900);
+  box-shadow: 0 8px 24px -10px rgb(16 48 45 / 0.45);
+}
+.capa-servicios label { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; cursor: pointer; }
+.capa-servicios input { accent-color: var(--color-naranja-500); width: 0.95rem; height: 0.95rem; }
+.capa-servicios ul { margin-top: 0.45rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }
+.capa-servicios li { display: flex; align-items: center; gap: 0.35rem; line-height: 1.15; }
+.capa-servicios-punto { display: grid; place-items: center; width: 1.1rem; height: 1.1rem; flex-shrink: 0; border-radius: 9999px; }
+.capa-servicios-punto svg { width: 0.65rem; height: 0.65rem; }
+.oscuro .capa-servicios { background: rgb(14 36 34 / 0.95); color: #f4efe6; }
+@media (max-width: 640px) { .capa-servicios ul { grid-template-columns: 1fr; } }
+.capa-servicios summary { margin-top: 0.3rem; cursor: pointer; color: var(--color-naranja-700); font-weight: 600; }

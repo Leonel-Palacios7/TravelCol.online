@@ -57,7 +57,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
-                  <p className="text-sm text-pizarra">{b.category.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}{t('/mes) · paga')} {b.billingMonths === 1 ? 'mes a mes' : `cada ${b.billingMonths} meses`}</p>
+                  <p className="text-sm text-pizarra">{t(b.category.name)} · {t('Plan {plan}', { plan: t(b.plan.name) })} {b.plan.priceCop === 0 ? `(${t('sin costo')})` : `(${formatCOP(b.plan.priceCop)}${t('/mes')}) · ${b.billingMonths === 1 ? t('paga mes a mes') : t('paga cada {n} meses', { n: b.billingMonths })}`}</p>
                   <p className="text-sm text-pizarra">{b.owner.fullName} · {b.owner.email}</p>
                   <p className="text-xs text-pizarra">
                     {t('Registrado el')} {formatDate(b.createdAt, idioma)}{b.paidThrough ? ` · pagado hasta el ${formatDate(b.paidThrough, idioma)}` : ''}

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Gift, Globe, Loader2, Store } from 'lucide-react';
-import { BILLING_MONTH_OPTIONS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
+import { bonoPrepago, BILLING_MONTH_OPTIONS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
@@ -133,11 +133,17 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           {destinations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </Field>
-      <Field id="planId" label={t('Plan mensual')} error={e.planId?.message} hint={editing ? 'Si cambias de plan, aplica desde la próxima cuota.' : undefined}>
+      <Field id="planId" label={t('Plan mensual')} error={e.planId?.message} hint={editing ? t('Si pasas de Gratis a un plan de pago, el cambio aplica al pagar la cuota. Entre planes de pago, desde la próxima cuota.') : undefined}>
         <select id="planId" className="input" {...register('planId')}>
-          {plans.map((p) => <option key={p.id} value={p.id}>{t(p.name)} · {formatCOP(p.priceCop)} {t('al mes')}</option>)}
+          {plans.map((p) => <option key={p.id} value={p.id}>{t(p.name)} · {p.priceCop === 0 ? t('sin costo') : `${formatCOP(p.priceCop)} ${t('al mes')}`}</option>)}
         </select>
       </Field>
+      {planElegido?.priceCop === 0 ? (
+        <p className="flex items-start gap-2 rounded-xl bg-selva-50 px-3 py-2 text-sm text-selva-900 sm:col-span-2">
+          <Gift className="mt-0.5 h-4 w-4 shrink-0 text-selva-700" aria-hidden />
+          {t('Plan Gratis: tu negocio se publica apenas lo aprobemos, sin cuotas ni fecha de vencimiento. Puedes mejorar tu plan cuando quieras.')}
+        </p>
+      ) : (
       <fieldset className="sm:col-span-2">
         <legend className="label">{t('¿Cuántos meses quieres pagar por cuota?')}</legend>
         <div className="flex flex-wrap gap-2">
@@ -153,7 +159,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
             </button>
           ))}
           <label className="inline-flex items-center gap-2 text-sm text-pizarra">
-            Otra cantidad
+            {t('Otra cantidad')}
             <input
               id="billingMonths"
               type="number"
@@ -170,7 +176,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         {planElegido && (
           <p className="mt-2 text-sm text-tinta">
             {t('Pagas')} <strong>{formatCOP(planElegido.priceCop * meses)}</strong> {t('cada')} {mt(meses)} ({formatCOP(planElegido.priceCop)} {t('al mes')}).
-            {editing ? ' ' + t('El cambio aplica desde tu próxima cuota.') : ''}
+            {bonoPrepago(meses) > 0 && <strong className="text-naranja-700"> {t('+{n} meses de regalo por prepagar.', { n: bonoPrepago(meses) })}</strong>}
           </p>
         )}
         {!editing && (
@@ -180,6 +186,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           </p>
         )}
       </fieldset>
+      )}
       <Field id="address" label={enLinea ? t('Dirección física (opcional)') : t('Dirección')} error={e.address?.message} hint={enLinea ? 'Si tienes punto de entrega o bodega. Si no, déjala vacía.' : undefined}>
         <input id="address" className="input" autoComplete="street-address" placeholder={t('Calle 5 # 4-20')} {...register('address')} />
       </Field>

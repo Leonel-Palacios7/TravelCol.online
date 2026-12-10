@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { CalendarRange, Gift } from 'lucide-react';
-import { BILLING_MONTH_OPTIONS, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS } from '@travelcol/contracts';
+import { bonoPrepago, BILLING_MONTH_OPTIONS, MAX_BILLING_MONTHS, mesesTexto, WELCOME_BONUS_MONTHS } from '@travelcol/contracts';
 import { formatCOP } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useIdioma, useT } from '@/components/preferencias/Preferencias';
@@ -23,7 +23,7 @@ export function CalculadoraPlanes({ plans }: { plans: Plan[] }) {
       <h3 className="flex items-center gap-2 text-xl font-bold text-selva-900">
         <CalendarRange className="h-5 w-5 text-naranja-600" aria-hidden />{t('Elige por cuántos meses pagar')}
       </h3>
-      <p className="mt-1 text-sm text-pizarra">{t('Paga mes a mes o por varios meses de una vez, con el mismo precio mensual. Sin permanencia en ningún caso.')}</p>
+      <p className="mt-1 text-sm text-pizarra">{t('Paga mes a mes o por varios meses de una vez, con el mismo precio mensual. Por cada 12 meses prepagados te regalamos 3. Sin permanencia en ningún caso.')}</p>
       <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={t('Meses por cuota')}>
         {BILLING_MONTH_OPTIONS.map((n) => (
           <button key={n} type="button" onClick={() => elegir(n)} aria-pressed={meses === n && !otro} className={cn('chip', meses === n && !otro && 'chip-activo')}>
@@ -55,6 +55,7 @@ export function CalculadoraPlanes({ plans }: { plans: Plan[] }) {
             <p className="font-semibold">{t(p.name)}</p>
             <p className={cn('mt-1 text-2xl font-bold', p.slug === 'premium' ? 'text-miel-300' : 'text-selva-900')}>{formatCOP(p.priceCop * meses)}</p>
             <p className={cn('text-xs', p.slug === 'premium' ? 'text-white/75' : 'text-pizarra')}>{t('por {m} · {p} al mes', { m: mt(meses), p: formatCOP(p.priceCop) })}</p>
+            {bonoPrepago(meses) > 0 && <p className={cn('mt-1 text-xs font-semibold', p.slug === 'premium' ? 'text-miel-300' : 'text-naranja-700')}>{t('+{n} meses de regalo: usas {total}', { n: bonoPrepago(meses), total: mt(meses + bonoPrepago(meses)) })}</p>}
             <Link
               href={`/cuenta/negocios/nuevo?plan=${p.slug}&meses=${meses}`}
               className={cn('mt-3 px-3 py-2 text-sm', p.slug === 'premium' ? 'btn-miel' : 'btn-ghost')}

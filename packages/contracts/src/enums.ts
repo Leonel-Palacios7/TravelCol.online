@@ -54,6 +54,11 @@ export const BILLING_MONTH_OPTIONS = [1, 6, 12, 24, 36, 48] as const;
 export const MAX_BILLING_MONTHS = 60;
 /** Regalo de bienvenida: meses extra en la primera cuota pagada de un negocio nuevo. */
 export const WELCOME_BONUS_MONTHS = 1;
+/** Prepago: por cada 12 meses pagados de una vez se regalan 3 meses (pagas 12, usas 15). */
+export const PREPAY_BONUS_MONTHS_PER_YEAR = 3;
+export const bonoPrepago = (meses: number) => Math.floor(meses / 12) * PREPAY_BONUS_MONTHS_PER_YEAR;
+/** Plan sin costo: se publica al aprobarse, no genera cuotas y nunca vence. */
+export const FREE_PLAN_SLUG = 'gratis';
 
 /** "1 mes", "12 meses". */
 export const mesesTexto = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'}`;

@@ -17,18 +17,30 @@ import { getT } from '@/lib/i18n/server';
 export const metadata: Metadata = {
   title: 'Publica tu negocio: planes para comercios locales',
   description:
-    'Tiendas de barrio, droguerías, hoteles, licoreras, panaderías y supermercados de Villeta, Sasaima y La Vega: publica tu negocio con una mensualidad fija y llega a los viajeros. Paga con PSE, Nequi, Daviplata o tarjeta.',
+    'Tiendas de barrio, droguerías, hoteles, licoreras, panaderías y supermercados de Villeta, Sasaima y La Vega: publica tu negocio gratis o destácalo con una mensualidad fija y llega a los viajeros.',
   alternates: { canonical: '/para-negocios' },
 };
 
 const PASOS = [
   { icon: Store, titulo: 'Registra tu negocio', texto: 'Crea tu cuenta, llena la ficha con dirección, teléfono y horario, y elige tu plan.' },
   { icon: Eye, titulo: 'Lo revisamos', texto: 'Verificamos que el negocio exista y que la información sea clara antes de publicarlo.' },
-  { icon: CreditCard, titulo: 'Paga la primera cuota', texto: 'Con el enlace de pago de Wompi (PSE, Nequi, Daviplata o tarjeta) o en efectivo con la administración.' },
-  { icon: CalendarClock, titulo: 'Queda publicado', texto: 'Tu negocio aparece en el directorio y en Google. Cada mes recibes la cuota con 7 días de aviso.' },
+  { icon: CreditCard, titulo: 'Elige tu plan', texto: 'Con el plan Gratis quedas publicado al aprobarlo. Con Destacado o Premium pagas con Wompi (PSE, Nequi, Daviplata o tarjeta) o en efectivo.' },
+  { icon: CalendarClock, titulo: 'Queda publicado', texto: 'Tu negocio aparece en el directorio, en el mapa y en Google. En los planes de pago, te avisamos 7 días antes de cada cuota.' },
 ];
 
 /** Garantías que la plataforma ya cumple (ver reglas de cuotas en docs/directorio-negocios.md). */
+/** Comparativa con precios de referencia de directorios de la región (dic. 2026). */
+const COMPARATIVA: Array<[string, string, string]> = [
+  ['Botón de WhatsApp directo', 'Desde $35.000 al mes', 'Gratis'],
+  ['Plan que aparece antes que los básicos', '$70.000 al mes', '$29.900 al mes'],
+  ['Plan con todo incluido', '$120.000 al mes', '$69.900 al mes'],
+  ['Prueba o regalo al empezar', '10 días', '1 mes en tu primer pago'],
+  ['Pago anual', '2 meses gratis', '3 meses gratis por cada año'],
+  ['Reservas y pagos en línea (Wompi)', 'No incluye', 'Incluido para hospedajes con RNT'],
+  ['Mensajes y reseñas de viajeros', 'No incluye', 'Incluido en todos los planes'],
+  ['Mapa del municipio con bancos y servicios', 'No incluye', 'Incluido'],
+];
+
 const GARANTIAS = [
   { icon: Unlock, titulo: 'Sin permanencia', texto: 'No firmas cláusulas de permanencia mínima. Cancelas cuando quieras, sin multas.' },
   { icon: BadgePercent, titulo: '0 % de comisión', texto: 'Pagas una cuota fija. Lo que vendes a tus clientes es 100 % tuyo.' },
@@ -72,7 +84,7 @@ export default async function ParaNegociosPage() {
           <p className="script text-3xl text-naranja-300">{t('Para negocios')}</p>
           <h1 className="mt-1 max-w-2xl text-4xl font-bold sm:text-5xl">{t('Que cada viajero que llega encuentre tu negocio')}</h1>
           <p className="mt-4 max-w-xl text-lg text-white/90">
-            {t('Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio por una mensualidad fija, sin comisiones por venta.')}
+            {t('Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio gratis o destácalo por una mensualidad fija, sin comisiones por venta.')}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/cuenta/negocios/nuevo" className="btn-primary">{t('Registrar mi negocio')}</Link>
@@ -109,11 +121,12 @@ export default async function ParaNegociosPage() {
 
       <section id="planes" className="container-tc scroll-mt-24 py-16">
         <h2 className="reveal text-center text-3xl font-bold text-selva-900">{t('Planes mensuales')}</h2>
-        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{t('Precios en pesos colombianos por mes. Paga por 1, 6, 12, 24, 36, 48 meses o los que quieras. Sin permanencia, y si es tu primer negocio te regalamos un mes.')}</p>
+        <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{t('Empieza gratis y mejora cuando quieras. Precios en pesos por mes, sin permanencia: en tu primer pago te regalamos 1 mes y por cada año que prepagues, 3 meses más.')}</p>
         <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
           {plans.map((p, i) => {
             const premium = p.slug === 'premium';
             const popular = p.isFeatured && !premium;
+            const gratis = p.priceCop === 0;
             const [base, ...extras] = p.features;
             return (
               <article
@@ -126,7 +139,7 @@ export default async function ParaNegociosPage() {
                 )}
                 style={{ '--reveal-delay': `${i * 100}ms` } as React.CSSProperties}
               >
-                {popular && <span className="absolute -top-3 left-7 rounded-full bg-naranja-500 px-3 py-0.5 text-xs font-semibold text-tinta">{t('Más elegido')}</span>}
+                {popular && <span className="absolute -top-3 left-7 rounded-full bg-naranja-500 px-3 py-0.5 text-xs font-semibold text-tinta">{t('Recomendado')}</span>}
                 {premium && (
                   <span className="absolute -top-3.5 left-7 inline-flex items-center gap-1 rounded-full bg-miel-400 px-3 py-1 text-xs font-bold text-selva-950 shadow-sm">
                     <Crown className="h-3.5 w-3.5" aria-hidden /> {t('Exclusivo')}
@@ -138,8 +151,11 @@ export default async function ParaNegociosPage() {
                 </h3>
                 <p className={cn('mt-1 text-sm', premium ? 'text-white/75' : 'text-pizarra')}>{t(p.description)}</p>
                 <p className="mt-5">
-                  <span className={cn('text-3xl font-bold', premium ? 'text-miel-300' : 'text-selva-900')}>{formatCOP(p.priceCop)}</span>
-                  <span className={cn('text-sm', premium ? 'text-white/70' : 'text-pizarra')}> {t('/ mes')}</span>
+                  <span className={cn('text-3xl font-bold', premium ? 'text-miel-300' : 'text-selva-900')}>{gratis ? t('Gratis') : formatCOP(p.priceCop)}</span>
+                  <span className={cn('text-sm', premium ? 'text-white/70' : 'text-pizarra')}> {gratis ? t('para siempre') : t('/ mes')}</span>
+                </p>
+                <p className={cn('mt-1 text-xs', premium ? 'text-white/70' : 'text-pizarra')}>
+                  {gratis ? t('Sin tarjeta, sin cuotas y sin fecha de vencimiento.') : t('Prepaga un año: {total} y usas 15 meses.', { total: formatCOP(p.priceCop * 12) })}
                 </p>
                 <ul className="mt-5 space-y-2.5 text-sm">
                   {base && (
@@ -163,14 +179,37 @@ export default async function ParaNegociosPage() {
                     href={`/cuenta/negocios/nuevo?plan=${p.slug}`}
                     className={cn('w-full', premium ? 'btn-miel' : popular ? 'btn-primary' : 'btn-ghost')}
                   >
-                    {premium ? t('Quiero el plan Premium') : t('Elegir {plan}', { plan: t(p.name) })}
+                    {premium ? t('Quiero el plan Premium') : gratis ? t('Publicar gratis') : t('Elegir {plan}', { plan: t(p.name) })}
                   </Link>
                 </div>
               </article>
             );
           })}
         </div>
-        <CalculadoraPlanes plans={plans.map((p) => ({ slug: p.slug, name: p.name, priceCop: p.priceCop }))} />
+        <CalculadoraPlanes plans={plans.filter((p) => p.priceCop > 0).map((p) => ({ slug: p.slug, name: p.name, priceCop: p.priceCop }))} />
+
+        <div className="reveal mx-auto mt-12 max-w-4xl overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5">
+          <div className="border-b border-selva-900/5 p-6">
+            <h3 className="text-xl font-bold text-selva-900">{t('Más alcance por menos dinero')}</h3>
+            <p className="mt-1 text-sm text-pizarra">{t('Comparado con los precios de referencia de otros directorios de la región (diciembre de 2026).')}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-sm">
+              <thead className="bg-arena text-left text-xs uppercase tracking-wide text-pizarra">
+                <tr><th className="px-6 py-3">{t('Lo que obtienes')}</th><th className="px-4 py-3">{t('Otros directorios')}</th><th className="px-4 py-3 text-selva-900">TravelCol.online</th></tr>
+              </thead>
+              <tbody className="divide-y divide-selva-900/5">
+                {COMPARATIVA.map(([que, otros, nosotros]) => (
+                  <tr key={que}>
+                    <td className="px-6 py-3 font-medium text-selva-900">{t(que)}</td>
+                    <td className="px-4 py-3 text-pizarra">{t(otros)}</td>
+                    <td className="px-4 py-3 font-semibold text-selva-800"><Check className="mr-1 inline h-4 w-4 text-selva-600" aria-hidden />{t(nosotros)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section className="bg-arena py-16" aria-labelledby="garantias">

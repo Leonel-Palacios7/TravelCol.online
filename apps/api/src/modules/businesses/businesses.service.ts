@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { isOpenAt, mesesTexto, toCents, WELCOME_BONUS_MONTHS, weeklyHoursSchema, type CheckoutDto, type planMonthsAdjustSchema } from '@travelcol/contracts';
+import { bonoPrepago, isOpenAt, mesesTexto, toCents, WELCOME_BONUS_MONTHS, weeklyHoursSchema, type CheckoutDto, type planMonthsAdjustSchema } from '@travelcol/contracts';
 import { fechaLarga, medioPago, pesos } from '../notifications/mail-template';
 import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../common/prisma.service';
@@ -220,10 +220,43 @@ export class BusinessesService {
     const address = input.address ?? b.address;
     if (online && !website) throw new BadRequestException('Un negocio en línea necesita la dirección de su sitio web (https://…)');
     if (!online && address.trim().length < 5) throw new BadRequestException('Escribe la dirección del negocio (al menos 5 caracteres)');
+    // Cambio de plan. Gratis → pago: el plan nuevo empieza al pagar su primera cuota (se emite ya).
+    // Pago → Gratis: se anulan las cuotas abiertas y, si no estaba desactivado por moderación, se publica.
+    let planPendiente: { id: string; priceCop: number } | null = null;
+    let aGratis = false;
+    if (input.planId && input.planId !== b.planId) {
+      const [actual, nuevo] = await Promise.all([
+        this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { id: b.planId }, select: { priceCop: true } }),
+        this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { id: input.planId }, select: { id: true, priceCop: true } }),
+      ]);
+      if (actual.priceCop === 0 && nuevo.priceCop > 0 && b.status === 'ACTIVE') planPendiente = nuevo;
+      if (nuevo.priceCop === 0 && actual.priceCop > 0) aGratis = true;
+    }
     // Si cambia el número de RNT, hay que volver a verificarlo antes de vender habitaciones.
     const rntChanged = input.rntNumber !== undefined && (input.rntNumber ?? null) !== b.rntNumber;
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: { ...toBusinessData(input), ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
+      const data = toBusinessData(input);
+      if (planPendiente) delete (data as { planId?: string }).planId;
+      await tx.business.update({ where: { id }, data: { ...data, ...(rntChanged ? { rntVerifiedAt: null } : {}) } });
+      if (planPendiente) {
+        const abiertas = await tx.businessInvoice.count({ where: { businessId: id, status: { in: OPEN_INVOICE } } });
+        if (abiertas === 0) {
+          const meses = input.billingMonths ?? b.billingMonths;
+          const inv = await this.createInvoice(tx, id, planPendiente.id, planPendiente.priceCop, new Date(), meses, bonoPrepago(meses));
+          await this.notifications.notify({
+            userId: b.ownerId, type: 'BUSINESS_INVOICE_ISSUED', link: '/cuenta/negocios',
+            title: `Mejora de plan de ${b.name}`,
+            body: `Paga la cuota ${inv.code} y tu negocio pasa al nuevo plan de inmediato. Mientras tanto sigue publicado gratis.`,
+          }, tx);
+        }
+      }
+      if (aGratis) {
+        await tx.businessInvoice.updateMany({ where: { businessId: id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: 'Cambio al plan Gratis' } });
+        const porModeracion = b.status === 'SUSPENDED' && (await tx.auditLog.count({ where: { entityId: id, action: 'BUSINESS_SUSPENDED' } })) > 0;
+        if ((b.status === 'PENDING_PAYMENT' || b.status === 'SUSPENDED') && !porModeracion) {
+          await tx.business.update({ where: { id }, data: { status: 'ACTIVE', suspendedAt: null } });
+        }
+      }
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_UPDATED', entityType: 'Business', entityId: id, metadata: { fields: Object.keys(input) } }, tx);
     });
     return { ok: true };
@@ -295,22 +328,25 @@ export class BusinessesService {
       if (decision === 'APPROVE' && b.category.supportsLodging && !b.rntNumber) {
         throw new ConflictException('Este hospedaje no tiene número de RNT: pídeselo al dueño antes de aprobarlo (Ley 2068 de 2020, art. 38).');
       }
+      const gratis = b.plan.priceCop === 0;
       const res = await tx.business.updateMany({
         where: { id, status: 'PENDING_REVIEW' },
-        data: { status: decision === 'APPROVE' ? 'PENDING_PAYMENT' : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },
+        data: { status: decision === 'APPROVE' ? (gratis ? 'ACTIVE' : 'PENDING_PAYMENT') : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },
       });
       if (res.count === 0) throw new ConflictException('El negocio ya fue revisado');
       let bonus = 0;
-      if (decision === 'APPROVE') {
+      if (decision === 'APPROVE' && !gratis) {
         const now = new Date();
         bonus = await this.welcomeBonus(tx, b.ownerId);
-        await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now, b.billingMonths, bonus);
+        await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now, b.billingMonths, bonus + bonoPrepago(b.billingMonths));
       }
       await this.notifications.notify({
         userId: b.ownerId,
         type: 'BUSINESS_REVIEWED',
         title: decision === 'APPROVE' ? `¡${b.name} fue aprobado!` : `${b.name} no fue aprobado`,
-        body: decision === 'APPROVE'
+        body: decision === 'APPROVE' && gratis
+          ? 'Tu negocio ya aparece en el directorio con el plan Gratis. Cuando quieras más visibilidad, mejora tu plan desde tu cuenta.'
+          : decision === 'APPROVE'
           ? `Paga tu primera cuota (${b.plan.name}, ${mesesTexto(b.billingMonths)}) para que tu negocio aparezca en el directorio.${bonus ? ` Por ser nuevo te regalamos ${mesesTexto(bonus)} adicional.` : ''}`
           : notes,
         link: '/cuenta/negocios',
@@ -328,7 +364,8 @@ export class BusinessesService {
       if (status === 'ACTIVE') {
         if (b.status !== 'SUSPENDED') throw new ConflictException('Solo se reactiva un negocio desactivado');
         const overdue = await tx.businessInvoice.count({ where: { businessId: id, status: 'OVERDUE' } });
-        if (overdue > 0 || !b.paidThrough || b.paidThrough <= new Date()) {
+        const plan = await tx.subscriptionPlan.findUniqueOrThrow({ where: { id: b.planId }, select: { priceCop: true } });
+        if (plan.priceCop > 0 && (overdue > 0 || !b.paidThrough || b.paidThrough <= new Date())) {
           throw new ConflictException('El negocio tiene cuotas pendientes: registra el pago para reactivarlo');
         }
       } else if (b.status !== 'ACTIVE') {
@@ -376,7 +413,7 @@ export class BusinessesService {
     const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
     await tx.business.update({
       where: { id: b.id },
-      data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt },
+      data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt, planId: inv.planId },
     });
     await this.notifications.notify({
       userId: b.ownerId, type: 'BUSINESS_INVOICE_PAID', link: '/cuenta/negocios',
@@ -644,7 +681,7 @@ export class BusinessesService {
     const { BUSINESS_RENEWAL_NOTICE_DAYS: notice } = env();
     let issued = 0;
     const renewal = await this.prisma.business.findMany({
-      where: { status: 'ACTIVE', paidThrough: { lte: new Date(now.getTime() + notice * 86_400_000) } },
+      where: { status: 'ACTIVE', plan: { priceCop: { gt: 0 } }, paidThrough: { lte: new Date(now.getTime() + notice * 86_400_000) } },
       include: { plan: true },
       take: 500,
     });
@@ -654,7 +691,7 @@ export class BusinessesService {
       if (open > 0) continue;
       try {
         await this.prisma.$transaction(async (tx) => {
-          const inv = await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, b.paidThrough!, b.billingMonths);
+          const inv = await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, b.paidThrough!, b.billingMonths, bonoPrepago(b.billingMonths));
           await this.notifications.notify({
             userId: b.ownerId, type: 'BUSINESS_INVOICE_ISSUED', link: '/cuenta/negocios',
             title: `Nueva cuota de ${b.name}`,
@@ -675,7 +712,8 @@ export class BusinessesService {
       overdue += r.count;
     }
     const debtors = await this.prisma.business.findMany({
-      where: { status: 'ACTIVE', invoices: { some: { status: 'OVERDUE' } } },
+      // Una cuota vencida de una mejora de plan no desactiva a un negocio del plan Gratis.
+      where: { status: 'ACTIVE', plan: { priceCop: { gt: 0 } }, invoices: { some: { status: 'OVERDUE' } } },
       select: { id: true, name: true, ownerId: true, status: true },
     });
     for (const b of debtors) {

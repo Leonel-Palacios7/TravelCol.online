@@ -5,14 +5,15 @@ import { requireSession } from '@/lib/session';
 export const metadata: Metadata = { title: 'Panel del proveedor', robots: { index: false } };
 
 const NAV: PanelNavItem[] = [
-  { href: '/proveedor', label: 'Resumen', icon: 'dashboard', exact: true },
-  { href: '/proveedor/servicios', label: 'Experiencias', icon: 'services' },
-  { href: '/proveedor/reservas', label: 'Reservas', icon: 'bookings' },
-  { href: '/proveedor/finanzas', label: 'Finanzas', icon: 'money' },
-  { href: '/proveedor/cobros', label: 'Cobros', icon: 'payments' },
-  { href: '/proveedor/documentos', label: 'Documentos', icon: 'docs' },
-  { href: '/proveedor/perfil', label: 'Perfil público', icon: 'store' },
-  { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield' },
+  { href: '/proveedor', label: 'Resumen', icon: 'dashboard', exact: true, group: 'Inicio' },
+  { href: '/proveedor/servicios', label: 'Experiencias', icon: 'services', group: 'Operación' },
+  { href: '/proveedor/reservas', label: 'Reservas', icon: 'bookings', group: 'Operación' },
+  { href: '/proveedor/pagos', label: 'Pagos', icon: 'wallet', group: 'Pagos' },
+  { href: '/proveedor/finanzas', label: 'Finanzas', icon: 'money', group: 'Pagos' },
+  { href: '/proveedor/cobros', label: 'Cobros', icon: 'payments', group: 'Pagos' },
+  { href: '/proveedor/documentos', label: 'Documentos', icon: 'docs', group: 'Cuenta' },
+  { href: '/proveedor/perfil', label: 'Perfil público', icon: 'store', group: 'Cuenta' },
+  { href: '/cuenta/seguridad', label: 'Seguridad', icon: 'shield', group: 'Cuenta' },
 ];
 
 export default async function ProveedorLayout({ children }: { children: React.ReactNode }) {

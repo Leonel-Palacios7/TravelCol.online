@@ -3,6 +3,8 @@ import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
 import { MapaDeFiesta } from '@/components/fiesta/ModoFiesta';
+import { agregarCapaServicios } from '@/components/mapas/capaServicios';
+import { municipiosCercanos } from '@/lib/servicios-municipio';
 import 'leaflet/dist/leaflet.css';
 import type { BusinessPin } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -61,6 +63,8 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Ma
         }
         if (puntos.length === 1) mapa.setView(puntos[0]!, 16);
         else mapa.fitBounds(L.latLngBounds(puntos), { padding: [36, 36], maxZoom: 16 });
+        // Servicios de cada municipio presente en el mapa (cada uno con los suyos).
+        await agregarCapaServicios(L, mapa, municipiosCercanos(pins.map((p) => ({ lat: p.lat, lng: p.lng }))), t);
       } catch {
         if (!cancelado) setError(true);
       }
@@ -80,7 +84,7 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Ma
       obs.disconnect();
       mapa?.remove();
     };
-  }, [pins]);
+  }, [pins, t]);
 
   if (!pins.length) return null;
   return (

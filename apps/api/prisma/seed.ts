@@ -53,22 +53,22 @@ const businessCategories = [
   { slug: 'otros-negocios', name: 'Otros negocios', description: 'Papelerías, peluquerías, misceláneas y todo comercio local.', icon: 'shop', sortOrder: 10 },
 ];
 
-/** Planes mensuales. Precios de REFERENCIA: la administración los define antes del lanzamiento. */
+/** Planes: Gratis (sin cuotas), Destacado (recomendado) y Premium. Precios de REFERENCIA en COP/mes. */
 const subscriptionPlans = [
   {
-    slug: 'basico', name: 'Básico', priceCop: 39_900, sortOrder: 1, isFeatured: false,
-    description: 'Tu negocio visible en el directorio con lo esencial para que te encuentren.',
-    features: ['Ficha con dirección, horario, teléfono y fotos de tu categoría', 'Botón de llamada y WhatsApp', 'Búsquedas por categoría y municipio', 'Ubicación en el mapa del directorio', 'Reseñas de clientes y mensajes de viajeros', 'Panel con las cifras de tu negocio'],
+    slug: 'gratis', name: 'Gratis', priceCop: 0, sortOrder: 1, isFeatured: false,
+    description: 'Para que todo negocio de la región exista en internet, sin pagar nada.',
+    features: ['Ficha completa: dirección, horario y teléfono', 'Ubicación en el mapa y botón «Cómo llegar»', 'Botones directos de WhatsApp y llamada', 'Fotos profesionales de tu categoría en la ficha', 'Reseñas de clientes y mensajes de viajeros', 'Sello «Verificado» gratis (RUT, Cámara de Comercio o RNT)', 'Tus eventos en la agenda de TravelCol, sin costo', 'Reservas en línea con pago Wompi para hospedajes con RNT', 'Panel con las cifras de tu negocio'],
   },
   {
-    slug: 'destacado', name: 'Destacado', priceCop: 79_900, sortOrder: 2, isFeatured: true,
-    description: 'Aparece primero en tu categoría y gana visibilidad frente a turistas y vecinos.',
-    features: ['Todo lo del plan Básico', 'Posición prioritaria en el directorio', 'Sello «Destacado» en tu ficha', 'Más opciones de salir en el inicio', 'Enlace a tu sitio web y redes', 'Soporte por WhatsApp en horario laboral'],
+    slug: 'destacado', name: 'Destacado', priceCop: 29_900, sortOrder: 2, isFeatured: true,
+    description: 'Aparece antes que los demás y convierte más visitas en clientes.',
+    features: ['Todo lo del plan Gratis', 'Aparece antes que el plan Gratis en tu categoría, búsquedas y mapa', 'Sello «Destacado» en tu ficha y en tu tarjeta', 'Enlace a tu sitio web o red social en tu ficha', 'Soporte por WhatsApp en horario laboral', '1 mes de regalo en tu primer pago', 'Paga 12 meses y recibe 3 de regalo', 'Sin permanencia: cambias o cancelas cuando quieras'],
   },
   {
-    slug: 'premium', name: 'Premium', priceCop: 149_900, sortOrder: 3, isFeatured: true,
-    description: 'Máxima exposición para hoteles, restaurantes y negocios con alta demanda turística.',
-    features: ['Todo lo del plan Destacado', 'Primer lugar del directorio, por encima de Destacado', 'Asesor dedicado para optimizar tu ficha', 'Sesión de fotos profesional de tu negocio una vez al año', 'Prioridad en campañas del destino y redes de TravelCol', 'Reporte mensual de visitas, clics y mensajes', 'Revisión trimestral de tu ficha y tus reseñas con el asesor', 'Soporte preferente: respuesta en menos de 4 horas hábiles'],
+    slug: 'premium', name: 'Premium', priceCop: 69_900, sortOrder: 3, isFeatured: true,
+    description: 'Todo incluido: siempre primero y con un equipo que trabaja tu marca.',
+    features: ['Todo lo del plan Destacado', 'Siempre primero: por encima de todos los demás planes', 'Diseño de tu logo si aún no tienes', 'Sesión de fotos profesional de tu negocio una vez al año', 'Prioridad para que tus eventos salgan destacados en la agenda', 'Prioridad en campañas del destino y redes de TravelCol', 'Asesor dedicado y reporte mensual de mensajes, reseñas y reservas', 'Soporte preferente: respuesta en menos de 4 horas hábiles'],
   },
 ];
 
@@ -836,18 +836,18 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
   const DAY = 86_400_000;
   const now = Date.now();
   const demo: Array<{ slug: string; week: WeeklyHours; dest?: string; name: string; cat: string; plan: string; state: string; neighborhood: string; hours: string; description: string }> = [
-    { slug: 'demo-tienda-dona-rosa', week: todos('06:00', '21:00'), name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
+    { slug: 'demo-tienda-dona-rosa', week: todos('06:00', '21:00'), name: 'Tienda Doña Rosa (DEMO)', cat: 'tiendas-de-barrio', plan: 'gratis', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Lunes a domingo, 6:00 a. m. – 9:00 p. m.', description: 'Tienda de barrio con víveres, gaseosas, huevos frescos, panela de la región y recargas. Fiamos a los vecinos de siempre y llevamos el pedido hasta la puerta.' },
     { slug: 'demo-drogueria-salud-villeta', week: todos('07:00', '22:00'), name: 'Droguería Salud Villeta (DEMO)', cat: 'droguerias', plan: 'destacado', state: 'al-dia', neighborhood: 'Calle Real', hours: 'Todos los días, 7:00 a. m. – 10:00 p. m.', description: 'Medicamentos con y sin fórmula, productos de cuidado personal, bloqueador y repelente para tu paseo. Servicio de domicilio en el casco urbano.' },
     { slug: 'demo-hotel-mirador-del-rio', week: todos('00:00', '23:59'), name: 'Hotel Mirador del Río (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a Bagazal', hours: 'Recepción 24 horas', description: 'Hotel campestre con piscina, zonas verdes y habitaciones con aire acondicionado. Ideal para descansar el fin de semana a dos horas de Bogotá.' },
-    { slug: 'demo-panaderia-el-trigal', week: dias([1, 2, 3, 4, 5, 6], '05:30', '20:00'), name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'basico', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
-    { slug: 'demo-licorera-la-cosecha', week: [...dias([4, 0], '10:00', '23:00'), ...dias([5, 6], '10:00', '02:00')], name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
+    { slug: 'demo-panaderia-el-trigal', week: dias([1, 2, 3, 4, 5, 6], '05:30', '20:00'), name: 'Panadería El Trigal (DEMO)', cat: 'panaderias', plan: 'gratis', state: 'al-dia', neighborhood: 'Parque principal', hours: 'Lunes a sábado, 5:30 a. m. – 8:00 p. m.', description: 'Pan francés y aliñado recién salido del horno, almojábanas, pandeyucas, roscones y tortas por encargo. El desayuno perfecto antes de salir a caminar.' },
+    { slug: 'demo-licorera-la-cosecha', week: [...dias([4, 0], '10:00', '23:00'), ...dias([5, 6], '10:00', '02:00')], name: 'Licorera La Cosecha (DEMO)', cat: 'licoreras', plan: 'gratis', state: 'al-dia', neighborhood: 'Barrio Santa Lucía', hours: 'Jueves a domingo, 10:00 a. m. – 11:00 p. m.', description: 'Vinos, cervezas artesanales y licores nacionales e importados. Hielo y pasabocas. Venta exclusiva a mayores de 18 años.' },
     { slug: 'demo-supermercado-la-economia', week: todos('07:00', '21:00'), name: 'Supermercado La Economía (DEMO)', cat: 'supermercados', plan: 'destacado', state: 'al-dia', neighborhood: 'Carrera 4', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Mercado completo para tu estadía en finca: frutas y verduras de la región, carnes, granos, aseo y todo lo del asado.' },
-    { slug: 'demo-cafe-de-la-plaza', week: todos('07:00', '19:00'), name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'basico', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
+    { slug: 'demo-cafe-de-la-plaza', week: todos('07:00', '19:00'), name: 'Café de la Plaza (DEMO)', cat: 'cafeterias', plan: 'destacado', state: 'en-mora', neighborhood: 'Parque principal', hours: 'Todos los días, 7:00 a. m. – 7:00 p. m.', description: 'Café de origen colombiano, jugos naturales de frutas de la región y postres caseros frente al parque principal.' },
     { slug: 'demo-hotel-hacienda-los-naranjos', week: todos('00:00', '23:59'), dest: 'sasaima', name: 'Hotel Hacienda Los Naranjos (DEMO)', cat: 'hoteles-y-hospedajes', plan: 'destacado', state: 'al-dia', neighborhood: 'Vereda rural', hours: 'Recepción 24 horas', description: 'Casa de hacienda con corredores, piscina y jardines entre cafetales y naranjos. Desayuno con productos de la finca incluido.' },
-    { slug: 'demo-tienda-el-cafetal', week: todos('06:00', '21:00'), dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'basico', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
+    { slug: 'demo-tienda-el-cafetal', week: todos('06:00', '21:00'), dest: 'sasaima', name: 'Tienda El Cafetal (DEMO)', cat: 'tiendas-de-barrio', plan: 'gratis', state: 'al-dia', neighborhood: 'Barrio Centro', hours: 'Todos los días, 6:00 a. m. – 9:00 p. m.', description: 'Víveres, café molido de la zona, frutas, panela y lo necesario para tu fin de semana en finca.' },
     { slug: 'demo-restaurante-el-fogon-de-la-laguna', week: dias([5, 6, 0], '08:00', '18:00'), dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
-    { slug: 'demo-drogueria-la-vega', week: todos('07:00', '21:00'), dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'basico', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
-    { slug: 'demo-ferreteria-el-tornillo', week: [...dias([1, 2, 3, 4, 5], '07:00', '12:30'), ...dias([1, 2, 3, 4, 5], '14:00', '18:00'), ...dias([6], '07:00', '13:00')], name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'basico', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
+    { slug: 'demo-drogueria-la-vega', week: todos('07:00', '21:00'), dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'gratis', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
+    { slug: 'demo-ferreteria-el-tornillo', week: [...dias([1, 2, 3, 4, 5], '07:00', '12:30'), ...dias([1, 2, 3, 4, 5], '14:00', '18:00'), ...dias([6], '07:00', '13:00')], name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'gratis', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
   ];
   for (const [i, d] of demo.entries()) {
     const plan = planIds.get(d.plan)!;
@@ -874,11 +874,12 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
         status, isDemo: true,
         // Hoteles DEMO: RNT verificado para poder probar reservas (Ley 2068 de 2020 lo exige a los reales).
         ...(d.cat === 'hoteles-y-hospedajes' ? { rntVerifiedAt: new Date() } : {}),
-        paidThrough: d.state === 'en-revision' ? null : d.state === 'al-dia' ? periodEnd : periodStart,
+        paidThrough: d.state === 'en-revision' || plan.priceCop === 0 ? null : d.state === 'al-dia' ? periodEnd : periodStart,
         suspendedAt: d.state === 'en-mora' ? new Date(now - 3 * DAY) : null,
       },
     });
-    if (d.state === 'en-revision') continue;
+    // El plan Gratis no genera cuotas.
+    if (d.state === 'en-revision' || plan.priceCop === 0) continue;
     await prisma.businessInvoice.create({
       data: {
         code: `NG-DEMO${d.slug.slice(5, 8).toUpperCase()}${String(demo.indexOf(d)).padStart(1, '0')}`,
