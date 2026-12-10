@@ -11,6 +11,7 @@ import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { cn } from '@/lib/cn';
+import { TextoRevelado } from '@/components/efectos/TextoRevelado';
 
 import { getT } from '@/lib/i18n/server';
 
@@ -82,12 +83,12 @@ export default async function ParaNegociosPage() {
         </div>
         <div className="entrada container-tc py-20 text-white sm:py-28">
           <p className="script text-3xl text-naranja-300">{t('Para negocios')}</p>
-          <h1 className="mt-1 max-w-2xl text-4xl font-bold sm:text-5xl">{t('Que cada viajero que llega encuentre tu negocio')}</h1>
+          <h1 className="mt-1 max-w-2xl text-4xl font-bold sm:text-5xl"><TextoRevelado texto={t('Que cada viajero que llega encuentre tu negocio')} inicio={200} /></h1>
           <p className="mt-4 max-w-xl text-lg text-white/90">
             {t('Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio gratis o destácalo por una mensualidad fija, sin comisiones por venta.')}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/cuenta/negocios/nuevo" className="btn-primary">{t('Registrar mi negocio')}</Link>
+            <Link href="/cuenta/negocios/nuevo?plan=gratis" className="btn-primary boton-brillo">{t('Publicar gratis')}</Link>
             <a href="#planes" className="btn border border-white/40 text-white hover:bg-white/10">{t('Ver planes')}</a>
           </div>
         </div>
@@ -120,7 +121,7 @@ export default async function ParaNegociosPage() {
       </section>
 
       <section id="planes" className="container-tc scroll-mt-24 py-16">
-        <h2 className="reveal text-center text-3xl font-bold text-selva-900">{t('Planes mensuales')}</h2>
+        <h2 className="reveal aurora text-center text-3xl font-bold text-selva-900 sm:text-4xl">{t('Planes mensuales')}</h2>
         <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{t('Empieza gratis y mejora cuando quieras. Precios en pesos por mes, sin permanencia: en tu primer pago te regalamos 1 mes y por cada año que prepagues, 3 meses más.')}</p>
         <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
           {plans.map((p, i) => {
@@ -134,7 +135,7 @@ export default async function ParaNegociosPage() {
                 className={cn(
                   'reveal relative flex flex-col rounded-xl2 p-7 transition duration-500 hover:-translate-y-1.5',
                   premium
-                    ? 'plan-premium bg-gradient-to-br from-selva-950 via-selva-900 to-selva-800 text-white shadow-suave ring-2 ring-miel-400 lg:-my-4 lg:py-11'
+                    ? 'plan-premium borde-brillo bg-gradient-to-br from-selva-950 via-selva-900 to-selva-800 text-white shadow-suave ring-2 ring-miel-400 lg:-my-4 lg:py-11'
                     : cn('bg-white shadow-tarjeta ring-1 ring-selva-900/5 hover:shadow-suave', popular && 'ring-2 ring-naranja-500'),
                 )}
                 style={{ '--reveal-delay': `${i * 100}ms` } as React.CSSProperties}

@@ -14,6 +14,11 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Foto } from '@/components/ui/Foto';
 import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { Inclinable } from '@/components/efectos/Inclinable';
+import { Contador } from '@/components/efectos/Contador';
+import { TextoRevelado } from '@/components/efectos/TextoRevelado';
+import { Marquesina } from '@/components/efectos/Marquesina';
+import { SERVICIOS_MUNICIPIO } from '@/lib/servicios-municipio';
 import { apiGet } from '@/lib/api-server';
 import { FOTOS, FOTO_CATEGORIA, fotoNegocio } from '@/lib/fotos';
 import { destinoEditorial } from '@/lib/destinos';
@@ -99,8 +104,9 @@ export default async function HomePage() {
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               {t('Villeta · Sasaima · La Vega')}
             </p>
-            <h1 className="animate-subir mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl" style={delay(250)}>
-              {t('Todo lo que ofrece cada municipio,')} <span className="text-miel-400">{t('en un solo lugar')}</span>
+            <h1 className="mt-1 max-w-4xl text-[2.6rem] leading-[1.04] font-bold sm:text-6xl lg:text-7xl">
+              <TextoRevelado texto={t('Todo lo que ofrece cada municipio,')} inicio={250} />{' '}
+              <TextoRevelado texto={t('en un solo lugar')} inicio={650} clasePalabra="texto-degradado" />
             </h1>
             <p className="animate-subir mt-5 max-w-2xl text-base text-white/85 sm:text-lg" style={delay(400)}>
               {t('Droguerías, panaderías, hospedajes, tiendas y restaurantes con su horario y WhatsApp, y experiencias con anfitriones locales para vivir la región.')}
@@ -131,8 +137,34 @@ export default async function HomePage() {
           )}
         </div>
 
+        {/* ---------- Cifras y medios de pago ---------- */}
+        <section className="container-tc pt-14" aria-label={t('TravelCol en cifras')}>
+          <dl className="reveal grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[
+              { n: destinations.length, l: 'municipios conectados', s: '' },
+              { n: destinations.reduce((a, d) => a + (d._count.businesses ?? 0), 0), l: 'negocios con horario y WhatsApp', s: '+' },
+              { n: destinations.reduce((a, d) => a + d._count.services, 0), l: 'experiencias con anfitriones locales', s: '' },
+              { n: Object.values(SERVICIOS_MUNICIPIO).reduce((a, l) => a + l.length, 0), l: 'bancos, hospitales y servicios en el mapa', s: '' },
+            ].map((c) => (
+              <div key={c.l} className="group relative overflow-hidden rounded-3xl bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5 transition hover:-translate-y-1 hover:shadow-suave sm:p-6">
+                <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-naranja-500/10 transition-transform duration-500 group-hover:scale-150" aria-hidden />
+                <dd className="relative text-3xl font-bold tracking-tight text-selva-900 tabular-nums sm:text-4xl"><Contador valor={c.n} sufijo={c.s} /></dd>
+                <dt className="relative mt-1 text-sm text-pizarra">{t(c.l)}</dt>
+              </div>
+            ))}
+          </dl>
+          <div className="reveal mt-8 flex flex-col items-center gap-3">
+            <p className="text-xs font-semibold tracking-widest text-pizarra uppercase">{t('Pagos seguros con Wompi · sin comisiones ocultas')}</p>
+            <Marquesina className="w-full max-w-4xl" lenta>
+              {['PSE', 'Nequi', 'Daviplata', 'Visa', 'Mastercard', 'Bancolombia', t('Efectivo en el negocio'), 'WhatsApp', t('Sello Verificado')].map((m) => (
+                <span key={m} className="rounded-full border border-selva-900/10 bg-white px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-selva-800 shadow-sm">{m}</span>
+              ))}
+            </Marquesina>
+          </div>
+        </section>
+
         {/* ---------- Municipios (lo principal) ---------- */}
-        <section className="container-tc py-20" aria-labelledby="destinos">
+        <section className="container-tc pt-16 pb-20" aria-labelledby="destinos">
           <div className="reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="eyebrow">{t('Lo principal: tu municipio')}</p>
@@ -145,6 +177,7 @@ export default async function HomePage() {
               const ed = destinoEditorial(d.slug);
               return (
                 <li key={d.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 120)}>
+                  <Inclinable className="rounded-[2rem]">
                   <Link href={`/destinos/${d.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] shadow-tarjeta sm:aspect-[16/10] md:aspect-[4/5]">
                     <Foto foto={ed.fotos[0]} sizes="(min-width: 768px) 33vw, 100vw" className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/20 to-transparent" aria-hidden />
@@ -159,6 +192,7 @@ export default async function HomePage() {
                       </span>
                     </div>
                   </Link>
+                  </Inclinable>
                 </li>
               );
             })}
@@ -309,7 +343,7 @@ export default async function HomePage() {
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {PASOS.map((s, i) => (
-                <li key={s.n} className="reveal relative rounded-3xl bg-white p-7 shadow-tarjeta transition hover:-translate-y-1 hover:shadow-suave" style={revealDelay(i * 150)}>
+                <li key={s.n} className="reveal borde-brillo relative rounded-3xl bg-white p-7 shadow-tarjeta transition hover:-translate-y-1 hover:shadow-suave" style={{ ...revealDelay(i * 150), '--angulo-borde': `${i * 120}deg` } as React.CSSProperties}>
                   <div className="flex items-start justify-between">
                     <span className="grid h-12 w-12 place-items-center rounded-2xl bg-naranja-500 text-xl font-bold text-tinta">{s.n}</span>
                     <span className="grid h-14 w-14 place-items-center rounded-full bg-naranja-100">
@@ -365,7 +399,7 @@ export default async function HomePage() {
               <p className="script text-3xl text-miel-300">{t('¿Eres guía, finca u operador?')}</p>
               <h2 id="anfitriones" className="text-2xl font-bold sm:text-3xl">{t('Publica tus experiencias y recibe reservas con pago en línea')}</h2>
               <p className="mt-3 text-white/80">{t('Te acompañamos en la verificación, publicamos tu oferta y te liquidamos cada reserva pagada.')}</p>
-              <Link href="/proveedores" className="btn-miel mt-6 px-6 py-3">
+              <Link href="/proveedores" className="btn-miel boton-brillo mt-6 px-6 py-3">
                 {t('Quiero ser anfitrión')} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
@@ -374,7 +408,7 @@ export default async function HomePage() {
 
         {/* ---------- Contacto ---------- */}
         <section className="container-tc mt-16">
-          <div className="reveal relative overflow-hidden rounded-3xl bg-gradient-to-r from-anil-100 via-cielo-100 to-selva-50 px-6 py-10 sm:px-12">
+          <div className="reveal aurora relative overflow-hidden rounded-3xl bg-gradient-to-r from-anil-100 via-cielo-100 to-selva-50 px-6 py-10 sm:px-12">
             <div className="franja-atardecer absolute inset-x-0 top-0 h-1.5" aria-hidden />
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
@@ -382,7 +416,7 @@ export default async function HomePage() {
                 <p className="text-2xl font-bold text-selva-900">{t('¿Tienes preguntas o quieres proponer una experiencia?')}</p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Link href="/preguntas-frecuentes" className="btn-ghost">Preguntas frecuentes</Link>
+                <Link href="/preguntas-frecuentes" className="btn-ghost">{t('Preguntas frecuentes')}</Link>
                 <Link href="/contacto" className="btn-miel">{t('Escríbenos')}</Link>
               </div>
             </div>

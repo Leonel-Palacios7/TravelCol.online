@@ -830,3 +830,143 @@ main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, d
 .oscuro .capa-servicios { background: rgb(14 36 34 / 0.95); color: #f4efe6; }
 @media (max-width: 640px) { .capa-servicios ul { grid-template-columns: 1fr; } }
 .capa-servicios summary { margin-top: 0.3rem; cursor: pointer; color: var(--color-naranja-700); font-weight: 600; }
+
+/* =====================================================================================
+ * Efectos visuales (inspirados en motion.dev, Aceternity UI y Magic UI), hechos solo con CSS.
+ * Todos se apagan con prefers-reduced-motion (al final del bloque).
+ * ===================================================================================== */
+
+/* --- Texto que aparece palabra por palabra --- */
+.palabra-revelada {
+  display: inline-block;
+  animation: palabra-entra 0.75s var(--ease-viaje, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes palabra-entra {
+  from { opacity: 0; filter: blur(10px); transform: translateY(0.35em); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+
+/* --- Tarjeta inclinable 3D con foco de luz --- */
+.inclinable {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.inclinable[data-activo] { transition-duration: 0.12s; }
+.inclinable::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(380px circle at var(--mx) var(--my), rgb(255 255 255 / 0.22), transparent 45%);
+  z-index: 2;
+}
+.inclinable[data-activo]::after { opacity: 1; }
+.inclinable > * { border-radius: inherit; }
+
+/* --- Borde con haz de luz que recorre el contorno --- */
+@property --angulo-borde {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.borde-brillo { position: relative; isolation: isolate; }
+.borde-brillo::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--angulo-borde), transparent 0 62%, var(--color-miel-400) 72%, var(--color-naranja-500) 80%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: girar-borde 4.5s linear infinite;
+}
+@keyframes girar-borde { to { --angulo-borde: 360deg; } }
+
+/* --- Botón con destello que lo cruza --- */
+.boton-brillo { position: relative; overflow: hidden; isolation: isolate; }
+.boton-brillo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: destello 3.2s ease-in-out infinite;
+}
+@keyframes destello { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* --- Cinta infinita --- */
+.marquesina {
+  display: flex;
+  overflow: hidden;
+  gap: var(--marquesina-gap, 2.5rem);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquesina-pista {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--marquesina-gap, 2.5rem);
+  min-width: 100%;
+  justify-content: space-around;
+  animation: marquesina 32s linear infinite;
+}
+.marquesina-lenta .marquesina-pista { animation-duration: 55s; }
+.marquesina:hover .marquesina-pista { animation-play-state: paused; }
+@keyframes marquesina { to { transform: translateX(calc(-100% - var(--marquesina-gap, 2.5rem))); } }
+
+/* --- Fondo de cuadrícula con resplandor (secciones de cierre) --- */
+.fondo-cuadricula {
+  background-image:
+    radial-gradient(ellipse 60% 70% at 50% 0%, rgb(242 140 56 / 0.28), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* --- Aurora suave detrás de títulos --- */
+.aurora { position: relative; isolation: isolate; }
+.aurora::before {
+  content: '';
+  position: absolute;
+  inset: -30% 5%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 50% at 20% 30%, rgb(242 140 56 / 0.18), transparent 70%),
+    radial-gradient(35% 45% at 80% 20%, rgb(255 211 107 / 0.22), transparent 70%),
+    radial-gradient(40% 50% at 60% 80%, rgb(58 122 114 / 0.16), transparent 70%);
+  filter: blur(30px);
+  animation: aurora 14s ease-in-out infinite alternate;
+}
+@keyframes aurora { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
+
+/* --- Texto con degradado que se desliza --- */
+.texto-degradado {
+  background: linear-gradient(90deg, var(--color-miel-400), var(--color-naranja-500), var(--color-miel-400));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: degradado 6s linear infinite;
+}
+@keyframes degradado { to { background-position: 200% center; } }
+.palabra-revelada.texto-degradado { animation: palabra-entra 0.75s cubic-bezier(0.22, 1, 0.36, 1) both, degradado 6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .palabra-revelada, .borde-brillo::before, .boton-brillo::after, .marquesina-pista, .aurora::before, .texto-degradado { animation: none !important; }
+  .palabra-revelada { opacity: 1; filter: none; transform: none; }
+  .inclinable { transform: none !important; }
+  .marquesina { flex-wrap: wrap; -webkit-mask-image: none; mask-image: none; }
+  .marquesina-pista + .marquesina-pista { display: none; }
+}

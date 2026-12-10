@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { compactCOP, deltaText, fullCOP, initials } from './format';
 
 import { getT, getIdioma } from '@/lib/i18n/server';
+import { TextoRevelado } from '@/components/efectos/TextoRevelado';
 /** Encabezado de bienvenida: saludo, rol, periodo y acciones principales. */
 export async function DashHeader({ name, role, period = 'Últimos 30 días', actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
   const t = await getT();
@@ -17,7 +18,7 @@ export async function DashHeader({ name, role, period = 'Últimos 30 días', act
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="script text-2xl text-naranja-600">{role}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">{t('¡Bienvenido de nuevo,')} {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl"><TextoRevelado texto={`${t('¡Bienvenido de nuevo,')} ${name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!`} paso={90} /></h1>
         {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">

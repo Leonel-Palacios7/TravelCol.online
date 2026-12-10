@@ -82,6 +82,7 @@ export async function Footer() {
           <div className="absolute inset-0 -z-10">
             <Foto foto={FOTOS.atardecerMontanas} alt="" sizes="(min-width: 1280px) 1200px, 100vw" />
             <div className="absolute inset-0 bg-gradient-to-r from-naranja-700/90 via-naranja-600/75 to-anil-700/50" aria-hidden />
+            <div className="fondo-cuadricula absolute inset-0 opacity-70" aria-hidden />
           </div>
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
@@ -89,7 +90,7 @@ export async function Footer() {
               <p className="text-2xl font-bold text-white sm:text-3xl">{t('Tu próximo fin de semana empieza a una hora de Bogotá')}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/experiencias" className="btn bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
+              <Link href="/experiencias" className="btn boton-brillo bg-white px-6 py-3 text-selva-900 shadow-sm hover:-translate-y-0.5 hover:bg-crema">
                 {t('Ver experiencias')} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/para-negocios" className="btn border border-white/60 px-6 py-3 text-white hover:bg-white/15">

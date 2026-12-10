@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { getIdioma, getT } from '@/lib/i18n/server';
 import { fullCOP, thousands } from './format';
 import { Avatar } from './ui';
+import { Contador } from '@/components/efectos/Contador';
 
 type Kind = 'EXPERIENCIA' | 'HOSPEDAJE' | 'CUOTA' | 'REEMBOLSO';
 type State = 'APROBADO' | 'PENDIENTE' | 'RECHAZADO' | 'ANULADO';
@@ -87,13 +88,13 @@ export async function PagosModulo({ basePath, sp, titulo, descripcion, tipos, vi
 
       {/* Saldo (estilo billetera) + reparto por tipo + municipios */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="relative overflow-hidden rounded-xl2 bg-selva-950 p-6 text-white shadow-tarjeta lg:col-span-5" aria-label={t('Resumen de pagos')}>
+        <section className="fondo-cuadricula relative overflow-hidden rounded-xl2 bg-selva-950 p-6 text-white shadow-tarjeta lg:col-span-5" aria-label={t('Resumen de pagos')}>
           <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-naranja-500/25 blur-2xl" aria-hidden />
           <div className="relative flex items-center justify-between">
             <p className="flex items-center gap-2 text-sm text-white/80"><Wallet className="h-4 w-4 text-miel-300" aria-hidden />{t('Total aprobado')}</p>
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold">{filtrado ? t('Con filtros') : t('Todo el historial')}</span>
           </div>
-          <p className="relative mt-2 text-4xl font-bold tracking-tight tabular-nums">{fullCOP(d.totals.aprobadoCop)}</p>
+          <p className="relative mt-2 text-4xl font-bold tracking-tight tabular-nums"><Contador valor={d.totals.aprobadoCop} prefijo="$" /></p>
           <p className="relative mt-1 text-xs text-white/70">{t('{n} movimientos', { n: thousands(d.totals.count) })}</p>
           <div className="relative mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-white/10 p-3">
