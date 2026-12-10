@@ -17,7 +17,7 @@ test.describe('Sitio público en inglés', () => {
     await expect(page.getByText(/^Cancellation policy: /)).toBeVisible();
 
     await page.goto('/para-negocios');
-    await expect(page.getByRole('heading', { name: 'Monthly plans' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your plan' })).toBeVisible();
     await expect(page.getByText('How many months do you want to pay for?')).toBeVisible();
 
     await page.goto('/directorio/villeta/hoteles-y-hospedajes');

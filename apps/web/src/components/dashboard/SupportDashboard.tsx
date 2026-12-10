@@ -22,7 +22,8 @@ export async function SupportDashboard({ d, name }: { d: Data; name: string }) {
     <>
       <DashHeader
         name={name}
-        role="Soporte"
+        role={tr('Soporte', 'Support')}
+        figures={[{ label: tr('PQR abiertas', 'Open requests'), value: String(k.open + k.inProgress) }, { label: tr('Por moderar', 'To moderate'), value: String(moderacion) }]}
         actions={<Link href="/admin/pqr" className="btn-primary">{tr("Atender PQR", "Handle requests")}</Link>}
       >
         {tr("Tu turno de hoy: PQR de viajeros, contenido por moderar, reportes de negocios y reservas con alerta.", "Today’s shift: traveler requests, content to moderate, business reports and bookings with alerts.")}

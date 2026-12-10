@@ -7,9 +7,10 @@ import { labelsFor, type UserRole } from '@travelcol/contracts';
 import type { AdminDashboard as Data } from '@/lib/dashboard-types';
 import { AreaTrend, Ring, TrendBars } from './charts';
 import { BRAND, SERIES_COLORS, compactCOP, fullCOP, pct, thousands } from './format';
-import { DashHeader, HeroCard, Kpi, MoneyTable, Panel, PanelLink, QueueTile, RankList, SplitBar, StatusDot } from './ui';
+import { DashHeader, HeroCard, Kpi, Panel, PanelLink, QueueTile, RankList, SplitBar, StatusDot } from './ui';
+import { ActividadMunicipio, Asistente } from './modular';
 
-export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
+export async function AdminDashboard({ d, name, municipio }: { d: Data; name: string; municipio?: string }) {
   const tr = await getTr();
   const LBL = labelsFor(await getIdioma());
   const k = d.kpis;
@@ -23,9 +24,13 @@ export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
       <DashHeader
         name={name}
         role={tr("Administración", "Administration")}
+        figures={[
+          { label: tr('Ingresos de TravelCol · 30 días', 'TravelCol revenue · 30 days'), value: compactCOP(k.revenueCop30d), delta: k.revenueDelta },
+          { label: tr('Vendido · 30 días', 'Sold · 30 days'), value: compactCOP(k.gmvCop30d), delta: k.gmvDelta },
+        ]}
         actions={
           <>
-            <Link href="/admin/reportes" className="btn-ghost">{tr("Reportes", "Reports")}</Link>
+            <Link href="/admin/finanzas" className="btn-ghost">{tr("Pagos", "Payments")}</Link>
             <Link href="/admin/reservas?attention=true" className="btn-primary">{pendientes ? `${pendientes} pendientes` : tr("Todo al día", "All caught up")}</Link>
           </>
         }
@@ -109,10 +114,20 @@ export async function AdminDashboard({ d, name }: { d: Data; name: string }) {
         </Panel>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title={tr("Historial de pagos", "Payment history")} subtitle={tr("Últimos cobros aprobados en la plataforma", "Latest approved charges on the platform")} className="lg:col-span-12" action={<PanelLink href="/admin/pagos">{tr("Ver todos", "See all")}</PanelLink>}>
-          <MoneyTable rows={d.recentPayments} />
-        </Panel>
+      <div className="mt-5 grid gap-5 lg:grid-cols-12" id="actividad">
+        <div className="min-w-0 lg:col-span-8"><ActividadMunicipio vista="admin" base="/admin" modulo="/admin/finanzas" municipio={municipio} /></div>
+        <div className="min-w-0 lg:col-span-4">
+          <Asistente pendientes={[
+            { n: q.businessesInReview, texto: tr('Aprobar negocios nuevos', 'Approve new businesses'), href: '/admin/negocios' },
+            { n: q.verificationDocs, texto: tr('Verificar documentos', 'Verify documents'), href: '/admin/negocios/verificacion' },
+            { n: q.refunds + q.lodgingRefunds, texto: tr('Ejecutar reembolsos', 'Process refunds'), href: '/admin/reembolsos' },
+            { n: k.lodgingPayoutsDue, texto: tr('Transferir a hoteles', 'Pay out hotels'), href: '/admin/hospedaje' },
+            { n: k.overdueInvoices, texto: tr('Cobrar cuotas vencidas', 'Collect overdue invoices'), href: '/admin/finanzas?tipo=CUOTA&estado=PENDIENTE' },
+            { n: q.tickets, texto: tr('Responder PQR', 'Answer requests'), href: '/admin/pqr' },
+            { n: q.reports, texto: tr('Revisar reportes de negocios', 'Review business reports'), href: '/admin/negocios/reportes' },
+            { n: q.applications + q.servicesInReview, texto: tr('Revisar proveedores y experiencias', 'Review providers and experiences'), href: '/admin/solicitudes' },
+          ]} />
+        </div>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">

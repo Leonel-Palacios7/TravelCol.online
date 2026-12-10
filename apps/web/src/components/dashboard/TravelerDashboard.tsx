@@ -5,15 +5,16 @@ import type { TravelerDashboard as Data } from '@/lib/dashboard-types';
 import { formatDate, formatDuration, formatShort } from '@/lib/format';
 import { Foto } from '@/components/ui/Foto';
 import { TrendBars } from './charts';
-import { fullCOP, thousands } from './format';
-import { DashHeader, Kpi, MoneyTable, Panel, PanelLink, StatusDot } from './ui';
+import { compactCOP, fullCOP, thousands } from './format';
+import { DashHeader, Kpi, Panel, PanelLink, StatusDot } from './ui';
+import { ActividadMunicipio, Asistente } from './modular';
 
 function daysUntil(iso: string) {
   const ms = new Date(iso).getTime() - Date.now();
   return Math.max(0, Math.ceil(ms / 86_400_000));
 }
 
-export async function TravelerDashboard({ d, name }: { d: Data; name: string }) {
+export async function TravelerDashboard({ d, name, municipio }: { d: Data; name: string; municipio?: string }) {
   const tr = await getTr();
   const k = d.kpis;
   const next = d.next;
@@ -21,8 +22,12 @@ export async function TravelerDashboard({ d, name }: { d: Data; name: string }) 
     <>
       <DashHeader
         name={name}
-        role="Viajero"
-        period="Tu actividad"
+        role={tr('Viajero', 'Traveler')}
+        period={tr('Tu actividad', 'Your activity')}
+        figures={[
+          { label: tr('Próximos planes', 'Upcoming plans'), value: String(k.upcoming) },
+          { label: tr('Gastado · 12 meses', 'Spent · 12 months'), value: compactCOP(k.spentCop12m) },
+        ]}
         actions={
           <>
             <Link href="/negocios" className="btn-ghost">{tr("Directorio", "Directory")}</Link>
@@ -133,9 +138,14 @@ export async function TravelerDashboard({ d, name }: { d: Data; name: string }) 
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        <Panel title={tr("Historial de pagos", "Payment history")} subtitle={tr("Experiencias y hospedajes", "Experiences and stays")} className="lg:col-span-8">
-          <MoneyTable rows={d.payments} whoLabel="Compra" empty={tr("Aún no has hecho pagos.", "You haven’t made any payments yet.")} />
-        </Panel>
+        <div className="min-w-0 space-y-5 lg:col-span-8" id="actividad">
+          <ActividadMunicipio vista="viajero" base="/cuenta" modulo="/cuenta/pagos" municipio={municipio} />
+          <Asistente pendientes={[
+            { n: k.pendingPayments, texto: tr('Completar pagos pendientes', 'Complete pending payments'), href: '/cuenta/reservas' },
+            { n: d.toReview.length, texto: tr('Calificar lo que viviste', 'Rate what you experienced'), href: '/cuenta/reservas' },
+            { n: k.unreadMessages, texto: tr('Leer mensajes de negocios', 'Read business messages'), href: '/cuenta/mensajes' },
+          ]} sinPendientes={tr('Nada pendiente: ¡a planear el próximo paseo!', 'Nothing pending: time to plan your next trip!')} />
+        </div>
         <Panel title={tr("Te puede gustar", "You may like")} subtitle={tr("Lo más reservado que aún no has vivido", "The most booked plans you haven’t tried yet")} className="lg:col-span-4" action={<Sparkles className="h-4 w-4 text-naranja-600" aria-hidden />}>
           <ul className="space-y-3">
             {d.suggestions.map((s) => (

@@ -6,16 +6,17 @@ import { formatDate } from '@/lib/format';
 import { AreaTrend, Ring, TrendBars } from './charts';
 import { BRAND, SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
 import { Avatar, DashHeader, HeroCard, Kpi, Panel, PanelLink, Stars, StatusDot } from './ui';
+import { ActividadMunicipio, Asistente } from './modular';
 
 const ymd = (s: string) => formatDate(`${s}T12:00:00-05:00`);
 
-export async function BusinessDashboard({ d, name }: { d: Data; name: string }) {
+export async function BusinessDashboard({ d, name, municipio }: { d: Data; name: string; municipio?: string }) {
   const tr = await getTr();
   const k = d.kpis;
   if (!d.businesses.length) {
     return (
       <>
-        <DashHeader name={name} role="Dueño de negocio" />
+        <DashHeader name={name} role={tr('Dueño de negocio', 'Business owner')} />
         <Panel>
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-naranja-50 text-naranja-700"><Store className="h-7 w-7" aria-hidden /></span>
@@ -31,7 +32,11 @@ export async function BusinessDashboard({ d, name }: { d: Data; name: string }) 
     <>
       <DashHeader
         name={name}
-        role="Dueño de negocio"
+        role={tr('Dueño de negocio', 'Business owner')}
+        figures={[
+          ...(k.hasLodging ? [{ label: tr('Hospedaje · 30 días', 'Lodging · 30 days'), value: compactCOP(k.lodgingCop30d), delta: k.lodgingDelta }] : []),
+          { label: tr('Negocios publicados', 'Listed businesses'), value: `${k.active}/${k.businesses}` },
+        ]}
         actions={
           <>
             <Link href="/cuenta/negocios" className="btn-ghost">{tr("Administrar negocios", "Manage businesses")}</Link>
@@ -173,6 +178,18 @@ export async function BusinessDashboard({ d, name }: { d: Data; name: string }) 
             {!d.reviews.length && <li className="text-sm text-pizarra">{tr("Todavía no hay reseñas.", "No reviews yet.")}</li>}
           </ul>
         </Panel>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-12" id="actividad">
+        <div className="min-w-0 lg:col-span-8"><ActividadMunicipio vista="negocio" base="/cuenta/panel-negocios" modulo="/cuenta/negocios/cobros" municipio={municipio} /></div>
+        <div className="min-w-0 lg:col-span-4">
+          <Asistente pendientes={[
+            { n: k.unreadConversations, texto: tr('Responder mensajes de viajeros', 'Reply to traveler messages'), href: '/cuenta/mensajes' },
+            { n: d.nextInvoice && d.nextInvoice.status !== 'PAID' ? 1 : 0, texto: tr('Pagar la próxima cuota', 'Pay the next invoice'), href: '/cuenta/negocios' },
+            { n: k.upcomingStays, texto: tr('Preparar llegadas de huéspedes', 'Prepare guest arrivals'), href: '/cuenta/negocios' },
+            { n: d.businesses.filter((b) => !b.verified).length, texto: tr('Conseguir el sello Verificado', 'Get the Verified badge'), href: '/cuenta/negocios' },
+          ]} />
+        </div>
       </div>
 
       <Panel title={tr("Historial de cuotas", "Invoice history")} subtitle={tr("Suscripción al directorio", "Directory subscription")} className="mt-5" action={<Receipt className="h-4 w-4 text-pizarra" aria-hidden />}>

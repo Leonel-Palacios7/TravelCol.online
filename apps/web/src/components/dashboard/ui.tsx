@@ -8,25 +8,38 @@ import type { MoneyRow } from '@/lib/dashboard-types';
 import { formatDate, formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { compactCOP, deltaText, fullCOP, initials } from './format';
+import { saludo } from './modular';
 
-/** Encabezado de bienvenida: saludo, rol, periodo y acciones principales. */
-export async function DashHeader({ name, role, period, actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
+/**
+ * Encabezado de bienvenida: saludo según la hora, rol, una frase de contexto, hasta dos cifras clave
+ * con su variación y la acción principal (estructura inspirada en paneles financieros, con la marca).
+ */
+export async function DashHeader({ name, role, period, actions, children, figures }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode; figures?: Array<{ label: string; value: string; delta?: number | null }> }) {
   const tr = await getTr();
+  const hola = await saludo();
   period ??= tr("Últimos 30 días", "Last 30 days");
-  const today = formatDate(new Date().toISOString());
+  const today = formatDate(new Date().toISOString(), await getIdioma());
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="script text-2xl text-naranja-600">{role}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">{tr("¡Bienvenido de nuevo,", "Welcome back,")} {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
-        {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-xs font-medium text-selva-900 shadow-sm">
-          <CalendarDays className="h-4 w-4 text-naranja-600" aria-hidden />
-          {period} · {today}
-        </span>
-        {actions}
+    <header className="mb-6 rounded-xl2 bg-gradient-to-br from-white via-crema to-naranja-50 p-5 shadow-tarjeta ring-1 ring-selva-900/5 sm:p-7" data-testid="dash-header">
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-naranja-700 uppercase">
+            {role}<span className="h-1 w-1 rounded-full bg-naranja-400" aria-hidden /><span className="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-pizarra"><CalendarDays className="h-3.5 w-3.5" aria-hidden />{period} · {today}</span>
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-selva-900 sm:text-4xl">{hola}, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}</h1>
+          {children && <div className="mt-1.5 max-w-2xl text-sm text-pizarra">{children}</div>}
+        </div>
+        <div className="flex flex-wrap items-end gap-6">
+          {figures?.map((f) => (
+            <div key={f.label}>
+              <p className="text-xs text-pizarra">{f.label}</p>
+              <p className="flex items-center gap-2 text-2xl font-bold tracking-tight text-selva-900 tabular-nums sm:text-3xl">
+                {f.value}{f.delta !== undefined && <DeltaPill value={f.delta} />}
+              </p>
+            </div>
+          ))}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
       </div>
     </header>
   );

@@ -18,7 +18,8 @@ test.describe('Descubrir comercios', () => {
     await expect(tabla.getByRole('row', { name: /Domingo/ })).toContainText('Cerrado');
     // El mapa se carga al acercarse a la pantalla.
     await page.getByTestId('mapa-negocios').scrollIntoViewIfNeeded();
-    await expect(page.locator('.leaflet-marker-icon')).toHaveCount(1);
+    // Un pin del negocio; los demás son bancos, alcaldía, policía… de la capa del municipio.
+    await expect(page.locator('.leaflet-marker-icon:not(.pin-lugar)')).toHaveCount(1);
     await expect(page.getByTestId('resena').first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Fotos de la reseña' }).first()).toBeVisible();
     const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).join('\n');

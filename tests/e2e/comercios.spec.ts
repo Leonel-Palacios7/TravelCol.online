@@ -29,8 +29,10 @@ test.describe('Directorio público de comercios', () => {
 
   test('la página de planes muestra precios en COP y las reglas de pago', async ({ page }) => {
     await page.goto('/para-negocios');
-    await expect(page.getByRole('heading', { name: 'Planes mensuales' })).toBeVisible();
-    await expect(page.getByText(/39\.900/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Elige tu plan' })).toBeVisible();
+    for (const slug of ['gratis', 'destacado', 'premium']) await expect(page.getByTestId(`plan-${slug}`)).toBeVisible();
+    await expect(page.getByText(/29\.900/).first()).toBeVisible();
+    await expect(page.getByText(/79\.900/).first()).toBeVisible();
     await expect(page.getByText('5 días de gracia')).toBeVisible();
   });
 });

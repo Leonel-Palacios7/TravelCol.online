@@ -1,13 +1,25 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth.decorators';
 import { DashboardsService } from './dashboards.service';
+import { LedgerService, ledgerQuerySchema, type LedgerQuery } from './ledger.service';
+import { ApiZodQuery, ZodPipe } from '../../common/zod';
 
 /** Paneles de control por rol. La autorización se aplica aquí, no en la interfaz. */
 @ApiTags('Paneles')
 @Controller('dashboards')
 export class DashboardsController {
-  constructor(private readonly dashboards: DashboardsService) {}
+  constructor(
+    private readonly dashboards: DashboardsService,
+    private readonly ledger: LedgerService,
+  ) {}
+
+  @Get('payments')
+  @ApiOperation({ summary: 'Módulo Pagos: experiencias, hospedaje y planes en un solo listado, con filtros por municipio, tipo, estado y fechas' })
+  @ApiZodQuery(ledgerQuerySchema)
+  payments(@CurrentUser() u: AuthUser, @Query(new ZodPipe(ledgerQuerySchema)) q: LedgerQuery) {
+    return this.ledger.list(u, q);
+  }
 
   @Roles('ADMIN')
   @Get('admin')

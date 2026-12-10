@@ -10,33 +10,39 @@ export const metadata: Metadata = { title: 'Administración', robots: { index: f
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const tr = await getTr();
+  const G = {
+    inicio: tr('Inicio', 'Home'), pagos: tr('Pagos', 'Payments'), ventas: tr('Reservas y eventos', 'Bookings and events'),
+    directorio: tr('Directorio', 'Directory'), experiencias: tr('Experiencias', 'Experiences'), atencion: tr('Atención', 'Support'), sistema: tr('Sistema', 'System'),
+  };
+  // Módulos: cada grupo reúne lo que es del mismo tema (p. ej. todo lo de dinero queda en "Pagos").
   const NAV: Array<PanelNavItem & { adminOnly?: boolean }> = [
-    { href: '/admin', label: tr("Resumen", "Overview"), icon: 'dashboard', exact: true },
-    { href: '/admin/solicitudes', label: tr("Solicitudes", "Applications"), icon: 'applications' },
-    { href: '/admin/proveedores', label: tr("Proveedores", "Providers"), icon: 'verified' },
-    { href: '/admin/servicios', label: tr("Experiencias", "Experiences"), icon: 'services' },
-    { href: '/admin/negocios', label: tr("Negocios", "Businesses"), icon: 'shop', exact: true },
-    { href: '/admin/negocios/verificacion', label: tr("Verificación", "Verification"), icon: 'verified' },
-    { href: '/admin/negocios/reportes', label: tr("Reportes de negocios", "Business reports"), icon: 'flag' },
-    { href: '/admin/reservas', label: tr("Reservas", "Bookings"), icon: 'bookings' },
-    { href: '/admin/pagos', label: tr("Pagos y webhooks", "Payments and webhooks"), icon: 'payments' },
-    { href: '/admin/reembolsos', label: tr("Reembolsos", "Refunds"), icon: 'refund', adminOnly: true },
-    { href: '/admin/liquidaciones', label: tr("Liquidaciones", "Payouts"), icon: 'receipt', adminOnly: true },
-    { href: '/admin/hospedaje', label: tr("Pagos a hoteles", "Hotel payouts"), icon: 'bed' },
-    { href: '/admin/pagos-a-terceros', label: tr("Pago a terceros", "Third-party payouts"), icon: 'payments' },
-    { href: '/admin/resenas', label: tr("Reseñas", "Reviews"), icon: 'star' },
-    { href: '/admin/eventos', label: tr("Eventos", "Events"), icon: 'party' },
-    { href: '/admin/pqr', label: 'PQR', icon: 'pqr' },
-    { href: '/admin/usuarios', label: tr("Usuarios", "Users"), icon: 'users', adminOnly: true },
-    { href: '/admin/reportes', label: tr("Reportes", "Reports"), icon: 'chart', adminOnly: true },
-    { href: '/admin/configuracion', label: tr("Configuración", "Settings"), icon: 'settings', adminOnly: true },
-    { href: '/admin/auditoria', label: tr("Auditoría", "Audit log"), icon: 'audit', adminOnly: true },
-    { href: '/cuenta/seguridad', label: tr("Seguridad", "Security"), icon: 'shield' },
+    { href: '/admin', label: tr("Resumen", "Overview"), icon: 'dashboard', exact: true, group: G.inicio },
+    { href: '/admin/finanzas', label: tr("Todos los pagos", "All payments"), icon: 'money', group: G.pagos, adminOnly: true },
+    { href: '/admin/pagos', label: tr("Pasarela y webhooks", "Gateway and webhooks"), icon: 'payments', group: G.pagos },
+    { href: '/admin/reembolsos', label: tr("Reembolsos", "Refunds"), icon: 'refund', adminOnly: true, group: G.pagos },
+    { href: '/admin/liquidaciones', label: tr("Liquidaciones", "Payouts"), icon: 'receipt', adminOnly: true, group: G.pagos },
+    { href: '/admin/hospedaje', label: tr("Pagos a hoteles", "Hotel payouts"), icon: 'bed', group: G.pagos },
+    { href: '/admin/pagos-a-terceros', label: tr("Pago a terceros", "Third-party payouts"), icon: 'payments', group: G.pagos },
+    { href: '/admin/reservas', label: tr("Reservas", "Bookings"), icon: 'bookings', group: G.ventas },
+    { href: '/admin/eventos', label: tr("Eventos", "Events"), icon: 'party', group: G.ventas },
+    { href: '/admin/negocios', label: tr("Negocios", "Businesses"), icon: 'shop', exact: true, group: G.directorio },
+    { href: '/admin/negocios/verificacion', label: tr("Verificación", "Verification"), icon: 'verified', group: G.directorio },
+    { href: '/admin/negocios/reportes', label: tr("Reportes de negocios", "Business reports"), icon: 'flag', group: G.directorio },
+    { href: '/admin/resenas', label: tr("Reseñas", "Reviews"), icon: 'star', group: G.directorio },
+    { href: '/admin/solicitudes', label: tr("Solicitudes", "Applications"), icon: 'applications', group: G.experiencias },
+    { href: '/admin/proveedores', label: tr("Proveedores", "Providers"), icon: 'verified', group: G.experiencias },
+    { href: '/admin/servicios', label: tr("Experiencias", "Experiences"), icon: 'services', group: G.experiencias },
+    { href: '/admin/pqr', label: 'PQR', icon: 'pqr', group: G.atencion },
+    { href: '/admin/usuarios', label: tr("Usuarios", "Users"), icon: 'users', adminOnly: true, group: G.atencion },
+    { href: '/admin/reportes', label: tr("Reportes", "Reports"), icon: 'chart', adminOnly: true, group: G.sistema },
+    { href: '/admin/configuracion', label: tr("Configuración", "Settings"), icon: 'settings', adminOnly: true, group: G.sistema },
+    { href: '/admin/auditoria', label: tr("Auditoría", "Audit log"), icon: 'audit', adminOnly: true, group: G.sistema },
+    { href: '/cuenta/seguridad', label: tr("Seguridad", "Security"), icon: 'shield', group: G.sistema },
   ];
   const user = await requireSession('/admin', ['ADMIN', 'SUPPORT']);
   // La API rechaza el panel sin segundo factor; aquí se lleva directo a activarlo.
   if (user.mfaEnrollmentRequired) redirect('/cuenta/seguridad?requerido=1');
-  const nav = NAV.filter((n) => !n.adminOnly || user.role === 'ADMIN').map((n) => ({ href: n.href, label: n.label, icon: n.icon, exact: n.exact }));
+  const nav = NAV.filter((n) => !n.adminOnly || user.role === 'ADMIN').map((n) => ({ href: n.href, label: n.label, icon: n.icon, exact: n.exact, group: n.group }));
   return (
     <PanelShell title={user.fullName} subtitle={user.role === 'ADMIN' ? 'Administración' : 'Soporte'} nav={nav}>
       {children}

@@ -31,7 +31,7 @@ test.describe.serial('Mensajes y confianza', () => {
     await page.goto('/cuenta/mensajes?como=negocio');
     const fila = page.getByTestId('bandeja').getByRole('link').filter({ hasText: pregunta.slice(0, 30) });
     await expect(fila).toBeVisible();
-    await expect(page.getByRole('navigation').getByRole('link', { name: /Mensajes/ })).toContainText(/\d/);
+    await expect(page.getByRole('navigation').getByRole('link', { name: /Mensajes/ }).first()).toContainText(/\d/);
     await fila.click();
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Escribe un mensaje').fill(respuesta);

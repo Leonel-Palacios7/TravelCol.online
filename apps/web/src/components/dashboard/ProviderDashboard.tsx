@@ -6,7 +6,8 @@ import type { ProviderDashboard as Data, SeriesSet } from '@/lib/dashboard-types
 import { formatDate, formatShort } from '@/lib/format';
 import { AreaTrend, Ring, TrendBars } from './charts';
 import { BRAND, SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
-import { Avatar, AvatarStack, DashHeader, HeroCard, Kpi, MoneyTable, Panel, PanelLink, RankList, Stars, StatusDot } from './ui';
+import { Avatar, AvatarStack, DashHeader, HeroCard, Kpi, Panel, PanelLink, RankList, Stars, StatusDot } from './ui';
+import { ActividadMunicipio, Asistente } from './modular';
 
 /** Ventas = neto para el proveedor + comisión de TravelCol (se apilan porque suman). */
 function withCommission(s: SeriesSet): SeriesSet {
@@ -14,7 +15,7 @@ function withCommission(s: SeriesSet): SeriesSet {
   return { monthly: map(s.monthly), weekly: map(s.weekly), daily: map(s.daily) };
 }
 
-export async function ProviderDashboard({ d, name }: { d: Data; name: string }) {
+export async function ProviderDashboard({ d, name, municipio }: { d: Data; name: string; municipio?: string }) {
   const tr = await getTr();
   const LBL = labelsFor(await getIdioma());
   const k = d.kpis;
@@ -24,6 +25,10 @@ export async function ProviderDashboard({ d, name }: { d: Data; name: string }) 
       <DashHeader
         name={name}
         role={d.provider.businessName}
+        figures={[
+          { label: tr('Neto · 30 días', 'Net · 30 days'), value: compactCOP(k.netCop30d), delta: k.netDelta },
+          { label: tr('Reservas · 30 días', 'Bookings · 30 days'), value: thousands(k.bookings30d), delta: k.bookingsDelta },
+        ]}
         actions={
           <>
             <Link href={`/operadores/${d.provider.slug}`} className="btn-ghost">{tr("Ver perfil público", "View public profile")}</Link>
@@ -165,9 +170,16 @@ export async function ProviderDashboard({ d, name }: { d: Data; name: string }) 
         </Panel>
       </div>
 
-      <Panel title={tr("Historial de pagos", "Payment history")} subtitle={tr("Cobros aprobados de tus reservas", "Approved charges for your bookings")} className="mt-5" action={<PanelLink href="/proveedor/reservas">{tr("Reservas", "Bookings")}</PanelLink>}>
-        <MoneyTable rows={d.recentPayments} whoLabel="Viajero" />
-      </Panel>
+      <div className="mt-5 grid gap-5 lg:grid-cols-12" id="actividad">
+        <div className="min-w-0 lg:col-span-8"><ActividadMunicipio vista="proveedor" base="/proveedor" modulo="/proveedor/pagos" municipio={municipio} /></div>
+        <div className="min-w-0 lg:col-span-4">
+          <Asistente pendientes={[
+            { n: k.upcomingBookings, texto: tr('Preparar próximas salidas', 'Prepare upcoming departures'), href: '/proveedor/reservas' },
+            { n: (d.servicesByStatus.DRAFT ?? 0) + (d.servicesByStatus.CHANGES_REQUESTED ?? 0), texto: tr('Terminar experiencias en borrador', 'Finish draft experiences'), href: '/proveedor/servicios' },
+            { n: d.provider.rntVerified ? 0 : 1, texto: tr('Verificar tu RNT', 'Verify your RNT'), href: '/proveedor/documentos' },
+          ]} sinPendientes={tr('Todo listo: tus experiencias y reservas están al día.', 'All set: your experiences and bookings are up to date.')} />
+        </div>
+      </div>
     </>
   );
 }

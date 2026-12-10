@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, type IconName } from './NavLink';
+import { ModuloTabs } from './ModuloTabs';
 
 export interface PanelNavItem {
   href: string;
@@ -7,6 +8,8 @@ export interface PanelNavItem {
   icon: IconName;
   exact?: boolean;
   badge?: 'mensajes';
+  /** Módulo al que pertenece (Pagos, Directorio…): agrupa el menú y muestra pestañas arriba. */
+  group?: string;
 }
 
 /** Estructura común de los paneles: navegación lateral (horizontal en móvil) y contenido. */
@@ -19,12 +22,20 @@ export function PanelShell({ title, subtitle, nav, children }: { title: string; 
           <p className="text-lg font-bold text-selva-900">{title}</p>
         </div>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-          {nav.map((n) => (
-            <NavLink key={n.href} {...n} />
+          {nav.map((n, i) => (
+            <div key={n.href} className="contents">
+              {n.group && n.group !== nav[i - 1]?.group && (
+                <p className="mt-4 mb-1 hidden px-3.5 text-[11px] font-semibold tracking-[0.14em] text-pizarra uppercase first:mt-0 lg:block">{n.group}</p>
+              )}
+              <NavLink href={n.href} label={n.label} icon={n.icon} exact={n.exact} badge={n.badge} />
+            </div>
           ))}
         </nav>
       </aside>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        <ModuloTabs nav={nav} />
+        {children}
+      </div>
     </div>
   );
 }
