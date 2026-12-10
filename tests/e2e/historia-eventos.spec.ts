@@ -63,7 +63,7 @@ test.describe('Eventos', () => {
     await page.getByTestId('tarjeta-evento').first().click();
     await expect(page).toHaveURL(/\/eventos\/demo-concierto-tunas-la-vega$/);
     await expect(page.getByTestId('whatsapp-organizador')).toHaveAttribute('href', /^https:\/\/wa\.me\/57\d{10}/);
-    await expect(page.getByTestId('ver-lugar')).toHaveAttribute('href', /google\.com\/maps/);
+    await expect(page.getByTestId('ver-lugar')).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\//);
   });
 
   test.describe.serial('publicar un evento', () => {
