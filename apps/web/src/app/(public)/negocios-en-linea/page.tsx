@@ -78,7 +78,7 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
           {category && <input type="hidden" name="category" value={category} />}
           <div className="flex-1">
             <label htmlFor="q" className="label">{tr("¿Qué buscas?", "What are you looking for?")}</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Café, artesanías, mercado a domicilio o un dominio…" className="input" maxLength={80} />
+            <input id="q" name="q" defaultValue={q} placeholder={tr("Café, artesanías, mercado a domicilio o un dominio…", "Coffee, crafts, grocery delivery or a domain…")} className="input" maxLength={80} />
           </div>
           <div className="sm:w-56">
             <label htmlFor="destination" className="label">{tr("Municipio de origen", "Home town")}</label>
@@ -107,12 +107,12 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
           <EmptyState title={tr("No pudimos cargar los negocios en línea", "We couldn’t load the online businesses")}>{tr("Revisa tu conexión o inténtalo de nuevo en unos minutos.", "Check your connection or try again in a few minutes.")}</EmptyState>
         ) : result.items.length ? (
           <>
-            <p className="mb-4 text-sm text-pizarra" aria-live="polite">{result.total} {result.total === 1 ? 'negocio en línea' : 'negocios en línea'}</p>
+            <p className="mb-4 text-sm text-pizarra" aria-live="polite">{result.total} {result.total === 1 ? tr('negocio en línea', 'online business') : tr('negocios en línea', 'online businesses')}</p>
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" data-testid="lista-en-linea">
               {result.items.map((b, i) => <div key={b.id} className="reveal"><BusinessCard business={b} prioridad={i < 3} /></div>)}
             </div>
             {pages > 1 && (
-              <nav aria-label="Paginación" className="mt-8 flex items-center justify-center gap-2">
+              <nav aria-label={tr("Paginación", "Pagination")} className="mt-8 flex items-center justify-center gap-2">
                 {page > 1 && <Link className="btn-ghost" href={link({ page: String(page - 1) })}>{tr("Anterior", "Previous")}</Link>}
                 <span className="text-sm text-pizarra">{tr(`Página ${page} de ${pages}`, `Page ${page} of ${pages}`)}</span>
                 {page < pages && <Link className="btn-ghost" href={link({ page: String(page + 1) })}>{tr("Siguiente", "Next")}</Link>}

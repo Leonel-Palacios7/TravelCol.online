@@ -44,7 +44,7 @@ export default async function ProveedorDetalle({ params }: { params: Promise<{ i
       <div className="card grid gap-4 p-6 text-sm sm:grid-cols-3">
         <div><p className="text-xs text-pizarra uppercase">{tr("Titular de la cuenta", "Account holder")}</p><p className="font-medium">{p.user.fullName}</p><p>{p.user.email}</p></div>
         <div><p className="text-xs text-pizarra uppercase">{tr("Contacto", "Contact")}</p><p>{formatPhone(p.contactPhone)}</p></div>
-        <div><p className="text-xs text-pizarra uppercase">RNT</p><p className="font-medium">{p.rntNumber ?? tr("No informado", "Not provided")}</p><p>{p.rntVerifiedAt ? `Verificado el ${formatDate(p.rntVerifiedAt)}` : tr("Sin verificar", "Not verified")}</p></div>
+        <div><p className="text-xs text-pizarra uppercase">RNT</p><p className="font-medium">{p.rntNumber ?? tr("No informado", "Not provided")}</p><p>{p.rntVerifiedAt ? `Verificado el ${formatDate(p.rntVerifiedAt, tr.idioma)}` : tr("Sin verificar", "Not verified")}</p></div>
         <p className="text-pizarra sm:col-span-3">{p.description}</p>
       </div>
       <Section title={tr("Documentos", "Documents")}>
@@ -55,7 +55,7 @@ export default async function ProveedorDetalle({ params }: { params: Promise<{ i
               <tr key={d.id}>
                 <td>{LBL.documentType[d.type as ProviderDocumentType] ?? d.type}</td>
                 <td className="max-w-48 truncate"><a href={`/api/v1/admin/documents/${d.id}/file`} className="text-tierra-600 hover:underline">{d.originalName}</a><span className="block text-xs text-pizarra">{Math.round(d.sizeBytes / 1024)} KB</span></td>
-                <td>{formatDate(d.createdAt)}</td>
+                <td>{formatDate(d.createdAt, tr.idioma)}</td>
                 <td><StatusBadge status={d.status} />{d.reviewNotes && <p className="text-xs text-pizarra">{d.reviewNotes}</p>}</td>
                 <td className="text-right">
                   {d.status === 'PENDING' && (

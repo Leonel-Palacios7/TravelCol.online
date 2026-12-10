@@ -27,7 +27,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
       <PanelTitle title={tr("Pagos a hoteles", "Hotel payouts")}>
         {tr("Reservas de hospedaje cobradas con Wompi. TravelCol no cobra comisión: transfiere al hotel el total menos el costo que cobró Wompi (consúltalo en el panel de Wompi por la referencia). Lo usual es liquidar después de la llegada del huésped.", "Lodging bookings charged with Wompi. TravelCol charges no commission: it transfers the total to the hotel minus Wompi’s fee (look it up in the Wompi dashboard by reference). Payouts usually happen after the guest arrives.")}
       </PanelTitle>
-      {payout === 'PENDING' && <p className="mb-4 text-sm text-pizarra">{tr("Total cobrado por liquidar:", "Total charged pending payout:")} <strong className="text-selva-900">{formatCOP(pendiente)}</strong> (antes del costo de Wompi).</p>}
+      {payout === 'PENDING' && <p className="mb-4 text-sm text-pizarra">{tr("Total cobrado por liquidar:", "Total charged pending payout:")} <strong className="text-selva-900">{formatCOP(pendiente)}</strong> {tr('(antes del costo de Wompi).', '(before the Wompi fee).')}</p>}
       <StatusTabs basePath="/admin/hospedaje" current={payout} param="payout" options={[{ value: 'PENDING', label: tr("Por liquidar", "Pending payout") }, { value: 'REFUND', label: tr("Reembolsos por hacer", "Refunds to make") }, { value: 'PAID', label: tr("Liquidadas", "Paid out") }, { value: 'ALL', label: tr("Todas", "All") }]} />
       {rows.length ? (
         <div className="card overflow-x-auto">
@@ -46,7 +46,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
                     {r.business ? <Link href={`/negocios/${r.business.slug}`} className="font-medium hover:underline">{r.business.name}</Link> : r.businessName}
                     <p className="text-xs text-pizarra">{r.roomName}{r.business ? ` · ${r.business.phone}` : ''}</p>
                   </td>
-                  <td className="px-2 py-3">{fechaCorta(r.checkIn)} → {fechaCorta(r.checkOut)}</td>
+                  <td className="px-2 py-3">{fechaCorta(r.checkIn, tr.idioma)} → {fechaCorta(r.checkOut, tr.idioma)}</td>
                   <td className="px-2 py-3 font-semibold">
                     {formatCOP(r.totalCop)}
                     {r.refund && (

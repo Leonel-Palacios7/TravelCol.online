@@ -50,7 +50,7 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
                   </h2>
                   <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-pizarra">
                     <span className="inline-flex items-center gap-1"><BedDouble className="h-4 w-4" aria-hidden />{r.roomName}</span>
-                    <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" aria-hidden />{fechaCorta(r.checkIn)} → {fechaCorta(r.checkOut)} · {r.nights} {r.nights === 1 ? 'noche' : 'noches'}</span>
+                    <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" aria-hidden />{fechaCorta(r.checkIn, tr.idioma)} → {fechaCorta(r.checkOut, tr.idioma)} · {r.nights} {r.nights === 1 ? tr('noche', 'night') : tr('noches', 'nights')}</span>
                     <span className="inline-flex items-center gap-1"><Users className="h-4 w-4" aria-hidden />{r.guests}</span>
                   </p>
                 </div>
@@ -61,7 +61,7 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
               </div>
               {r.status === 'PENDING_PAYMENT' && (
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-selva-900/10 pt-4">
-                  {r.holdExpiresAt && <p className="mr-auto text-xs text-pizarra">{tr("Apartada hasta las", "Held until")} {new Intl.DateTimeFormat('es-CO', { timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date(r.holdExpiresAt))}</p>}
+                  {r.holdExpiresAt && <p className="mr-auto text-xs text-pizarra">{tr("Apartada hasta las", "Held until")} {new Intl.DateTimeFormat(tr.idioma === 'en' ? 'en-US' : 'es-CO', { timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date(r.holdExpiresAt))}</p>}
                   <ActionDialog label={tr("Cancelar", "Cancel")} variant="ghost" title={`Cancelar ${r.code}`} description={tr("Liberamos la habitación para otras personas. No se ha hecho ningún cobro.", "We released the room for other guests. No charge was made.")} endpoint={`/me/lodging-bookings/${r.id}/cancel`} submitLabel={tr("Cancelar reserva", "Cancel booking")} />
                   <PayInvoiceButton endpoint={`/me/lodging-bookings/${r.id}/checkout`} label={tr("Pagar ahora", "Pay now")} small />
                 </div>

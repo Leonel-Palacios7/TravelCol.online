@@ -25,7 +25,7 @@ export default async function ReservasAdmin({ searchParams }: { searchParams: Pr
   const data = await apiGet<{ items: Row[]; total: number; page: number; pageSize: number }>(`/admin/bookings?${q}`);
   return (
     <>
-      <PanelTitle title={tr("Reservas", "Bookings")}>“Requiere atención” marca pagos aprobados que llegaron tarde o con inconsistencias; resuélvelos manualmente.</PanelTitle>
+      <PanelTitle title={tr("Reservas", "Bookings")}>{tr('«Requiere atención» marca pagos aprobados que llegaron tarde o con inconsistencias; resuélvelos manualmente.', '“Needs attention” flags approved payments that arrived late or with inconsistencies; resolve them manually.')}</PanelTitle>
       <div className="mb-4 flex flex-wrap gap-2">
         <Link href="/admin/reservas" className={`rounded-full px-3.5 py-1.5 text-sm ${!sp.status && !sp.attention ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>{tr("Todas", "All")}</Link>
         <Link href="/admin/reservas?attention=true" className={`rounded-full px-3.5 py-1.5 text-sm ${sp.attention === 'true' ? 'bg-naranja-500 text-tinta' : 'bg-white shadow-tarjeta'}`}>{tr("Requieren atención", "Need attention")}</Link>
@@ -41,7 +41,7 @@ export default async function ReservasAdmin({ searchParams }: { searchParams: Pr
               <td className="font-mono text-xs">{b.code}{b.needsAttention && <span className="block font-sans font-semibold text-tierra-600">{tr("Requiere atención", "Needs attention")}</span>}</td>
               <td>{b.serviceTitle}<span className="block text-xs text-pizarra">{b.provider.businessName}</span></td>
               <td>{b.user.fullName}<span className="block text-xs text-pizarra">{b.user.email}</span></td>
-              <td className="whitespace-nowrap">{formatDateTime(b.startsAt)}<span className="block text-xs text-pizarra">{b.participantsCount} {tr("pers.", "ppl.")}</span></td>
+              <td className="whitespace-nowrap">{formatDateTime(b.startsAt, tr.idioma)}<span className="block text-xs text-pizarra">{b.participantsCount} {tr("pers.", "ppl.")}</span></td>
               <td>{formatCOP(b.totalCop)}<span className="block text-xs text-pizarra">{tr("Com.", "Comm.")} {formatCOP(b.commissionCop)}</span></td>
               <td>{b.payments[0] ? <StatusBadge status={b.payments[0].status} /> : '—'}</td>
               <td><StatusBadge status={b.status} /></td>

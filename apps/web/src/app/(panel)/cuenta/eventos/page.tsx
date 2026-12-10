@@ -31,7 +31,7 @@ export default async function MisEventosPage() {
                 <p className="font-semibold text-selva-900">
                   {e.status === 'PUBLISHED' ? <Link href={`/eventos/${e.slug}`} className="hover:text-naranja-700 hover:underline">{e.title}</Link> : e.title}
                 </p>
-                <p className="text-sm text-pizarra">{e.destination.name} · {cuandoEvento(e)}</p>
+                <p className="text-sm text-pizarra">{e.destination.name} · {cuandoEvento(e, tr.idioma)}</p>
                 {e.status === 'REJECTED' && e.rejectReason && <p className="mt-1 text-sm text-coral-600">{tr("Motivo:", "Reason:")} {e.rejectReason}</p>}
               </div>
               <div className="flex items-center gap-2">

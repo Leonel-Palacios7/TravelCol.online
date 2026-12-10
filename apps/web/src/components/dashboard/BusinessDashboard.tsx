@@ -8,7 +8,7 @@ import { BRAND, SERIES_COLORS, compactCOP, fullCOP, thousands } from './format';
 import { Avatar, DashHeader, HeroCard, Kpi, Panel, PanelLink, Stars, StatusDot } from './ui';
 import { ActividadMunicipio, Asistente } from './modular';
 
-const ymd = (s: string) => formatDate(`${s}T12:00:00-05:00`);
+const ymd = (s: string, idioma: 'es' | 'en') => formatDate(`${s}T12:00:00-05:00`, idioma);
 
 export async function BusinessDashboard({ d, name, municipio }: { d: Data; name: string; municipio?: string }) {
   const tr = await getTr();
@@ -92,8 +92,8 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
         ) : (
           <Kpi label={tr("Negocios publicados", "Published businesses")} value={`${k.active}/${k.businesses}`} icon={Store} href="/cuenta/negocios" />
         )}
-        <Kpi label={tr("Calificación promedio", "Average rating")} value={k.ratingAvg === null ? '—' : String(k.ratingAvg).replace('.', ',')} icon={Star} hint={k.ratingAvg === null ? 'Aún sin reseñas' : <span className="flex items-center gap-1.5"><Stars value={k.ratingAvg} size="xs" />{k.ratingCount} {tr("reseñas", "reviews")}</span>} />
-        <Kpi label={tr("Mensajes sin leer", "Unread messages")} value={k.unreadConversations} icon={MessagesSquare} hint={`${k.conversations} conversaciones con viajeros`} href="/cuenta/mensajes" />
+        <Kpi label={tr("Calificación promedio", "Average rating")} value={k.ratingAvg === null ? '—' : String(k.ratingAvg).replace('.', ',')} icon={Star} hint={k.ratingAvg === null ? tr('Aún sin reseñas', 'No reviews yet') : <span className="flex items-center gap-1.5"><Stars value={k.ratingAvg} size="xs" />{k.ratingCount} {tr("reseñas", "reviews")}</span>} />
+        <Kpi label={tr("Mensajes sin leer", "Unread messages")} value={k.unreadConversations} icon={MessagesSquare} hint={tr(`${k.conversations} conversaciones con viajeros`, `${k.conversations} conversations with travelers`)} href="/cuenta/mensajes" />
         <Kpi label={tr("Guardado en favoritos", "Saved to favorites")} value={thousands(k.favorites)} icon={Heart} hint={tr("Viajeros que siguen tus negocios", "Travelers following your businesses")} />
       </div>
 
@@ -108,7 +108,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
                     <Link href={`/negocios/${b.slug}`} className="truncate hover:underline">{b.name}</Link>
                     {b.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-selva-600" aria-label={tr("Verificado", "Verified")} />}
                   </p>
-                  <p className="truncate text-xs text-pizarra">{b.category} · {b.destination} {tr("· Plan", "· Plan")} {b.plan.name}{b.paidThrough && b.status === 'ACTIVE' ? ` · al día hasta ${formatDate(b.paidThrough)}` : ''}</p>
+                  <p className="truncate text-xs text-pizarra">{b.category} · {b.destination} {tr("· Plan", "· Plan")} {b.plan.name}{b.paidThrough && b.status === 'ACTIVE' ? ` · al día hasta ${formatDate(b.paidThrough, tr.idioma)}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-pizarra">
                   {b.ratingCount > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />{b.ratingAvg.toFixed(1).replace('.', ',')}</span>}
@@ -126,7 +126,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
               <div className={`rounded-2xl p-4 ${d.nextInvoice.status === 'OVERDUE' ? 'bg-coral-100' : 'bg-miel-100'}`}>
                 <p className="text-xs text-pizarra">{d.nextInvoice.business} · {d.nextInvoice.code}</p>
                 <p className="mt-1 text-2xl font-bold text-selva-900">{fullCOP(d.nextInvoice.amountCop)}</p>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-selva-900"><CalendarClock className="h-4 w-4" aria-hidden />{d.nextInvoice.status === 'OVERDUE' ? 'Vencida desde' : tr("Vence el", "Due on")} {formatDate(d.nextInvoice.dueAt)}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-selva-900"><CalendarClock className="h-4 w-4" aria-hidden />{d.nextInvoice.status === 'OVERDUE' ? 'Vencida desde' : tr("Vence el", "Due on")} {formatDate(d.nextInvoice.dueAt, tr.idioma)}</p>
                 <Link href="/cuenta/negocios" className="btn-primary mt-3 w-full justify-center">{tr("Pagar cuota", "Pay invoice")}</Link>
               </div>
             ) : (
@@ -157,7 +157,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
                     <p className="truncate text-xs text-pizarra">{u.businessName} · {u.roomName} · {u.guests} {tr("huéspedes", "guests")}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-semibold text-selva-900">{ymd(u.checkIn)} → {ymd(u.checkOut)}</p>
+                    <p className="text-xs font-semibold text-selva-900">{ymd(u.checkIn, tr.idioma)} → {ymd(u.checkOut, tr.idioma)}</p>
                     <p className="text-[11px] text-pizarra">{u.nights} {u.nights === 1 ? 'noche' : 'noches'} · {fullCOP(u.totalCop)}</p>
                   </div>
                 </li>
@@ -172,7 +172,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
               <li key={r.id} className="rounded-xl bg-arena/50 p-3">
                 <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-selva-900">{r.author}</span><Stars value={r.rating} size="xs" /></div>
                 <p className="mt-1 line-clamp-2 text-xs text-pizarra">“{r.comment}”</p>
-                <p className="mt-1 truncate text-[11px] text-pizarra/80">{r.business} · {formatDate(r.createdAt)}</p>
+                <p className="mt-1 truncate text-[11px] text-pizarra/80">{r.business} · {formatDate(r.createdAt, tr.idioma)}</p>
               </li>
             ))}
             {!d.reviews.length && <li className="text-sm text-pizarra">{tr("Todavía no hay reseñas.", "No reviews yet.")}</li>}
@@ -214,7 +214,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
               {d.invoices.map((i) => (
                 <tr key={i.id} className="border-t border-selva-900/5">
                   <td className="px-2 py-2.5"><p className="font-semibold text-selva-900">{i.business}</p><p className="text-xs text-pizarra">{i.code} {tr("· Plan", "· Plan")} {i.plan}</p></td>
-                  <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
+                  <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(i.periodStart, tr.idioma)} – {formatDate(i.periodEnd, tr.idioma)}</td>
                   <td className="px-2 py-2.5"><StatusDot status={i.status} /></td>
                   <td className="px-2 py-2.5 text-right font-bold tabular-nums">{fullCOP(i.amountCop)}</td>
                 </tr>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { historiaEn } from '@/lib/historia';
 import { nombreCategoria } from '@/lib/i18n/categorias';
-import { destinoEnIdioma, TIPOS_SITIO_EN } from '@/lib/destinos-en';
+import { destinoEnIdioma, textoDestino, TIPOS_SITIO_EN } from '@/lib/destinos-en';
 import { getIdioma } from '@/lib/i18n/server';
 import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
@@ -109,8 +109,8 @@ export default async function DestinationPage({ params, searchParams }: Params) 
       <section className="container-tc grid gap-10 overflow-x-clip py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="reveal" data-reveal="left">
           <p className="eyebrow">{tr('Conoce ', 'Discover ')}{d.name}</p>
-          <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{d.summary}</h2>
-          <p className="mt-4 whitespace-pre-line text-pizarra">{d.description}</p>
+          <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{textoDestino(d.slug, 'summary', d.summary, idioma)}</h2>
+          <p className="mt-4 whitespace-pre-line text-pizarra">{textoDestino(d.slug, 'description', d.description, idioma)}</p>
           {ed.imperdibles.length > 0 && (
             <>
               <h3 className="mt-6 font-semibold text-selva-900">{tr("Imperdibles", "Must-sees")}</h3>

@@ -80,12 +80,12 @@ export default async function AdminCuotasPage({ searchParams }: { searchParams: 
                     <p className="font-medium">{i.business.name}</p>
                     <StatusBadge status={i.business.status} kind="business" className="mt-1" />
                   </td>
-                  <td className="px-2 py-3">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}<p className="text-xs text-pizarra">Plan {i.plan.name}</p></td>
+                  <td className="px-2 py-3">{formatDate(i.periodStart, tr.idioma)} – {formatDate(i.periodEnd, tr.idioma)}<p className="text-xs text-pizarra">Plan {i.plan.name}</p></td>
                   <td className="px-2 py-3 font-semibold">{formatCOP(i.amountCop)}</td>
-                  <td className="px-2 py-3">{formatDate(i.dueAt)}</td>
+                  <td className="px-2 py-3">{formatDate(i.dueAt, tr.idioma)}</td>
                   <td className="px-2 py-3">
                     <StatusBadge status={i.status} kind="invoice" />
-                    {i.paidAt && <p className="mt-1 text-xs text-pizarra">{formatDate(i.paidAt)} · {i.paymentMethod ? (LBL.businessPaymentMethod as Record<string, string>)[i.paymentMethod] : ''}</p>}
+                    {i.paidAt && <p className="mt-1 text-xs text-pizarra">{formatDate(i.paidAt, tr.idioma)} · {i.paymentMethod ? (LBL.businessPaymentMethod as Record<string, string>)[i.paymentMethod] : ''}</p>}
                     {i.paymentReference && <p className="text-xs text-pizarra">{tr("Ref.", "Ref.")} {i.paymentReference}</p>}
                     {i.notes && <p className="text-xs text-pizarra">{i.notes}</p>}
                   </td>

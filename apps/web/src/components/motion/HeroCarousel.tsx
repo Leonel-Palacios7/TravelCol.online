@@ -54,15 +54,15 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
         id="carrusel-heroe"
         className="absolute inset-0 -z-10 overflow-hidden"
         role="region"
-        aria-roledescription="carrusel"
+        aria-roledescription={tr("carrusel", "carousel")}
         aria-label={tr("Paisajes de Villeta, Sasaima y La Vega", "Landscapes of Villeta, Sasaima and La Vega")}
       >
         {slides.map((s, i) => (
           <div
             key={s.foto.id}
             role="group"
-            aria-roledescription="diapositiva"
-            aria-label={`${i + 1} de ${total}: ${s.titulo}`}
+            aria-roledescription={tr("diapositiva", "slide")}
+            aria-label={tr(`${i + 1} de ${total}: ${s.titulo}`, `${i + 1} of ${total}: ${s.titulo}`)}
             aria-hidden={i !== actual}
             className={cn(
               'absolute inset-0 transition-opacity duration-[1400ms] ease-in-out',
@@ -118,7 +118,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
                 key={s.foto.id}
                 type="button"
                 onClick={() => ir(i)}
-                aria-label={`Ver foto ${i + 1}: ${s.titulo}`}
+                aria-label={tr(`Ver foto ${i + 1}: ${s.titulo}`, `View photo ${i + 1}: ${s.titulo}`)}
                 aria-current={i === actual}
                 className={cn(
                   'h-2 rounded-full transition-all duration-500',
@@ -138,7 +138,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
               type="button"
               onClick={() => setManual((m) => !m)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label={manual ? 'Reanudar carrusel' : tr("Pausar carrusel", "Pause carousel")}
+              aria-label={manual ? tr('Reanudar carrusel', 'Resume carousel') : tr("Pausar carrusel", "Pause carousel")}
             >
               {manual ? (
                 <Play className="h-3.5 w-3.5" aria-hidden />

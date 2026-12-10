@@ -17,7 +17,7 @@ function Copiable({ etiqueta, valor }: { etiqueta: string; valor: string }) {
       <p className="text-xs font-semibold text-pizarra uppercase">{etiqueta}</p>
       <p className="mt-1 flex items-center gap-2 rounded-xl bg-white px-3 py-2 font-mono text-sm break-all ring-1 ring-selva-900/10">
         <span className="flex-1">{valor}</span>
-        <button type="button" aria-label={`Copiar ${etiqueta}`} className="rounded-full p-1 text-pizarra hover:text-naranja-700"
+        <button type="button" aria-label={tr(`Copiar ${etiqueta}`, `Copy ${etiqueta}`)} className="rounded-full p-1 text-pizarra hover:text-naranja-700"
           onClick={() => void navigator.clipboard?.writeText(valor).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })}>
           <Copy className="h-4 w-4" aria-hidden />
         </button>
@@ -51,14 +51,14 @@ export function VerificarDominio({ businessId }: { businessId: string }) {
         </h2>
         {estado.verified ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-selva-100 px-3 py-1 text-sm font-semibold text-selva-800" data-testid="dominio-verificado">
-            <BadgeCheck className="h-4 w-4" aria-hidden />{tr("Verificado", "Verified")}{estado.verifiedAt ? ` el ${formatDate(estado.verifiedAt)}` : ''}
+            <BadgeCheck className="h-4 w-4" aria-hidden />{tr("Verificado", "Verified")}{estado.verifiedAt ? ` el ${formatDate(estado.verifiedAt, tr.idioma)}` : ''}
           </span>
         ) : (
           <span className="rounded-full bg-miel-100 px-3 py-1 text-sm font-semibold text-tinta">{tr("Sin verificar", "Not verified")}</span>
         )}
       </div>
       {estado.verified ? (
-        <p className="text-sm text-pizarra">Tu ficha muestra el sello &quot;Dominio verificado&quot;. Deja el registro TXT publicado: lo revisamos cada día y, si desaparece, el sello se quita.</p>
+        <p className="text-sm text-pizarra">{tr("Tu ficha muestra el sello «Dominio verificado». Deja el registro TXT publicado: lo revisamos cada día y, si desaparece, el sello se quita.", "Your listing shows the “Verified domain” badge. Keep the TXT record published: we check it every day and remove the badge if it disappears.")}</p>
       ) : (
         <>
           <p className="text-sm text-pizarra">

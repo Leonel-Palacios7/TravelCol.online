@@ -74,3 +74,47 @@ export function destinoEnIdioma(slug: string, d: DestinoEditorial, idioma: 'es' 
     sitios: d.sitios.map((s, i) => ({ ...s, ...(en.sitios[i] ?? {}) })),
   };
 }
+
+/**
+ * Resumen y descripción de cada municipio en inglés. Los textos en español vienen de la base de datos
+ * (los edita la administración); si alguien los cambia, se muestra su versión en español tal cual.
+ */
+const TEXTOS_EN: Record<string, { es: { summary: string; description: string }; en: { summary: string; description: string } }> = {
+  villeta: {
+    es: {
+      summary: 'Clima cálido a unas dos horas de Bogotá: cascadas, trapiches paneleros y senderos rurales.',
+      description: 'Villeta es un municipio de Cundinamarca conocido como la capital panelera del departamento. Su clima cálido, sus quebradas y cascadas, y su tradición rural lo convierten en el destino de partida de TravelCol.online.',
+    },
+    en: {
+      summary: 'Warm weather about two hours from Bogotá: waterfalls, panela mills and rural trails.',
+      description: 'Villeta is a town in Cundinamarca known as the department’s panela capital. Its warm climate, streams and waterfalls, and rural traditions make it TravelCol.online’s starting destination.',
+    },
+  },
+  sasaima: {
+    es: {
+      summary: 'La "primavera cundinamarquesa": petroglifos panches, miradores, lagunas y fincas de café y frutales.',
+      description: 'Sasaima, en la provincia del Gualivá, está a 1 h 30 min de Bogotá y a unos 1.600 metros sobre el nivel del mar. Guarda el monolito panche de la vereda El Mojón, uno de los petroglifos más grandes del país, el mirador del Alto de la Cruz y la Laguna de los Lugo. Su campo produce café, frutales y caña.',
+    },
+    en: {
+      summary: 'Cundinamarca’s “eternal spring”: Panche petroglyphs, lookouts, lagoons and coffee and fruit farms.',
+      description: 'Sasaima, in the Gualivá province, is 1 h 30 min from Bogotá at about 1,600 meters above sea level. It is home to the Panche monolith of El Mojón, one of the largest petroglyphs in the country, the Alto de la Cruz lookout and the Laguna de los Lugo. Its countryside grows coffee, fruit and sugarcane.',
+    },
+  },
+  'la-vega': {
+    es: {
+      summary: 'Tierra caliente a una hora de Bogotá: Laguna El Tabacal, Cascadas del Chupal, aventura y piscinas.',
+      description: 'La Vega está a una hora de Bogotá por la Autopista Medellín. Es famosa por la Laguna El Tabacal, sagrada para los panches, las Cascadas del Chupal, los deportes de aventura (canopy, rafting y rappel), el agroturismo con frutas tropicales y café, y sus balnearios y hoteles con piscina.',
+    },
+    en: {
+      summary: 'Warm lowlands one hour from Bogotá: El Tabacal lagoon, Chupal waterfalls, adventure and pools.',
+      description: 'La Vega is one hour from Bogotá on the Medellín highway. It is known for El Tabacal lagoon, sacred to the Panche people, the Chupal waterfalls, adventure sports (zip-lining, rafting and rappelling), agritourism with tropical fruit and coffee, and its pools and resort hotels.',
+    },
+  },
+};
+
+/** Texto del municipio en el idioma pedido; solo traduce si el español coincide con el original. */
+export function textoDestino(slug: string, campo: 'summary' | 'description', valor: string, idioma: 'es' | 'en'): string {
+  const t = TEXTOS_EN[slug];
+  if (idioma !== 'en' || !t || t.es[campo].trim() !== valor.trim()) return valor;
+  return t.en[campo];
+}

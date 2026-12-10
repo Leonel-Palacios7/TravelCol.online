@@ -86,7 +86,7 @@ export async function ProviderDashboard({ d, name, municipio }: { d: Data; name:
         <Kpi label={tr("Reservas 30 días", "Bookings · 30 days")} value={thousands(k.bookings30d)} delta={k.bookingsDelta} icon={CalendarCheck} href="/proveedor/reservas" />
         <Kpi label={tr("Viajeros atendidos", "Travelers served")} value={thousands(k.travelers30d)} delta={k.travelersDelta} icon={Users} hint={tr("Personas en reservas de los últimos 30 días", "People in bookings over the last 30 days")} />
         <Kpi label={tr("Próximas salidas", "Upcoming departures")} value={thousands(k.upcomingBookings)} icon={CalendarCheck} hint={`${k.upcomingTravelers} viajeros confirmados`} href="/proveedor/reservas" />
-        <Kpi label={tr("Calificación", "Rating")} value={k.ratingAvg === null ? '—' : String(k.ratingAvg).replace('.', ',')} icon={Star} hint={k.ratingAvg === null ? 'Aún sin reseñas' : <span className="flex items-center gap-1.5"><Stars value={k.ratingAvg} size="xs" />{k.ratingCount} {tr("reseñas", "reviews")}</span>} />
+        <Kpi label={tr("Calificación", "Rating")} value={k.ratingAvg === null ? '—' : String(k.ratingAvg).replace('.', ',')} icon={Star} hint={k.ratingAvg === null ? tr('Aún sin reseñas', 'No reviews yet') : <span className="flex items-center gap-1.5"><Stars value={k.ratingAvg} size="xs" />{k.ratingCount} {tr("reseñas", "reviews")}</span>} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
@@ -100,7 +100,7 @@ export async function ProviderDashboard({ d, name, municipio }: { d: Data; name:
                   <p className="truncate text-xs text-pizarra">{b.traveler} · {b.code}</p>
                 </div>
                 <div className="hidden text-right sm:block">
-                  <p className="text-xs font-semibold text-selva-900">{formatShort(b.startsAt)}</p>
+                  <p className="text-xs font-semibold text-selva-900">{formatShort(b.startsAt, tr.idioma)}</p>
                   <p className="text-[11px] text-pizarra">{b.participants} {b.participants === 1 ? 'persona' : 'personas'}</p>
                 </div>
                 <p className="w-24 text-right text-sm font-bold text-selva-900 tabular-nums">{fullCOP(b.totalCop)}</p>
@@ -161,7 +161,7 @@ export async function ProviderDashboard({ d, name, municipio }: { d: Data; name:
           <ul className="divide-y divide-selva-900/5">
             {d.settlements.map((s) => (
               <li key={s.id} className="py-2.5">
-                <div className="flex items-center justify-between"><span className="text-sm font-semibold text-selva-900">{tr("Corte", "Cutoff")} {formatDate(s.periodEnd)}</span></div>
+                <div className="flex items-center justify-between"><span className="text-sm font-semibold text-selva-900">{tr("Corte", "Cutoff")} {formatDate(s.periodEnd, tr.idioma)}</span></div>
                 <div className="mt-0.5 flex items-center justify-between"><StatusDot status={s.status === 'PAID' ? 'PAID' : s.status} label={s.status === 'PAID' ? 'Pagada' : s.status === 'DRAFT' ? 'En preparación' : 'Anulada'} /><span className="text-sm font-bold tabular-nums">{compactCOP(s.netCop)}</span></div>
               </li>
             ))}

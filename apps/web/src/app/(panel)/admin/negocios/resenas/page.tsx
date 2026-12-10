@@ -43,7 +43,7 @@ export default async function AdminResenasNegociosPage({ searchParams }: { searc
               <div className="flex flex-wrap items-center gap-3">
                 <Link href={`/negocios/${r.business.slug}`} className="font-semibold text-selva-900 hover:underline">{r.business.name}</Link>
                 <Estrellas valor={r.rating} />
-                <span className="text-xs text-pizarra">{r.author} · {formatDate(r.createdAt)}</span>
+                <span className="text-xs text-pizarra">{r.author} · {formatDate(r.createdAt, tr.idioma)}</span>
                 <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.status === 'PUBLISHED' ? 'bg-selva-50 text-selva-900' : 'bg-coral-100 text-coral-600'}`}>
                   {r.status === 'PUBLISHED' ? 'Publicada' : tr("Oculta", "Hidden")}
                 </span>

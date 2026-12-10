@@ -64,12 +64,12 @@ export function AvailabilityManager({ serviceId, slots, editable }: { serviceId:
           <tbody>
             {slots.map((s) => (
               <tr key={s.id}>
-                <td>{formatDateTime(s.startsAt)}</td>
+                <td>{formatDateTime(s.startsAt, tr.idioma)}</td>
                 <td>{s.reserved}</td>
                 <td>
                   {editable ? (
                     <input
-                      aria-label={`Capacidad del ${formatDateTime(s.startsAt)}`}
+                      aria-label={tr(`Capacidad del ${formatDateTime(s.startsAt, tr.idioma)}`, `Capacity for ${formatDateTime(s.startsAt, tr.idioma)}`)}
                       type="number"
                       min={s.reserved}
                       defaultValue={s.capacity}

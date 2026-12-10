@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { destinoEnIdioma } from '@/lib/destinos-en';
+import { destinoEnIdioma, textoDestino } from '@/lib/destinos-en';
 import { getIdioma, getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { ArrowRight, Clock, Sun } from 'lucide-react';
@@ -63,7 +63,7 @@ export default async function DestinosPage() {
                         <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{ed.desdeBogota}</span>
                       </p>
                       <h2 className="mt-2 text-3xl font-bold text-selva-900">{d.name}</h2>
-                      <p className="mt-2 text-pizarra">{d.summary}</p>
+                      <p className="mt-2 text-pizarra">{textoDestino(d.slug, 'summary', d.summary, idioma)}</p>
                       <ul className="mt-5 flex flex-wrap gap-2">
                         {ed.imperdibles.map((t) => (
                           <li key={t} className="rounded-full bg-naranja-50 px-3 py-1 text-xs font-medium text-selva-900 ring-1 ring-naranja-100">{t}</li>

@@ -76,7 +76,7 @@ export async function SupportDashboard({ d, name }: { d: Data; name: string }) {
                   <p className="truncate text-sm font-semibold text-selva-900">{t.subject}</p>
                   <p className="truncate text-xs text-pizarra">{t.radicado} · {t.fullName} · {LBL.pqrType[t.type as PqrType]?.split(' (')[0] ?? t.type}</p>
                 </div>
-                <div className="hidden text-right text-xs text-pizarra sm:block">{formatDate(t.createdAt)}</div>
+                <div className="hidden text-right text-xs text-pizarra sm:block">{formatDate(t.createdAt, tr.idioma)}</div>
                 <StatusDot status={t.status} />
               </li>
             ))}
@@ -118,7 +118,7 @@ export async function SupportDashboard({ d, name }: { d: Data; name: string }) {
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-selva-100 text-selva-800"><BadgeCheck className="h-4 w-4" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-selva-900">{v.business.name}</p>
-                  <p className="text-xs text-pizarra">{DOC[v.type] ?? v.type} · {formatDate(v.createdAt)}</p>
+                  <p className="text-xs text-pizarra">{DOC[v.type] ?? v.type} · {formatDate(v.createdAt, tr.idioma)}</p>
                 </div>
               </li>
             ))}
@@ -131,7 +131,7 @@ export async function SupportDashboard({ d, name }: { d: Data; name: string }) {
               <li key={b.id} className="py-2.5">
                 <p className="flex items-center gap-2 text-sm font-semibold text-selva-900"><CalendarCheck className="h-4 w-4 text-naranja-600" aria-hidden /><span className="truncate">{b.serviceTitle}</span></p>
                 <p className="text-xs text-pizarra">{b.code} · {b.traveler}</p>
-                <p className="flex items-center gap-1 text-xs text-pizarra"><Clock className="h-3 w-3" aria-hidden />{formatShort(b.startsAt)}</p>
+                <p className="flex items-center gap-1 text-xs text-pizarra"><Clock className="h-3 w-3" aria-hidden />{formatShort(b.startsAt, tr.idioma)}</p>
               </li>
             ))}
             {!d.attention.length && <li className="py-2 text-sm text-pizarra">{tr("Ninguna reserva requiere atención.", "No booking needs attention.")}</li>}

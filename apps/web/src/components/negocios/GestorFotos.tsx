@@ -70,12 +70,12 @@ export function GestorFotos({ base, max, titulo, ayuda, permitirPortada = true }
               <div className="absolute inset-x-2 bottom-2 flex justify-end gap-1.5">
                 {i > 0 && permitirPortada && (
                   <button type="button" disabled={ocupado} onClick={() => void accion(() => api<MediaItem[]>(`${base}/${f.id}/cover`, { method: 'PUT' }))}
-                    className="rounded-full bg-white/95 p-1.5 text-selva-900 shadow hover:bg-white" aria-label={`Usar la foto ${i + 1} como portada`}>
+                    className="rounded-full bg-white/95 p-1.5 text-selva-900 shadow hover:bg-white" aria-label={tr(`Usar la foto ${i + 1} como portada`, `Use photo ${i + 1} as cover`)}>
                     <Star className="h-4 w-4" />
                   </button>
                 )}
                 <button type="button" disabled={ocupado} onClick={() => void accion(() => api<MediaItem[]>(`${base}/${f.id}`, { method: 'DELETE' }))}
-                  className="rounded-full bg-white/95 p-1.5 text-coral-600 shadow hover:bg-white" aria-label={`Eliminar la foto ${i + 1}`}>
+                  className="rounded-full bg-white/95 p-1.5 text-coral-600 shadow hover:bg-white" aria-label={tr(`Eliminar la foto ${i + 1}`, `Delete photo ${i + 1}`)}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>

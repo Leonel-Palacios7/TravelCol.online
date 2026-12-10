@@ -13,7 +13,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
   const data = await apiGet<{ items: Row[]; total: number; page: number; pageSize: number }>(`/admin/audit-logs?${q}`);
   return (
     <>
-      <PanelTitle title={tr("Auditoría", "Audit log")}>Registro de acciones sensibles. Las IP se guardan como hash con sal; los secretos se omiten de los metadatos.</PanelTitle>
+      <PanelTitle title={tr("Auditoría", "Audit log")}>{tr('Registro de acciones sensibles. Las IP se guardan como hash con sal; los secretos se omiten de los metadatos.', 'Log of sensitive actions. IPs are stored as salted hashes; secrets are left out of the metadata.')}</PanelTitle>
       <form className="mb-4 flex gap-2" action="/admin/auditoria">
         <input name="q" defaultValue={sp.q} placeholder={tr("Filtrar por acción (p. ej. LOGIN_FAILED)", "Filter by action (e.g. LOGIN_FAILED)")} className="input max-w-xs" aria-label={tr("Filtrar por acción", "Filter by action")} />
         <button className="btn-ghost">{tr("Filtrar", "Filter")}</button>
@@ -23,7 +23,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
         <tbody>
           {data.items.map((r) => (
             <tr key={r.id}>
-              <td className="whitespace-nowrap">{formatDateTime(r.createdAt)}</td>
+              <td className="whitespace-nowrap">{formatDateTime(r.createdAt, tr.idioma)}</td>
               <td className="font-mono text-xs">{r.action}</td>
               <td className="text-xs">{r.actor?.email ?? 'sistema'}</td>
               <td className="text-xs">{r.entityType}<span className="block font-mono text-pizarra">{r.entityId?.slice(0, 8)}</span></td>

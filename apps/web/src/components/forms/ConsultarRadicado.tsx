@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Loader2, Search } from 'lucide-react';
 import type { PqrType } from '@travelcol/contracts';
-import { useT } from '@/lib/i18n/cliente';
+import { useT, useTr } from '@/lib/i18n/cliente';
 import { api } from '@/lib/api-client';
 import { formatDate, formatFechaCivil } from '@/lib/format';
 import { FormAlert } from './Field';
@@ -28,6 +28,7 @@ export function ConsultarRadicado({ correo }: { correo: string }) {
   const [error, setError] = useState<string | null>(null);
   const [estado, setEstado] = useState<Estado | null>(null);
   const t = useT().contacto;
+  const tr = useTr();
 
   return (
     <section id="consultar" className="card scroll-mt-28 p-6 sm:p-8" aria-labelledby="consultar-titulo">
@@ -66,13 +67,13 @@ export function ConsultarRadicado({ correo }: { correo: string }) {
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-mono font-semibold text-selva-900">{estado.radicado}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADO[estado.status]}`}>{t.estados[estado.status]}</span>
-            <span className="text-pizarra">{t.tipos[estado.type]} · {t.radicadaEl} {formatDate(estado.createdAt)}</span>
+            <span className="text-pizarra">{t.tipos[estado.type]} · {t.radicadaEl} {formatDate(estado.createdAt, tr.idioma)}</span>
           </p>
           <p className="font-medium text-selva-900">{estado.subject}</p>
           {estado.status === 'CLOSED' ? (
             <p className="whitespace-pre-line rounded-xl bg-white p-3"><strong>{t.respuesta}</strong> {estado.response ?? t.respondimosCorreo}</p>
           ) : (
-            <p className="text-pizarra">{t.plazoRespuestaA} <strong className="text-tinta">{formatFechaCivil(estado.dueDate)}</strong>.</p>
+            <p className="text-pizarra">{t.plazoRespuestaA} <strong className="text-tinta">{formatFechaCivil(estado.dueDate, tr.idioma)}</strong>.</p>
           )}
         </div>
       )}

@@ -12,8 +12,9 @@ import { SelloVerificado } from './SelloVerificado';
 import { refrescarNoLeidos } from './mensajesNoLeidos';
 
 const TZ = 'America/Bogota';
-const dia = (iso: string) => new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
-const hora = (iso: string) => new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
+const loc = (idioma: 'es' | 'en') => (idioma === 'en' ? 'en-US' : 'es-CO');
+const dia = (iso: string, idioma: 'es' | 'en') => new Intl.DateTimeFormat(loc(idioma), { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
+const hora = (iso: string, idioma: 'es' | 'en') => new Intl.DateTimeFormat(loc(idioma), { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
 const POLL_MS = 10_000;
 
 /** Hilo de mensajes con respuesta, actualización periódica y bloqueo (dueño). El texto nunca se interpreta como HTML. */
@@ -69,7 +70,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
   };
 
   return (
-    <section className="flex h-[calc(100dvh-12rem)] min-h-[28rem] flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta" aria-label={`Conversación con ${data.counterpart}`}>
+    <section className="flex h-[calc(100dvh-12rem)] min-h-[28rem] flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta" aria-label={tr(`Conversación con ${data.counterpart}`, `Conversation with ${data.counterpart}`)}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-selva-900/10 px-4 py-3">
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-lg font-bold text-selva-900">
@@ -96,10 +97,10 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
 
       <ol className="flex-1 space-y-2 overflow-y-auto bg-arena/40 px-4 py-4" aria-live="polite" data-testid="mensajes">
         {data.messages.map((m, i) => {
-          const nuevoDia = i === 0 || dia(m.createdAt) !== dia(data.messages[i - 1]!.createdAt);
+          const nuevoDia = i === 0 || dia(m.createdAt, tr.idioma) !== dia(data.messages[i - 1]!.createdAt, tr.idioma);
           return (
             <Fragment key={m.id}>
-              {nuevoDia && <li className="py-2 text-center text-[11px] font-semibold tracking-wide text-pizarra uppercase">{dia(m.createdAt)}</li>}
+              {nuevoDia && <li className="py-2 text-center text-[11px] font-semibold tracking-wide text-pizarra uppercase">{dia(m.createdAt, tr.idioma)}</li>}
               <li className={cn('flex', m.mine ? 'justify-end' : 'justify-start')}>
                 <div className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm sm:max-w-[70%]', m.mine ? 'rounded-br-md bg-naranja-500 text-tinta' : 'rounded-bl-md bg-white text-tinta')}>
                   <p className="break-words whitespace-pre-line">{m.body}</p>
@@ -108,7 +109,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
                       <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />{tr("Tiene un enlace. No ingreses contraseñas ni pagues por fuera de TravelCol.", "It contains a link. Don’t enter passwords or pay outside TravelCol.")}
                     </p>
                   )}
-                  <p className={cn('mt-0.5 text-right text-[10px]', m.mine ? 'text-tinta/70' : 'text-pizarra')}>{hora(m.createdAt)}</p>
+                  <p className={cn('mt-0.5 text-right text-[10px]', m.mine ? 'text-tinta/70' : 'text-pizarra')}>{hora(m.createdAt, tr.idioma)}</p>
                 </div>
               </li>
             </Fragment>

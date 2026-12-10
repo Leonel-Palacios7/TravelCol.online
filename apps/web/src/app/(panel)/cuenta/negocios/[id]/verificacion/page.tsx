@@ -36,7 +36,7 @@ export default async function VerificacionPage({ params }: { params: Promise<{ i
 
       {v.verified ? (
         <p className="mb-6 flex items-center gap-2 rounded-xl2 bg-anil-100 p-4 font-semibold text-anil-700" data-testid="estado-verificacion">
-          <BadgeCheck className="h-5 w-5" aria-hidden />{tr("Tu negocio está verificado desde el", "Your business has been verified since")} {formatDate(v.verifiedAt!)}.
+          <BadgeCheck className="h-5 w-5" aria-hidden />{tr("Tu negocio está verificado desde el", "Your business has been verified since")} {formatDate(v.verifiedAt!, tr.idioma)}.
         </p>
       ) : pendiente ? (
         <p className="mb-6 rounded-xl2 bg-miel-100 p-4 text-sm" data-testid="estado-verificacion">{tr("Recibimos tu documento. Lo revisamos en máximo 2 días hábiles y te avisamos en Notificaciones.", "We received your document. We review it within 2 business days and let you know in Notifications.")}</p>
@@ -63,7 +63,7 @@ export default async function VerificacionPage({ params }: { params: Promise<{ i
                 <FileText className="h-5 w-5 text-pizarra" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-selva-900">{VERIFICATION_DOC_LABELS[d.type]}</p>
-                  <p className="truncate text-xs text-pizarra">{d.originalName} · {formatDate(d.createdAt)}</p>
+                  <p className="truncate text-xs text-pizarra">{d.originalName} · {formatDate(d.createdAt, tr.idioma)}</p>
                   {d.reviewNotes && <p className="mt-1 text-xs text-coral-600">{tr("Nota:", "Note:")} {d.reviewNotes}</p>}
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADO[d.status]?.c ?? ''}`}>{ESTADO[d.status] ? tr(ESTADO[d.status]!.t) : d.status}</span>

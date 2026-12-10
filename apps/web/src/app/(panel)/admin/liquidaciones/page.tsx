@@ -49,7 +49,7 @@ export default async function LiquidacionesPage() {
             {settlements.map((s) => (
               <tr key={s.id}>
                 <td>{s.provider.businessName}<span className="block text-xs text-pizarra">{s._count.entries} {tr("movimientos", "transactions")}</span></td>
-                <td>{formatDate(s.periodEnd)}</td>
+                <td>{formatDate(s.periodEnd, tr.idioma)}</td>
                 <td>{formatCOP(s.grossCop)}</td><td>{formatCOP(s.commissionCop)}</td><td>{formatCOP(s.refundsCop)}</td>
                 <td className="font-semibold">{formatCOP(s.netCop)}</td>
                 <td><StatusBadge status={s.status} />{s.payoutReference && <span className="block font-mono text-xs">{s.payoutReference}</span>}</td>

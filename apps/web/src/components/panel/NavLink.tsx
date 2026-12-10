@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/lib/i18n/cliente';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -18,8 +19,9 @@ export type IconName = keyof typeof ICONS;
 
 function ContadorMensajes() {
   const n = useMensajesNoLeidos();
+  const tr = useTr();
   if (!n) return null;
-  return <span className="ml-auto rounded-full bg-coral-600 px-1.5 text-[11px] leading-5 font-bold text-white" aria-label={`${n} sin leer`}>{n > 99 ? '99+' : n}</span>;
+  return <span className="ml-auto rounded-full bg-coral-600 px-1.5 text-[11px] leading-5 font-bold text-white" aria-label={tr(`${n} sin leer`, `${n} unread`)}>{n > 99 ? '99+' : n}</span>;
 }
 
 export function NavLink({ href, label, icon, exact, badge }: { href: string; label: string; icon: IconName; exact?: boolean; badge?: 'mensajes' }) {

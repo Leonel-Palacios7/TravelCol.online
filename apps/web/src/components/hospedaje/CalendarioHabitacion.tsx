@@ -125,10 +125,10 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
           })}
         </div>
       )}
-      <p className="mt-2 text-xs text-pizarra">Toca un día y luego otro para elegir un rango. Precio en miles de pesos; &quot;libres/total&quot; son las habitaciones sin reservar.</p>
+      <p className="mt-2 text-xs text-pizarra">{tr("Toca un día y luego otro para elegir un rango. Precio en miles de pesos; «libres/total» son las habitaciones sin reservar.", "Tap one day and then another to choose a range. Prices in thousands of pesos; “free/total” are the rooms not yet booked.")}</p>
       {desde && (
         <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-naranja-50 p-3">
-          <p className="w-full text-sm font-semibold text-selva-900">{tr("Del", "From")} {desde} al {hasta ?? desde}</p>
+          <p className="w-full text-sm font-semibold text-selva-900">{tr("Del", "From")} {desde} {tr("al", "to")} {hasta ?? desde}</p>
           <div>
             <label htmlFor={`precio-${roomId}`} className="label">{tr("Precio especial por noche", "Special price per night")}</label>
             <input id={`precio-${roomId}`} inputMode="numeric" className="input w-40" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="220000" />

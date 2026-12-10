@@ -52,7 +52,7 @@ export function DocumentUpload() {
       </div>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}{tr("Subir", "Upload")}</button>
       {msg && <div className="sm:col-span-3"><FormAlert kind={msg.kind}>{msg.text}</FormAlert></div>}
-      <p className="text-xs text-pizarra sm:col-span-3">Los documentos se guardan en almacenamiento privado; solo tú y el equipo de verificación pueden descargarlos. Rechazamos PDF con contenido activo (JavaScript, formularios ejecutables).</p>
+      <p className="text-xs text-pizarra sm:col-span-3">{tr("Los documentos se guardan en almacenamiento privado; solo tú y el equipo de verificación pueden descargarlos. Rechazamos PDF con contenido activo (JavaScript, formularios ejecutables).", "Documents are kept in private storage; only you and the verification team can download them. PDFs with active content (JavaScript, executable forms) are rejected.")}</p>
     </form>
   );
 }

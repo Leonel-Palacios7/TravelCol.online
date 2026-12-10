@@ -31,10 +31,10 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
         <tbody>
           {data.items.map((u) => (
             <tr key={u.id}>
-              <td><span className="font-medium">{u.fullName}</span><span className="block text-xs text-pizarra">{u.email} {tr("· desde", "· from")} {formatDate(u.createdAt)}{!u.emailVerifiedAt && ' · sin verificar'}</span></td>
+              <td><span className="font-medium">{u.fullName}</span><span className="block text-xs text-pizarra">{u.email} {tr("· desde", "· from")} {formatDate(u.createdAt, tr.idioma)}{!u.emailVerifiedAt && tr(' · sin verificar', ' · not verified')}</span></td>
               <td>{LBL.role[u.role as keyof typeof LBL.role] ?? u.role}</td>
               <td><StatusBadge status={u.status} /></td>
-              <td className="whitespace-nowrap">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '—'}</td>
+              <td className="whitespace-nowrap">{u.lastLoginAt ? formatDateTime(u.lastLoginAt, tr.idioma) : '—'}</td>
               <td className="text-right">
                 {u.id !== me.id && (
                   <div className="flex justify-end gap-2">

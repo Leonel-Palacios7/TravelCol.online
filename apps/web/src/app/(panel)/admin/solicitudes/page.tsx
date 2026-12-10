@@ -31,9 +31,9 @@ export default async function SolicitudesPage({ searchParams }: { searchParams: 
                 <div>
                   <p className="text-lg font-semibold text-selva-900">{a.businessName}</p>
                   <p className="text-sm text-pizarra">{a.legalName} {tr("· NIT", "· Tax ID")} {a.taxId} {tr("· RNT", "· RNT")} {a.rntNumber ?? 'no informado'} · {a.destination.name}</p>
-                  <p className="text-sm text-pizarra">{a.user.fullName} · {a.user.email} {a.user.emailVerifiedAt ? '(correo verificado)' : '(correo sin verificar)'} · {formatPhone(a.contactPhone)}</p>
+                  <p className="text-sm text-pizarra">{a.user.fullName} · {a.user.email} {a.user.emailVerifiedAt ? tr('(correo verificado)', '(email verified)') : tr('(correo sin verificar)', '(email not verified)')} · {formatPhone(a.contactPhone)}</p>
                 </div>
-                <div className="text-right"><StatusBadge status={a.status} /><p className="mt-1 text-xs text-pizarra">{formatDate(a.createdAt)}</p></div>
+                <div className="text-right"><StatusBadge status={a.status} /><p className="mt-1 text-xs text-pizarra">{formatDate(a.createdAt, tr.idioma)}</p></div>
               </div>
               <p className="mt-3 text-sm whitespace-pre-line">{a.description}</p>
               {a.reviewNotes && <p className="mt-2 text-sm text-pizarra">{tr("Notas:", "Notes:")} {a.reviewNotes}</p>}

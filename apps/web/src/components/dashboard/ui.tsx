@@ -219,8 +219,8 @@ export async function MoneyTable({ rows, whoLabel = 'Cliente', empty }: { rows: 
                   </div>
                 </div>
               </td>
-              <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(r.at)}<span className="block text-[11px] 2xl:hidden">{formatTime(r.at)}</span></td>
-              <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at)}</td>
+              <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(r.at, tr.idioma)}<span className="block text-[11px] 2xl:hidden">{formatTime(r.at, tr.idioma)}</span></td>
+              <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at, tr.idioma)}</td>
               <td className="px-2 py-2.5"><StatusDot status={r.status} /></td>
               <td className="px-2 py-2.5 text-right">
                 <p className="font-bold whitespace-nowrap text-selva-900 tabular-nums">{fullCOP(r.amountCop)}</p>
@@ -276,10 +276,11 @@ export function QueueTile({ href, n, label, icon: Icon, hint }: { href: string; 
   );
 }
 
-export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'xs' }) {
+export async function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'xs' }) {
+  const tr = await getTr();
   const s = size === 'sm' ? 'h-4 w-4' : 'h-3 w-3';
   return (
-    <span className="inline-flex" aria-label={`${value} de 5 estrellas`}>
+    <span className="inline-flex" aria-label={tr(`${value} de 5 estrellas`, `${value} out of 5 stars`)}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star key={i} className={cn(s, i <= Math.round(value) ? 'fill-miel-500 text-miel-500' : 'fill-arena text-arena')} aria-hidden />
       ))}

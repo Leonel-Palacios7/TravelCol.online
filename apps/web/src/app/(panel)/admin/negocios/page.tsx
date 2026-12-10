@@ -34,7 +34,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
         title={tr("Directorio de negocios", "Business directory")}
         actions={<><Link href="/admin/negocios/resenas" className="btn-ghost">{tr("Reseñas", "Reviews")}</Link><Link href="/admin/negocios/cuotas" className="btn-ghost">{tr("Cuotas y pagos", "Invoices and payments")}</Link></>}
       >
-        Aprueba fichas, revisa pagos y desactiva negocios. Un negocio aprobado se publica al pagar su primera cuota; si una cuota queda vencida tras los días de gracia, se desactiva solo.
+        {tr('Aprueba fichas, revisa pagos y desactiva negocios. Un negocio aprobado se publica al pagar su primera cuota; si una cuota queda vencida tras los días de gracia, se desactiva solo.', 'Approve listings, review payments and deactivate businesses. An approved business is published when it pays its first fee; if a fee stays overdue after the grace days, it is deactivated automatically.')}
       </PanelTitle>
       <StatusTabs
         basePath="/admin/negocios"
@@ -59,13 +59,13 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
                   <p className="flex items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
                   {b.isOnline && b.domain && (
                     <p className="text-sm text-anil-700" data-testid="admin-en-linea">
-                      {tr("En línea ·", "Online ·")} <a href={`https://${b.domain}`} target="_blank" rel="noopener noreferrer" className="underline">{b.domain}</a> · {b.domainVerifiedAt ? 'dominio verificado' : 'dominio sin verificar'}
+                      {tr("En línea ·", "Online ·")} <a href={`https://${b.domain}`} target="_blank" rel="noopener noreferrer" className="underline">{b.domain}</a> · {b.domainVerifiedAt ? tr('dominio verificado', 'domain verified') : tr('dominio sin verificar', 'domain not verified')}
                     </p>
                   )}
-                  <p className="text-sm text-pizarra">{b.category.name} {tr("· Plan", "· Plan")} {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes){b.billingMonths && b.billingMonths > 1 ? ` · paga cada ${b.billingMonths} meses` : ''}</p>
+                  <p className="text-sm text-pizarra">{b.category.name} {tr("· Plan", "· Plan")} {b.plan.name} ({formatCOP(b.plan.priceCop)}{tr('/mes', '/mo')}){b.billingMonths && b.billingMonths > 1 ? tr(` · paga cada ${b.billingMonths} meses`, ` · pays every ${b.billingMonths} months`) : ''}</p>
                   <p className="text-sm text-pizarra">{b.owner.fullName} · {b.owner.email}</p>
                   <p className="text-xs text-pizarra">
-                    {tr("Registrado el", "Registered on")} {formatDate(b.createdAt)}{b.paidThrough ? ` · pagado hasta el ${formatDate(b.paidThrough)}` : ''}
+                    {tr("Registrado el", "Registered on")} {formatDate(b.createdAt, tr.idioma)}{b.paidThrough ? ` · pagado hasta el ${formatDate(b.paidThrough, tr.idioma)}` : ''}
                     {b._count.invoices > 0 && <span className="font-semibold text-coral-600"> · {b._count.invoices} {tr("cuota(s) vencida(s)", "overdue invoice(s)")}</span>}
                   </p>
                 </div>
@@ -92,7 +92,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
                   <ActionDialog
                     label={tr("Sumar o restar meses", "Add or remove months")}
                     title={`Ajustar meses de ${b.name}`}
-                    description={`Pagado hasta: ${b.paidThrough ? formatDate(b.paidThrough) : 'sin meses pagados'}. Escribe un número positivo para sumar (cortesía, pago fuera de la plataforma) o negativo para restar (corregir un error). Queda registrado con tu nombre y se avisa al dueño.`}
+                    description={`Pagado hasta: ${b.paidThrough ? formatDate(b.paidThrough, tr.idioma) : 'sin meses pagados'}. Escribe un número positivo para sumar (cortesía, pago fuera de la plataforma) o negativo para restar (corregir un error). Queda registrado con tu nombre y se avisa al dueño.`}
                     endpoint={`/admin/businesses/${b.id}/months`}
                     fields={[
                       { name: 'months', label: tr("Meses (ej.: 3 para sumar, -1 para restar)", "Months (e.g.: 3 to add, -1 to remove)"), type: 'number', required: true, placeholder: '1' },

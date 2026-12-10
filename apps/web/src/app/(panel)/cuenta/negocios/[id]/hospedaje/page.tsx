@@ -72,7 +72,7 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
                       <p className="text-xs text-pizarra"><a href={`tel:+57${r.contactPhone.replace(/\D/g, '').replace(/^57/, '')}`} className="underline">{formatPhone(r.contactPhone)}</a> · {r.guests} {tr("huésped(es)", "guest(s)")}</p>
                       {r.notes && <p className="text-xs text-pizarra">“{r.notes}”</p>}
                     </td>
-                    <td className="px-2 py-3">{fechaCorta(r.checkIn)} → {fechaCorta(r.checkOut)}<p className="text-xs text-pizarra">{r.nights} {tr("noche(s)", "night(s)")}</p></td>
+                    <td className="px-2 py-3">{fechaCorta(r.checkIn, tr.idioma)} → {fechaCorta(r.checkOut, tr.idioma)}<p className="text-xs text-pizarra">{r.nights} {tr("noche(s)", "night(s)")}</p></td>
                     <td className="px-2 py-3 font-semibold">{formatCOP(r.totalCop)}</td>
                     <td className="px-2 py-3">
                       <EstadoHospedaje status={r.status} />

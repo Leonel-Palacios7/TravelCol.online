@@ -14,7 +14,7 @@ export default async function ConfiguracionPage() {
         <div>
           <p className="text-xs font-semibold text-pizarra uppercase">{tr("Comisión de la plataforma", "Platform commission")}</p>
           <p className="text-4xl font-bold text-selva-900">{pct} %</p>
-          <p className="mt-1 max-w-md text-sm text-pizarra">Se descuenta del valor de cada venta del proveedor. Cada reserva guarda la comisión vigente al momento de crearse; un cambio solo aplica a reservas nuevas.</p>
+          <p className="mt-1 max-w-md text-sm text-pizarra">{tr('Se descuenta del valor de cada venta del proveedor. Cada reserva guarda la comisión vigente al momento de crearse; un cambio solo aplica a reservas nuevas.', 'It is deducted from each provider sale. Each booking keeps the commission in force when it was created; a change only applies to new bookings.')}</p>
         </div>
         <ActionDialog
           label={tr("Cambiar comisión", "Change commission")}

@@ -38,4 +38,4 @@ export function formatPhone(phone: string | null | undefined) {
 
 const fechaLarga = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 /** Fecha civil YYYY-MM-DD (sin hora) en texto largo, sin correrse de día por la zona horaria. */
-export const formatFechaCivil = (ymd: string) => fechaLarga(`${ymd}T12:00:00-05:00`);
+export const formatFechaCivil = (ymd: string, idioma: 'es' | 'en' = 'es') => fechaLarga(`${ymd}T12:00:00-05:00`, idioma);

@@ -29,11 +29,11 @@ export default async function ReservaDetalle({ params }: { params: Promise<{ id:
           <StatusBadge status={b.status} className="text-sm" />
         </div>
         <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">{tr("Fecha y hora", "Date and time")}</dt><dd className="font-semibold">{formatDateTime(b.startsAt)}</dd></div>
+          <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">{tr("Fecha y hora", "Date and time")}</dt><dd className="font-semibold">{formatDateTime(b.startsAt, tr.idioma)}</dd></div>
           <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">{tr("Personas", "People")}</dt><dd className="font-semibold">{b.participants}</dd></div>
           <div className="rounded-xl bg-arena/60 p-4"><dt className="text-xs text-pizarra uppercase">Total</dt><dd className="font-semibold">{formatCOP(b.price.totalCop)}</dd></div>
         </dl>
-        <p className="mt-4 rounded-xl bg-selva-50 p-3 text-sm text-selva-900">{describeCancellationPolicy(b.cancellationPolicy)}</p>
+        <p className="mt-4 rounded-xl bg-selva-50 p-3 text-sm text-selva-900">{describeCancellationPolicy(b.cancellationPolicy, tr.idioma)}</p>
         {b.latestPayment && (
           <p className="mt-3 text-sm text-pizarra">{tr("Pago", "Payment")} <span className="font-mono">{b.latestPayment.reference}</span> · <StatusBadge status={b.latestPayment.status} /></p>
         )}

@@ -58,7 +58,7 @@ export default async function PagosATercerosPage({ searchParams }: { searchParam
                   <dt className="text-pizarra">{tr("Titular", "Holder")}</dt><dd>{c.holderName}</dd>
                   <dt className="text-pizarra">{tr("Documento", "ID document")}</dt><dd className="font-mono">{c.legalIdType} {c.legalId}</dd>
                   <dt className="text-pizarra">{tr("Correo", "Email")}</dt><dd>{c.email}</dd>
-                  <dt className="text-pizarra">{tr("Actualizada", "Updated")}</dt><dd>{formatDateTime(c.updatedAt)}</dd>
+                  <dt className="text-pizarra">{tr("Actualizada", "Updated")}</dt><dd>{formatDateTime(c.updatedAt, tr.idioma)}</dd>
                 </dl>
                 {c.reviewNotes && <p className="mt-2 text-xs text-coral-600">{tr("Nota:", "Note:")} {c.reviewNotes}</p>}
                 {esAdmin && c.status === 'PENDING_REVIEW' && (
@@ -102,7 +102,7 @@ export default async function PagosATercerosPage({ searchParams }: { searchParam
                   <td className="px-2 py-3">{p.payee.name}<p className="text-xs text-pizarra">{p.payee.bankName} ****{p.payee.last4}</p></td>
                   <td className="px-2 py-3 font-semibold">{formatCOP(p.amountCop)}{p.feeCop > 0 && <p className="text-xs font-normal text-pizarra">{tr("Costo pasarela", "Gateway fee")} {formatCOP(p.feeCop)}</p>}</td>
                   <td className="px-2 py-3"><StatusBadge status={p.status} kind="payout" />{p.failureReason && <p className="mt-1 max-w-xs text-xs text-coral-600">{p.failureReason}</p>}{p.attempts > 0 && <p className="text-xs text-pizarra">{tr("Intentos:", "Attempts:")} {p.attempts}</p>}</td>
-                  <td className="px-2 py-3 text-xs text-pizarra">{tr("Desde", "From")} {formatDateTime(p.dueAt)}{p.paidAt && <p>{tr("Pagada", "Paid")} {formatDateTime(p.paidAt)}</p>}</td>
+                  <td className="px-2 py-3 text-xs text-pizarra">{tr("Desde", "From")} {formatDateTime(p.dueAt, tr.idioma)}{p.paidAt && <p>{tr("Pagada", "Paid")} {formatDateTime(p.paidAt, tr.idioma)}</p>}</td>
                   <td className="space-y-2 px-4 py-3 text-right">
                     {esAdmin && p.status === 'FAILED' && (
                       <ActionDialog label={tr("Reintentar", "Retry")} variant="primary" title={`Reintentar ${p.reference}`} description={tr("Vuelve a enviarla a Wompi en la próxima vuelta (cada 5 minutos). Corrige antes la cuenta si el motivo fue un dato errado.", "It is sent to Wompi again on the next run (every 5 minutes). Fix the account first if the reason was wrong data.")} endpoint={`/admin/payouts/${p.id}/retry`} submitLabel={tr("Reintentar", "Retry")} />

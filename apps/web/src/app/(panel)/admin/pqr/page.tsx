@@ -17,7 +17,7 @@ export default async function PqrPage({ searchParams }: { searchParams: Promise<
   const rows = await apiGet<Row[]>(`/admin/tickets?status=${encodeURIComponent(status)}`);
   return (
     <>
-      <PanelTitle title={tr("Peticiones, quejas y reclamos", "Requests, complaints and claims")}>Cada solicitud tiene un radicado. Ordenadas por fecha límite. Plazos en días hábiles de Colombia: 15 para peticiones, quejas y reclamos; 10 para consultas de datos personales.</PanelTitle>
+      <PanelTitle title={tr("Peticiones, quejas y reclamos", "Requests, complaints and claims")}>{tr('Cada solicitud tiene un radicado. Ordenadas por fecha límite. Plazos en días hábiles de Colombia: 15 para peticiones, quejas y reclamos; 10 para consultas de datos personales.', 'Each request has a filing number. Sorted by deadline. Deadlines in Colombian business days: 15 for requests, complaints and claims; 10 for personal data inquiries.')}</PanelTitle>
       <StatusTabs basePath="/admin/pqr" current={status} options={[{ value: 'OPEN', label: tr("Abiertas", "Open") }, { value: 'IN_PROGRESS', label: tr("En gestión", "In progress") }, { value: 'CLOSED', label: tr("Cerradas", "Closed") }]} />
       {rows.length ? (
         <div className="space-y-3">
@@ -27,10 +27,10 @@ export default async function PqrPage({ searchParams }: { searchParams: Promise<
                 <div>
                   <p className="font-mono text-xs text-pizarra">{t.radicado} · {LBL.pqrType[t.type as PqrType] ?? t.type}</p>
                   <p className="font-semibold text-selva-900">{t.subject}</p>
-                  <p className="text-sm text-pizarra">{t.fullName} · {t.email} · {formatDateTime(t.createdAt)}</p>
+                  <p className="text-sm text-pizarra">{t.fullName} · {t.email} · {formatDateTime(t.createdAt, tr.idioma)}</p>
                   {t.status !== 'CLOSED' && (
                     <p className={`mt-1 text-xs font-semibold ${t.overdue ? 'text-coral-600' : 'text-selva-700'}`} data-testid="pqr-vence">
-                      {t.overdue ? 'Vencida: debía responderse el ' : 'Responder a más tardar el '}{formatFechaCivil(t.dueDate)}
+                      {t.overdue ? tr('Vencida: debía responderse el ', 'Overdue: answer was due on ') : tr('Responder a más tardar el ', 'Answer by ')}{formatFechaCivil(t.dueDate, tr.idioma)}
                     </p>
                   )}
                 </div>

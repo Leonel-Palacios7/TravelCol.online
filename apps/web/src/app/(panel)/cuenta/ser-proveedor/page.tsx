@@ -34,7 +34,7 @@ export default async function SerProveedorPage() {
               <li key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-semibold">{a.businessName}</p>
-                  <p className="text-xs text-pizarra">{tr("Enviada el", "Sent on")} {formatDate(a.createdAt)}{a.reviewedAt ? ` · revisada el ${formatDate(a.reviewedAt)}` : ''}</p>
+                  <p className="text-xs text-pizarra">{tr("Enviada el", "Sent on")} {formatDate(a.createdAt, tr.idioma)}{a.reviewedAt ? ` · revisada el ${formatDate(a.reviewedAt, tr.idioma)}` : ''}</p>
                   {a.reviewNotes && <p className="mt-1 text-sm text-pizarra">{tr("Nota del equipo:", "Team note:")} {a.reviewNotes}</p>}
                 </div>
                 <StatusBadge status={a.status} />

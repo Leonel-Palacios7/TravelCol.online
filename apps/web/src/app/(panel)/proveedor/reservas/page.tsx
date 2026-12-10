@@ -34,7 +34,7 @@ export default async function ProveedorReservas({ searchParams }: { searchParams
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-selva-900">{b.serviceTitle}</p>
-                  <p className="text-sm text-pizarra">{formatDateTime(b.startsAt)} · <span className="font-mono">{b.code}</span></p>
+                  <p className="text-sm text-pizarra">{formatDateTime(b.startsAt, tr.idioma)} · <span className="font-mono">{b.code}</span></p>
                 </div>
                 <StatusBadge status={b.status} />
               </div>

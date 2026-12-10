@@ -31,7 +31,7 @@ export async function BusinessCard({
         <Foto
           foto={b.cover ? undefined : foto}
           src={b.cover?.url}
-          alt={b.cover?.alt ?? foto.alt}
+          alt={b.cover?.alt ?? tr(foto.alt, foto.altEn ?? foto.alt)}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           prioridad={prioridad}
           className="transition-transform duration-700 ease-[var(--ease-viaje)] group-hover:scale-110"
