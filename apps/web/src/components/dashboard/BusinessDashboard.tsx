@@ -188,6 +188,13 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
             { n: d.nextInvoice && d.nextInvoice.status !== 'PAID' ? 1 : 0, texto: tr('Pagar la próxima cuota', 'Pay the next invoice'), href: '/cuenta/negocios' },
             { n: k.upcomingStays, texto: tr('Preparar llegadas de huéspedes', 'Prepare guest arrivals'), href: '/cuenta/negocios' },
             { n: d.businesses.filter((b) => !b.verified).length, texto: tr('Conseguir el sello Verificado', 'Get the Verified badge'), href: '/cuenta/negocios' },
+          ]} alertas={[
+            ...(d.nextInvoice?.status === 'OVERDUE' ? [{ texto: tr(`Cuota vencida de ${d.nextInvoice.business}`, `Overdue invoice for ${d.nextInvoice.business}`), detalle: tr('Tras 5 días de gracia el negocio deja de verse.', 'After 5 grace days the business is hidden.'), href: '/cuenta/negocios/cobros' }] : []),
+            ...d.businesses.filter((b) => b.status === 'SUSPENDED').map((b) => ({ texto: tr(`${b.name} está desactivado`, `${b.name} is deactivated`), detalle: tr('Ponte al día para volver al directorio.', 'Catch up to return to the directory.'), href: `/cuenta/negocios/${b.id}` })),
+          ]} ideas={[
+            ...(d.businesses.some((b) => b.plan.priceCop === 0) ? [{ texto: tr('Pasa a Destacado por $29.900', 'Upgrade to Featured for $29,900'), detalle: tr('Sales antes, 15 fotos y estadísticas de visitas.', 'Show up first, 15 photos and visit stats.'), href: '/para-negocios#planes' }] : []),
+            { texto: tr('Publica un evento de tu negocio', 'Publish an event for your business'), detalle: tr('Gratis en la agenda del municipio.', 'Free in the town calendar.'), href: '/cuenta/eventos' },
+            { texto: tr('Sube fotos nuevas', 'Upload new photos'), href: '/cuenta/negocios' },
           ]} />
         </div>
       </div>

@@ -15,6 +15,8 @@ function demo(centro: { lat: number; lng: number }): Lugar[] {
     { id: 'demo/3', tipo: 'policia', nombre: 'Estación de policía de prueba (DEMO)', lat: centro.lat, lng: centro.lng - d(1) },
     { id: 'demo/4', tipo: 'salud', nombre: 'Hospital de prueba (DEMO)', detalle: ['Hospital', 'Hospital'], lat: centro.lat + d(2), lng: centro.lng - d(1) },
     { id: 'demo/5', tipo: 'colegio', nombre: 'Colegio de prueba (DEMO)', detalle: ['Colegio', 'School'], lat: centro.lat - d(2), lng: centro.lng + d(2) },
+    { id: 'demo/6', tipo: 'mercado', nombre: 'Plaza de mercado de prueba (DEMO)', lat: centro.lat + d(3), lng: centro.lng + d(3) },
+    { id: 'demo/7', tipo: 'entidad', nombre: 'Registraduría de prueba (DEMO)', detalle: ['Oficina pública', 'Public office'], lat: centro.lat - d(3), lng: centro.lng - d(2) },
   ];
 }
 

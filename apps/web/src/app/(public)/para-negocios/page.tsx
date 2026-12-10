@@ -4,6 +4,7 @@ import { par } from '@/lib/i18n/idioma';
 import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { PlazoPlanes } from '@/components/negocios/PlazoPlanes';
+import { ComparativaPlanes } from '@/components/negocios/ComparativaPlanes';
 import { TarjetasPlanes } from '@/components/negocios/TarjetasPlanes';
 import { CalendarClock, CreditCard, Eye, FileText, HandCoins, PauseCircle, RefreshCw, ShieldCheck, Store, Unlock } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
@@ -114,6 +115,7 @@ export default async function ParaNegociosPage() {
         <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{tr("Empieza gratis y crece cuando quieras. Los planes pagos se cobran en pesos por mes; paga por 1, 6, 12, 24, 36 o 48 meses, o la cantidad que quieras.", "Start for free and grow whenever you want. Paid plans are billed in pesos per month; pay for 1, 6, 12, 24, 36 or 48 months, or any number you like.")}</p>
         <TarjetasPlanes plans={plans} />
         <PlazoPlanes plans={plans.filter((p) => p.priceCop > 0)} />
+        <ComparativaPlanes />
 
         <ul className="reveal mt-14 grid gap-4 rounded-xl2 bg-white p-6 shadow-tarjeta ring-1 ring-selva-900/5 sm:grid-cols-2 lg:grid-cols-3" aria-label={tr("Garantías en todos los planes", "Guarantees on every plan")}>
           {GARANTIAS.map((g) => (

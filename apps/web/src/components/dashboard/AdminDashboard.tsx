@@ -126,6 +126,14 @@ export async function AdminDashboard({ d, name, municipio }: { d: Data; name: st
             { n: q.tickets, texto: tr('Responder PQR', 'Answer requests'), href: '/admin/pqr' },
             { n: q.reports, texto: tr('Revisar reportes de negocios', 'Review business reports'), href: '/admin/negocios/reportes' },
             { n: q.applications + q.servicesInReview, texto: tr('Revisar proveedores y experiencias', 'Review providers and experiences'), href: '/admin/solicitudes' },
+          ]} alertas={[
+            ...(k.overdueInvoices > 0 ? [{ texto: tr(`${k.overdueInvoices} ${k.overdueInvoices === 1 ? 'cuota vencida' : 'cuotas vencidas'}`, `${k.overdueInvoices} overdue ${k.overdueInvoices === 1 ? 'invoice' : 'invoices'}`), detalle: tr('Tras 5 días de gracia el negocio se suspende.', 'After 5 grace days the business is suspended.'), href: '/admin/finanzas?tipo=CUOTA&estado=PENDIENTE' }] : []),
+            ...(q.tickets > 0 ? [{ texto: tr(`${q.tickets} PQR con plazo legal corriendo`, `${q.tickets} requests with a legal deadline running`), detalle: tr('15 días hábiles para responder.', '15 business days to reply.'), href: '/admin/pqr' }] : []),
+            ...(k.lodgingPayoutsDue > 0 ? [{ texto: tr(`${k.lodgingPayoutsDue} transferencias a hoteles por hacer`, `${k.lodgingPayoutsDue} hotel payouts due`), href: '/admin/hospedaje' }] : []),
+          ]} ideas={[
+            { texto: tr('Compara ventas por municipio', 'Compare sales by town'), detalle: tr('Filtra Pagos y revisa cuál vende menos.', 'Filter Payments and see which town sells least.'), href: '/admin/finanzas' },
+            { texto: tr('Invita negocios Gratis a pasar a Destacado', 'Invite Free businesses to upgrade to Featured'), detalle: tr('Con estadísticas ven cuántas visitas reciben.', 'With stats they see how many visits they get.'), href: '/admin/negocios' },
+            { texto: tr('Publica los eventos de la temporada', 'Publish this season’s events'), href: '/admin/eventos' },
           ]} />
         </div>
       </div>

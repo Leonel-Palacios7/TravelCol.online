@@ -144,7 +144,13 @@ export async function TravelerDashboard({ d, name, municipio }: { d: Data; name:
             { n: k.pendingPayments, texto: tr('Completar pagos pendientes', 'Complete pending payments'), href: '/cuenta/reservas' },
             { n: d.toReview.length, texto: tr('Calificar lo que viviste', 'Rate what you experienced'), href: '/cuenta/reservas' },
             { n: k.unreadMessages, texto: tr('Leer mensajes de negocios', 'Read business messages'), href: '/cuenta/mensajes' },
-          ]} sinPendientes={tr('Nada pendiente: ¡a planear el próximo paseo!', 'Nothing pending: time to plan your next trip!')} />
+          ]} sinPendientes={tr('Nada pendiente: ¡a planear el próximo paseo!', 'Nothing pending: time to plan your next trip!')} alertas={[
+            ...(k.pendingPayments > 0 ? [{ texto: tr(`${k.pendingPayments} ${k.pendingPayments === 1 ? 'reserva sin pagar' : 'reservas sin pagar'}`, `${k.pendingPayments} unpaid ${k.pendingPayments === 1 ? 'booking' : 'bookings'}`), detalle: tr('Si no la pagas, el cupo se libera.', 'If you don’t pay, the spot is released.'), href: '/cuenta/reservas' }] : []),
+          ]} ideas={[
+            { texto: tr('Mira las ofertas vigentes', 'See current offers'), href: '/ofertas' },
+            { texto: tr('Consulta el calendario de fiestas', 'Check the festival calendar'), href: '/calendario-de-fiestas' },
+            { texto: tr('Descubre los próximos eventos', 'Discover upcoming events'), href: '/eventos' },
+          ]} />
         </div>
         <Panel title={tr("Te puede gustar", "You may like")} subtitle={tr("Lo más reservado que aún no has vivido", "The most booked plans you haven’t tried yet")} className="lg:col-span-4" action={<Sparkles className="h-4 w-4 text-naranja-600" aria-hidden />}>
           <ul className="space-y-3">

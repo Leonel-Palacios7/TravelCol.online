@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BedDouble, CheckCircle2, Circle, MapPin, Mountain, Sparkles, Store } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BedDouble, CheckCircle2, Circle, Lightbulb, MapPin, Mountain, Sparkles, Store } from 'lucide-react';
+import { PestanasAsistente } from './PestanasAsistente';
 import { apiGet } from '@/lib/api-server';
 import { getIdioma, getTr } from '@/lib/i18n/server';
 import { formatDate, formatTime } from '@/lib/format';
@@ -18,16 +19,46 @@ export async function saludo() {
 }
 
 export interface Pendiente { n: number; texto: string; href: string }
+export interface Sugerencia { texto: string; href: string; detalle?: string }
 
 /**
- * Asistente del panel (columna derecha): resumen del día en una frase, el foco principal y acciones
- * sugeridas. Todo sale de los datos reales del panel; no hay IA ni textos inventados.
+ * Asistente del panel (columna derecha): resumen del día, el foco principal y tres pestañas: Tareas
+ * (lo pendiente con su número), Ideas (siguientes pasos útiles para el rol) y Alertas (lo que vence o
+ * tiene plazo). Todo sale de los datos reales del panel; no hay IA ni textos inventados.
  */
-export async function Asistente({ pendientes, sinPendientes, extra }: { pendientes: Pendiente[]; sinPendientes?: string; extra?: ReactNode }) {
+export async function Asistente({ pendientes, sinPendientes, ideas = [], alertas = [], extra }: {
+  pendientes: Pendiente[]; sinPendientes?: string; ideas?: Sugerencia[]; alertas?: Sugerencia[]; extra?: ReactNode;
+}) {
   const tr = await getTr();
   const activos = pendientes.filter((p) => p.n > 0).sort((a, b) => b.n - a.n);
   const total = activos.reduce((a, p) => a + p.n, 0);
   const foco = activos[0];
+  const lista = (items: Sugerencia[], icono: ReactNode, vacio: string, tono: string) =>
+    items.length === 0 ? <p className="rounded-lg bg-selva-50 px-3 py-2 text-sm text-selva-800">{vacio}</p> : (
+      <ul className="space-y-1.5">
+        {items.map((it) => (
+          <li key={it.href + it.texto}>
+            <Link href={it.href} className={cn('flex gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-selva-50', tono)}>
+              {icono}
+              <span className="flex-1"><span className="block font-medium">{it.texto}</span>{it.detalle && <span className="block text-xs text-pizarra">{it.detalle}</span>}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+  const tareas = (
+    <ul className="space-y-1.5">
+      {pendientes.map((p) => (
+        <li key={p.href + p.texto}>
+          <Link href={p.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-selva-50">
+            {p.n > 0 ? <Circle className="h-4 w-4 shrink-0 text-naranja-600" aria-hidden /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-selva-600" aria-hidden />}
+            <span className={cn('flex-1', p.n === 0 && 'text-pizarra')}>{p.texto}</span>
+            <span className={cn('text-xs font-semibold tabular-nums', p.n > 0 ? 'text-naranja-700' : 'text-pizarra')}>{p.n}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section className="card flex h-full flex-col p-5" aria-labelledby="asistente-titulo" data-testid="asistente-panel">
       <div className="flex items-center gap-2">
@@ -53,18 +84,11 @@ export async function Asistente({ pendientes, sinPendientes, extra }: { pendient
           </Link>
         </div>
       )}
-      <p className="mt-4 text-[11px] font-semibold tracking-wide text-pizarra uppercase">{tr('Acciones sugeridas', 'Suggested actions')}</p>
-      <ul className="mt-1 space-y-1.5">
-        {pendientes.map((p) => (
-          <li key={p.href + p.texto}>
-            <Link href={p.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-selva-50">
-              {p.n > 0 ? <Circle className="h-4 w-4 shrink-0 text-naranja-600" aria-hidden /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-selva-600" aria-hidden />}
-              <span className={cn('flex-1', p.n === 0 && 'text-pizarra')}>{p.texto}</span>
-              <span className={cn('text-xs font-semibold tabular-nums', p.n > 0 ? 'text-naranja-700' : 'text-pizarra')}>{p.n}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PestanasAsistente pestanas={[
+        { clave: 'tareas', etiqueta: tr('Tareas', 'Tasks'), cuenta: total, contenido: tareas },
+        { clave: 'ideas', etiqueta: tr('Ideas', 'Ideas'), cuenta: ideas.length, contenido: lista(ideas, <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-miel-600" aria-hidden />, tr('Sin ideas por ahora.', 'No ideas right now.'), 'text-tinta') },
+        { clave: 'alertas', etiqueta: tr('Alertas', 'Alerts'), cuenta: alertas.length, alerta: true, contenido: lista(alertas, <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-coral-600" aria-hidden />, tr('Sin alertas: nada vence ni está atrasado.', 'No alerts: nothing is due or overdue.'), 'text-tinta') },
+      ]} />
       {extra && <div className="mt-auto pt-4">{extra}</div>}
     </section>
   );

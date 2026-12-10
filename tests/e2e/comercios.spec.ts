@@ -34,6 +34,9 @@ test.describe('Directorio público de comercios', () => {
     await expect(page.getByText(/29\.900/).first()).toBeVisible();
     await expect(page.getByText(/79\.900/).first()).toBeVisible();
     await expect(page.getByText('5 días de gracia')).toBeVisible();
+    const tabla = page.getByTestId('comparativa-planes');
+    await expect(tabla).toContainText('Directorio típico de la región');
+    await expect(tabla.getByRole('row', { name: /Plan más completo/ })).toContainText('$79.900');
   });
 });
 

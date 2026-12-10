@@ -5,7 +5,7 @@
  */
 import { par, type Par } from '@/lib/i18n/idioma';
 
-export const TIPOS_LUGAR = ['banco', 'alcaldia', 'policia', 'salud', 'colegio', 'bomberos', 'transporte'] as const;
+export const TIPOS_LUGAR = ['banco', 'alcaldia', 'policia', 'salud', 'colegio', 'bomberos', 'transporte', 'entidad', 'mercado'] as const;
 export type TipoLugar = (typeof TIPOS_LUGAR)[number];
 
 export interface Lugar {
@@ -27,6 +27,8 @@ export const INFO_LUGAR: Record<TipoLugar, { nombre: Par; color: string; letra: 
   colegio: { nombre: par('Colegios', 'Schools'), color: '#b8860b', letra: 'C' },
   bomberos: { nombre: par('Bomberos', 'Fire station'), color: '#d35400', letra: 'B' },
   transporte: { nombre: par('Terminal de transporte', 'Bus terminal'), color: '#17403c', letra: 'T' },
+  entidad: { nombre: par('Entidades públicas', 'Public offices'), color: '#5b6b7a', letra: 'E' },
+  mercado: { nombre: par('Plaza de mercado', 'Market square'), color: '#2e8b57', letra: 'M' },
 };
 
 /** Etiquetas de OpenStreetMap → tipo de lugar. */
@@ -42,13 +44,18 @@ export function tipoDeEtiquetas(t: Record<string, string>): { tipo: TipoLugar; d
   if (a === 'college' || a === 'university') return { tipo: 'colegio', detalle: par('Educación superior', 'Higher education') };
   if (a === 'fire_station') return { tipo: 'bomberos' };
   if (a === 'bus_station') return { tipo: 'transporte' };
+  if (a === 'marketplace') return { tipo: 'mercado' };
+  if (a === 'courthouse') return { tipo: 'entidad', detalle: par('Juzgado', 'Courthouse') };
+  if (a === 'post_office') return { tipo: 'entidad', detalle: par('Oficina de correo', 'Post office') };
+  if (t.office === 'notary') return { tipo: 'entidad', detalle: par('Notaría', 'Notary') };
+  if (t.office === 'government') return { tipo: 'entidad', detalle: par('Oficina pública', 'Public office') };
   return null;
 }
 
 /** Consulta Overpass: servicios en un radio alrededor del casco urbano. */
 export function consultaOverpass(centro: { lat: number; lng: number }, radio = 5000) {
   const a = `around:${radio},${centro.lat},${centro.lng}`;
-  return `[out:json][timeout:25];(nwr(${a})[amenity~"^(bank|atm|townhall|police|hospital|clinic|school|college|university|fire_station|bus_station)$"];nwr(${a})[healthcare=centre];);out center tags 400;`;
+  return `[out:json][timeout:25];(nwr(${a})[amenity~"^(bank|atm|townhall|police|hospital|clinic|school|college|university|fire_station|bus_station|marketplace|courthouse|post_office)$"];nwr(${a})[healthcare=centre];nwr(${a})[office~"^(government|notary)$"];);out center tags 400;`;
 }
 
 export interface ElementoOsm { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }

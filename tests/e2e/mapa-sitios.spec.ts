@@ -63,12 +63,14 @@ test.describe('Mapa de sitios turísticos', () => {
     await expect(capa).toContainText('Bancos y cajeros');
     await expect(capa).toContainText('Alcaldía');
     await expect(capa).toContainText('Policía');
-    // Colegios apagados al inicio para no llenar el mapa: 4 de 5 puntos visibles.
-    await expect(mapa.locator('.pin-lugar')).toHaveCount(4);
+    await expect(capa).toContainText('Plaza de mercado');
+    await expect(capa).toContainText('Entidades públicas');
+    // Colegios apagados al inicio para no llenar el mapa: 6 de 7 puntos visibles.
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(6);
     await capa.getByRole('button', { name: /Colegios/ }).click();
-    await expect(mapa.locator('.pin-lugar')).toHaveCount(5);
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(7);
     await capa.getByRole('button', { name: /Bancos y cajeros/ }).click();
-    await expect(mapa.locator('.pin-lugar')).toHaveCount(4);
+    await expect(mapa.locator('.pin-lugar')).toHaveCount(6);
     // Solo en los mapas: la lista de sitios turísticos no los incluye.
     await expect(mapa.getByTestId('lista-sitios-mapa')).not.toContainText('Banco de prueba');
   });

@@ -11,7 +11,7 @@ type L = typeof import('leaflet');
 export interface MapaMontado { L: L; mapa: import('leaflet').Map }
 
 /** Tipos que se ven al abrir el mapa; los colegios se encienden a mano para no llenar el mapa. */
-const INICIALES: TipoLugar[] = ['banco', 'alcaldia', 'policia', 'salud', 'bomberos', 'transporte'];
+const INICIALES: TipoLugar[] = ['banco', 'alcaldia', 'policia', 'salud', 'bomberos', 'transporte', 'entidad', 'mercado'];
 
 /**
  * Capa de servicios del municipio (bancos, alcaldía, policía, salud, colegios…) para cualquier mapa

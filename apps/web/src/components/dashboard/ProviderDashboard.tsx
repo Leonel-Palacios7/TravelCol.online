@@ -177,7 +177,12 @@ export async function ProviderDashboard({ d, name, municipio }: { d: Data; name:
             { n: k.upcomingBookings, texto: tr('Preparar próximas salidas', 'Prepare upcoming departures'), href: '/proveedor/reservas' },
             { n: (d.servicesByStatus.DRAFT ?? 0) + (d.servicesByStatus.CHANGES_REQUESTED ?? 0), texto: tr('Terminar experiencias en borrador', 'Finish draft experiences'), href: '/proveedor/servicios' },
             { n: d.provider.rntVerified ? 0 : 1, texto: tr('Verificar tu RNT', 'Verify your RNT'), href: '/proveedor/documentos' },
-          ]} sinPendientes={tr('Todo listo: tus experiencias y reservas están al día.', 'All set: your experiences and bookings are up to date.')} />
+          ]} sinPendientes={tr('Todo listo: tus experiencias y reservas están al día.', 'All set: your experiences and bookings are up to date.')} alertas={[
+            ...(d.provider.rntVerified ? [] : [{ texto: tr('Tu RNT no está verificado', 'Your RNT is not verified'), detalle: tr('Sin RNT verificado no puedes vender.', 'Without a verified RNT you can’t sell.'), href: '/proveedor/documentos' }]),
+          ]} ideas={[
+            { texto: tr('Crea una oferta para temporada baja', 'Create a low-season offer'), detalle: tr('Las ofertas salen en el inicio y en /ofertas.', 'Offers show on the home page and /ofertas.'), href: '/proveedor/servicios' },
+            { texto: tr('Revisa tus ventas por municipio', 'Review your sales by town'), href: '/proveedor/pagos' },
+          ]} />
         </div>
       </div>
     </>

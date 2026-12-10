@@ -6,7 +6,13 @@ test.describe('Paneles por módulos', () => {
     await login(page, DEMO.admin.email, DEMO.admin.password);
     await page.goto('/admin');
     await expect(page.getByTestId('dash-header')).toContainText(/Buenos días|Buenas tardes|Buenas noches/);
-    await expect(page.getByTestId('asistente-panel')).toContainText('Acciones sugeridas');
+    const asistente = page.getByTestId('asistente-panel');
+    await expect(asistente.getByRole('tab', { name: /Tareas/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(asistente.getByRole('tabpanel')).toContainText('Responder PQR');
+    await asistente.getByRole('tab', { name: /Ideas/ }).click();
+    await expect(asistente.getByRole('tabpanel')).toContainText('Compara ventas por municipio');
+    await asistente.getByRole('tab', { name: /Alertas/ }).click();
+    await expect(asistente.getByRole('tabpanel')).toContainText('PQR con plazo legal');
     const actividad = page.getByTestId('actividad-municipio');
     await expect(actividad).toContainText('Actividad reciente');
     await actividad.getByRole('link', { name: 'Sasaima' }).click();
