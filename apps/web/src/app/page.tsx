@@ -20,8 +20,9 @@ import { abs } from '@/lib/seo';
 import type { BusinessCategoryRow, BusinessPublic, CategoryRow, DestinationRow, OffersResponse, Paged } from '@/lib/types';
 import { TarjetaOfertaHospedaje } from '@/components/ofertas/TarjetaOfertaHospedaje';
 import { moduloActivo } from '@/lib/modulos';
-import { getT } from '@/lib/i18n/server';
+import { getIdioma, getT } from '@/lib/i18n/server';
 import { fiestaActiva } from '@/lib/fiesta';
+import { destinoEnIdioma } from '@/lib/destinos-en';
 import { CieloFiesta } from '@/components/fiesta/CieloFiesta';
 import { AvisoFiesta } from '@/components/fiesta/AvisoFiesta';
 
@@ -56,9 +57,10 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as React.CSSProperties;
 const revealDelay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as React.CSSProperties;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ fiesta?: string }> }) {
-  const fiesta = fiestaActiva({ demo: (await searchParams).fiesta === 'demo' });
   const [{ destinations, categories, featured, businessCategories, businesses, offers, error }, tt] = await Promise.all([loadHome(), getT()]);
   const t = tt.inicio;
+  const idioma = await getIdioma();
+  const fiesta = fiestaActiva({ demo: (await searchParams).fiesta === 'demo', idioma });
   const HEROE: Diapositiva[] = FOTOS_HEROE.map((foto, i) => ({ foto, titulo: t.heroe[i] ?? '' }));
   const PASOS = t.pasos.map((p, i) => ({ ...p, n: i + 1, icon: ICONOS_PASOS[i]! }));
   const CONFIANZA = t.confianza.map((c, i) => ({ ...c, icon: ICONOS_CONFIANZA[i]! }));
@@ -97,7 +99,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <HeroCarousel slides={HEROE} />
           {fiesta && <CieloFiesta />}
           <div className="container-tc text-white">
-            {fiesta && <AvisoFiesta titulo={fiesta.titulo} detalle={fiesta.detalle} />}
+            {fiesta && <AvisoFiesta titulo={fiesta.titulo} detalle={fiesta.detalle} llamado={idioma === 'en' ? 'tap the sky to celebrate' : undefined} />}
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               Villeta · Sasaima · La Vega
             </p>
@@ -144,7 +146,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {destinations.map((d, i) => {
-              const ed = destinoEditorial(d.slug);
+              const ed = destinoEnIdioma(d.slug, destinoEditorial(d.slug), idioma);
               return (
                 <li key={d.slug} className="reveal" data-reveal="zoom" style={revealDelay(i * 120)}>
                   <Link href={`/destinos/${d.slug}`} className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] shadow-tarjeta sm:aspect-[16/10] md:aspect-[4/5]">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { usePathname, useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { api, ClientApiError } from '@/lib/api-client';
@@ -64,14 +65,15 @@ export function FavoritoNegocio({
   const fav = actual instanceof Set && actual.has(businessId);
   const [sugerir, setSugerir] = useState(false);
   const cerrar = useCallback(() => setSugerir(false), []);
+  const tr = useTr();
 
   return (
     <>
       <button
         type="button"
         aria-pressed={fav}
-        aria-label={fav ? `Quitar ${nombre} de favoritos` : `Guardar ${nombre} en favoritos`}
-        title={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+        aria-label={fav ? tr(`Quitar ${nombre} de favoritos`, `Remove ${nombre} from favorites`) : tr(`Guardar ${nombre} en favoritos`, `Save ${nombre} to favorites`)}
+        title={fav ? tr("Quitar de favoritos", "Remove from favorites") : tr("Guardar en favoritos", "Save to favorites")}
         disabled={ocupado || actual === null}
         onClick={async () => {
           if (actual === 'anonimo')
@@ -106,7 +108,7 @@ export function FavoritoNegocio({
           className={cn('h-5 w-5 transition', fav ? 'scale-110 fill-coral-500 text-coral-500' : '')}
           aria-hidden
         />
-        {conTexto && (fav ? 'Guardado' : 'Guardar')}
+        {conTexto && (fav ? tr("Guardado", "Saved") : tr("Guardar", "Save"))}
       </button>
       {municipio && (
         <ModalOfertasCercanas

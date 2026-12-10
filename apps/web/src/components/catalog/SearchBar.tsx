@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTr } from '@/lib/i18n/cliente';
 import { useState } from 'react';
 import { CalendarDays, Compass, MapPin, Search, Users } from 'lucide-react';
 
@@ -25,6 +26,7 @@ export function SearchBar({
   embebido?: boolean;
 }) {
   const router = useRouter();
+  const tr = useTr();
   const [destination, setDestination] = useState(initial.destination ?? '');
   const [category, setCategory] = useState(initial.category ?? '');
   const [date, setDate] = useState(initial.date ?? '');
@@ -48,15 +50,15 @@ export function SearchBar({
     <form
       onSubmit={submit}
       role="search"
-      aria-label="Buscar experiencias"
+      aria-label={tr("Buscar experiencias", "Search experiences")}
       className={`grid gap-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_0.8fr_auto] ${embebido ? '' : `rounded-3xl bg-white p-2 shadow-suave ${compact ? '' : 'lg:p-3'}`}`}
     >
       <label className={field}>
         <MapPin className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
         <span className="flex-1">
-          <span className="block text-xs text-pizarra">Destino</span>
+          <span className="block text-xs text-pizarra">{tr("Destino", "Destination")}</span>
           <select value={destination} onChange={(e) => setDestination(e.target.value)} className={control}>
-            <option value="">Todos</option>
+            <option value="">{tr("Todos", "All")}</option>
             {destinations.map((d) => (
               <option key={d.slug} value={d.slug}>{d.name}</option>
             ))}
@@ -66,9 +68,9 @@ export function SearchBar({
       <label className={field}>
         <Compass className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
         <span className="flex-1">
-          <span className="block text-xs text-pizarra">Tipo de experiencia</span>
+          <span className="block text-xs text-pizarra">{tr("Tipo de experiencia", "Type of experience")}</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={control}>
-            <option value="">Todas</option>
+            <option value="">{tr("Todas", "All")}</option>
             {categories.map((c) => (
               <option key={c.slug} value={c.slug}>{c.name}</option>
             ))}
@@ -78,25 +80,25 @@ export function SearchBar({
       <label className={field}>
         <CalendarDays className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
         <span className="flex-1">
-          <span className="block text-xs text-pizarra">Fecha</span>
+          <span className="block text-xs text-pizarra">{tr("Fecha", "Date")}</span>
           <input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={control} />
         </span>
       </label>
       <label className={field}>
         <Users className="h-5 w-5 shrink-0 text-tierra-500" aria-hidden />
         <span className="flex-1">
-          <span className="block text-xs text-pizarra">Personas</span>
+          <span className="block text-xs text-pizarra">{tr("Personas", "People")}</span>
           <select value={participants} onChange={(e) => setParticipants(e.target.value)} className={control}>
-            <option value="">Cualquiera</option>
+            <option value="">{tr("Cualquiera", "Any")}</option>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>{n} {n === 1 ? 'persona' : 'personas'}</option>
+              <option key={n} value={n}>{n} {n === 1 ? tr("persona", "person") : tr("personas", "people")}</option>
             ))}
           </select>
         </span>
       </label>
       <button type="submit" className="btn-primary h-full min-h-12 rounded-2xl px-6 sm:col-span-2 lg:col-span-1">
         <Search className="h-4 w-4" aria-hidden />
-        Buscar
+        {tr('Buscar', 'Search')}
       </button>
     </form>
   );

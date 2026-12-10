@@ -8,6 +8,9 @@
  */
 
 import type { FotoClave } from './fotos';
+import { FECHAS_COLOMBIA_EN, HISTORIAS_EN, MONTHS_EN } from './historia-en';
+
+type Idioma = 'es' | 'en';
 
 export type Etapa = 'prehispanica' | 'colonia' | 'republica' | 'hoy';
 
@@ -16,6 +19,12 @@ export const ETAPAS: Record<Etapa, string> = {
   colonia: 'Conquista y Colonia',
   republica: 'República',
   hoy: 'Hoy',
+};
+export const ETAPAS_EN: Record<Etapa, string> = {
+  prehispanica: 'Pre-Hispanic era',
+  colonia: 'Conquest and colonial era',
+  republica: 'Republic',
+  hoy: 'Today',
 };
 
 export interface Hito {
@@ -178,6 +187,22 @@ export const HISTORIAS: Record<string, HistoriaMunicipio> = {
 
 export const historiaDe = (slug: string): HistoriaMunicipio | null => HISTORIAS[slug] ?? null;
 
+/** La historia en el idioma pedido (el inglés vive en lib/historia-en.ts, en el mismo orden). */
+export function historiaEn(h: HistoriaMunicipio, idioma: Idioma): HistoriaMunicipio {
+  const en = idioma === 'en' ? HISTORIAS_EN[h.slug] : undefined;
+  if (!en) return h;
+  return {
+    ...h,
+    apodo: en.apodo,
+    fundacion: en.fundacion,
+    pueblo: en.pueblo,
+    relato: en.relato,
+    linea: h.linea.map((x, i) => ({ ...x, ...(en.linea[i] ?? {}) })),
+    curiosos: en.curiosos,
+    fiestas: h.fiestas.map((f, i) => ({ ...f, ...(en.fiestas[i] ?? {}) })),
+  };
+}
+
 /** Fechas especiales de Colombia que se repiten cada año en el mismo día. */
 export const FECHAS_COLOMBIA: FechaEspecial[] = [
   { mes: 1, dia: 1, nombre: 'Año Nuevo', descripcion: 'Arranca el año: paseo de olla, río y piscina en tierra caliente.' },
@@ -201,19 +226,19 @@ export interface FechaDelAnio extends FechaEspecial {
 const ymd = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
 
 /** Todas las fechas especiales de un año, ordenadas. */
-export function fechasDelAnio(anio: number): FechaDelAnio[] {
+export function fechasDelAnio(anio: number, idioma: Idioma = 'es'): FechaDelAnio[] {
   const lista: FechaDelAnio[] = [];
   const agregar = (f: FechaEspecial, ambito: string) =>
     lista.push({ ...f, ambito, inicio: ymd(anio, f.mes, f.dia), fin: ymd(anio, f.mes, f.dia + (f.dias ?? 1) - 1) });
-  FECHAS_COLOMBIA.forEach((f) => agregar(f, 'colombia'));
-  Object.values(HISTORIAS).forEach((h) => h.fiestas.forEach((f) => agregar(f, h.slug)));
+  FECHAS_COLOMBIA.forEach((f, i) => agregar(idioma === 'en' ? { ...f, ...(FECHAS_COLOMBIA_EN[i] ?? {}) } : f, 'colombia'));
+  Object.values(HISTORIAS).forEach((h) => historiaEn(h, idioma).fiestas.forEach((f) => agregar(f, h.slug)));
   return lista.sort((a, b) => a.inicio.localeCompare(b.inicio) || a.ambito.localeCompare(b.ambito));
 }
 
 /** Fechas especiales activas en un día (YYYY-MM-DD, hora de Colombia). Las aproximadas no activan el modo fiesta. */
-export function fiestasDeHoy(hoy: string): FechaDelAnio[] {
+export function fiestasDeHoy(hoy: string, idioma: Idioma = 'es'): FechaDelAnio[] {
   const anio = Number(hoy.slice(0, 4));
-  return fechasDelAnio(anio).filter((f) => !f.aproximada && f.inicio <= hoy && hoy <= f.fin);
+  return fechasDelAnio(anio, idioma).filter((f) => !f.aproximada && f.inicio <= hoy && hoy <= f.fin);
 }
 
 export const NOMBRE_AMBITO: Record<string, string> = { colombia: 'Colombia', villeta: 'Villeta', sasaima: 'Sasaima', 'la-vega': 'La Vega' };
@@ -221,7 +246,8 @@ export const NOMBRE_AMBITO: Record<string, string> = { colombia: 'Colombia', vil
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** "22–25 de enero" o "enero (fecha aproximada)". */
-export const fechaFiesta = (f: FechaEspecial) => {
+export const fechaFiesta = (f: FechaEspecial, idioma: Idioma = 'es') => {
   const fin = f.dias && f.dias > 1 ? `–${f.dia + f.dias - 1}` : '';
+  if (idioma === 'en') return f.aproximada ? `${MONTHS_EN[f.mes - 1]} (approximate date)` : `${MONTHS_EN[f.mes - 1]} ${f.dia}${fin}`;
   return f.aproximada ? `${MESES[f.mes - 1]} (fecha aproximada)` : `${f.dia}${fin} de ${MESES[f.mes - 1]}`;
 };

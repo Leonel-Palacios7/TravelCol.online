@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTr } from '@/lib/i18n/server';
 import { Crown, Globe, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { ChipEnLinea, Cobertura, SelloDominio } from './EnLinea';
 import { SelloVerificado } from '../confianza/SelloVerificado';
@@ -13,13 +14,14 @@ import { FavoritoNegocio } from './FavoritoNegocio';
 import { ResumenCalificacion } from './Estrellas';
 
 /** Tarjeta de un comercio del directorio: foto de su categoría, barrio y municipio. */
-export function BusinessCard({
+export async function BusinessCard({
   business: b,
   prioridad = false,
 }: {
   business: BusinessPublic;
   prioridad?: boolean;
 }) {
+  const tr = await getTr();
   const foto = fotoNegocio(b.category.slug);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave">
@@ -78,7 +80,7 @@ export function BusinessCard({
         </h3>
         <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800 ring-1 ring-naranja-200" data-testid="municipio-negocio">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {b.isOnline ? 'Desde ' : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
+          {b.isOnline ? tr("Desde ", "From ") : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {b.verified && <SelloVerificado />}
@@ -93,7 +95,7 @@ export function BusinessCard({
         <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
         {b.lodgingFromCop && (
           <p className="mt-2 text-sm text-pizarra">
-            Desde <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> la noche
+            {tr("Desde ", "From ")}<span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> {tr('la noche', 'per night')}
           </p>
         )}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4">

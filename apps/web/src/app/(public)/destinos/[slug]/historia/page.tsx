@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { getIdioma } from '@/lib/i18n/server';
+import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { Foto } from '@/components/ui/Foto';
 import { FOTOS } from '@/lib/fotos';
@@ -6,7 +8,7 @@ import { notFound } from 'next/navigation';
 import { BookOpen, CalendarDays, ExternalLink, Landmark, PartyPopper, Sparkles, Users } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { ETAPAS, HISTORIAS, fechaFiesta, historiaDe, type Etapa } from '@/lib/historia';
+import { ETAPAS, ETAPAS_EN, HISTORIAS, fechaFiesta, historiaDe, historiaEn, type Etapa } from '@/lib/historia';
 import { abs, migasJsonLd } from '@/lib/seo';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -25,8 +27,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function HistoriaPage({ params }: Params) {
   const { slug } = await params;
-  const h = historiaDe(slug);
-  if (!h) notFound();
+  const base = historiaDe(slug);
+  if (!base) notFound();
+  const tr = await getTr();
+  const idioma = await getIdioma();
+  const h = historiaEn(base, idioma);
+  const NOMBRE_ETAPA = idioma === 'en' ? ETAPAS_EN : ETAPAS;
   const otros = Object.values(HISTORIAS).filter((o) => o.slug !== h.slug);
   const etapas = (Object.keys(ETAPAS) as Etapa[]).filter((e) => h.linea.some((x) => x.etapa === e));
   return (
@@ -36,9 +42,9 @@ export default async function HistoriaPage({ params }: Params) {
           {
             '@context': 'https://schema.org',
             '@type': 'Article',
-            headline: `Historia de ${h.nombre}`,
+            headline: tr(`Historia de ${h.nombre}`, `History of ${h.nombre}`),
             about: { '@type': 'Place', name: `${h.nombre}, Cundinamarca, Colombia` },
-            inLanguage: 'es-CO',
+            inLanguage: idioma === 'en' ? 'en' : 'es-CO',
             url: abs(`/destinos/${h.slug}/historia`),
             citation: h.fuentes.map((f) => f.url),
           },
@@ -49,45 +55,45 @@ export default async function HistoriaPage({ params }: Params) {
           ]),
         ]}
       />
-      <PageHeader eyebrow={h.apodo} title={`Historia de ${h.nombre}`}>
-        Fundada el {h.fundacion}. Antes, tierra de los {h.pueblo.charAt(0).toLowerCase() + h.pueblo.slice(1)}.
+      <PageHeader eyebrow={h.apodo} title={tr(`Historia de ${h.nombre}`, `History of ${h.nombre}`)}>
+        {tr(`Fundada el ${h.fundacion}. Antes, tierra de los ${h.pueblo.charAt(0).toLowerCase() + h.pueblo.slice(1)}.`, `Founded on ${h.fundacion}. Before that, land of the ${h.pueblo}.`)}
       </PageHeader>
 
-      <nav aria-label="Migas" className="container-tc pt-6 text-sm text-pizarra">
-        <Link href="/destinos" className="hover:underline">Destinos</Link> / <Link href={`/destinos/${h.slug}`} className="hover:underline">{h.nombre}</Link> / <span className="text-tinta">Historia</span>
+      <nav aria-label={tr("Migas", "Breadcrumb")} className="container-tc pt-6 text-sm text-pizarra">
+        <Link href="/destinos" className="hover:underline">{tr('Destinos', 'Destinations')}</Link> / <Link href={`/destinos/${h.slug}`} className="hover:underline">{h.nombre}</Link> / <span className="text-tinta">{tr('Historia', 'History')}</span>
       </nav>
 
       <section className="container-tc grid gap-10 py-10 lg:grid-cols-[1.4fr_1fr]">
         <article className="space-y-4 text-lg leading-relaxed text-tinta" data-testid="relato-historia">
-          <h2 className="flex items-center gap-2 text-2xl font-bold text-selva-900"><BookOpen className="h-6 w-6 text-naranja-600" aria-hidden />Su historia</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold text-selva-900"><BookOpen className="h-6 w-6 text-naranja-600" aria-hidden />{tr('Su historia', 'Its history')}</h2>
           {h.relato.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
         </article>
         <aside className="space-y-4">
           <dl className="card grid gap-4 p-6 text-sm">
-            <div><dt className="flex items-center gap-2 text-pizarra"><Landmark className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />Fundación</dt><dd className="pl-7 font-semibold text-selva-900">{h.fundacion}</dd></div>
-            <div><dt className="flex items-center gap-2 text-pizarra"><Users className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />Pueblo originario</dt><dd className="pl-7 font-semibold text-selva-900">{h.pueblo}</dd></div>
-            <div><dt className="flex items-center gap-2 text-pizarra"><PartyPopper className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />Fiestas y fechas especiales</dt>
+            <div><dt className="flex items-center gap-2 text-pizarra"><Landmark className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />{tr('Fundación', 'Founded')}</dt><dd className="pl-7 font-semibold text-selva-900">{h.fundacion}</dd></div>
+            <div><dt className="flex items-center gap-2 text-pizarra"><Users className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />{tr('Pueblo originario', 'Original people')}</dt><dd className="pl-7 font-semibold text-selva-900">{h.pueblo}</dd></div>
+            <div><dt className="flex items-center gap-2 text-pizarra"><PartyPopper className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />{tr('Fiestas y fechas especiales', 'Festivals and special dates')}</dt>
               <dd className="pl-7">
                 <ul className="mt-1 space-y-1.5">
-                  {h.fiestas.map((f) => <li key={f.nombre}><span className="font-semibold text-selva-900">{f.nombre}</span> <span className="text-pizarra">· {fechaFiesta(f)}</span></li>)}
+                  {h.fiestas.map((f) => <li key={f.nombre}><span className="font-semibold text-selva-900">{f.nombre}</span> <span className="text-pizarra">· {fechaFiesta(f, idioma)}</span></li>)}
                 </ul>
               </dd>
             </div>
           </dl>
-          <Link href="/calendario-de-fiestas" className="btn-ghost w-full"><CalendarDays className="h-4 w-4" aria-hidden />Calendario de fiestas</Link>
-          <Link href={`/eventos?municipio=${h.slug}`} className="btn-primary w-full"><PartyPopper className="h-4 w-4" aria-hidden />Próximos eventos en {h.nombre}</Link>
+          <Link href="/calendario-de-fiestas" className="btn-ghost w-full"><CalendarDays className="h-4 w-4" aria-hidden />{tr('Calendario de fiestas', 'Festival calendar')}</Link>
+          <Link href={`/eventos?municipio=${h.slug}`} className="btn-primary w-full"><PartyPopper className="h-4 w-4" aria-hidden />{tr('Próximos eventos en ', 'Upcoming events in ')}{h.nombre}</Link>
         </aside>
       </section>
 
       <section className="relative bg-arena py-16 sm:py-20" aria-labelledby="linea-tiempo">
         <div className="container-tc">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="eyebrow">De los orígenes a hoy</p>
-            <h2 id="linea-tiempo" className="text-3xl font-bold text-selva-900 sm:text-4xl">Línea del tiempo de {h.nombre}</h2>
-            <p className="mt-3 text-pizarra">Los momentos que definieron al municipio, en {h.linea.length} hitos.</p>
-            <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label="Etapas">
+            <p className="eyebrow">{tr("De los orígenes a hoy", "From the beginnings to today")}</p>
+            <h2 id="linea-tiempo" className="text-3xl font-bold text-selva-900 sm:text-4xl">{tr('Línea del tiempo de ', 'Timeline of ')}{h.nombre}</h2>
+            <p className="mt-3 text-pizarra">{tr(`Los momentos que definieron al municipio, en ${h.linea.length} hitos.`, `The moments that shaped the town, in ${h.linea.length} milestones.`)}</p>
+            <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label={tr("Etapas", "Eras")}>
               {etapas.map((e) => (
-                <li key={e} className="rounded-full border border-selva-900/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-selva-800 uppercase">{ETAPAS[e]}</li>
+                <li key={e} className="rounded-full border border-selva-900/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-selva-800 uppercase">{NOMBRE_ETAPA[e]}</li>
               ))}
             </ul>
           </div>
@@ -102,7 +108,7 @@ export default async function HistoriaPage({ params }: Params) {
                     <span className={`h-3 w-3 rounded-full ${hito.etapa === 'hoy' ? 'bg-selva-600' : 'bg-naranja-500'}`} />
                   </span>
                   <div className={derecha ? 'md:col-start-2' : 'md:text-right'}>
-                    <p className="text-xs font-semibold tracking-wider text-pizarra uppercase">{ETAPAS[hito.etapa]}</p>
+                    <p className="text-xs font-semibold tracking-wider text-pizarra uppercase">{NOMBRE_ETAPA[hito.etapa]}</p>
                     <p className="mt-1 text-3xl font-bold text-naranja-700 tabular-nums">{hito.fecha}</p>
                     <h3 className="mt-1 text-xl font-semibold text-selva-900">{hito.titulo}</h3>
                     <p className="mt-2 leading-relaxed text-pizarra">{hito.texto}</p>
@@ -112,20 +118,20 @@ export default async function HistoriaPage({ params }: Params) {
                       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-crema shadow-suave ring-1 ring-selva-900/5">
                         <Foto foto={foto} sizes="(min-width: 768px) 30rem, 90vw" />
                       </div>
-                      <figcaption className={`mt-2 text-xs text-pizarra ${derecha ? '' : 'md:text-right'}`}>Imagen de referencia · Foto: {foto.autor} (Unsplash)</figcaption>
+                      <figcaption className={`mt-2 text-xs text-pizarra ${derecha ? '' : 'md:text-right'}`}>{tr('Imagen de referencia · Foto: ', 'Reference image · Photo: ')}{foto.autor} (Unsplash)</figcaption>
                     </figure>
                   )}
                 </li>
               );
             })}
           </ol>
-          <p className="mx-auto mt-10 max-w-3xl text-center text-xs text-pizarra">Las fotografías son de referencia y no corresponden al hecho histórico. Las fechas siguen las fuentes citadas al final de la página.</p>
+          <p className="mx-auto mt-10 max-w-3xl text-center text-xs text-pizarra">{tr("Las fotografías son de referencia y no corresponden al hecho histórico. Las fechas siguen las fuentes citadas al final de la página.", "Photos are for reference only and do not show the historical event. Dates follow the sources listed at the end of the page.")}</p>
         </div>
       </section>
 
       <section className="container-tc py-16" aria-labelledby="curiosos">
-        <p className="eyebrow">¿Sabías que…?</p>
-        <h2 id="curiosos" className="text-3xl font-bold text-selva-900">Datos curiosos de {h.nombre}</h2>
+        <p className="eyebrow">{tr("¿Sabías que…?", "Did you know…?")}</p>
+        <h2 id="curiosos" className="text-3xl font-bold text-selva-900">{tr('Datos curiosos de ', 'Fun facts about ')}{h.nombre}</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="datos-curiosos">
           {h.curiosos.map((c, i) => (
             <li key={c} className="reveal card flex gap-3 p-5" data-reveal="zoom" style={{ '--reveal-delay': `${(i % 3) * 90}ms` } as React.CSSProperties}>
@@ -138,8 +144,8 @@ export default async function HistoriaPage({ params }: Params) {
 
       <section className="container-tc pb-6">
         <div className="rounded-2xl bg-selva-50 p-6 text-sm text-pizarra">
-          <h2 className="font-semibold text-selva-900">Fuentes</h2>
-          <p className="mt-1">Texto propio de TravelCol con base en estas fuentes públicas. Si eres de {h.nombre} y tienes un dato o una corrección, <Link href="/contacto?tipo=SUGERENCIA" className="font-semibold text-naranja-700 hover:underline">escríbenos</Link>.</p>
+          <h2 className="font-semibold text-selva-900">{tr("Fuentes", "Sources")}</h2>
+          <p className="mt-1">{tr(`Texto propio de TravelCol con base en estas fuentes públicas. Si eres de ${h.nombre} y tienes un dato o una corrección, `, `Original TravelCol text based on these public sources (in Spanish). If you are from ${h.nombre} and have a fact or a correction, `)}<Link href="/contacto?tipo=SUGERENCIA" className="font-semibold text-naranja-700 hover:underline">{tr('escríbenos', 'write to us')}</Link>.</p>
           <ul className="mt-3 space-y-1">
             {h.fuentes.map((f) => (
               <li key={f.url}><a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-naranja-700 hover:underline">{f.nombre}<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a></li>
@@ -147,9 +153,9 @@ export default async function HistoriaPage({ params }: Params) {
           </ul>
         </div>
         <p className="mt-8 text-sm text-pizarra">
-          Conoce también la historia de{' '}
+          {tr('Conoce también la historia de', 'Also discover the history of')}{' '}
           {otros.map((o, i) => (
-            <span key={o.slug}>{i > 0 && ' y '}<Link href={`/destinos/${o.slug}/historia`} className="font-semibold text-naranja-700 hover:underline">{o.nombre}</Link></span>
+            <span key={o.slug}>{i > 0 && tr(' y ', ' and ')}<Link href={`/destinos/${o.slug}/historia`} className="font-semibold text-naranja-700 hover:underline">{o.nombre}</Link></span>
           ))}
           .
         </p>

@@ -1,17 +1,19 @@
 import type { EventPublic } from '@/lib/types';
 
-const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', ...o });
+type Idioma = 'es' | 'en';
+const f = (o: Intl.DateTimeFormatOptions, idioma: Idioma = 'es') => new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-CO', { timeZone: 'America/Bogota', ...o });
 export const diaEvento = (iso: string) => f({ day: 'numeric' }).format(new Date(iso));
-export const mesEvento = (iso: string) => f({ month: 'short' }).format(new Date(iso)).replace('.', '');
-export const horaEvento = (iso: string) => f({ hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
-export const fechaLargaEvento = (iso: string) => f({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+export const mesEvento = (iso: string, idioma: Idioma = 'es') => f({ month: 'short' }, idioma).format(new Date(iso)).replace('.', '');
+export const horaEvento = (iso: string, idioma: Idioma = 'es') => f({ hour: 'numeric', minute: '2-digit' }, idioma).format(new Date(iso));
+export const fechaLargaEvento = (iso: string, idioma: Idioma = 'es') => f({ weekday: 'long', day: 'numeric', month: 'long' }, idioma).format(new Date(iso));
 
 /** "sábado 13 de diciembre · 6:00 p. m. – 11:00 p. m." o con dos fechas si termina otro día. */
-export function cuandoEvento(e: Pick<EventPublic, 'startsAt' | 'endsAt'>) {
-  const ini = `${fechaLargaEvento(e.startsAt)} · ${horaEvento(e.startsAt)}`;
+export function cuandoEvento(e: Pick<EventPublic, 'startsAt' | 'endsAt'>, idioma: Idioma = 'es') {
+  const ini = `${fechaLargaEvento(e.startsAt, idioma)} · ${horaEvento(e.startsAt, idioma)}`;
   if (!e.endsAt) return ini;
   const mismoDia = f({ dateStyle: 'short' }).format(new Date(e.startsAt)) === f({ dateStyle: 'short' }).format(new Date(e.endsAt));
-  return mismoDia ? `${ini} – ${horaEvento(e.endsAt)}` : `${ini} al ${fechaLargaEvento(e.endsAt)} · ${horaEvento(e.endsAt)}`;
+  if (mismoDia) return `${ini} – ${horaEvento(e.endsAt, idioma)}`;
+  return `${ini} ${idioma === 'en' ? 'to' : 'al'} ${fechaLargaEvento(e.endsAt, idioma)} · ${horaEvento(e.endsAt, idioma)}`;
 }
 
 /** Enlace para ver el lugar en Google Maps (sin llave): por coordenadas o por nombre + municipio. */

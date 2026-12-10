@@ -17,6 +17,9 @@ export interface TimeRange {
 export type WeeklyHours = TimeRange[];
 
 export const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+export const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+/** Idioma de los textos de horario (la web en inglés pasa 'en'). */
+export type HoursLang = 'es' | 'en';
 /** Orden de presentación: de lunes a domingo. */
 export const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -53,10 +56,11 @@ export function isOpenAt(hours: WeeklyHours | null | undefined, fecha: Date): bo
 }
 
 /** "7:00 a. m.", "12:30 p. m." */
-export function formatHora(hhmm: string) {
+export function formatHora(hhmm: string, lang: HoursLang = 'es') {
   const h = Number(hhmm.slice(0, 2));
   const m = hhmm.slice(3, 5);
   const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (lang === 'en') return `${h12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
   return `${h12}:${m} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 }
 
@@ -72,7 +76,8 @@ export interface OpenStatus {
  * Estado del negocio en un momento dado, con la próxima apertura o cierre. Devuelve null si el
  * negocio no ha cargado su horario estructurado.
  */
-export function openStatus(hours: WeeklyHours | null | undefined, fecha: Date): OpenStatus | null {
+export function openStatus(hours: WeeklyHours | null | undefined, fecha: Date, lang: HoursLang = 'es'): OpenStatus | null {
+  const en = lang === 'en';
   if (!hours?.length) return null;
   const t = minutoSemana(fecha);
   const ivs = intervalos(hours);
@@ -88,28 +93,34 @@ export function openStatus(hours: WeeklyHours | null | undefined, fecha: Date): 
     let fin = abierto[1];
     // Si cierra justo a la medianoche del sábado y abre el domingo a las 00:00, sigue abierto.
     if (fin === SEMANA && unidos[0]?.[0] === 0) fin = SEMANA + unidos[0][1];
-    if (fin - t >= SEMANA) return { open: true, label: 'Abierto las 24 horas' };
-    return { open: true, label: `Abierto · cierra a las ${formatHora(aHHMM(fin % SEMANA))}` };
+    if (fin - t >= SEMANA) return { open: true, label: en ? 'Open 24 hours' : 'Abierto las 24 horas' };
+    const cierra = formatHora(aHHMM(fin % SEMANA), lang);
+    return { open: true, label: en ? `Open · closes at ${cierra}` : `Abierto · cierra a las ${cierra}` };
   }
   const prox = unidos.find(([a]) => a > t) ?? (unidos[0] ? [unidos[0][0] + SEMANA, 0] : null);
-  if (!prox) return { open: false, label: 'Cerrado' };
+  if (!prox) return { open: false, label: en ? 'Closed' : 'Cerrado' };
   const inicio = prox[0];
   const diaHoy = Math.floor(t / 1440);
   const diaAbre = Math.floor(inicio / 1440);
-  const hora = formatHora(aHHMM(inicio % 1440));
+  const hora = formatHora(aHHMM(inicio % 1440), lang);
   const dif = diaAbre - diaHoy;
+  if (en) {
+    const when = dif === 0 ? `today at ${hora}` : dif === 1 ? `tomorrow at ${hora}` : `${DAYS_EN[diaAbre % 7]} at ${hora}`;
+    return { open: false, label: `Closed · opens ${when}` };
+  }
   const cuando = dif === 0 ? `hoy a las ${hora}` : dif === 1 ? `mañana a las ${hora}` : `el ${DIAS[diaAbre % 7]!.toLowerCase()} a las ${hora}`;
   return { open: false, label: `Cerrado · abre ${cuando}` };
 }
 
 /** Filas para mostrar el horario de lunes a domingo. */
-export function hoursTable(hours: WeeklyHours | null | undefined): Array<{ day: number; name: string; text: string }> {
+export function hoursTable(hours: WeeklyHours | null | undefined, lang: HoursLang = 'es'): Array<{ day: number; name: string; text: string }> {
+  const en = lang === 'en';
   return ORDEN_SEMANA.map((d) => {
     const rs = (hours ?? []).filter((r) => r.day === d).sort((a, b) => a.open.localeCompare(b.open));
     return {
       day: d,
-      name: DIAS[d]!,
-      text: rs.length ? rs.map((r) => (r.open === '00:00' && r.close === '23:59' ? 'Abierto 24 horas' : `${formatHora(r.open)} – ${formatHora(r.close)}`)).join(', ') : 'Cerrado',
+      name: (en ? DAYS_EN : DIAS)[d]!,
+      text: rs.length ? rs.map((r) => (r.open === '00:00' && r.close === '23:59' ? (en ? 'Open 24 hours' : 'Abierto 24 horas') : `${formatHora(r.open, lang)} – ${formatHora(r.close, lang)}`)).join(', ') : en ? 'Closed' : 'Cerrado',
     };
   });
 }

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getIdioma } from '@/lib/i18n/server';
+import { getTr } from '@/lib/i18n/server';
 import { Clock, MapPin, ShieldCheck, Star } from 'lucide-react';
 import { LABELS, type ServiceCardDto } from '@travelcol/contracts';
 import { formatCOP, formatDuration } from '@/lib/format';
@@ -11,7 +13,8 @@ import { Foto } from '../ui/Foto';
  * Tarjeta de experiencia al estilo de los grandes portales de viaje: foto protagonista,
  * calificación visible, ubicación, duración y precio "desde" por persona.
  */
-export function ServiceCard({ service, prioridad = false }: { service: ServiceCardDto; prioridad?: boolean }) {
+export async function ServiceCard({ service, prioridad = false }: { service: ServiceCardDto; prioridad?: boolean }) {
+  const tr = await getTr();
   const respaldo = FOTO_CATEGORIA[service.category.slug];
   // Las ilustraciones SVG de la semilla antigua se cambian por la foto de su categoría.
   const usarRespaldo = !service.cover || (service.cover.url.endsWith('.svg') && !!respaldo);
@@ -43,7 +46,7 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
               <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
               {service.ratingAverage.toFixed(1)}
               <span className="font-normal text-pizarra">({service.reviewCount})</span>
-              <span className="sr-only">{service.reviewCount === 1 ? 'reseña' : 'reseñas'}</span>
+              <span className="sr-only">{service.reviewCount === 1 ? tr("reseña", "review") : tr("reseñas", "reviews")}</span>
             </p>
           )}
         </div>
@@ -59,19 +62,19 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
           <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{formatDuration(service.durationMinutes)}</span>
           <span>Cancelación {LABELS.cancellationPolicy[service.cancellationPolicy].toLowerCase()}</span>
           {service.provider.rntVerified && (
-            <span className="inline-flex items-center gap-1 text-selva-700"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />RNT verificado</span>
+            <span className="inline-flex items-center gap-1 text-selva-700"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />{tr('RNT verificado', 'Verified RNT')}</span>
           )}
         </div>
         <div className="mt-auto flex items-end justify-between border-t border-selva-900/5 pt-4">
           <p>
-            <span className="text-xs text-pizarra">Desde</span>
+            <span className="text-xs text-pizarra">{tr("Desde", "From")}</span>
             {service.promo && <PrecioAntes cop={service.promo.listPriceCop} className="ml-1.5 text-xs" />}
             <span className={service.promo ? 'block text-xl font-bold text-coral-600' : 'block text-xl font-bold text-selva-900'}>{formatCOP(service.priceCop)}</span>
-            <span className="text-xs text-pizarra">por persona</span>
+            <span className="text-xs text-pizarra">{tr("por persona", "per person")}</span>
           </p>
           {service.promo ? (
-            <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(service.promo.endsAt)}</p>
-          ) : service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">Nuevo</p>}
+            <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(service.promo.endsAt, await getIdioma())}</p>
+          ) : service.reviewCount === 0 && <p className="rounded-full bg-anil-100 px-2.5 py-1 text-xs font-semibold text-anil-700">{tr("Nuevo", "New")}</p>}
         </div>
       </div>
     </article>

@@ -2,11 +2,15 @@ import { Percent } from 'lucide-react';
 import { formatCOP } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
-const fechaCorta = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
+const fechaCorta = {
+  es: new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }),
+  en: new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }),
+};
 
 /** «Hasta 29 dic»: la vigencia siempre se informa (art. 33, Ley 1480 de 2011). */
-export function hastaTexto(endsAt: string) {
-  return `Hasta ${fechaCorta.format(new Date(endsAt)).replace('.', '')}`;
+export function hastaTexto(endsAt: string, idioma: 'es' | 'en' = 'es') {
+  const f = fechaCorta[idioma].format(new Date(endsAt)).replace('.', '');
+  return idioma === 'en' ? `Until ${f}` : `Hasta ${f}`;
 }
 
 /** Insignia de descuento: «-25 %». */
@@ -20,10 +24,10 @@ export function InsigniaOferta({ percent, className }: { percent: number; classN
 }
 
 /** Precio antes de la oferta tachado, con texto accesible. */
-export function PrecioAntes({ cop, className }: { cop: number; className?: string }) {
+export function PrecioAntes({ cop, className, antes = 'Antes' }: { cop: number; className?: string; antes?: string }) {
   return (
     <s className={cn('text-sm text-pizarra decoration-coral-600/70', className)}>
-      <span className="sr-only">Antes </span>
+      <span className="sr-only">{antes} </span>
       {formatCOP(cop)}
     </s>
   );

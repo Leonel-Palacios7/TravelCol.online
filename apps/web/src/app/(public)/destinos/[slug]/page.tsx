@@ -1,4 +1,8 @@
 import type { Metadata } from 'next';
+import { historiaEn } from '@/lib/historia';
+import { destinoEnIdioma, TIPOS_SITIO_EN } from '@/lib/destinos-en';
+import { getIdioma } from '@/lib/i18n/server';
+import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookOpen, Clock, MapPin, Sparkles, Sun } from 'lucide-react';
@@ -43,9 +47,12 @@ export default async function DestinationPage({ params, searchParams }: Params) 
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
-  const ed = destinoEditorial(d.slug);
-  const historia = historiaDe(d.slug);
-  const fiesta = fiestaActiva({ ambito: d.slug, demo: (await searchParams)?.fiesta === 'demo' });
+  const tr = await getTr();
+  const idioma = await getIdioma();
+  const ed = destinoEnIdioma(d.slug, destinoEditorial(d.slug), idioma);
+  const historiaBase = historiaDe(d.slug);
+  const historia = historiaBase ? historiaEn(historiaBase, idioma) : null;
+  const fiesta = fiestaActiva({ ambito: d.slug, demo: (await searchParams)?.fiesta === 'demo', idioma });
   const [services, businesses, businessCategories, pins] = await Promise.all([
     apiGetOrNull<Paginated<ServiceCardDto>>(`/services?destination=${d.slug}&pageSize=24`, { auth: false, revalidate: 60 }),
     apiGetOrNull<Paged<BusinessPublic>>(`/businesses?destination=${d.slug}&pageSize=9`, { auth: false, revalidate: 60 }),
@@ -81,17 +88,17 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           <div className="absolute inset-0 bg-gradient-to-t from-selva-950/85 via-selva-950/30 to-selva-950/20" aria-hidden />
         </div>
         <div className="container-tc">
-          <nav aria-label="Ruta de navegación" className="animate-subir mb-3 text-sm text-white/80">
-            <Link href="/destinos" className="hover:underline">Destinos</Link> / <span className="text-white">{d.name}</span>
+          <nav aria-label={tr("Ruta de navegación", "Breadcrumb")} className="animate-subir mb-3 text-sm text-white/80">
+            <Link href="/destinos" className="hover:underline">{tr('Destinos', 'Destinations')}</Link> / <span className="text-white">{d.name}</span>
           </nav>
           <p className="animate-subir script text-4xl text-naranja-200" style={{ '--delay': '100ms' } as React.CSSProperties}>
-            {d.isPilot ? 'Destino TravelCol' : 'Destino'}
+            {d.isPilot ? tr('Destino TravelCol', 'TravelCol destination') : tr('Destino', 'Destination')}
           </p>
           <h1 className="animate-subir text-4xl font-bold sm:text-6xl" style={{ '--delay': '200ms' } as React.CSSProperties}>
             {d.name}, {d.department}
           </h1>
           <p className="animate-subir mt-3 flex flex-wrap gap-4 text-sm font-medium text-white/90" style={{ '--delay': '300ms' } as React.CSSProperties}>
-            {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />Clima {ed.clima.toLowerCase()}</span>}
+            {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />{tr(`Clima ${ed.clima.toLowerCase()}`, `${ed.clima} climate`)}</span>}
             {ed.desdeBogota && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" aria-hidden />{ed.desdeBogota}</span>}
           </p>
         </div>
@@ -100,12 +107,12 @@ export default async function DestinationPage({ params, searchParams }: Params) 
 
       <section className="container-tc grid gap-10 overflow-x-clip py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="reveal" data-reveal="left">
-          <p className="eyebrow">Conoce {d.name}</p>
+          <p className="eyebrow">{tr('Conoce ', 'Discover ')}{d.name}</p>
           <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{d.summary}</h2>
           <p className="mt-4 whitespace-pre-line text-pizarra">{d.description}</p>
           {ed.imperdibles.length > 0 && (
             <>
-              <h3 className="mt-6 font-semibold text-selva-900">Imperdibles</h3>
+              <h3 className="mt-6 font-semibold text-selva-900">{tr("Imperdibles", "Must-sees")}</h3>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {ed.imperdibles.map((t) => (
                   <li key={t} className="flex items-center gap-2 text-sm text-tinta">
@@ -117,20 +124,20 @@ export default async function DestinationPage({ params, searchParams }: Params) 
             </>
           )}
           <div className="mt-6 rounded-2xl bg-miel-100 p-5 text-sm text-tinta">
-            <p className="font-semibold">Consejos de viaje</p>
+            <p className="font-semibold">{tr("Consejos de viaje", "Travel tips")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Lleva protector solar, repelente e hidratación.</li>
-              <li>Usa calzado antideslizante para senderos, quebradas y cascadas.</li>
-              <li>Las condiciones de cada experiencia aparecen en su ficha antes de pagar.</li>
+              <li>{tr("Lleva protector solar, repelente e hidratación.", "Bring sunscreen, insect repellent and water.")}</li>
+              <li>{tr("Usa calzado antideslizante para senderos, quebradas y cascadas.", "Wear non-slip shoes for trails, streams and waterfalls.")}</li>
+              <li>{tr("Las condiciones de cada experiencia aparecen en su ficha antes de pagar.", "Each experience’s conditions are shown on its page before you pay.")}</li>
             </ul>
           </div>
           {historia && (
             <Link href={`/destinos/${d.slug}/historia`} className="group mt-4 flex items-start gap-4 rounded-2xl bg-anil-100 p-5 ring-1 ring-anil-500/20 transition hover:-translate-y-0.5 hover:shadow-suave" data-testid="enlace-historia">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-anil-700"><BookOpen className="h-5 w-5" aria-hidden /></span>
               <span>
-                <span className="block font-semibold text-selva-900">Historia de {d.name}: desde {historia.fundacion.slice(-4)}</span>
+                <span className="block font-semibold text-selva-900">{tr(`Historia de ${d.name}: desde ${historia.fundacion.slice(-4)}`, `History of ${d.name}: since ${historia.fundacion.slice(-4)}`)}</span>
                 <span className="mt-1 flex items-start gap-1.5 text-sm text-pizarra"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-naranja-600" aria-hidden />{historia.curiosos[0]}</span>
-                <span className="mt-2 inline-block text-sm font-semibold text-anil-700 group-hover:underline">Ver historia, línea del tiempo y datos curiosos →</span>
+                <span className="mt-2 inline-block text-sm font-semibold text-anil-700 group-hover:underline">{tr("Ver historia, línea del tiempo y datos curiosos →", "See its history, timeline and fun facts →")}</span>
               </span>
             </Link>
           )}
@@ -152,12 +159,12 @@ export default async function DestinationPage({ params, searchParams }: Params) 
       {ed.sitios.length > 0 && (
         <section className="container-tc pb-16" aria-labelledby="sitios-municipio">
           <div className="reveal">
-            <p className="eyebrow">Qué visitar</p>
-            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
-            <p className="mt-1 text-pizarra">{ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal. Míralos en el mapa y activa tu ubicación para saber qué tienes más cerca.</p>
+            <p className="eyebrow">{tr("Qué visitar", "What to visit")}</p>
+            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">{tr('Sitios turísticos de ', 'Places to visit in ')}{d.name}</h2>
+            <p className="mt-1 text-pizarra">{tr(`${ed.sitios.length} lugares para armar tu plan, de la cascada al parque principal. Míralos en el mapa y activa tu ubicación para saber qué tienes más cerca.`, `${ed.sitios.length} places to plan your trip, from waterfalls to the main square. See them on the map and turn on your location to find what’s closest.`)}</p>
           </div>
           <div className={fiesta ? 'relative mt-12' : 'relative'}>
-            {fiesta && <Banderines titulo={fiesta.titulo} />}
+            {fiesta && <Banderines titulo={fiesta.titulo} prefijo={tr('De fiesta', 'Celebrating')} />}
             <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} />
           </div>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
@@ -168,7 +175,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
                 style={{ '--reveal-delay': `${(i % 3) * 90}ms` } as React.CSSProperties}
               >
                 <span className="inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden />{TIPOS_SITIO[sitio.tipo]}
+                  <MapPin className="h-3.5 w-3.5" aria-hidden />{idioma === 'en' ? TIPOS_SITIO_EN[sitio.tipo] : TIPOS_SITIO[sitio.tipo]}
                 </span>
                 <h3 className="mt-3 font-semibold text-selva-900">{sitio.nombre}</h3>
                 <p className="mt-1 text-sm text-pizarra">{sitio.descripcion}</p>
@@ -182,14 +189,14 @@ export default async function DestinationPage({ params, searchParams }: Params) 
       <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="eyebrow">Comercio local</p>
-            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Negocios en {d.name}</h2>
-            <p className="mt-1 text-pizarra">Con horario, dirección y WhatsApp para que llegues sin perder tiempo.</p>
+            <p className="eyebrow">{tr("Comercio local", "Local businesses")}</p>
+            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">{tr('Negocios en ', 'Businesses in ')}{d.name}</h2>
+            <p className="mt-1 text-pizarra">{tr("Con horario, dirección y WhatsApp para que llegues sin perder tiempo.", "With hours, address and WhatsApp so you get there without wasting time.")}</p>
           </div>
-          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name}</Link>
+          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">{tr('Ver todos en ', 'See all in ')}{d.name}</Link>
         </div>
         {businessCategories && businessCategories.length > 0 && (
-          <nav aria-label={`Tipos de negocio en ${d.name}`} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          <nav aria-label={tr(`Tipos de negocio en ${d.name}`, `Business types in ${d.name}`)} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             {businessCategories.map((c) => (
               <Link key={c.slug} href={`/directorio/${d.slug}/${c.slug}`} className="chip">
                 <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" />
@@ -199,7 +206,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           </nav>
         )}
         {pins && pins.length > 0 && (
-          <MapaNegocios pins={pins} className="reveal mt-6" alto="h-[360px] sm:h-[440px]" titulo={`Mapa de negocios en ${d.name}`} />
+          <MapaNegocios pins={pins} className="reveal mt-6" alto="h-[360px] sm:h-[440px]" titulo={tr(`Mapa de negocios en ${d.name}`, `Map of businesses in ${d.name}`)} />
         )}
         {businesses && businesses.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -211,15 +218,15 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           </div>
         ) : (
           <div className="mt-6">
-            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary">Publica tu negocio</Link>}>
-              ¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.
+            <EmptyState title={tr(`Aún no hay negocios publicados en ${d.name}`, `No businesses listed in ${d.name} yet`)} action={<Link href="/para-negocios" className="btn-primary">{tr("Publica tu negocio", "List your business")}</Link>}>
+              {tr("¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.", "Own a shop, pharmacy, bakery or lodging here? Be the first to appear.")}
             </EmptyState>
           </div>
         )}
       </section>
 
       <section className="container-tc">
-        <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias en {d.name}</h2>
+        <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">{tr('Experiencias en ', 'Experiences in ')}{d.name}</h2>
         {services && services.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {services.items.map((s, i) => (
@@ -229,7 +236,7 @@ export default async function DestinationPage({ params, searchParams }: Params) 
             ))}
           </div>
         ) : (
-          <div className="mt-6"><EmptyState title="Aún no hay experiencias publicadas">Estamos verificando a los primeros anfitriones de {d.name}.</EmptyState></div>
+          <div className="mt-6"><EmptyState title={tr("Aún no hay experiencias publicadas", "No experiences listed yet")}>{tr(`Estamos verificando a los primeros anfitriones de ${d.name}.`, `We are verifying the first hosts in ${d.name}.`)}</EmptyState></div>
         )}
       </section>
     </>

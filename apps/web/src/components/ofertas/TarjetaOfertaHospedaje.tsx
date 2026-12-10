@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getIdioma, getTr } from '@/lib/i18n/server';
 import { BedDouble, MapPin, Users } from 'lucide-react';
 import { fotoNegocio } from '@/lib/fotos';
 import { formatCOP } from '@/lib/format';
@@ -9,7 +10,8 @@ import { SelloVerificado } from '../confianza/SelloVerificado';
 import { hastaTexto, InsigniaOferta, PrecioAntes } from './Oferta';
 
 /** Tarjeta de oferta de hospedaje: hotel, habitación en oferta y precio por noche antes y después. */
-export function TarjetaOfertaHospedaje({ oferta: o }: { oferta: OffersResponse['lodging'][number] }) {
+export async function TarjetaOfertaHospedaje({ oferta: o }: { oferta: OffersResponse['lodging'][number] }) {
+  const tr = await getTr();
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5 transition duration-500 ease-[var(--ease-viaje)] hover:-translate-y-1.5 hover:shadow-suave hover:ring-naranja-500" data-testid="oferta-hospedaje">
       <div className="relative aspect-[16/10] overflow-hidden bg-naranja-50">
@@ -34,11 +36,11 @@ export function TarjetaOfertaHospedaje({ oferta: o }: { oferta: OffersResponse['
         </p>
         <div className="mt-auto flex items-end justify-between border-t border-selva-900/5 pt-4">
           <p>
-            <span className="text-xs text-pizarra">Desde</span> <PrecioAntes cop={o.promo.listPriceCop} className="text-xs" />
+            <span className="text-xs text-pizarra">{tr("Desde", "From")}</span> <PrecioAntes cop={o.promo.listPriceCop} className="text-xs" />
             <span className="block text-xl font-bold text-coral-600">{formatCOP(o.promo.priceFromCop)}</span>
-            <span className="text-xs text-pizarra">la noche</span>
+            <span className="text-xs text-pizarra">{tr("la noche", "per night")}</span>
           </p>
-          <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(o.promo.endsAt)}</p>
+          <p className="rounded-full bg-coral-100 px-2.5 py-1 text-xs font-semibold text-coral-600">{hastaTexto(o.promo.endsAt, await getIdioma())}</p>
         </div>
       </div>
     </article>

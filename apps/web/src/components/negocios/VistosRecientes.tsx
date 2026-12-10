@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTr } from '@/lib/i18n/cliente';
 import { useEffect, useSyncExternalStore } from 'react';
 import { History, X } from 'lucide-react';
 import { Foto } from '@/components/ui/Foto';
@@ -69,16 +70,17 @@ export function RegistrarVisto(props: Visto) {
 
 /** Carrusel horizontal con lo visto; no se muestra si no hay nada (o solo el negocio actual). */
 export function VistosRecientes({ excluir, className }: { excluir?: string; className?: string }) {
+  const tr = useTr();
   const lista = useVistos().filter((v) => v.slug !== excluir);
   if (!lista.length) return null;
   return (
     <section aria-labelledby="vistos-titulo" className={className}>
       <div className="flex items-center justify-between gap-3">
         <h2 id="vistos-titulo" className="flex items-center gap-2 text-lg font-semibold text-selva-900">
-          <History className="h-5 w-5 text-naranja-600" aria-hidden />Vistos recientemente
+          <History className="h-5 w-5 text-naranja-600" aria-hidden />{tr('Vistos recientemente', 'Recently viewed')}
         </h2>
         <button type="button" onClick={() => escribir([])} className="inline-flex items-center gap-1 text-sm text-pizarra hover:text-naranja-700">
-          <X className="h-4 w-4" aria-hidden />Borrar historial
+          <X className="h-4 w-4" aria-hidden />{tr('Borrar historial', 'Clear history')}
         </button>
       </div>
       <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:px-0">

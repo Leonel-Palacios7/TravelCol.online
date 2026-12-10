@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useTr } from '@/lib/i18n/cliente';
 
 /** Calificación de 0 a 5 con estrellas (medias estrellas incluidas). */
 export function Estrellas({ valor, className, tam = 'h-4 w-4' }: { valor: number; className?: string; tam?: string }) {
@@ -22,12 +23,13 @@ export function Estrellas({ valor, className, tam = 'h-4 w-4' }: { valor: number
 
 /** "4.5 (12 reseñas)" o "Sin reseñas aún". */
 export function ResumenCalificacion({ rating, className }: { rating: { avg: number; count: number }; className?: string }) {
-  if (!rating.count) return <span className={cn('text-xs text-pizarra', className)}>Sin reseñas aún</span>;
+  const tr = useTr();
+  if (!rating.count) return <span className={cn('text-xs text-pizarra', className)}>{tr("Sin reseñas aún", "No reviews yet")}</span>;
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-xs text-pizarra', className)}>
       <Estrellas valor={rating.avg} tam="h-3.5 w-3.5" />
       <span className="font-semibold text-selva-900">{rating.avg.toFixed(1)}</span>
-      <span>({rating.count} {rating.count === 1 ? 'reseña' : 'reseñas'})</span>
+      <span>({rating.count} {rating.count === 1 ? tr("reseña", "review") : tr("reseñas", "reviews")})</span>
     </span>
   );
 }

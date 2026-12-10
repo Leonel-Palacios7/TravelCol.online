@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { destinoEnIdioma } from '@/lib/destinos-en';
+import { getIdioma, getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { ArrowRight, Clock, Sun } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -21,6 +23,8 @@ export const metadata: Metadata = {
 
 export default async function DestinosPage() {
   const tl = (await getT()).listados;
+  const tr = await getTr();
+  const idioma = await getIdioma();
   const destinos = (await apiGetOrNull<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 })) ?? [];
   return (
     <>
@@ -42,11 +46,11 @@ export default async function DestinosPage() {
       </PageHeader>
       <section className="container-tc overflow-x-clip py-12">
         {destinos.length === 0 ? (
-          <EmptyState title="No pudimos cargar los destinos">Inténtalo de nuevo en unos minutos.</EmptyState>
+          <EmptyState title={tr("No pudimos cargar los destinos", "We couldn’t load the destinations")}>{tr("Inténtalo de nuevo en unos minutos.", "Please try again in a few minutes.")}</EmptyState>
         ) : (
           <ul className="grid gap-8">
             {destinos.map((d, i) => {
-              const ed = destinoEditorial(d.slug);
+              const ed = destinoEnIdioma(d.slug, destinoEditorial(d.slug), idioma);
               return (
                 <li key={d.slug} className="reveal" data-reveal={i % 2 ? 'right' : 'left'}>
                   <article className="group grid overflow-hidden rounded-[2rem] bg-white shadow-tarjeta ring-1 ring-naranja-100 md:grid-cols-[1.1fr_1fr]">
@@ -66,7 +70,7 @@ export default async function DestinosPage() {
                         ))}
                       </ul>
                       <Link href={`/destinos/${d.slug}`} className="btn-primary mt-7 self-start px-6 py-3">
-                        Explorar {d.name} <ArrowRight className="h-4 w-4" aria-hidden />
+                        {tr('Explorar ', 'Explore ')}{d.name} <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
                     </div>
                   </article>

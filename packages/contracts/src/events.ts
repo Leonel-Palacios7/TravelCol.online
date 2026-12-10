@@ -8,6 +8,9 @@ export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = {
   FIESTA: 'Fiestas', CONCIERTO: 'Conciertos', FERIA: 'Ferias y mercados', CULTURA: 'Cultura', DEPORTE: 'Deporte y aventura',
   GASTRONOMIA: 'Gastronomía', RELIGIOSO: 'Religioso', OTRO: 'Otros planes',
 };
+export const EVENT_CATEGORY_LABELS_EN: Record<EventCategory, string> = {
+  FIESTA: 'Festivals', CONCIERTO: 'Concerts', FERIA: 'Fairs and markets', CULTURA: 'Culture', DEPORTE: 'Sports and adventure', GASTRONOMIA: 'Food', RELIGIOSO: 'Religious', OTRO: 'Other plans',
+};
 export const EVENT_STATUSES = ['PENDING', 'PUBLISHED', 'REJECTED', 'CANCELLED'] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = { PENDING: 'En revisión', PUBLISHED: 'Publicado', REJECTED: 'Rechazado', CANCELLED: 'Cancelado' };

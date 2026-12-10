@@ -20,6 +20,25 @@ export const FAQ: Array<[string, string]> = [
   ['¿Cómo ejerzo mis derechos sobre mis datos personales?', 'Desde “Mi cuenta” puedes corregir y descargar tus datos o pedir su supresión. También puedes radicar una solicitud en la página de contacto; respondemos consultas en 10 días hábiles y reclamos en 15 (Ley 1581 de 2012).'],
 ];
 
+/** Versión en inglés (mismo orden). Las leyes citadas son colombianas. */
+export const FAQ_EN: Array<[string, string]> = [
+  ['How far are Villeta, Sasaima and La Vega from Bogotá?', 'By car, La Vega is about 1 hour from Bogotá, Sasaima about 1 hour 30 minutes and Villeta about 2 hours. All three are in Cundinamarca, in and around the Gualivá region.'],
+  ['What is there to do in Villeta, Sasaima and La Vega?', 'Waterfalls and natural pools, hiking, paragliding, bike routes, coffee farms, panela mills, birdwatching, the history of the Camino Real and family plans. On TravelCol you will find experiences with local hosts and the businesses of each town.'],
+  ['Are there discounts?', 'Yes. The Deals section shows experiences and lodging with a current discount. The host or hotel sets the discount and it is applied automatically at checkout, with no coupons.'],
+  ['When is my booking confirmed?', 'When Wompi notifies us that the payment was approved and our system verifies the event signature, the amount and the reference. You will see the status “Confirmed” in your account.'],
+  ['How long do I have to pay?', 'We hold your spots for a few minutes (20 by default). If the payment is not completed in that time, the booking expires and the spots are released.'],
+  ['Which payment methods do you accept?', 'Debit and credit cards, PSE, Nequi and Daviplata, through the Wompi gateway of Grupo Bancolombia. TravelCol does not store your card details.'],
+  ['Can I cancel?', 'Yes. The refund depends on each experience’s policy (flexible, moderate or strict), shown before you pay. If the host cancels, you get 100% back.'],
+  ['Do I have a right of withdrawal?', 'Yes. For distance purchases you have 5 business days to withdraw, as long as the experience has not started with your agreement (Colombian Law 1480 of 2011, article 47). We refund you within 30 calendar days at most.'],
+  ['What if there is fraud or the service is not provided?', 'You can request a payment reversal within 5 business days of learning about the problem: write to us and notify your bank, Nequi or Daviplata. The payment participants have 15 business days to return your money (Decree 587 of 2016).'],
+  ['How do I receive a refund?', 'Through the same payment method or by transfer to an account in your name. Every refund is recorded with its reference; timing depends on your financial institution.'],
+  ['Are hosts verified?', 'We review documents such as the National Tourism Registry (RNT) before publishing. Each host’s profile shows whether their RNT was verified.'],
+  ['How much does it cost to list my business?', 'There are three monthly plans (Basic, Featured and Premium), with no lock-in and no sales commission. Prices are on the List your business page.'],
+  ['What does “DEMO” mean?', 'These are demo experiences and businesses used in test environments. They are not real hosts and their prices are illustrative.'],
+  ['How do I exercise my rights over my personal data?', 'From “My account” you can correct and download your data or request its deletion. You can also file a request on the contact page; we answer inquiries within 10 business days and complaints within 15 (Colombian Law 1581 of 2012).'],
+];
+export const FAQ_VIAJE_EN = FAQ_EN.slice(0, 3);
+
 export const faqJsonLd = (items: Array<[string, string]>) => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',

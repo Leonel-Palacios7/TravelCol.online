@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { par, type Tr } from '@/lib/i18n/idioma';
+import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGet } from '@/lib/api-server';
@@ -19,30 +21,32 @@ type SP = Record<string, string | string[] | undefined>;
 const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date', 'participants', 'duration', 'rating', 'family', 'cancellation', 'offer', 'rnt', 'sort', 'page'] as const;
 
 const DURACIONES = [
-  { v: 'corta', t: 'Hasta 3 horas' },
-  { v: 'medio-dia', t: 'Medio día (3 a 6 h)' },
-  { v: 'dia-completo', t: 'Día completo' },
-  { v: 'varios-dias', t: 'Varios días' },
+  { v: 'corta', t: par('Hasta 3 horas', 'Up to 3 hours') },
+  { v: 'medio-dia', t: par('Medio día (3 a 6 h)', 'Half day (3 to 6 h)') },
+  { v: 'dia-completo', t: par('Día completo', 'Full day') },
+  { v: 'varios-dias', t: par('Varios días', 'Several days') },
 ] as const;
 const CANCELACION = [
-  { v: 'FLEXIBLE', t: 'Flexible' },
-  { v: 'MODERATE', t: 'Moderada' },
-  { v: 'STRICT', t: 'Estricta' },
+  { v: 'FLEXIBLE', t: par('Flexible', 'Flexible') },
+  { v: 'MODERATE', t: par('Moderada', 'Moderate') },
+  { v: 'STRICT', t: par('Estricta', 'Strict') },
 ] as const;
 /** Texto de cada filtro activo, para mostrarlos como etiquetas que se pueden quitar. */
-const ETIQUETA: Record<string, (v: string) => string> = {
+const etiquetas = (tr: Tr): Record<string, (v: string) => string> => ({
   q: (v) => `“${v}”`,
-  minPrice: (v) => `Desde $${Number(v).toLocaleString('es-CO')}`,
-  maxPrice: (v) => `Hasta $${Number(v).toLocaleString('es-CO')}`,
-  duration: (v) => DURACIONES.find((d) => d.v === v)?.t ?? v,
-  rating: (v) => `${v}+ estrellas`,
-  family: () => 'Apta para niños',
-  cancellation: (v) => `Cancelación ${CANCELACION.find((c) => c.v === v)?.t.toLowerCase() ?? v}`,
-  offer: () => 'En oferta',
-  rnt: () => 'RNT verificado',
-};
+  minPrice: (v) => tr(`Desde $${Number(v).toLocaleString('es-CO')}`, `From $${Number(v).toLocaleString('es-CO')}`),
+  maxPrice: (v) => tr(`Hasta $${Number(v).toLocaleString('es-CO')}`, `Up to $${Number(v).toLocaleString('es-CO')}`),
+  duration: (v) => { const d = DURACIONES.find((x) => x.v === v); return d ? tr(d.t) : v; },
+  rating: (v) => tr(`${v}+ estrellas`, `${v}+ stars`),
+  family: () => tr("Apta para niños", "Kid-friendly"),
+  cancellation: (v) => { const c = CANCELACION.find((x) => x.v === v); return tr(`Cancelación ${c ? tr(c.t).toLowerCase() : v}`, `${c ? tr(c.t) : v} cancellation`); },
+  offer: () => tr("En oferta", "On sale"),
+  rnt: () => tr("RNT verificado", "Verified RNT"),
+});
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const tr = await getTr();
+  const ETIQUETA = etiquetas(tr);
   const tl = (await getT()).listados;
   const sp = await searchParams;
   const params = new URLSearchParams();
@@ -106,88 +110,88 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                 typeof sp[k] === 'string' && sp[k] ? <input key={k} type="hidden" name={k} value={sp[k] as string} /> : null,
               )}
               <div>
-                <label htmlFor="q" className="label">Palabra clave</label>
+                <label htmlFor="q" className="label">{tr("Palabra clave", "Keyword")}</label>
                 <input id="q" name="q" defaultValue={typeof sp.q === 'string' ? sp.q : ''} placeholder="Cascada, panela…" className="input" maxLength={80} />
               </div>
               <fieldset>
-                <legend className="label">Precio por persona (COP)</legend>
+                <legend className="label">{tr("Precio por persona (COP)", "Price per person (COP)")}</legend>
                 <div className="flex gap-2">
-                  <input aria-label="Precio mínimo" name="minPrice" type="number" min={0} step={1000} defaultValue={val('minPrice')} placeholder="Mín." className="input" />
-                  <input aria-label="Precio máximo" name="maxPrice" type="number" min={0} step={1000} defaultValue={val('maxPrice')} placeholder="Máx." className="input" />
+                  <input aria-label={tr("Precio mínimo", "Minimum price")} name="minPrice" type="number" min={0} step={1000} defaultValue={val('minPrice')} placeholder={tr("Mín.", "Min.")} className="input" />
+                  <input aria-label={tr("Precio máximo", "Maximum price")} name="maxPrice" type="number" min={0} step={1000} defaultValue={val('maxPrice')} placeholder={tr("Máx.", "Max.")} className="input" />
                 </div>
               </fieldset>
               <fieldset>
-                <legend className="label">Duración</legend>
+                <legend className="label">{tr("Duración", "Duration")}</legend>
                 <div className="space-y-1.5 text-sm">
-                  <label className="flex items-center gap-2"><input type="radio" name="duration" value="" defaultChecked={!val('duration')} className="accent-naranja-600" />Cualquiera</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="duration" value="" defaultChecked={!val('duration')} className="accent-naranja-600" />{tr("Cualquiera", "Any")}</label>
                   {DURACIONES.map((d) => (
-                    <label key={d.v} className="flex items-center gap-2"><input type="radio" name="duration" value={d.v} defaultChecked={val('duration') === d.v} className="accent-naranja-600" />{d.t}</label>
+                    <label key={d.v} className="flex items-center gap-2"><input type="radio" name="duration" value={d.v} defaultChecked={val('duration') === d.v} className="accent-naranja-600" />{tr(d.t)}</label>
                   ))}
                 </div>
               </fieldset>
               <div>
-                <label htmlFor="rating" className="label">Calificación mínima</label>
+                <label htmlFor="rating" className="label">{tr("Calificación mínima", "Minimum rating")}</label>
                 <select id="rating" name="rating" defaultValue={val('rating')} className="input">
-                  <option value="">Todas</option>
-                  <option value="4">4 estrellas o más</option>
-                  <option value="3">3 estrellas o más</option>
+                  <option value="">{tr("Todas", "All")}</option>
+                  <option value="4">{tr("4 estrellas o más", "4 stars or more")}</option>
+                  <option value="3">{tr("3 estrellas o más", "3 stars or more")}</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="cancellation" className="label">Política de cancelación</label>
+                <label htmlFor="cancellation" className="label">{tr("Política de cancelación", "Cancellation policy")}</label>
                 <select id="cancellation" name="cancellation" defaultValue={val('cancellation')} className="input">
-                  <option value="">Cualquiera</option>
-                  {CANCELACION.map((c) => <option key={c.v} value={c.v}>{c.t}</option>)}
+                  <option value="">{tr("Cualquiera", "Any")}</option>
+                  {CANCELACION.map((c) => <option key={c.v} value={c.v}>{tr(c.t)}</option>)}
                 </select>
               </div>
               <fieldset className="space-y-2 text-sm">
-                <legend className="label">Más filtros</legend>
-                <label className="flex items-center gap-2"><input type="checkbox" name="offer" value="1" defaultChecked={val('offer') === '1'} className="h-4 w-4 accent-naranja-600" />Solo en oferta</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="family" value="1" defaultChecked={val('family') === '1'} className="h-4 w-4 accent-naranja-600" />Apta para niños</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="rnt" value="1" defaultChecked={val('rnt') === '1'} className="h-4 w-4 accent-naranja-600" />Anfitrión con RNT verificado</label>
+                <legend className="label">{tr("Más filtros", "More filters")}</legend>
+                <label className="flex items-center gap-2"><input type="checkbox" name="offer" value="1" defaultChecked={val('offer') === '1'} className="h-4 w-4 accent-naranja-600" />{tr("Solo en oferta", "On sale only")}</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="family" value="1" defaultChecked={val('family') === '1'} className="h-4 w-4 accent-naranja-600" />{tr("Apta para niños", "Kid-friendly")}</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="rnt" value="1" defaultChecked={val('rnt') === '1'} className="h-4 w-4 accent-naranja-600" />{tr("Anfitrión con RNT verificado", "Host with verified RNT")}</label>
               </fieldset>
               <div>
-                <label htmlFor="sort" className="label">Ordenar por</label>
+                <label htmlFor="sort" className="label">{tr("Ordenar por", "Sort by")}</label>
                 <select id="sort" name="sort" defaultValue={sort} className="input">
-                  <option value="relevance">Recomendadas</option>
-                  <option value="rating">Mejor calificadas</option>
-                  <option value="price_asc">Menor precio</option>
-                  <option value="price_desc">Mayor precio</option>
-                  <option value="newest">Más recientes</option>
+                  <option value="relevance">{tr("Recomendadas", "Recommended")}</option>
+                  <option value="rating">{tr("Mejor calificadas", "Top rated")}</option>
+                  <option value="price_asc">{tr("Menor precio", "Lowest price")}</option>
+                  <option value="price_desc">{tr("Mayor precio", "Highest price")}</option>
+                  <option value="newest">{tr("Más recientes", "Newest")}</option>
                 </select>
               </div>
-              <button className="btn-primary w-full" type="submit">Aplicar filtros</button>
-              <Link href="/experiencias" className="block text-center text-sm text-pizarra underline">Limpiar todo</Link>
+              <button className="btn-primary w-full" type="submit">{tr("Aplicar filtros", "Apply filters")}</button>
+              <Link href="/experiencias" className="block text-center text-sm text-pizarra underline">{tr("Limpiar todo", "Clear all")}</Link>
             </form>
           </aside>
           <div className="flex-1">
-            <nav aria-label="Filtros rápidos" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              <Link href={link({ offer: val('offer') ? null : '1', page: null })} className={chip(!!val('offer'))}>En oferta</Link>
-              <Link href={link({ duration: val('duration') === 'corta' ? null : 'corta', page: null })} className={chip(val('duration') === 'corta')}>Hasta 3 horas</Link>
-              <Link href={link({ duration: val('duration') === 'dia-completo' ? null : 'dia-completo', page: null })} className={chip(val('duration') === 'dia-completo')}>Día completo</Link>
-              <Link href={link({ family: val('family') ? null : '1', page: null })} className={chip(!!val('family'))}>Apta para niños</Link>
-              <Link href={link({ rating: val('rating') === '4' ? null : '4', page: null })} className={chip(val('rating') === '4')}>4 estrellas o más</Link>
-              <Link href={link({ cancellation: val('cancellation') === 'FLEXIBLE' ? null : 'FLEXIBLE', page: null })} className={chip(val('cancellation') === 'FLEXIBLE')}>Cancelación flexible</Link>
+            <nav aria-label={tr("Filtros rápidos", "Quick filters")} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              <Link href={link({ offer: val('offer') ? null : '1', page: null })} className={chip(!!val('offer'))}>{tr("En oferta", "On sale")}</Link>
+              <Link href={link({ duration: val('duration') === 'corta' ? null : 'corta', page: null })} className={chip(val('duration') === 'corta')}>{tr("Hasta 3 horas", "Up to 3 hours")}</Link>
+              <Link href={link({ duration: val('duration') === 'dia-completo' ? null : 'dia-completo', page: null })} className={chip(val('duration') === 'dia-completo')}>{tr("Día completo", "Full day")}</Link>
+              <Link href={link({ family: val('family') ? null : '1', page: null })} className={chip(!!val('family'))}>{tr("Apta para niños", "Kid-friendly")}</Link>
+              <Link href={link({ rating: val('rating') === '4' ? null : '4', page: null })} className={chip(val('rating') === '4')}>{tr("4 estrellas o más", "4 stars or more")}</Link>
+              <Link href={link({ cancellation: val('cancellation') === 'FLEXIBLE' ? null : 'FLEXIBLE', page: null })} className={chip(val('cancellation') === 'FLEXIBLE')}>{tr("Cancelación flexible", "Flexible cancellation")}</Link>
               {categories.slice(0, 6).map((c) => (
                 <Link key={c.slug} href={link({ category: val('category') === c.slug ? null : c.slug, page: null })} className={chip(val('category') === c.slug)}>{c.name}</Link>
               ))}
             </nav>
             {activos.length > 0 && (
               <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="filtros-activos">
-                <span className="text-pizarra">Filtrando por:</span>
+                <span className="text-pizarra">{tr("Filtrando por:", "Filtering by:")}</span>
                 {activos.map((k) => (
-                  <Link key={k} href={link({ [k]: null, page: null })} className="inline-flex items-center gap-1 rounded-full bg-naranja-100 px-3 py-1 font-medium text-tinta hover:bg-naranja-200" aria-label={`Quitar filtro ${ETIQUETA[k]?.(val(k))}`}>
+                  <Link key={k} href={link({ [k]: null, page: null })} className="inline-flex items-center gap-1 rounded-full bg-naranja-100 px-3 py-1 font-medium text-tinta hover:bg-naranja-200" aria-label={tr(`Quitar filtro ${ETIQUETA[k]?.(val(k))}`, `Remove filter ${ETIQUETA[k]?.(val(k))}`)}>
                     {ETIQUETA[k]?.(val(k))} <span aria-hidden>✕</span>
                   </Link>
                 ))}
               </div>
             )}
             {failed ? (
-              <EmptyState title="No pudimos cargar las experiencias">Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
+              <EmptyState title={tr("No pudimos cargar las experiencias", "We couldn’t load the experiences")}>{tr("Revisa tu conexión o inténtalo de nuevo en unos minutos.", "Check your connection or try again in a few minutes.")}</EmptyState>
             ) : result && result.items.length > 0 ? (
               <>
                 <p className="mb-4 text-sm text-pizarra" aria-live="polite">
-                  {result.total} {result.total === 1 ? 'experiencia encontrada' : 'experiencias encontradas'}
+                  {result.total} {result.total === 1 ? tr("experiencia encontrada", "experience found") : tr("experiencias encontradas", "experiences found")}
                 </p>
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {result.items.map((s) => (
@@ -196,15 +200,15 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                 </div>
                 {pages > 1 && (
                   <nav aria-label="Paginación" className="mt-8 flex items-center justify-center gap-2">
-                    {page > 1 && <Link className="btn-ghost" href={link({ page: String(page - 1) })}>Anterior</Link>}
-                    <span className="text-sm text-pizarra">Página {page} de {pages}</span>
-                    {page < pages && <Link className="btn-ghost" href={link({ page: String(page + 1) })}>Siguiente</Link>}
+                    {page > 1 && <Link className="btn-ghost" href={link({ page: String(page - 1) })}>{tr("Anterior", "Previous")}</Link>}
+                    <span className="text-sm text-pizarra">{tr(`Página ${page} de ${pages}`, `Page ${page} of ${pages}`)}</span>
+                    {page < pages && <Link className="btn-ghost" href={link({ page: String(page + 1) })}>{tr("Siguiente", "Next")}</Link>}
                   </nav>
                 )}
               </>
             ) : (
-              <EmptyState title="No hay experiencias con esos filtros" action={<Link href="/experiencias" className="btn-primary">Ver todas</Link>}>
-                Prueba otra fecha, otra categoría o quita el filtro de precio.
+              <EmptyState title={tr("No hay experiencias con esos filtros", "No experiences match those filters")} action={<Link href="/experiencias" className="btn-primary">{tr("Ver todas", "See all")}</Link>}>
+                {tr("Prueba otra fecha, otra categoría o quita el filtro de precio.", "Try another date or category, or remove the price filter.")}
               </EmptyState>
             )}
           </div>
