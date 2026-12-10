@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { LegalLayout } from '@/components/legal/LegalNav';
 import { JsonLd } from '@/components/seo/JsonLd';
 
+import { getT } from '@/lib/i18n/server';
 export const metadata: Metadata = {
   title: 'Medios de pago: PSE, Nequi, Daviplata, tarjetas y PayPal',
   description:
@@ -75,98 +76,99 @@ const CONSEJOS = [
   'Guarda el código de tu reserva y la referencia del pago: los necesitas para cualquier reclamo.',
 ];
 
-export default function MediosDePagoPage() {
+export default async function MediosDePagoPage() {
+  const t = await getT();
   return (
     <>
       <JsonLd data={migasJsonLd([{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Legal', ruta: '/legal' }, { nombre: 'Medios de pago', ruta: '/legal/medios-de-pago' }])} />
-      <PageHeader eyebrow="Pagos seguros" title="Medios de pago">
-        Todos los pagos se procesan con Wompi, pasarela del Grupo Bancolombia. TravelCol no recibe ni guarda los datos de tu tarjeta ni tus claves bancarias.
+      <PageHeader eyebrow={t('Pagos seguros')} title={t('Medios de pago')}>
+        {t('Todos los pagos se procesan con Wompi, pasarela del Grupo Bancolombia. TravelCol no recibe ni guarda los datos de tu tarjeta ni tus claves bancarias.')}
       </PageHeader>
       <LegalLayout actual="/legal/medios-de-pago">
         <div className="space-y-12">
           <section aria-labelledby="como">
-            <h2 id="como" className="text-2xl font-bold text-selva-900">Cómo funciona el pago</h2>
+            <h2 id="como" className="text-2xl font-bold text-selva-900">{t('Cómo funciona el pago')}</h2>
             <ol className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
                 ['Reservas', 'Apartamos tus cupos y calculamos el precio total en nuestro servidor.'],
                 ['Pagas en Wompi', 'Eliges PSE, Nequi, Daviplata o tarjeta y autorizas con tu entidad.'],
                 ['Confirmamos', 'La reserva se confirma solo cuando Wompi nos reporta el pago aprobado y lo verificamos con su firma digital.'],
-              ].map(([t, d], i) => (
-                <li key={t} className="rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5">
+              ].map(([tit, d], i) => (
+                <li key={tit} className="rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-naranja-500 font-bold text-tinta">{i + 1}</span>
-                  <h3 className="mt-3 font-semibold text-selva-900">{t}</h3>
-                  <p className="mt-1 text-sm text-pizarra">{d}</p>
+                  <h3 className="mt-3 font-semibold text-selva-900">{t(tit!)}</h3>
+                  <p className="mt-1 text-sm text-pizarra">{t(d!)}</p>
                 </li>
               ))}
             </ol>
           </section>
 
           <section aria-labelledby="medios">
-            <h2 id="medios" className="text-2xl font-bold text-selva-900">Medios aceptados: qué son, pros y contras</h2>
+            <h2 id="medios" className="text-2xl font-bold text-selva-900">{t('Medios aceptados: qué son, pros y contras')}</h2>
             <div className="mt-5 space-y-5">
               {MEDIOS.map((m) => (
                 <article key={m.nombre} className="rounded-xl2 bg-white p-6 shadow-tarjeta ring-1 ring-selva-900/5">
                   <h3 className="flex items-center gap-3 text-lg font-bold text-selva-900">
                     <span className="grid h-10 w-10 place-items-center rounded-full bg-naranja-100 text-naranja-700"><m.icon className="h-5 w-5" aria-hidden /></span>
-                    {m.nombre}
+                    {t(m.nombre)}
                   </h3>
-                  <p className="mt-3 text-sm text-pizarra">{m.que}</p>
-                  <p className="mt-2 text-sm text-pizarra"><strong className="text-selva-900">Cómo pagas:</strong> {m.como}</p>
+                  <p className="mt-3 text-sm text-pizarra">{t(m.que)}</p>
+                  <p className="mt-2 text-sm text-pizarra"><strong className="text-selva-900">{t('Cómo pagas:')}</strong> {t(m.como)}</p>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <ul className="space-y-1.5" aria-label={`Ventajas de ${m.nombre}`}>
-                      {m.pros.map((p) => <li key={p} className="flex gap-2 text-sm text-tinta"><Check className="mt-0.5 h-4 w-4 shrink-0 text-selva-600" aria-hidden />{p}</li>)}
+                    <ul className="space-y-1.5" aria-label={t('Ventajas de {m}', { m: t(m.nombre) })}>
+                      {m.pros.map((p) => <li key={p} className="flex gap-2 text-sm text-tinta"><Check className="mt-0.5 h-4 w-4 shrink-0 text-selva-600" aria-hidden />{t(p)}</li>)}
                     </ul>
-                    <ul className="space-y-1.5" aria-label={`Desventajas de ${m.nombre}`}>
-                      {m.contras.map((p) => <li key={p} className="flex gap-2 text-sm text-tinta"><X className="mt-0.5 h-4 w-4 shrink-0 text-coral-500" aria-hidden />{p}</li>)}
+                    <ul className="space-y-1.5" aria-label={t('Desventajas de {m}', { m: t(m.nombre) })}>
+                      {m.contras.map((p) => <li key={p} className="flex gap-2 text-sm text-tinta"><X className="mt-0.5 h-4 w-4 shrink-0 text-coral-500" aria-hidden />{t(p)}</li>)}
                     </ul>
                   </div>
                 </article>
               ))}
             </div>
-            <p className="mt-4 text-xs text-pizarra">Los topes y exenciones de Nequi y Daviplata se expresan en UVT y cambian cada año; consulta los valores vigentes en la app de tu entidad.</p>
+            <p className="mt-4 text-xs text-pizarra">{t('Los topes y exenciones de Nequi y Daviplata se expresan en UVT y cambian cada año; consulta los valores vigentes en la app de tu entidad.')}</p>
           </section>
 
           <section aria-labelledby="seguridad" className="rounded-xl2 bg-gradient-to-br from-selva-900 to-selva-800 p-6 text-white">
-            <h2 id="seguridad" className="flex items-center gap-2 text-2xl font-bold"><ShieldCheck className="h-6 w-6 text-miel-300" aria-hidden />Seguridad del pago</h2>
+            <h2 id="seguridad" className="flex items-center gap-2 text-2xl font-bold"><ShieldCheck className="h-6 w-6 text-miel-300" aria-hidden />{t('Seguridad del pago')}</h2>
             <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <li className="flex gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />Conexión cifrada (HTTPS) en todo el sitio y en el formulario de Wompi.</li>
-              <li className="flex gap-2"><CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />Los datos de tarjeta van directo a Wompi, que opera bajo el estándar de seguridad de la industria de tarjetas (PCI DSS).</li>
-              <li className="flex gap-2"><KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />Verificamos la firma digital de cada notificación de Wompi antes de confirmar tu reserva.</li>
-              <li className="flex gap-2"><Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />Cada pago y reembolso queda registrado en un libro contable que no se puede alterar.</li>
+              <li className="flex gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />{t('Conexión cifrada (HTTPS) en todo el sitio y en el formulario de Wompi.')}</li>
+              <li className="flex gap-2"><CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />{t('Los datos de tarjeta van directo a Wompi, que opera bajo el estándar de seguridad de la industria de tarjetas (PCI DSS).')}</li>
+              <li className="flex gap-2"><KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />{t('Verificamos la firma digital de cada notificación de Wompi antes de confirmar tu reserva.')}</li>
+              <li className="flex gap-2"><Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-miel-300" aria-hidden />{t('Cada pago y reembolso queda registrado en un libro contable que no se puede alterar.')}</li>
             </ul>
           </section>
 
           <section aria-labelledby="normas">
-            <h2 id="normas" className="text-2xl font-bold text-selva-900">Normas colombianas que te protegen</h2>
+            <h2 id="normas" className="text-2xl font-bold text-selva-900">{t('Normas colombianas que te protegen')}</h2>
             <ul className="mt-4 divide-y divide-selva-900/5 rounded-xl2 bg-white shadow-tarjeta ring-1 ring-selva-900/5">
-              {NORMAS.map(([n, t]) => (
+              {NORMAS.map(([n, txt]) => (
                 <li key={n} className="grid gap-1 p-4 sm:grid-cols-[13rem_1fr]">
-                  <span className="text-sm font-semibold text-selva-900">{n}</span>
-                  <span className="text-sm text-pizarra">{t}</span>
+                  <span className="text-sm font-semibold text-selva-900">{t(n!)}</span>
+                  <span className="text-sm text-pizarra">{t(txt!)}</span>
                 </li>
               ))}
             </ul>
           </section>
 
           <section aria-labelledby="reversion">
-            <h2 id="reversion" className="text-2xl font-bold text-selva-900">Si algo sale mal: reversión del pago</h2>
+            <h2 id="reversion" className="text-2xl font-bold text-selva-900">{t('Si algo sale mal: reversión del pago')}</h2>
             <ol className="mt-4 list-decimal space-y-2 pl-6 text-sm text-pizarra marker:font-semibold marker:text-naranja-700">
-              <li>Escríbenos en <Link href="/contacto" className="font-semibold text-naranja-700 hover:underline">Contacto y PQR</Link> dentro de los 5 días hábiles siguientes a cuando supiste del problema, con el código de la reserva.</li>
-              <li>En el mismo plazo, avisa a tu banco, Nequi o Daviplata que pides la reversión.</li>
-              <li>Los participantes del pago tienen hasta 15 días hábiles para devolverte el dinero.</li>
-              <li>Si no te responden, acude a la Superintendencia de Industria y Comercio o, frente a tu entidad financiera, a su Defensor del Consumidor Financiero o a la Superintendencia Financiera.</li>
+              <li>{t('Escríbenos en')} <Link href="/contacto" className="font-semibold text-naranja-700 hover:underline">{t('Contacto y PQR')}</Link> {t('dentro de los 5 días hábiles siguientes a cuando supiste del problema, con el código de la reserva.')}</li>
+              <li>{t('En el mismo plazo, avisa a tu banco, Nequi o Daviplata que pides la reversión.')}</li>
+              <li>{t('Los participantes del pago tienen hasta 15 días hábiles para devolverte el dinero.')}</li>
+              <li>{t('Si no te responden, acude a la Superintendencia de Industria y Comercio o, frente a tu entidad financiera, a su Defensor del Consumidor Financiero o a la Superintendencia Financiera.')}</li>
             </ol>
-            <p className="mt-3 text-sm text-pizarra">Para cancelaciones normales consulta la <Link href="/legal/cancelaciones" className="font-semibold text-naranja-700 hover:underline">política de cancelación y reembolsos</Link>.</p>
+            <p className="mt-3 text-sm text-pizarra">{t('Para cancelaciones normales consulta la')} <Link href="/legal/cancelaciones" className="font-semibold text-naranja-700 hover:underline">{t('política de cancelación y reembolsos')}</Link>.</p>
           </section>
 
           <section aria-labelledby="consejos" className="rounded-xl2 border border-miel-400 bg-miel-100 p-6">
-            <h2 id="consejos" className="flex items-center gap-2 text-xl font-bold text-selva-900"><AlertTriangle className="h-5 w-5 text-naranja-700" aria-hidden />Consejos contra el fraude</h2>
+            <h2 id="consejos" className="flex items-center gap-2 text-xl font-bold text-selva-900"><AlertTriangle className="h-5 w-5 text-naranja-700" aria-hidden />{t('Consejos contra el fraude')}</h2>
             <ul className="mt-3 space-y-2">
-              {CONSEJOS.map((c) => <li key={c} className="flex gap-2 text-sm text-tinta"><Check className="mt-0.5 h-4 w-4 shrink-0 text-selva-700" aria-hidden />{c}</li>)}
+              {CONSEJOS.map((c) => <li key={c} className="flex gap-2 text-sm text-tinta"><Check className="mt-0.5 h-4 w-4 shrink-0 text-selva-700" aria-hidden />{t(c)}</li>)}
             </ul>
           </section>
 
-          <p className="text-xs text-pizarra">Información general actualizada a diciembre de 2026. Las condiciones de cada medio de pago (topes, costos y horarios) las define tu entidad financiera.</p>
+          <p className="text-xs text-pizarra">{t('Información general actualizada a diciembre de 2026. Las condiciones de cada medio de pago (topes, costos y horarios) las define tu entidad financiera.')}</p>
         </div>
       </LegalLayout>
     </>

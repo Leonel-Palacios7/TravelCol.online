@@ -9,6 +9,7 @@ import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { CategoryIcon } from '@/components/catalog/CategoryIcon';
 import { TornEdge } from '@/components/ui/TornEdge';
+import { CieloDeFiesta } from '@/components/fiesta/ModoFiesta';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Foto } from '@/components/ui/Foto';
 import { HeroCarousel, type Diapositiva } from '@/components/motion/HeroCarousel';
@@ -93,6 +94,7 @@ export default async function HomePage() {
         {/* ---------- Héroe a pantalla completa ---------- */}
         <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-36 pb-36 sm:pt-28 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
           <HeroCarousel slides={heroe} />
+          <CieloDeFiesta />
           <div className="container-tc text-white">
             <p className="animate-subir script text-4xl text-miel-300 sm:text-5xl" style={delay(100)}>
               {t('Villeta · Sasaima · La Vega')}

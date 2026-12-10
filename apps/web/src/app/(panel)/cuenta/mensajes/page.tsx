@@ -10,6 +10,7 @@ import { Foto } from '@/components/ui/Foto';
 import { fotoNegocio } from '@/lib/fotos';
 import { cn } from '@/lib/cn';
 
+import { getT } from '@/lib/i18n/server';
 export const metadata = { title: 'Mensajes' };
 
 const cuando = (iso: string) => {
@@ -20,6 +21,7 @@ const cuando = (iso: string) => {
 
 /** Bandeja: conversaciones con negocios (como viajero) y, si tiene negocios, las que le escriben a ellos. */
 export default async function MensajesPage({ searchParams }: { searchParams: Promise<{ como?: string; page?: string }> }) {
+  const t = await getT();
   await requireSession('/cuenta/mensajes');
   const sp = await searchParams;
   const negocios = await apiGet<MyBusiness[]>('/me/businesses').catch(() => [] as MyBusiness[]);
@@ -29,10 +31,10 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PanelTitle title="Mensajes">
-        {como === 'viajero'
+      <PanelTitle title={t('Mensajes')}>
+        {t(como === 'viajero'
           ? 'Tus conversaciones con los negocios del directorio. Escríbeles desde la ficha de cada negocio con «Enviar mensaje».'
-          : 'Lo que los viajeros les escriben a tus negocios. Responder rápido mejora el tiempo de respuesta que ven en tu ficha.'}
+          : 'Lo que los viajeros les escriben a tus negocios. Responder rápido mejora el tiempo de respuesta que ven en tu ficha.')}
       </PanelTitle>
       {negocios.length > 0 && (
         <StatusTabs basePath="/cuenta/mensajes" param="como" current={como === 'negocio' ? 'negocio' : ''} options={[{ label: 'Como viajero' }, { value: 'negocio', label: 'Mis negocios' }]} />
@@ -53,17 +55,17 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
                   <span className="block truncate text-xs text-pizarra">{c.subtitle}{c.blocked ? ' · Bloqueada' : ''}</span>
                   <span className={cn('mt-0.5 block truncate text-sm', c.unread ? 'font-medium text-tinta' : 'text-pizarra')}>{c.preview}</span>
                 </span>
-                {c.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-coral-600" aria-label="Sin leer" />}
+                {c.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-coral-600" aria-label={t('Sin leer')} />}
               </Link>
             </li>
           ))}
         </ul>
       ) : (
         <EmptyState
-          title="Aún no tienes mensajes"
+          title={t('Aún no tienes mensajes')}
           action={como === 'viajero' ? <Link href="/negocios" className="btn-primary"><MessagesSquare className="h-4 w-4" aria-hidden />Explorar comercios</Link> : undefined}
         >
-          {como === 'viajero' ? 'Pregunta por domicilios, horarios o disponibilidad directamente a los negocios.' : 'Cuando un viajero escriba a tus negocios, verás la conversación aquí y te avisaremos.'}
+          {como === 'viajero' ? t('Pregunta por domicilios, horarios o disponibilidad directamente a los negocios.') : t('Cuando un viajero escriba a tus negocios, verás la conversación aquí y te avisaremos.')}
         </EmptyState>
       )}
       <Pager page={data.page} pageSize={data.pageSize} total={data.total} basePath="/cuenta/mensajes" params={{ como: como === 'negocio' ? 'negocio' : undefined }} />

@@ -1,4 +1,5 @@
 'use client';
+import { useT, useIdioma } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -23,6 +24,8 @@ interface Props {
 }
 
 export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discountPercent, minParticipants, maxParticipants, policy, loggedIn }: Props) {
+  const idioma = useIdioma();
+  const t = useT();
   const router = useRouter();
   const [slots, setSlots] = useState<AvailabilitySlotDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -47,11 +50,11 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
           if (data[0]) setDay(dayKey(data[0].startsAt));
         }
       })
-      .catch(() => alive && setLoadError('No pudimos consultar la disponibilidad. Recarga la página.'));
+      .catch(() => alive && setLoadError(t('No pudimos consultar la disponibilidad. Recarga la página.')));
     return () => {
       alive = false;
     };
-  }, [serviceId]);
+  }, [serviceId, t]);
 
   const days = useMemo(() => {
     const map = new Map<string, AvailabilitySlotDto[]>();
@@ -93,7 +96,7 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="card space-y-5 p-6" noValidate aria-labelledby="reserva-titulo">
       <div>
-        <p className="text-sm text-pizarra">Precio por persona</p>
+        <p className="text-sm text-pizarra">{t('Precio por persona')}</p>
         {discountPercent != null && listPriceCop != null && listPriceCop > priceCop ? (
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-3xl font-bold text-naranja-700"><span className="sr-only">Ahora </span>{formatCOP(priceCop)}</span>
@@ -107,16 +110,16 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
       <h2 id="reserva-titulo" className="sr-only">Reservar</h2>
 
       <fieldset>
-        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-tierra-500" aria-hidden />Fecha</legend>
+        <legend className="label flex items-center gap-2"><CalendarDays className="h-4 w-4 text-tierra-500" aria-hidden />{t('Fecha')}</legend>
         {loadError && <p role="alert" className="field-error">{loadError}</p>}
         {!slots && !loadError && (
           <p className="flex items-center gap-2 text-sm text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Consultando disponibilidad…</p>
         )}
-        {slots && slots.length === 0 && <p className="rounded-xl bg-arena px-3 py-2 text-sm text-pizarra">No hay fechas disponibles por ahora.</p>}
+        {slots && slots.length === 0 && <p className="rounded-xl bg-arena px-3 py-2 text-sm text-pizarra">{t('No hay fechas disponibles por ahora.')}</p>}
         {slots && slots.length > 0 && (
           <select
             className="input"
-            aria-label="Elige la fecha"
+            aria-label={t('Elige la fecha')}
             value={day}
             onChange={(e) => {
               setDay(e.target.value);
@@ -124,7 +127,7 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
             }}
           >
             {[...days.keys()].map((d) => (
-              <option key={d} value={d}>{formatDate(`${d}T12:00:00-05:00`)}</option>
+              <option key={d} value={d}>{formatDate(`${d}T12:00:00-05:00`, idioma)}</option>
             ))}
           </select>
         )}
@@ -137,32 +140,32 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
             {days.get(day)!.map((s) => (
               <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm has-[:checked]:border-selva-700 has-[:checked]:bg-selva-50 ${s.remaining < count ? 'opacity-50' : ''}`}>
                 <input type="radio" value={s.id} className="sr-only" disabled={s.remaining < count} {...form.register('availabilityId')} />
-                <span className="block font-semibold text-selva-900">{formatTime(s.startsAt)}</span>
+                <span className="block font-semibold text-selva-900">{formatTime(s.startsAt, idioma)}</span>
                 <span className="text-xs text-pizarra">{s.remaining} {s.remaining === 1 ? 'cupo' : 'cupos'}</span>
               </label>
             ))}
           </div>
-          {form.formState.errors.availabilityId && <p className="field-error">Elige un horario</p>}
+          {form.formState.errors.availabilityId && <p className="field-error">{t('Elige un horario')}</p>}
         </fieldset>
       )}
 
       <fieldset>
         <legend className="label">Participantes</legend>
         <div className="mb-3 flex items-center gap-3">
-          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count > minParticipants && remove(count - 1)} disabled={count <= minParticipants} aria-label="Quitar participante">
+          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count > minParticipants && remove(count - 1)} disabled={count <= minParticipants} aria-label={t('Quitar participante')}>
             <Minus className="h-4 w-4" aria-hidden />
           </button>
           <span className="w-8 text-center text-lg font-semibold" aria-live="polite">{count}</span>
-          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count < maxForSlot && append({ fullName: '' })} disabled={count >= maxForSlot} aria-label="Agregar participante">
+          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => count < maxForSlot && append({ fullName: '' })} disabled={count >= maxForSlot} aria-label={t('Agregar participante')}>
             <Plus className="h-4 w-4" aria-hidden />
           </button>
-          <span className="text-xs text-pizarra">Máx. {maxForSlot}</span>
+          <span className="text-xs text-pizarra">{t('Máx. {n}', { n: maxForSlot })}</span>
         </div>
         <div className="space-y-2">
           {fields.map((f, i) => (
             <div key={f.id}>
-              <label htmlFor={`p-${i}`} className="sr-only">Nombre completo del participante {i + 1}</label>
-              <input id={`p-${i}`} className="input" placeholder={`Nombre completo participante ${i + 1}`} autoComplete={i === 0 ? 'name' : 'off'}
+              <label htmlFor={`p-${i}`} className="sr-only">{t('Nombre completo del participante {n}', { n: i + 1 })}</label>
+              <input id={`p-${i}`} className="input" placeholder={t('Nombre completo participante {n}', { n: i + 1 })} autoComplete={i === 0 ? 'name' : 'off'}
                 aria-invalid={!!form.formState.errors.participants?.[i]?.fullName} {...form.register(`participants.${i}.fullName`)} />
               {form.formState.errors.participants?.[i]?.fullName && <p className="field-error">{form.formState.errors.participants[i]?.fullName?.message}</p>}
             </div>
@@ -171,7 +174,7 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
       </fieldset>
 
       <div>
-        <label htmlFor="contactPhone" className="label">Celular de contacto</label>
+        <label htmlFor="contactPhone" className="label">{t('Celular de contacto')}</label>
         <input id="contactPhone" type="tel" inputMode="tel" autoComplete="tel" placeholder="300 123 4567" className="input" aria-invalid={!!form.formState.errors.contactPhone} {...form.register('contactPhone')} />
         {form.formState.errors.contactPhone && <p className="field-error">{form.formState.errors.contactPhone.message}</p>}
       </div>
@@ -179,18 +182,18 @@ export function BookingWidget({ serviceId, slug, priceCop, listPriceCop, discoun
       <dl className="space-y-1 rounded-xl bg-crema p-4 text-sm">
         <div className="flex justify-between"><dt>{formatCOP(priceCop)} × {count}</dt><dd>{formatCOP(estimated)}</dd></div>
         <div className="flex justify-between text-pizarra"><dt>Cargos adicionales</dt><dd>{formatCOP(0)}</dd></div>
-        <div className="flex justify-between border-t border-selva-900/10 pt-2 text-base font-bold text-selva-900"><dt>Total</dt><dd>{formatCOP(estimated)}</dd></div>
-        <p className="pt-1 text-xs text-pizarra">El total definitivo lo calcula nuestro sistema al crear la reserva.</p>
+        <div className="flex justify-between border-t border-selva-900/10 pt-2 text-base font-bold text-selva-900"><dt>{t('Total')}</dt><dd>{formatCOP(estimated)}</dd></div>
+        <p className="pt-1 text-xs text-pizarra">{t('El total definitivo lo calcula nuestro sistema al crear la reserva.')}</p>
       </dl>
 
-      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{describeCancellationPolicy(policy)}</p>
+      <p className="flex gap-2 text-xs text-pizarra"><ShieldCheck className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{t(describeCancellationPolicy(policy))}</p>
 
       {serverError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-coral-600">{serverError}</p>}
       <button type="submit" className="btn-primary w-full py-3 text-base" disabled={form.formState.isSubmitting || !slots?.length}>
         {form.formState.isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {loggedIn ? 'Reservar y continuar al pago' : 'Inicia sesión para reservar'}
+        {loggedIn ? t('Reservar y continuar al pago') : t('Inicia sesión para reservar')}
       </button>
-      <p className="text-center text-xs text-pizarra">Apartamos tus cupos durante unos minutos mientras pagas.</p>
+      <p className="text-center text-xs text-pizarra">{t('Apartamos tus cupos durante unos minutos mientras pagas.')}</p>
     </form>
   );
 }

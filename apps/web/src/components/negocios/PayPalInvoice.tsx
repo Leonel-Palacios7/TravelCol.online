@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,6 +8,7 @@ import { api } from '@/lib/api-client';
 
 /** Botón para pagar una cuota con PayPal: crea la orden en el servidor y lleva a PayPal a aprobarla. */
 export function PayPalInvoiceButton({ invoiceId }: { invoiceId: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -30,7 +32,7 @@ export function PayPalInvoiceButton({ invoiceId }: { invoiceId: string }) {
         }}
       >
         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-        Pagar con <span className="italic">PayPal</span>
+        {t('Pagar con')} <span className="italic">PayPal</span>
       </button>
       {error && <p role="alert" className="field-error max-w-56 text-right">{error}</p>}
     </div>
@@ -42,6 +44,7 @@ export function PayPalInvoiceButton({ invoiceId }: { invoiceId: string }) {
  * y muestra el resultado. El servidor verifica importe y moneda antes de dar la cuota por pagada.
  */
 export function PayPalRetorno() {
+  const t = useT();
   const sp = useSearchParams();
   const router = useRouter();
   const hecho = useRef(false);
@@ -61,7 +64,7 @@ export function PayPalRetorno() {
       })
       .catch((e: Error) => setEstado({ tipo: 'error', texto: e.message }));
   }, [token, router]);
-  if (cancelado && !estado) return <p className="mb-4 rounded-xl bg-miel-100 px-4 py-3 text-sm">Cancelaste el pago en PayPal. No se hizo ningún cobro.</p>;
+  if (cancelado && !estado) return <p className="mb-4 rounded-xl bg-miel-100 px-4 py-3 text-sm">{t('Cancelaste el pago en PayPal. No se hizo ningún cobro.')}</p>;
   if (!estado) return null;
   return (
     <p

@@ -365,6 +365,7 @@ model Destination {
   providers    ProviderProfile[]
   applications ProviderApplication[]
   businesses   Business[]
+  events       Event[]
 
   @@map("destinations")
 }
@@ -1434,4 +1435,60 @@ model BusinessReport {
   @@index([status, createdAt])
   @@index([businessId, reporterId])
   @@map("business_reports")
+}
+
+enum EventCategory {
+  FIESTA
+  CONCIERTO
+  FERIA
+  CULTURA
+  DEPORTE
+  GASTRONOMIA
+  RELIGIOSO
+  OTRO
+}
+
+enum EventStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  CANCELLED
+}
+
+/// Evento del calendario municipal (fiestas, conciertos, ferias, planes). Lo propone un
+/// organizador y solo se publica cuando la administración lo aprueba. `isFeatured` marca los
+/// eventos destacados (pauta pagada por el organizador).
+model Event {
+  id             String        @id @default(uuid()) @db.Uuid
+  slug           String        @unique @db.VarChar(160)
+  destinationId  String        @map("destination_id") @db.Uuid
+  title          String        @db.VarChar(140)
+  category       EventCategory
+  description    String
+  startsAt       DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime?     @map("ends_at") @db.Timestamptz(3)
+  venue          String        @db.VarChar(160)
+  address        String?       @db.VarChar(200)
+  latitude       Decimal?      @db.Decimal(9, 6)
+  longitude      Decimal?      @db.Decimal(9, 6)
+  priceInfo      String?       @map("price_info") @db.VarChar(80)
+  organizerName  String        @map("organizer_name") @db.VarChar(120)
+  organizerEmail String        @map("organizer_email") @db.VarChar(254)
+  organizerPhone String?       @map("organizer_phone") @db.VarChar(20)
+  website        String?       @db.VarChar(200)
+  isFeatured     Boolean       @default(false) @map("is_featured")
+  isDemo         Boolean       @default(false) @map("is_demo")
+  status         EventStatus   @default(PENDING)
+  moderationNote String?       @map("moderation_note") @db.VarChar(500)
+  submittedById  String?       @map("submitted_by_id") @db.Uuid
+  reviewedById   String?       @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  destination Destination @relation(fields: [destinationId], references: [id])
+
+  @@index([status, startsAt])
+  @@index([destinationId, status, startsAt])
+  @@map("events")
 }

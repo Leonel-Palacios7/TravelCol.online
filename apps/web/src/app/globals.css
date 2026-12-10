@@ -674,6 +674,21 @@ main *::-webkit-scrollbar-thumb:hover, aside *::-webkit-scrollbar-thumb:hover, d
 .pin-sitio:hover span,
 .pin-sitio:focus span { transform: rotate(-45deg) scale(1.18); }
 
+/* ---------- Modo fiesta: guirnalda y cielo que se toca ---------- */
+.guirnalda-banderin {
+  animation: guirnalda-vaiven 2.6s ease-in-out infinite alternate;
+}
+@keyframes guirnalda-vaiven {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+.cursor-fiesta {
+  cursor: crosshair;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guirnalda-banderin { animation: none; }
+}
+
 /* ───────────────────────── Modo oscuro ─────────────────────────
  * Se activa con la clase .oscuro en <html> (SelectorTema + script inicial del layout).
  * 1) Los colores que el sitio usa como FONDO (crema, arena y pasteles) se redefinen como tonos

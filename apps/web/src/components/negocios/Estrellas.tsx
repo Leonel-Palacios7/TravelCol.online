@@ -32,7 +32,7 @@ export function ResumenCalificacion({ rating, className }: { rating: { avg: numb
     <span className={cn('inline-flex items-center gap-1.5 text-xs text-pizarra', className)}>
       <Estrellas valor={rating.avg} tam="h-3.5 w-3.5" />
       <span className="font-semibold text-selva-900">{rating.avg.toFixed(1)}</span>
-      <span>({rating.count} {t(rating.count === 1 ? 'reseña' : 'reseñas')})</span>
+      <span>({rating.count} {t(rating.count === 1 ? t('reseña') : t('reseñas'))})</span>
     </span>
   );
 }

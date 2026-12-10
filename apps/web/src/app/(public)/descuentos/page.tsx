@@ -45,14 +45,14 @@ export default async function DescuentosPage() {
             : []),
         ]}
       />
-      <PageHeader eyebrow="Ofertas vigentes" title={t('Descuentos para vivir la región')}>
+      <PageHeader eyebrow={t('Ofertas vigentes')} title={t('Descuentos para vivir la región')}>
         {t('Experiencias con anfitriones locales a mejor precio. El descuento se aplica automáticamente al reservar y pagar con Wompi.')}
       </PageHeader>
 
       <section className="container-tc py-12" aria-labelledby="ofertas">
         <h2 id="ofertas" className="sr-only">{t('Experiencias con descuento')}</h2>
         {deals === null ? (
-          <EmptyState title={t('No pudimos cargar las ofertas')}>Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
+          <EmptyState title={t('No pudimos cargar las ofertas')}>{t('Revisa tu conexión o inténtalo de nuevo en unos minutos.')}</EmptyState>
         ) : deals.length === 0 ? (
           <EmptyState title={t('Hoy no hay ofertas activas')}>{t('Vuelve pronto: los anfitriones publican descuentos para temporadas y fines de semana.')}</EmptyState>
         ) : (

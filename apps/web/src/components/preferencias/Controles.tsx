@@ -28,7 +28,7 @@ export function SelectorIdioma({ light = false, compacto = false, className }: {
   };
   if (compacto) {
     const otro: Idioma = idioma === 'es' ? 'en' : 'es';
-    const etiqueta = otro === 'en' ? 'View in English' : 'Ver en español';
+    const etiqueta = otro === 'en' ? t('View in English') : t('Ver en español');
     return (
       <button
         type="button"
@@ -67,13 +67,13 @@ export function SelectorIdioma({ light = false, compacto = false, className }: {
           lang={i}
           onClick={() => elegir(i)}
           aria-pressed={idioma === i}
-          title={i === 'es' ? 'Español' : 'English'}
+          title={i === 'es' ? t('Español') : t('English')}
           className={cn(
             'rounded-full px-2.5 py-1 uppercase transition-colors',
             idioma === i ? 'bg-naranja-500 text-tinta' : light ? 'text-white/85 hover:text-white' : 'text-selva-900 hover:text-naranja-700',
           )}
         >
-          {i === 'es' ? 'Español' : 'English'}
+          {i === 'es' ? t('Español') : t('English')}
         </button>
       ))}
     </div>

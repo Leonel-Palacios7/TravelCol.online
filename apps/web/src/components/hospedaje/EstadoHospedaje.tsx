@@ -14,5 +14,5 @@ export function EstadoHospedaje({ status, className }: { status: string; classNa
 }
 
 /** "vie 12 dic" a partir de "AAAA-MM-DD" (día calendario, sin zona horaria). */
-export const fechaCorta = (d: string) =>
-  new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+export const fechaCorta = (d: string, idioma: 'es' | 'en' = 'es') =>
+  new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));

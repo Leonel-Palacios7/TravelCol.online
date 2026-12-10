@@ -20,6 +20,7 @@ const ALLOWED = ['q', 'destination', 'category', 'minPrice', 'maxPrice', 'date',
 const val = (sp: SP, k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
 
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getT();
   const tr = await getT();
   const sp = await searchParams;
   const params = new URLSearchParams();
@@ -93,7 +94,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
               <div>
                 <label htmlFor="f-destination" className="label">{tr('Municipio')}</label>
                 <select id="f-destination" name="destination" defaultValue={val(sp, 'destination')} className="input">
-                  <option value="">Todos</option>
+                  <option value="">{t('Todos')}</option>
                   {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
                 </select>
               </div>
@@ -148,11 +149,11 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
           </aside>
           <div className="flex-1">
             {failed ? (
-              <EmptyState title={tr('No pudimos cargar las experiencias')}>Revisa tu conexión o inténtalo de nuevo en unos minutos.</EmptyState>
+              <EmptyState title={tr('No pudimos cargar las experiencias')}>{t('Revisa tu conexión o inténtalo de nuevo en unos minutos.')}</EmptyState>
             ) : result && result.items.length > 0 ? (
               <>
                 <p className="mb-4 text-sm text-pizarra" aria-live="polite">
-                  {result.total} {tr(result.total === 1 ? 'experiencia encontrada' : 'experiencias encontradas')}
+                  {result.total} {tr(result.total === 1 ? t('experiencia encontrada') : t('experiencias encontradas'))}
                 </p>
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {result.items.map((s) => (
@@ -160,10 +161,10 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                   ))}
                 </div>
                 {pages > 1 && (
-                  <nav aria-label="Paginación" className="mt-8 flex items-center justify-center gap-2">
-                    {page > 1 && <Link className="btn-ghost" href={link({ page: String(page - 1) })}>Anterior</Link>}
+                  <nav aria-label={t('Paginación')} className="mt-8 flex items-center justify-center gap-2">
+                    {page > 1 && <Link className="btn-ghost" href={link({ page: String(page - 1) })}>{t('Anterior')}</Link>}
                     <span className="text-sm text-pizarra">{tr('Página {page} de {pages}', { page, pages })}</span>
-                    {page < pages && <Link className="btn-ghost" href={link({ page: String(page + 1) })}>Siguiente</Link>}
+                    {page < pages && <Link className="btn-ghost" href={link({ page: String(page + 1) })}>{t('Siguiente')}</Link>}
                   </nav>
                 )}
               </>

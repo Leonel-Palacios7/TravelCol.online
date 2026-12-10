@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { getT } from '@/lib/i18n/server';
 import { NavLink, type IconName } from './NavLink';
 
 export interface PanelNavItem {
@@ -10,12 +11,13 @@ export interface PanelNavItem {
 }
 
 /** Estructura común de los paneles: navegación lateral (horizontal en móvil) y contenido. */
-export function PanelShell({ title, subtitle, nav, children }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode }) {
+export async function PanelShell({ title, subtitle, nav, children }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode }) {
+  const t = await getT();
   return (
     <div className="container-tc grid gap-6 py-6 lg:grid-cols-[240px_1fr] lg:gap-10 lg:py-10">
       <aside className="min-w-0">
         <div className="mb-4 hidden lg:block">
-          <p className="script text-2xl text-tierra-500">{subtitle}</p>
+          <p className="script text-2xl text-tierra-500">{subtitle && t(subtitle)}</p>
           <p className="text-lg font-bold text-selva-900">{title}</p>
         </div>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">

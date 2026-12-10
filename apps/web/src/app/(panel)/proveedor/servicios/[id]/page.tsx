@@ -10,9 +10,11 @@ import { ServiceForm, type ServiceFormValues } from '@/components/provider/Servi
 import { MediaManager } from '@/components/provider/MediaManager';
 import { AvailabilityManager } from '@/components/provider/AvailabilityManager';
 
+import { getT } from '@/lib/i18n/server';
 type Detail = ServiceFormValues & { id: string; slug: string; status: string; rejectionReason: string | null; media: Array<{ id: string; url: string; alt: string }> };
 
 export default async function EditarServicio({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nuevo?: string }> }) {
+  const t = await getT();
   const { id } = await params;
   const sp = await searchParams;
   const s = await apiGetOrNull<Detail>(`/provider/services/${id}`);
@@ -31,24 +33,24 @@ export default async function EditarServicio({ params, searchParams }: { params:
         actions={
           <>
             <StatusBadge status={s.status} className="self-center text-sm" />
-            {s.status === 'PUBLISHED' && <Link href={`/experiencias/${s.slug}`} className="btn-ghost">Ver publicada</Link>}
+            {s.status === 'PUBLISHED' && <Link href={`/experiencias/${s.slug}`} className="btn-ghost">{t('Ver publicada')}</Link>}
             {(s.status === 'DRAFT' || s.status === 'REJECTED') && (
-              <ActionDialog label="Enviar a revisión" variant="sol" small={false} title="Enviar a revisión" description="El equipo de TravelCol revisará la información, las fotos y tu RNT antes de publicar." endpoint={`/provider/services/${id}/submit-for-review`} submitLabel="Enviar" />
+              <ActionDialog label={t('Enviar a revisión')} variant="sol" small={false} title={t('Enviar a revisión')} description={t('El equipo de TravelCol revisará la información, las fotos y tu RNT antes de publicar.')} endpoint={`/provider/services/${id}/submit-for-review`} submitLabel={t('Enviar')} />
             )}
             {editable && (
-              <ActionDialog label="Archivar" variant="danger" small={false} title="Archivar experiencia" description="Dejará de mostrarse y no admitirá nuevas reservas. Las reservas existentes se mantienen." endpoint={`/provider/services/${id}/archive`} submitLabel="Archivar" />
+              <ActionDialog label={t('Archivar')} variant="danger" small={false} title={t('Archivar experiencia')} description={t('Dejará de mostrarse y no admitirá nuevas reservas. Las reservas existentes se mantienen.')} endpoint={`/provider/services/${id}/archive`} submitLabel={t('Archivar')} />
             )}
           </>
         }
       >
-        {s.status === 'IN_REVIEW' ? 'En revisión: puedes seguir editando; los cambios se revisarán antes de publicarse.' : 'Edita la información, las fotos y las fechas disponibles.'}
+        {s.status === 'IN_REVIEW' ? t('En revisión: puedes seguir editando; los cambios se revisarán antes de publicarse.') : t('Edita la información, las fotos y las fechas disponibles.')}
       </PanelTitle>
       {sp.nuevo && <div className="mb-4"><FormAlert kind="success">Borrador creado. Ahora agrega fotos y fechas.</FormAlert></div>}
-      {s.rejectionReason && <div className="mb-4"><FormAlert>Motivo del último rechazo: {s.rejectionReason}</FormAlert></div>}
-      <Section title="Fotografías"><MediaManager serviceId={id} media={s.media} editable={editable} /></Section>
-      <Section title="Fechas y cupos"><AvailabilityManager serviceId={id} slots={slots} editable={editable} /></Section>
-      <Section title="Información">
-        {editable ? <ServiceForm serviceId={id} initial={s} categories={categories} destinations={destinations} /> : <p className="text-sm text-pizarra">La experiencia está archivada.</p>}
+      {s.rejectionReason && <div className="mb-4"><FormAlert>{t('Motivo del último rechazo:')} {s.rejectionReason}</FormAlert></div>}
+      <Section title={t('Fotografías')}><MediaManager serviceId={id} media={s.media} editable={editable} /></Section>
+      <Section title={t('Fechas y cupos')}><AvailabilityManager serviceId={id} slots={slots} editable={editable} /></Section>
+      <Section title={t('Información')}>
+        {editable ? <ServiceForm serviceId={id} initial={s} categories={categories} destinations={destinations} /> : <p className="text-sm text-pizarra">{t('La experiencia está archivada.')}</p>}
       </Section>
     </>
   );

@@ -41,7 +41,7 @@ export function BackToTop() {
       <button
         type="button"
         aria-label={t('Volver arriba')}
-        title={`Volver arriba · ${Math.round(progreso * 100)} % leído`}
+        title={t('Volver arriba · {p0} % leído', { p0: Math.round(progreso * 100) })}
         tabIndex={visible ? 0 : -1}
         onClick={() => {
           const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

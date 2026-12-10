@@ -7,7 +7,9 @@ import { PanelTitle } from '@/components/panel/PanelShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { BusinessForm } from '@/components/negocios/BusinessForm';
 
+import { getT } from '@/lib/i18n/server';
 export default async function EditarNegocioPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   await requireSession('/cuenta/negocios');
   const { id } = await params;
   const [mine, categories, destinations, plans] = await Promise.all([
@@ -20,8 +22,8 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
   if (!business) notFound();
   return (
     <>
-      <PanelTitle title={`Editar ${business.name}`} actions={<StatusBadge status={business.status} kind="business" />}>
-        Los cambios se reflejan en la ficha pública. <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">Volver a mis negocios</Link>
+      <PanelTitle title={t('Editar {p0}', { p0: business.name })} actions={<StatusBadge status={business.status} kind="business" />}>
+        {t('Los cambios se reflejan en la ficha pública.')} <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">{t('Volver a mis negocios')}</Link>
       </PanelTitle>
       <BusinessForm categories={categories} destinations={destinations} plans={plans} business={business} />
     </>

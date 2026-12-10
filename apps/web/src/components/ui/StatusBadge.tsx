@@ -1,4 +1,6 @@
+'use client';
 import { LABELS } from '@travelcol/contracts';
+import { useT } from '@/components/preferencias/Preferencias';
 import { cn } from '@/lib/cn';
 
 const TONES: Record<string, string> = {
@@ -66,9 +68,10 @@ export function statusLabel(status: string, kind?: StatusKind) {
 }
 
 export function StatusBadge({ status, kind, className }: { status: string; kind?: StatusKind; className?: string }) {
+  const t = useT();
   return (
     <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', TONES[status] ?? 'bg-arena text-pizarra', className)}>
-      {statusLabel(status, kind)}
+      {t(statusLabel(status, kind))}
     </span>
   );
 }

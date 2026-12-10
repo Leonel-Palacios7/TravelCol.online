@@ -7,9 +7,12 @@ import { Pager } from '@/components/panel/Pager';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 
+import { getT, getIdioma } from '@/lib/i18n/server';
 interface Row { id: string; email: string; fullName: string; role: string; status: string; emailVerifiedAt: string | null; lastLoginAt: string | null; createdAt: string }
 
 export default async function UsuariosPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  const idioma = await getIdioma();
+  const t = await getT();
   const me = await requireSession('/admin/usuarios', ['ADMIN']);
   const sp = await searchParams;
   const q = new URLSearchParams({ page: sp.page ?? '1', ...(sp.q ? { q: sp.q } : {}) });
@@ -18,30 +21,30 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
   const roleOptions = USER_ROLES.filter((r) => r !== 'PROVIDER').map((r) => ({ value: r, label: LABELS.role[r] }));
   return (
     <>
-      <PanelTitle title="Usuarios">Suspender revoca las sesiones activas de inmediato. Todos los cambios quedan en auditoría con su motivo.</PanelTitle>
+      <PanelTitle title={t('Usuarios')}>{t('Suspender revoca las sesiones activas de inmediato. Todos los cambios quedan en auditoría con su motivo.')}</PanelTitle>
       <form className="mb-4 flex gap-2" action="/admin/usuarios">
-        <input name="q" defaultValue={sp.q} placeholder="Buscar por nombre o correo" className="input max-w-xs" aria-label="Buscar usuario" />
-        <button className="btn-ghost">Buscar</button>
+        <input name="q" defaultValue={sp.q} placeholder={t('Buscar por nombre o correo')} className="input max-w-xs" aria-label={t('Buscar usuario')} />
+        <button className="btn-ghost">{t('Buscar')}</button>
       </form>
       <TableCard>
-        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th className="text-right">Acciones</th></tr></thead>
+        <thead><tr><th>{t('Usuario')}</th><th>{t('Rol')}</th><th>{t('Estado')}</th><th>{t('Último ingreso')}</th><th className="text-right">{t('Acciones')}</th></tr></thead>
         <tbody>
           {data.items.map((u) => (
             <tr key={u.id}>
-              <td><span className="font-medium">{u.fullName}</span><span className="block text-xs text-pizarra">{u.email} · desde {formatDate(u.createdAt)}{!u.emailVerifiedAt && ' · sin verificar'}</span></td>
+              <td><span className="font-medium">{u.fullName}</span><span className="block text-xs text-pizarra">{u.email} · desde {formatDate(u.createdAt, idioma)}{!u.emailVerifiedAt && ' · sin verificar'}</span></td>
               <td>{LABELS.role[u.role as keyof typeof LABELS.role] ?? u.role}</td>
               <td><StatusBadge status={u.status} /></td>
-              <td className="whitespace-nowrap">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '—'}</td>
+              <td className="whitespace-nowrap">{u.lastLoginAt ? formatDateTime(u.lastLoginAt, idioma) : '—'}</td>
               <td className="text-right">
                 {u.id !== me.id && (
                   <div className="flex justify-end gap-2">
                     {u.status === 'ACTIVE' ? (
-                      <ActionDialog label="Suspender" variant="danger" title={`Suspender a ${u.fullName}`} endpoint={`/admin/users/${u.id}/status`} method="PATCH" fixed={{ status: 'SUSPENDED' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Suspender" />
+                      <ActionDialog label={t('Suspender')} variant="danger" title={t('Suspender a {p0}', { p0: u.fullName })} endpoint={`/admin/users/${u.id}/status`} method="PATCH" fixed={{ status: 'SUSPENDED' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel={t('Suspender')} />
                     ) : (
-                      <ActionDialog label="Reactivar" variant="primary" title={`Reactivar a ${u.fullName}`} endpoint={`/admin/users/${u.id}/status`} method="PATCH" fixed={{ status: 'ACTIVE' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Reactivar" />
+                      <ActionDialog label={t('Reactivar')} variant="primary" title={t('Reactivar a {p0}', { p0: u.fullName })} endpoint={`/admin/users/${u.id}/status`} method="PATCH" fixed={{ status: 'ACTIVE' }} fields={[{ name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel={t('Reactivar')} />
                     )}
                     {u.role !== 'PROVIDER' && (
-                      <ActionDialog label="Cambiar rol" title={`Rol de ${u.fullName}`} endpoint={`/admin/users/${u.id}/role`} method="PATCH" fields={[{ name: 'role', label: 'Nuevo rol', type: 'select', options: roleOptions, defaultValue: u.role, required: true }, { name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel="Guardar" />
+                      <ActionDialog label={t('Cambiar rol')} title={`Rol de ${u.fullName}`} endpoint={`/admin/users/${u.id}/role`} method="PATCH" fields={[{ name: 'role', label: 'Nuevo rol', type: 'select', options: roleOptions, defaultValue: u.role, required: true }, { name: 'reason', label: 'Motivo', type: 'textarea', required: true }]} submitLabel={t('Guardar')} />
                     )}
                   </div>
                 )}

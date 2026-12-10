@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -13,6 +14,7 @@ import { Field, FormAlert } from '@/components/forms/Field';
 type Values = z.input<typeof updateProfileSchema>;
 
 export function ProfileForm({ user }: { user: SessionUserDto }) {
+  const t = useT();
   const router = useRouter();
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const { register, handleSubmit, formState } = useForm<Values>({
@@ -27,25 +29,25 @@ export function ProfileForm({ user }: { user: SessionUserDto }) {
         setMsg(null);
         try {
           await api('/users/me', { method: 'PATCH', body: { ...v, phone: v.phone ? v.phone : null } });
-          setMsg({ kind: 'success', text: 'Datos actualizados.' });
+          setMsg({ kind: 'success', text: t('Datos actualizados.') });
           router.refresh();
         } catch (e) {
           setMsg({ kind: 'error', text: (e as Error).message });
         }
       })}
     >
-      <Field id="fullName" label="Nombre completo" error={formState.errors.fullName?.message}>
+      <Field id="fullName" label={t('Nombre completo')} error={formState.errors.fullName?.message}>
         <input id="fullName" className="input" autoComplete="name" {...register('fullName')} />
       </Field>
-      <Field id="email" label="Correo electrónico" hint="Para cambiar tu correo escríbenos desde Contacto.">
+      <Field id="email" label={t('Correo electrónico')} hint={t('Para cambiar tu correo escríbenos desde Contacto.')}>
         <input id="email" className="input bg-arena/50" value={user.email} readOnly />
       </Field>
-      <Field id="phone" label="Celular" error={formState.errors.phone?.message} hint="Ejemplo: 300 123 4567">
+      <Field id="phone" label={t('Celular')} error={formState.errors.phone?.message} hint={t('Ejemplo: 300 123 4567')}>
         <input id="phone" className="input" autoComplete="tel" inputMode="tel" {...register('phone')} />
       </Field>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-selva-700" {...register('marketingOptIn')} />
-        <span>Acepto recibir novedades y promociones de TravelCol por correo (opcional, puedes retirarlo cuando quieras).</span>
+        <span>{t('Acepto recibir novedades y promociones de TravelCol por correo (opcional, puedes retirarlo cuando quieras).')}</span>
       </label>
       {msg && <FormAlert kind={msg.kind}>{msg.text}</FormAlert>}
       <button type="submit" className="btn-primary" disabled={formState.isSubmitting}>

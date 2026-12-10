@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,6 +32,7 @@ const fecha = (d: string) => new Intl.DateTimeFormat('es-CO', { weekday: 'short'
  * Wompi (PSE, Nequi, Daviplata o tarjeta) y la reserva se confirma cuando Wompi avisa.
  */
 export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, cancelacion }: Props) {
+  const t = useT();
   const router = useRouter();
   const hoy = todayInBogota();
   const [checkIn, setCheckIn] = useState(addDays(hoy, 1));
@@ -83,14 +85,14 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
     <section id="hospedaje" className="mt-10 scroll-mt-28" aria-labelledby="hospedaje-titulo">
       <h2 id="hospedaje-titulo" className="text-xl font-semibold text-selva-900">Habitaciones y disponibilidad</h2>
       <p className="mt-1 text-sm text-pizarra">
-        Elige tus fechas, compara habitaciones y reserva con pago seguro por Wompi.
+        {t('Elige tus fechas, compara habitaciones y reserva con pago seguro por Wompi.')}
         {cancelacion ? ` Cancelación ${NOMBRE_POLITICA[cancelacion.policy].toLowerCase()}.` : ''}
       </p>
 
       <form
         className="mt-4 grid gap-3 rounded-xl2 bg-white p-4 shadow-tarjeta ring-1 ring-selva-900/5 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end"
         onSubmit={(e) => { e.preventDefault(); void buscar(); }}
-        aria-label="Buscar disponibilidad"
+        aria-label={t('Buscar disponibilidad')}
       >
         <div>
           <label htmlFor="checkIn" className="label"><CalendarDays className="mr-1 inline h-4 w-4" aria-hidden />Llegada</label>
@@ -102,7 +104,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
           <input id="checkOut" type="date" className="input" min={addDays(checkIn, 1)} max={addDays(checkIn, MAX_NIGHTS)} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} required />
         </div>
         <div>
-          <label htmlFor="guests" className="label"><Users className="mr-1 inline h-4 w-4" aria-hidden />Huéspedes</label>
+          <label htmlFor="guests" className="label"><Users className="mr-1 inline h-4 w-4" aria-hidden />{t('Huéspedes')}</label>
           <input id="guests" type="number" className="input" min={1} max={30} value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} />
         </div>
         <button type="submit" className="btn-primary" disabled={cargando}>
@@ -119,14 +121,14 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
             <li key={r.id} className={cn('rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 transition', elegida?.id === r.id ? 'ring-2 ring-naranja-500' : 'ring-selva-900/5')} data-testid="habitacion">
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-selva-50 md:aspect-[4/3] md:w-40">
-                  <Foto foto={fotoHabitacion(r.id)} alt={`Foto de referencia: ${r.name}`} sizes="(min-width: 768px) 160px, 100vw" />
+                  <Foto foto={fotoHabitacion(r.id)} alt={t('Foto de referencia: {nombre}', { nombre: r.name })} sizes="(min-width: 768px) 160px, 100vw" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="flex items-center gap-2 text-lg font-semibold text-selva-900"><BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}</h3>
-                  <p className="mt-1 text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} {r.maxGuests === 1 ? 'huésped' : 'huéspedes'}</p>
+                  <p className="mt-1 text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} {r.maxGuests === 1 ? t('huésped') : t('huéspedes')}</p>
                   <p className="mt-2 text-sm text-tinta/90">{r.description}</p>
                   {r.amenities.length > 0 && (
-                    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Servicios">
+                    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t('Servicios')}>
                       {r.amenities.map((a) => (
                         <li key={a} className="inline-flex items-center gap-1 rounded-full bg-selva-50 px-2.5 py-0.5 text-xs text-selva-900">
                           <Check className="h-3 w-3" aria-hidden />{AMENITY_LABELS[a as keyof typeof AMENITY_LABELS] ?? a}
@@ -139,14 +141,14 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                   {q ? (
                     <>
                       <p className="text-2xl font-bold text-selva-900">{formatCOP(q.totalCop)}</p>
-                      <p className="text-xs text-pizarra">{q.nights.length} {q.nights.length === 1 ? 'noche' : 'noches'} · impuestos según el hotel</p>
+                      <p className="text-xs text-pizarra">{q.nights.length} {q.nights.length === 1 ? 'noche' : 'noches'} {t('· impuestos según el hotel')}</p>
                       {!q.fitsGuests ? (
-                        <p className="mt-2 text-sm font-medium text-coral-600">Máximo {r.maxGuests} huéspedes</p>
+                        <p className="mt-2 text-sm font-medium text-coral-600">{t('Máximo')} {r.maxGuests} {t('huéspedes')}</p>
                       ) : !disponible ? (
-                        <p className="mt-2 text-sm font-medium text-coral-600">Sin disponibilidad en esas fechas</p>
+                        <p className="mt-2 text-sm font-medium text-coral-600">{t('Sin disponibilidad en esas fechas')}</p>
                       ) : (
                         <>
-                          {q.available <= 2 && <p className="mt-1 text-xs font-semibold text-naranja-700">¡Quedan {q.available}!</p>}
+                          {q.available <= 2 && <p className="mt-1 text-xs font-semibold text-naranja-700">{t('¡Quedan')} {q.available}!</p>}
                           <button type="button" className="btn-primary mt-2 w-full" onClick={() => setElegida(r)}>Reservar</button>
                         </>
                       )}
@@ -155,7 +157,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                     <>
                       <p className="text-xs text-pizarra">Desde</p>
                       <p className="text-2xl font-bold text-selva-900">{formatCOP(r.basePriceCop)}</p>
-                      <p className="text-xs text-pizarra">por noche</p>
+                      <p className="text-xs text-pizarra">{t('por noche')}</p>
                     </>
                   )}
                 </div>
@@ -163,30 +165,30 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
 
               {elegida?.id === r.id && q && (
                 <div className="mt-5 border-t border-selva-900/10 pt-5">
-                  <h4 className="font-semibold text-selva-900">Confirma tu reserva</h4>
-                  <ul className="mt-2 space-y-1 text-sm" aria-label="Detalle por noche">
+                  <h4 className="font-semibold text-selva-900">{t('Confirma tu reserva')}</h4>
+                  <ul className="mt-2 space-y-1 text-sm" aria-label={t('Detalle por noche')}>
                     {q.nights.map((n) => (
-                      <li key={n.date} className="flex justify-between"><span className="text-pizarra">Noche del {fecha(n.date)}</span><span>{formatCOP(n.priceCop)}</span></li>
+                      <li key={n.date} className="flex justify-between"><span className="text-pizarra">{t('Noche del')} {fecha(n.date)}</span><span>{formatCOP(n.priceCop)}</span></li>
                     ))}
-                    <li className="flex justify-between border-t border-selva-900/10 pt-1 font-semibold"><span>Total</span><span>{formatCOP(q.totalCop)}</span></li>
+                    <li className="flex justify-between border-t border-selva-900/10 pt-1 font-semibold"><span>{t('Total')}</span><span>{formatCOP(q.totalCop)}</span></li>
                   </ul>
                   {loggedIn ? (
-                    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void reservar(); }} aria-label={`Reservar ${r.name}`}>
+                    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void reservar(); }} aria-label={t('Reservar {p0}', { p0: r.name })}>
                       <div>
-                        <label htmlFor="tel-hospedaje" className="label">Celular de contacto</label>
+                        <label htmlFor="tel-hospedaje" className="label">{t('Celular de contacto')}</label>
                         <input id="tel-hospedaje" className="input" inputMode="tel" autoComplete="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="310 555 1234" required />
                       </div>
                       <div>
-                        <label htmlFor="notas-hospedaje" className="label">Notas para el hotel (opcional)</label>
-                        <input id="notas-hospedaje" className="input" maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Hora de llegada, cama extra…" />
+                        <label htmlFor="notas-hospedaje" className="label">{t('Notas para el hotel (opcional)')}</label>
+                        <input id="notas-hospedaje" className="input" maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder={t('Hora de llegada, cama extra…')} />
                       </div>
                       {cancelacion && (
                         <p className="rounded-xl bg-arena p-3 text-xs text-tinta/90 sm:col-span-2" data-testid="politica-cancelacion">
-                          <strong className="text-selva-900">Cancelación {NOMBRE_POLITICA[cancelacion.policy]}:</strong> {cancelacion.description} Se cuenta hasta las 3:00 p. m. del día de llegada.
+                          <strong className="text-selva-900">{t('Cancelación')} {NOMBRE_POLITICA[cancelacion.policy]}:</strong> {cancelacion.description} Se cuenta hasta las 3:00 p. m. del día de llegada.
                         </p>
                       )}
                       <p className="text-xs text-pizarra sm:col-span-2">
-                        Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando Wompi apruebe el pago (PSE, Nequi, Daviplata o tarjeta).
+                        {t('Apartamos la habitación unos minutos mientras pagas. La reserva queda confirmada cuando Wompi apruebe el pago (PSE, Nequi, Daviplata o tarjeta).')}
                       </p>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
                         <button type="submit" className="btn-primary" disabled={reservando}>
@@ -196,7 +198,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
                       </div>
                     </form>
                   ) : (
-                    <a href={`/ingresar?next=${encodeURIComponent(`/negocios/${slug}#hospedaje`)}`} className="btn-primary mt-4">Inicia sesión para reservar</a>
+                    <a href={`/ingresar?next=${encodeURIComponent(`/negocios/${slug}#hospedaje`)}`} className="btn-primary mt-4">{t('Inicia sesión para reservar')}</a>
                   )}
                 </div>
               )}
@@ -204,7 +206,7 @@ export function ReservaHospedaje({ slug, nombre, loggedIn, rooms: iniciales, can
           );
         })}
       </ul>
-      {!buscado && <p className="mt-3 text-xs text-pizarra">Elige fechas para ver precios exactos y disponibilidad en {nombre}. {noches > 0 && `(${noches} ${noches === 1 ? 'noche' : 'noches'})`}</p>}
+      {!buscado && <p className="mt-3 text-xs text-pizarra">{t('Elige fechas para ver precios exactos y disponibilidad en')} {nombre}. {noches > 0 && `(${noches} ${noches === 1 ? 'noche' : 'noches'})`}</p>}
     </section>
   );
 }

@@ -44,7 +44,7 @@ export async function apiGetOrNull<T>(path: string, opts: { auth?: boolean; reva
   try {
     return await apiGet<T>(path, opts);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) return null;
+    if (e instanceof ApiError && (e.status === 400 || e.status === 404 || e.status === 401 || e.status === 403)) return null;
     throw e;
   }
 }

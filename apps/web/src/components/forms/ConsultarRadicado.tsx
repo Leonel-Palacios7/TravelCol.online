@@ -56,9 +56,9 @@ export function ConsultarRadicado() {
         })}
       >
         <Field id="lookup-radicado" label={t('Radicado')} error={e.radicado?.message}>
-          <input id="lookup-radicado" placeholder="PQR-XXXXXXXX" autoCapitalize="characters" className="input font-mono uppercase" aria-invalid={!!e.radicado} {...register('radicado')} />
+          <input id="lookup-radicado" placeholder={t('PQR-XXXXXXXX')} autoCapitalize="characters" className="input font-mono uppercase" aria-invalid={!!e.radicado} {...register('radicado')} />
         </Field>
-        <Field id="lookup-email" label="Correo electrónico" error={e.email?.message}>
+        <Field id="lookup-email" label={t('Correo electrónico')} error={e.email?.message}>
           <input id="lookup-email" type="email" autoComplete="email" className="input" aria-invalid={!!e.email} {...register('email')} />
         </Field>
         <button type="submit" className="btn-primary sm:mt-[1.85rem]" disabled={formState.isSubmitting}>

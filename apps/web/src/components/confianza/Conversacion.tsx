@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ const POLL_MS = 10_000;
 
 /** Hilo de mensajes con respuesta, actualización periódica y bloqueo (dueño). El texto nunca se interpreta como HTML. */
 export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
+  const t = useT();
   const [data, setData] = useState(inicial);
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
   };
 
   return (
-    <section className="flex h-[calc(100dvh-12rem)] min-h-[28rem] flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta" aria-label={`Conversación con ${data.counterpart}`}>
+    <section className="flex h-[calc(100dvh-12rem)] min-h-[28rem] flex-col overflow-hidden rounded-xl2 bg-white shadow-tarjeta" aria-label={t('Conversación con {p0}', { p0: data.counterpart })}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-selva-900/10 px-4 py-3">
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-lg font-bold text-selva-900">
@@ -75,12 +77,12 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
             {!esNegocio && data.business.verified && <SelloVerificado />}
           </h1>
           <p className="text-xs text-pizarra">
-            {esNegocio ? <>Viajero que escribió a <Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.name}</Link></> : <><Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.categoryName}</Link>{tiempo ? ` · ${tiempo}` : ''}</>}
+            {esNegocio ? <>{t('Viajero que escribió a')} <Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.name}</Link></> : <><Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.categoryName}</Link>{tiempo ? ` · ${tiempo}` : ''}</>}
           </p>
         </div>
         {esNegocio && (
           <button type="button" onClick={() => void bloquear(!data.blocked)} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', data.blocked ? 'bg-selva-50 text-selva-900' : 'text-coral-600 hover:bg-coral-100')}>
-            <Ban className="h-3.5 w-3.5" aria-hidden />{data.blocked ? 'Desbloquear' : 'Bloquear'}
+            <Ban className="h-3.5 w-3.5" aria-hidden />{data.blocked ? t('Desbloquear') : t('Bloquear')}
           </button>
         )}
       </header>
@@ -88,7 +90,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       {esNegocio && data.stays.length > 0 && (
         <p className="flex items-center gap-2 border-b border-selva-900/5 bg-selva-50 px-4 py-2 text-xs text-selva-900">
           <BedDouble className="h-4 w-4" aria-hidden />
-          Reservas con tu hospedaje: {data.stays.map((s) => `${s.code} (${s.checkIn} a ${s.checkOut})`).join(', ')}
+          {t('Reservas con tu hospedaje:')} {data.stays.map((s) => `${s.code} (${s.checkIn} a ${s.checkOut})`).join(', ')}
         </p>
       )}
 
@@ -116,13 +118,13 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       </ol>
 
       {data.blocked && !esNegocio ? (
-        <p className="border-t border-selva-900/10 px-4 py-3 text-sm text-pizarra">Este negocio no recibe más mensajes en esta conversación. Puedes llamarlo o escribirle por WhatsApp desde su ficha.</p>
+        <p className="border-t border-selva-900/10 px-4 py-3 text-sm text-pizarra">{t('Este negocio no recibe más mensajes en esta conversación. Puedes llamarlo o escribirle por WhatsApp desde su ficha.')}</p>
       ) : (
         <form
           className="border-t border-selva-900/10 p-3"
           onSubmit={(e) => { e.preventDefault(); void enviar(); }}
         >
-          <label htmlFor="respuesta" className="sr-only">Escribe un mensaje</label>
+          <label htmlFor="respuesta" className="sr-only">{t('Escribe un mensaje')}</label>
           <div className="flex items-end gap-2">
             <textarea
               id="respuesta"
@@ -132,14 +134,14 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar(); } }}
-              placeholder={esNegocio && data.blocked ? 'Bloqueaste a este viajero; aún puedes escribirle.' : 'Escribe un mensaje…'}
+              placeholder={esNegocio && data.blocked ? t('Bloqueaste a este viajero; aún puedes escribirle.') : t('Escribe un mensaje…')}
             />
-            <button type="submit" className="btn-primary h-11 px-4" disabled={enviando || !texto.trim()} aria-label="Enviar">
+            <button type="submit" className="btn-primary h-11 px-4" disabled={enviando || !texto.trim()} aria-label={t('Enviar')}>
               {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
             </button>
           </div>
           {error && <p role="alert" className="mt-1 text-sm text-coral-600">{error}</p>}
-          <p className="mt-1 text-[11px] text-pizarra">Enter envía · Mayús + Enter salta de línea. Por seguridad, nunca compartas claves ni datos de tarjetas.</p>
+          <p className="mt-1 text-[11px] text-pizarra">{t('Enter envía · Mayús + Enter salta de línea. Por seguridad, nunca compartas claves ni datos de tarjetas.')}</p>
         </form>
       )}
     </section>

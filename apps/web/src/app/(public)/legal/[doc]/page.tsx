@@ -8,6 +8,8 @@ import { anclaLegal, SimpleMarkdown, titulosLegales } from '@/components/ui/Simp
 import { LegalLayout } from '@/components/legal/LegalNav';
 import { JsonLd } from '@/components/seo/JsonLd';
 
+import { getIdioma } from '@/lib/i18n/server';
+import { getT } from '@/lib/i18n/server';
 const DOCS = { terminos: 'TERMS', privacidad: 'PRIVACY', cancelaciones: 'CANCELLATION', proveedores: 'PROVIDER_TERMS' } as const;
 const DESCRIPCIONES: Record<keyof typeof DOCS, string> = {
   terminos: 'Términos y condiciones de TravelCol.online: reservas, pagos con Wompi, anfitriones con RNT, derechos del consumidor (Ley 1480 de 2011) y PQR.',
@@ -38,6 +40,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function LegalPage({ params }: Params) {
+  const t = await getT();
+  const idioma = await getIdioma();
   const doc = (await params).doc;
   const d = await load(doc);
   if (!d) notFound();
@@ -45,9 +49,14 @@ export default async function LegalPage({ params }: Params) {
   return (
     <>
       <JsonLd data={migasJsonLd([{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Legal', ruta: '/legal' }, { nombre: d.title, ruta: `/legal/${doc}` }])} />
-      <PageHeader eyebrow="Legal" title={d.title}>Versión {d.version} · vigente desde {formatDate(d.publishedAt)}</PageHeader>
+      <PageHeader eyebrow={t('Legal')} title={t(d.title)}>{t('Versión {v} · vigente desde {fecha}', { v: d.version, fecha: formatDate(d.publishedAt, idioma) })}</PageHeader>
       <LegalLayout actual={`/legal/${doc}`} indice={indice}>
-        <article><SimpleMarkdown source={d.content} /></article>
+        {idioma === 'en' && (
+          <p role="note" className="mb-6 rounded-2xl bg-anil-100 p-4 text-sm text-anil-700">
+            This legal document is published in Spanish, the language of the Colombian law that governs it. The Spanish text is the binding version; use your browser’s translator for a reference reading.
+          </p>
+        )}
+        <article lang="es"><SimpleMarkdown source={d.content} /></article>
       </LegalLayout>
     </>
   );

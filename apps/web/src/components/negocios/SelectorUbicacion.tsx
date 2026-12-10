@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
@@ -16,6 +17,7 @@ const CENTROS: Record<string, GeoPoint> = {
  * navegador: la política de permisos del sitio la bloquea a propósito.
  */
 export function SelectorUbicacion({ value, onChange, municipio }: { value: GeoPoint | null | undefined; onChange: (v: GeoPoint | null) => void; municipio?: string }) {
+  const t = useT();
   const caja = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<import('leaflet').Map | null>(null);
   const marcadorRef = useRef<import('leaflet').Marker | null>(null);
@@ -84,16 +86,16 @@ export function SelectorUbicacion({ value, onChange, municipio }: { value: GeoPo
   return (
     <div>
       <div className="relative isolate overflow-hidden rounded-xl ring-1 ring-selva-900/10">
-        <div ref={caja} className="h-64 w-full bg-selva-50 sm:h-80" role="application" aria-label="Mapa para marcar la ubicación del negocio" data-testid="selector-ubicacion" />
+        <div ref={caja} className="h-64 w-full bg-selva-50 sm:h-80" role="application" aria-label={t('Mapa para marcar la ubicación del negocio')} data-testid="selector-ubicacion" />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-pizarra">
         {value ? (
           <>
-            <span>Marcado en {value.lat.toFixed(5)}, {value.lng.toFixed(5)}. Puedes arrastrar el pin para ajustarlo.</span>
-            <button type="button" className="font-semibold text-coral-600 hover:underline" onClick={() => onChange(null)}>Quitar ubicación</button>
+            <span>{t('Marcado en')} {value.lat.toFixed(5)}, {value.lng.toFixed(5)}{t('. Puedes arrastrar el pin para ajustarlo.')}</span>
+            <button type="button" className="font-semibold text-coral-600 hover:underline" onClick={() => onChange(null)}>{t('Quitar ubicación')}</button>
           </>
         ) : (
-          <span>Toca el mapa en el punto donde queda tu negocio. Así aparecerá en el mapa del municipio.</span>
+          <span>{t('Toca el mapa en el punto donde queda tu negocio. Así aparecerá en el mapa del municipio.')}</span>
         )}
       </div>
     </div>

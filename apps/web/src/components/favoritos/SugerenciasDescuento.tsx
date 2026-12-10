@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,6 +18,7 @@ const MAX = 3;
  * hay, los de la región. Se cierra con Esc, con la X o tocando fuera.
  */
 export function SugerenciasDescuento({ municipio, excluirId, onClose }: { municipio: { slug: string; name: string }; excluirId?: string; onClose: () => void }) {
+  const t = useT();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<ServiceCardDto[] | null>(null);
   const [cercanos, setCercanos] = useState(false);
@@ -49,13 +51,13 @@ export function SugerenciasDescuento({ municipio, excluirId, onClose }: { munici
       <div className="p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-coral-600"><Heart className="h-4 w-4 fill-coral-600" aria-hidden />Guardado en favoritos</p>
+            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-coral-600"><Heart className="h-4 w-4 fill-coral-600" aria-hidden />{t('Guardado en favoritos')}</p>
             <h2 id="sugerencias-titulo" className="mt-1 text-xl font-bold">
               {cercanos ? 'Descuentos en la región' : `Descuentos en ${municipio.name}`}
             </h2>
-            {cercanos && <p className="mt-1 text-sm text-pizarra">Por ahora no hay descuentos en {municipio.name}; estos están cerca.</p>}
+            {cercanos && <p className="mt-1 text-sm text-pizarra">{t('Por ahora no hay descuentos en')} {municipio.name}; estos están cerca.</p>}
           </div>
-          <button type="button" onClick={() => dialogo.current?.close()} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-crema" aria-label="Cerrar">
+          <button type="button" onClick={() => dialogo.current?.close()} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-crema" aria-label={t('Cerrar')}>
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -63,7 +65,7 @@ export function SugerenciasDescuento({ municipio, excluirId, onClose }: { munici
         {items === null ? (
           <p className="flex items-center gap-2 py-8 text-sm text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Buscando descuentos…</p>
         ) : items.length === 0 ? (
-          <p className="py-6 text-sm text-pizarra">No hay descuentos vigentes en este momento. Te avisaremos cuando aparezcan.</p>
+          <p className="py-6 text-sm text-pizarra">{t('No hay descuentos vigentes en este momento. Te avisaremos cuando aparezcan.')}</p>
         ) : (
           <ul className="mt-4 grid gap-3">
             {items.map((s) => {
@@ -95,7 +97,7 @@ export function SugerenciasDescuento({ municipio, excluirId, onClose }: { munici
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={() => dialogo.current?.close()}>Seguir explorando</button>
-          <Link href="/descuentos" className="btn-primary" onClick={() => dialogo.current?.close()}>Ver todos los descuentos</Link>
+          <Link href="/descuentos" className="btn-primary" onClick={() => dialogo.current?.close()}>{t('Ver todos los descuentos')}</Link>
         </div>
       </div>
     </dialog>,

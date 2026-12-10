@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -14,6 +15,7 @@ import { api, ClientApiError } from '@/lib/api-client';
 export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMinutes, responseRate }: {
   businessId: string; nombre: string; loggedIn: boolean; next: string; responseMinutes: number | null; responseRate: number | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
@@ -38,7 +40,7 @@ export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMi
   if (!loggedIn) {
     return (
       <div className="space-y-1.5">
-        <Link href={`/ingresar?next=${encodeURIComponent(next)}`} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />Enviar mensaje</Link>
+        <Link href={`/ingresar?next=${encodeURIComponent(next)}`} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />{t('Enviar mensaje')}</Link>
         {pie}
       </div>
     );
@@ -46,7 +48,7 @@ export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMi
   if (existente && !abierto) {
     return (
       <div className="space-y-1.5">
-        <Link href={`/cuenta/mensajes/${existente}`} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />Ver tu conversación</Link>
+        <Link href={`/cuenta/mensajes/${existente}`} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />{t('Ver tu conversación')}</Link>
         {pie}
       </div>
     );
@@ -54,7 +56,7 @@ export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMi
   if (!abierto) {
     return (
       <div className="space-y-1.5">
-        <button type="button" onClick={() => setAbierto(true)} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />Enviar mensaje</button>
+        <button type="button" onClick={() => setAbierto(true)} className="btn-ghost w-full"><MessageSquareText className="h-4 w-4" aria-hidden />{t('Enviar mensaje')}</button>
         {pie}
       </div>
     );
@@ -65,18 +67,18 @@ export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMi
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
-        if (!texto.trim()) return setError('Escribe tu mensaje');
+        if (!texto.trim()) return setError(t('Escribe tu mensaje'));
         setEnviando(true);
         try {
           const r = await api<{ conversationId: string }>(`/businesses/${businessId}/messages`, { body: { body: texto } });
           router.push(`/cuenta/mensajes/${r.conversationId}`);
         } catch (err) {
-          setError(err instanceof ClientApiError ? err.message : 'No pudimos enviar tu mensaje');
+          setError(err instanceof ClientApiError ? err.message : t('No pudimos enviar tu mensaje'));
           setEnviando(false);
         }
       }}
     >
-      <label htmlFor="msg-negocio" className="label">Mensaje para {nombre}</label>
+      <label htmlFor="msg-negocio" className="label">{t('Mensaje para')} {nombre}</label>
       <textarea
         id="msg-negocio"
         autoFocus
@@ -84,15 +86,15 @@ export function EscribirNegocio({ businessId, nombre, loggedIn, next, responseMi
         maxLength={MESSAGE_MAX}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        placeholder="Hola, ¿tienen disponibilidad para el sábado? ¿Hacen domicilios?"
+        placeholder={t('Hola, ¿tienen disponibilidad para el sábado? ¿Hacen domicilios?')}
       />
-      <p className="text-xs text-pizarra">No compartas contraseñas ni datos de tarjetas. Los pagos seguros se hacen dentro de TravelCol.</p>
+      <p className="text-xs text-pizarra">{t('No compartas contraseñas ni datos de tarjetas. Los pagos seguros se hacen dentro de TravelCol.')}</p>
       {error && <p role="alert" className="text-sm text-coral-600">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className="btn-primary flex-1" disabled={enviando}>
           {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}Enviar
         </button>
-        <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>{t('Cancelar')}</button>
       </div>
     </form>
   );

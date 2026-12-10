@@ -97,7 +97,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
             : []),
         ]}
       />
-      <PageHeader eyebrow="Comercio local" title={t('Todo lo que necesitas, cerca de tu viaje')}>
+      <PageHeader eyebrow={t('Comercio local')} title={t('Todo lo que necesitas, cerca de tu viaje')}>
         {t('Tiendas de barrio, droguerías, panaderías, hospedajes y supermercados de Villeta, Sasaima y La Vega. Negocios reales de la región, con su horario y teléfono a la mano.')}
       </PageHeader>
 
@@ -115,7 +115,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
               {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
             </select>
           </div>
-          <button type="submit" className="btn-primary">Buscar</button>
+          <button type="submit" className="btn-primary">{t('Buscar')}</button>
           {vista && <input type="hidden" name="vista" value={vista} />}
           <details className="w-full sm:order-last" open={filtrosActivos > 0}>
             <summary className="cursor-pointer text-sm font-semibold text-naranja-700 select-none">
@@ -198,7 +198,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
             <>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-pizarra" aria-live="polite">
-                  {result.total} {t(result.total === 1 ? 'comercio encontrado' : 'comercios encontrados')}
+                  {result.total} {t(result.total === 1 ? t('comercio encontrado') : t('comercios encontrados'))}
                   {abierto && t(' · abiertos ahora')}
                 </p>
                 <div className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-selva-900/10" role="group" aria-label={t('Vista')}>

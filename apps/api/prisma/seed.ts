@@ -11,6 +11,7 @@ import { createPrismaClient } from '../src/common/prisma-client.factory';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { seedDemoActivity } from './seed-demo-activity';
+import { seedDemoEventos } from './seed-eventos';
 import { LEGAL_PUBLISHED_AT, LEGAL_VERSION, legalDocs } from './legal-docs';
 
 const prisma = createPrismaClient();
@@ -711,6 +712,7 @@ async function main() {
   await seedDemoTrust();
   await seedDemoActivity(prisma, demoPw);
   await seedDemoConsents();
+  await seedDemoEventos(prisma);
   console.log('Datos de demostración aplicados. Contraseña de cuentas demo: Demo-TravelCol-2026 (solo desarrollo).');
 }
 

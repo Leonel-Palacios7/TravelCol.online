@@ -126,12 +126,12 @@ export function LoginForm() {
         }
       })}
     >
-      <Field id="email" label="Correo electrónico" error={formState.errors.email?.message}>
+      <Field id="email" label={t('Correo electrónico')} error={formState.errors.email?.message}>
         <ConIcono icon={Mail}>
           <input id="email" type="email" autoComplete="email" placeholder={t('tucorreo@ejemplo.com')} className="input pl-10" aria-invalid={!!formState.errors.email} {...register('email')} />
         </ConIcono>
       </Field>
-      <Field id="password" label="Contraseña" error={formState.errors.password?.message}>
+      <Field id="password" label={t('Contraseña')} error={formState.errors.password?.message}>
         <ClaveInput id="password" autoComplete="current-password" invalid={!!formState.errors.password} {...register('password')} />
       </Field>
       {error && <FormAlert>{error}</FormAlert>}
@@ -173,7 +173,7 @@ function MfaLoginStep({ onDone, onRestart }: { onDone: (u: SessionUserDto) => vo
       }}
     >
       <p className="text-sm text-pizarra">{t('Tu cuenta tiene verificación en dos pasos. Escribe el código de tu app autenticadora o uno de tus códigos de recuperación.')}</p>
-      <Field id="mfa-login-code" label="Código de verificación">
+      <Field id="mfa-login-code" label={t('Código de verificación')}>
         <input id="mfa-login-code" autoFocus inputMode="text" autoComplete="one-time-code" className="input" value={code} onChange={(e) => setCode(e.target.value)} />
       </Field>
       {error && <FormAlert>{error}</FormAlert>}
@@ -209,16 +209,16 @@ export function RegisterForm() {
         }
       })}
     >
-      <Field id="fullName" label="Nombre completo" error={e.fullName?.message}>
+      <Field id="fullName" label={t('Nombre completo')} error={e.fullName?.message}>
         <ConIcono icon={User}><input id="fullName" autoComplete="name" className="input pl-10" aria-invalid={!!e.fullName} {...register('fullName')} /></ConIcono>
       </Field>
-      <Field id="email" label="Correo electrónico" error={e.email?.message}>
+      <Field id="email" label={t('Correo electrónico')} error={e.email?.message}>
         <ConIcono icon={Mail}><input id="email" type="email" autoComplete="email" placeholder={t('tucorreo@ejemplo.com')} className="input pl-10" aria-invalid={!!e.email} {...register('email')} /></ConIcono>
       </Field>
-      <Field id="phone" label="Celular" error={e.phone?.message} hint="Lo usamos para avisarte de tus reservas. Puedes cambiarlo luego en tu perfil.">
+      <Field id="phone" label={t('Celular')} error={e.phone?.message} hint={t('Lo usamos para avisarte de tus reservas. Puedes cambiarlo luego en tu perfil.')}>
         <ConIcono icon={Phone}><input id="phone" type="tel" autoComplete="tel" placeholder="300 123 4567" className="input pl-10" aria-invalid={!!e.phone} required inputMode="tel" {...register('phone')} /></ConIcono>
       </Field>
-      <Field id="password" label="Contraseña" error={e.password?.message} hint="Mínimo 10 caracteres, con letras y números.">
+      <Field id="password" label={t('Contraseña')} error={e.password?.message} hint={t('Mínimo 10 caracteres, con letras y números.')}>
         <ClaveInput id="password" autoComplete="new-password" invalid={!!e.password} {...register('password')} />
         <FuerzaClave valor={clave} />
       </Field>
@@ -248,7 +248,7 @@ export function ForgotPasswordForm() {
       const r = await api<{ message: string }>('/auth/forgot-password', { body: v }).catch((e: Error) => ({ message: e.message }));
       setDone(r.message);
     })}>
-      <Field id="email" label="Correo electrónico" error={formState.errors.email?.message}><input id="email" type="email" autoComplete="email" className="input" {...register('email')} /></Field>
+      <Field id="email" label={t('Correo electrónico')} error={formState.errors.email?.message}><input id="email" type="email" autoComplete="email" className="input" {...register('email')} /></Field>
       <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>{t('Enviar enlace')}</button>
     </form>
   );
@@ -262,7 +262,7 @@ export function ResetPasswordForm() {
   const token = sp.get('token') ?? '';
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const { register, handleSubmit, formState } = useForm<z.infer<typeof resetForm>>({ resolver: zodResolver(resetForm) });
-  if (!token) return <FormAlert>El enlace no es válido. Solicita uno nuevo.</FormAlert>;
+  if (!token) return <FormAlert>{t('El enlace no es válido. Solicita uno nuevo.')}</FormAlert>;
   if (msg?.kind === 'success') return <div className="space-y-4"><FormAlert kind="success">{msg.text}</FormAlert><Link href="/ingresar" className="btn-primary">{t('Ingresar')}</Link></div>;
   return (
     <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
@@ -273,8 +273,8 @@ export function ResetPasswordForm() {
         setMsg({ kind: 'error', text: (e as Error).message });
       }
     })}>
-      <Field id="password" label="Nueva contraseña" error={formState.errors.password?.message}><ClaveInput id="password" autoComplete="new-password" invalid={!!formState.errors.password} {...register('password')} /></Field>
-      <Field id="confirm" label="Confirmar contraseña" error={formState.errors.confirm?.message}><ClaveInput id="confirm" autoComplete="new-password" invalid={!!formState.errors.confirm} {...register('confirm')} /></Field>
+      <Field id="password" label={t('Nueva contraseña')} error={formState.errors.password?.message}><ClaveInput id="password" autoComplete="new-password" invalid={!!formState.errors.password} {...register('password')} /></Field>
+      <Field id="confirm" label={t('Confirmar contraseña')} error={formState.errors.confirm?.message}><ClaveInput id="confirm" autoComplete="new-password" invalid={!!formState.errors.confirm} {...register('confirm')} /></Field>
       {msg && <FormAlert>{msg.text}</FormAlert>}
       <button className="btn-primary w-full py-3" disabled={formState.isSubmitting}>{t('Guardar contraseña')}</button>
     </form>
@@ -286,7 +286,7 @@ export function VerifyEmail() {
   const sp = useSearchParams();
   const token = sp.get('token');
   const [state, setState] = useState<{ kind: 'loading' | 'error' | 'success'; text: string }>(() =>
-    token ? { kind: 'loading', text: 'Verificando…' } : { kind: 'error', text: 'El enlace no es válido.' },
+    token ? { kind: 'loading', text: 'Verificando…' } : { kind: 'error', text: t('El enlace no es válido.') },
   );
   const once = useRef(false);
   useEffect(() => {

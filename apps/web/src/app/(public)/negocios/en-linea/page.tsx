@@ -77,7 +77,7 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
               {result.items.map((b, i) => <BusinessCard key={b.id} business={b} prioridad={i < 3} />)}
             </div>
             {pages > 1 && (
-              <nav aria-label="Paginación" className="mt-8 flex items-center justify-center gap-2">
+              <nav aria-label={t('Paginación')} className="mt-8 flex items-center justify-center gap-2">
                 {page > 1 && <Link href={link({ page: String(page - 1) })} className="btn-ghost">{t('Anterior')}</Link>}
                 <span className="text-sm text-pizarra">{t('Página {page} de {pages}', { page, pages })}</span>
                 {page < pages && <Link href={link({ page: String(page + 1) })} className="btn-ghost">{t('Siguiente')}</Link>}

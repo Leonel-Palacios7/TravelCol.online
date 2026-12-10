@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import { CalendarioHabitacion } from './CalendarioHabitacion';
 
 /** Lista de tipos de habitación del dueño con edición y calendario por habitación. */
 export function HabitacionesPanel({ businessId, rooms }: { businessId: string; rooms: LodgingRoomOwner[] }) {
+  const t = useT();
   const router = useRouter();
   const [nueva, setNueva] = useState(rooms.length === 0);
   const [editando, setEditando] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
                 <BedDouble className="h-5 w-5 text-naranja-600" aria-hidden />{r.name}
                 {!r.isActive && <span className="rounded-full bg-arena px-2 py-0.5 text-xs text-pizarra">Oculta</span>}
               </h3>
-              <p className="text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} huéspedes · {r.units} {r.units === 1 ? 'habitación' : 'habitaciones'} · {formatCOP(r.basePriceCop)} por noche</p>
+              <p className="text-sm text-pizarra">{r.beds} · hasta {r.maxGuests} {t('huéspedes ·')} {r.units} {r.units === 1 ? 'habitación' : 'habitaciones'} · {formatCOP(r.basePriceCop)} {t('por noche')}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setCalendario(calendario === r.id ? null : r.id)} aria-expanded={calendario === r.id}>
@@ -40,7 +42,7 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
                 className="btn-ghost px-3.5 py-1.5 text-xs"
                 onClick={async () => { await api(`/me/businesses/${businessId}/rooms/${r.id}`, { method: 'PATCH', body: { isActive: !r.isActive } }); router.refresh(); }}
               >
-                {r.isActive ? 'Ocultar' : 'Publicar'}
+                {r.isActive ? t('Ocultar') : t('Publicar')}
               </button>
             </div>
           </div>
@@ -50,11 +52,11 @@ export function HabitacionesPanel({ businessId, rooms }: { businessId: string; r
       ))}
       {nueva ? (
         <div className="card p-5">
-          <h3 className="mb-3 font-semibold text-selva-900">Nueva habitación</h3>
+          <h3 className="mb-3 font-semibold text-selva-900">{t('Nueva habitación')}</h3>
           <HabitacionForm businessId={businessId} rooms={rooms} onDone={() => setNueva(false)} />
         </div>
       ) : (
-        <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Plus className="h-4 w-4" aria-hidden />Agregar tipo de habitación</button>
+        <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Plus className="h-4 w-4" aria-hidden />{t('Agregar tipo de habitación')}</button>
       )}
     </div>
   );

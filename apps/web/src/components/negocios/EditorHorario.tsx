@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { DIAS, ORDEN_SEMANA, type WeeklyHours } from '@travelcol/contracts';
@@ -14,6 +15,7 @@ const es24 = (r: { open: string; close: string }) => r.open === '00:00' && r.clo
  * siguiente (bares y licoreras que cierran después de medianoche).
  */
 export function EditorHorario({ value, onChange }: { value: WeeklyHours | null | undefined; onChange: (v: WeeklyHours | null) => void }) {
+  const t = useT();
   const horas = value ?? [];
   const delDia = (d: number) => horas.filter((r) => r.day === d);
   const cambiarDia = (d: number, franjas: Array<{ open: string; close: string }>) => {
@@ -30,7 +32,7 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
   };
 
   return (
-    <div className="space-y-2" role="group" aria-label="Horario por día">
+    <div className="space-y-2" role="group" aria-label={t('Horario por día')}>
       {ORDEN_SEMANA.map((d) => {
         const franjas = delDia(d);
         const abierto = franjas.length > 0;
@@ -38,16 +40,16 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
         return (
           <div key={d} className={cn('rounded-xl p-3 ring-1 transition', abierto ? 'bg-white ring-selva-900/10' : 'bg-arena/60 ring-transparent')} data-testid={`dia-${d}`}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="w-24 font-semibold text-selva-900">{DIAS[d]}</span>
+              <span className="w-24 font-semibold text-selva-900">{t(DIAS[d])}</span>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   className="h-4 w-4 accent-naranja-600"
                   checked={abierto}
                   onChange={(e) => cambiarDia(d, e.target.checked ? [{ open: '08:00', close: '18:00' }] : [])}
-                  aria-label={`${DIAS[d]}: abierto`}
+                  aria-label={t('{p0}: abierto', { p0: t(DIAS[d]) })}
                 />
-                {abierto ? 'Abierto' : 'Cerrado'}
+                {abierto ? t('Abierto') : t('Cerrado')}
               </label>
               {abierto && (
                 <label className="flex items-center gap-2 text-sm">
@@ -79,7 +81,7 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
                       type="time"
                       className="input w-32 py-1.5"
                       value={f.open}
-                      aria-label={`${DIAS[d]}: abre (franja ${i + 1})`}
+                      aria-label={t('{p0}: abre (franja {p1})', { p0: t(DIAS[d]), p1: i + 1 })}
                       onChange={(e) => cambiarDia(d, franjas.map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))}
                     />
                     <span className="text-pizarra">a</span>
@@ -87,12 +89,12 @@ export function EditorHorario({ value, onChange }: { value: WeeklyHours | null |
                       type="time"
                       className="input w-32 py-1.5"
                       value={f.close}
-                      aria-label={`${DIAS[d]}: cierra (franja ${i + 1})`}
+                      aria-label={t('{p0}: cierra (franja {p1})', { p0: t(DIAS[d]), p1: i + 1 })}
                       onChange={(e) => cambiarDia(d, franjas.map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))}
                     />
-                    {f.close < f.open && <span className="text-xs text-pizarra">(cierra al día siguiente)</span>}
+                    {f.close < f.open && <span className="text-xs text-pizarra">{t('(cierra al día siguiente)')}</span>}
                     {franjas.length > 1 && (
-                      <button type="button" className="rounded-full p-1.5 text-pizarra hover:bg-coral-100 hover:text-coral-600" onClick={() => cambiarDia(d, franjas.filter((_, j) => j !== i))} aria-label={`Quitar franja ${i + 1} del ${DIAS[d]}`}>
+                      <button type="button" className="rounded-full p-1.5 text-pizarra hover:bg-coral-100 hover:text-coral-600" onClick={() => cambiarDia(d, franjas.filter((_, j) => j !== i))} aria-label={t('Quitar franja {p0} del {p1}', { p0: i + 1, p1: DIAS[d] })}>
                         <Trash2 className="h-4 w-4" aria-hidden />
                       </button>
                     )}

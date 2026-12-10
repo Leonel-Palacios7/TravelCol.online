@@ -11,7 +11,7 @@ const NAV = [
   { href: '/destinos', label: 'Municipios' },
   { href: '/negocios', label: 'Comercios' },
   { href: '/experiencias', label: 'Experiencias' },
-  { href: '/descuentos', label: 'Descuentos' },
+  { href: '/eventos', label: 'Eventos' },
   { href: '/para-negocios', label: 'Publica tu negocio' },
   { href: '/contacto', label: 'Contacto' },
 ];

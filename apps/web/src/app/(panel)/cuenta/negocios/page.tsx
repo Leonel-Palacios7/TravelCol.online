@@ -13,6 +13,7 @@ import { PayPalInvoiceButton, PayPalRetorno } from '@/components/negocios/PayPal
 import { Suspense } from 'react';
 import { AutoRefresh } from '@/components/negocios/AutoRefresh';
 
+import { getT, getIdioma } from '@/lib/i18n/server';
 const ABIERTA = new Set(['PENDING', 'OVERDUE']);
 
 const AYUDA: Record<string, string> = {
@@ -24,6 +25,8 @@ const AYUDA: Record<string, string> = {
 };
 
 export default async function MisNegociosPage({ searchParams }: { searchParams: Promise<{ cuota?: string; registrado?: string }> }) {
+  const idioma = await getIdioma();
+  const t = await getT();
   await requireSession('/cuenta/negocios');
   const sp = await searchParams;
   const rows = await apiGet<MyBusiness[]>('/me/businesses');
@@ -32,18 +35,18 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PanelTitle title="Mis negocios" actions={<Link href="/cuenta/negocios/nuevo" className="btn-primary">Registrar negocio</Link>}>
-        Publica tu comercio en el directorio con una mensualidad fija. <Link href="/para-negocios" className="text-naranja-700 hover:underline">Planes y reglas de pago</Link>
+      <PanelTitle title={t('Mis negocios')} actions={<Link href="/cuenta/negocios/nuevo" className="btn-primary">Registrar negocio</Link>}>
+        {t('Publica tu comercio en el directorio con una mensualidad fija.')} <Link href="/para-negocios" className="text-naranja-700 hover:underline">{t('Planes y reglas de pago')}</Link>
       </PanelTitle>
       <Suspense><PayPalRetorno /></Suspense>
       <AutoRefresh active={esperando} />
-      {sp.registrado && <div className="mb-4"><FormAlert kind="success">Recibimos tu negocio. Lo revisaremos y te avisaremos por notificación.</FormAlert></div>}
+      {sp.registrado && <div className="mb-4"><FormAlert kind="success">{t('Recibimos tu negocio. Lo revisaremos y te avisaremos por notificación.')}</FormAlert></div>}
       {cuotaRetorno && (
         <div className="mb-4">
           {cuotaRetorno.status === 'PAID' ? (
-            <FormAlert kind="success">Pago recibido para la cuota {cuotaRetorno.code}. ¡Gracias!</FormAlert>
+            <FormAlert kind="success">{t('Pago recibido para la cuota')} {cuotaRetorno.code}{t('. ¡Gracias!')}</FormAlert>
           ) : (
-            <p role="status" className="rounded-xl bg-miel-100 px-4 py-3 text-sm">Estamos confirmando tu pago de la cuota {cuotaRetorno.code} con Wompi. Esta página se actualiza sola; puede tardar unos segundos.</p>
+            <p role="status" className="rounded-xl bg-miel-100 px-4 py-3 text-sm">{t('Estamos confirmando tu pago de la cuota')} {cuotaRetorno.code} con Wompi. Esta página se actualiza sola; puede tardar unos segundos.</p>
           )}
         </div>
       )}
@@ -54,40 +57,40 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-selva-900">{b.name}</h2>
-                  <p className="text-sm text-pizarra">{b.category.name} · {b.destination.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}/mes)</p>
-                  <p className="mt-1 text-sm text-pizarra">{AYUDA[b.status]}</p>
-                  {b.paidThrough && <p className="text-xs text-pizarra">Pagado hasta el {formatDate(b.paidThrough)}</p>}
-                  {b.reviewNotes && <p className="mt-1 text-sm text-pizarra">Nota del equipo: {b.reviewNotes}</p>}
+                  <p className="text-sm text-pizarra">{b.category.name} · {b.destination.name} · Plan {b.plan.name} ({formatCOP(b.plan.priceCop)}{t('/mes)')}</p>
+                  <p className="mt-1 text-sm text-pizarra">{AYUDA[b.status] && t(AYUDA[b.status]!)}</p>
+                  {b.paidThrough && <p className="text-xs text-pizarra">{t('Pagado hasta el')} {formatDate(b.paidThrough, idioma)}</p>}
+                  {b.reviewNotes && <p className="mt-1 text-sm text-pizarra">{t('Nota del equipo:')} {b.reviewNotes}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <StatusBadge status={b.status} kind="business" />
                   <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-sm">
-                    {b.status === 'ACTIVE' && <Link href={`/negocios/${b.slug}`} className="text-naranja-700 hover:underline">Ver ficha</Link>}
-                    <Link href={`/cuenta/negocios/${b.id}`} className="text-naranja-700 hover:underline">Editar</Link>
-                    <Link href={`/cuenta/negocios/${b.id}/verificacion`} className="text-naranja-700 hover:underline">{b.verifiedAt ? 'Verificado ✓' : 'Verificar negocio'}</Link>
-                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/cobros`} className="text-naranja-700 hover:underline">Cuenta de cobro</Link>}
-                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/hospedaje`} className="font-semibold text-naranja-700 hover:underline">Habitaciones y reservas</Link>}
+                    {b.status === 'ACTIVE' && <Link href={`/negocios/${b.slug}`} className="text-naranja-700 hover:underline">{t('Ver ficha')}</Link>}
+                    <Link href={`/cuenta/negocios/${b.id}`} className="text-naranja-700 hover:underline">{t('Editar')}</Link>
+                    <Link href={`/cuenta/negocios/${b.id}/verificacion`} className="text-naranja-700 hover:underline">{b.verifiedAt ? t('Verificado ✓') : t('Verificar negocio')}</Link>
+                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/cobros`} className="text-naranja-700 hover:underline">{t('Cuenta de cobro')}</Link>}
+                    {b.category.supportsLodging && <Link href={`/cuenta/negocios/${b.id}/hospedaje`} className="font-semibold text-naranja-700 hover:underline">{t('Habitaciones y reservas')}</Link>}
                   </div>
                 </div>
               </div>
               {b.invoices.length > 0 && (
                 <div className="mt-4 overflow-x-auto border-t border-selva-900/10 pt-4">
                   <table className="w-full min-w-[560px] text-sm">
-                    <caption className="sr-only">Cuotas de {b.name}</caption>
+                    <caption className="sr-only">{t('Cuotas de')} {b.name}</caption>
                     <thead className="text-left text-xs text-pizarra">
-                      <tr><th className="py-1 pr-3 font-medium">Cuota</th><th className="pr-3 font-medium">Periodo</th><th className="pr-3 font-medium">Valor</th><th className="pr-3 font-medium">Vence</th><th className="pr-3 font-medium">Estado</th><th /></tr>
+                      <tr><th className="py-1 pr-3 font-medium">{t('Cuota')}</th><th className="pr-3 font-medium">{t('Periodo')}</th><th className="pr-3 font-medium">{t('Valor')}</th><th className="pr-3 font-medium">{t('Vence')}</th><th className="pr-3 font-medium">{t('Estado')}</th><th /></tr>
                     </thead>
                     <tbody>
                       {b.invoices.map((i) => (
                         <tr key={i.id} className="border-t border-selva-900/5">
                           <td className="py-2 pr-3 font-mono text-xs">{i.code}</td>
-                          <td className="pr-3">{formatDate(i.periodStart)} – {formatDate(i.periodEnd)}</td>
+                          <td className="pr-3">{formatDate(i.periodStart, idioma)} – {formatDate(i.periodEnd, idioma)}</td>
                           <td className="pr-3 font-semibold">
                             {formatCOP(i.amountCop)}
                             {(i.months ?? 1) > 1 && <span className="block text-xs font-normal text-pizarra">{i.months} meses</span>}
-                            {(i.bonusMonths ?? 0) > 0 && <span className="block text-xs font-semibold text-naranja-700">+{i.bonusMonths} de regalo</span>}
+                            {(i.bonusMonths ?? 0) > 0 && <span className="block text-xs font-semibold text-naranja-700">+{i.bonusMonths} {t('de regalo')}</span>}
                           </td>
-                          <td className="pr-3">{formatDate(i.dueAt)}</td>
+                          <td className="pr-3">{formatDate(i.dueAt, idioma)}</td>
                           <td className="pr-3">
                             <StatusBadge status={i.status} kind="invoice" />
                             {i.paymentMethod && <span className="ml-1 text-xs text-pizarra">{(LABELS.businessPaymentMethod as Record<string, string>)[i.paymentMethod]}</span>}
@@ -103,8 +106,8 @@ export default async function MisNegociosPage({ searchParams }: { searchParams: 
           ))}
         </div>
       ) : (
-        <EmptyState title="Aún no tienes negocios registrados" action={<Link href="/cuenta/negocios/nuevo" className="btn-primary">Registrar mi negocio</Link>}>
-          Tiendas, droguerías, panaderías, hospedajes, supermercados… cualquier comercio de Villeta, Sasaima o La Vega puede publicarse.
+        <EmptyState title={t('Aún no tienes negocios registrados')} action={<Link href="/cuenta/negocios/nuevo" className="btn-primary">Registrar mi negocio</Link>}>
+          {t('Tiendas, droguerías, panaderías, hospedajes, supermercados… cualquier comercio de Villeta, Sasaima o La Vega puede publicarse.')}
         </EmptyState>
       )}
     </>

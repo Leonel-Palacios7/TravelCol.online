@@ -106,7 +106,7 @@ export function FavoritoNegocio({
           className={cn('h-5 w-5 transition', fav ? 'scale-110 fill-coral-500 text-coral-500' : '')}
           aria-hidden
         />
-        {conTexto && (fav ? 'Guardado' : 'Guardar')}
+        {conTexto && (fav ? t('Guardado') : t('Guardar'))}
       </button>
       {sugerir && municipio && (
         <SugerenciasDescuento municipio={municipio} onClose={() => setSugerir(false)} />

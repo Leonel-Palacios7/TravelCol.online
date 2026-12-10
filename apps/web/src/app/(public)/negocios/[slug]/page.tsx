@@ -206,7 +206,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             href={`/negocios?category=${b.category.slug}`}
             className="hover:text-selva-900 hover:underline"
           >
-            {b.category.name}
+            {t(b.category.name)}
           </Link>
         </nav>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
@@ -215,12 +215,12 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-pizarra">
               <span className="inline-flex items-center gap-1.5">
                 <BusinessIcon icon={b.category.icon} className="h-4 w-4 text-naranja-600" />
-                {b.category.name}
+                {t(b.category.name)}
               </span>
               <span aria-hidden>·</span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-4 w-4" aria-hidden />
-                {b.neighborhood ? `${b.neighborhood}, ` : ''}
+                {b.neighborhood ? `${t(b.neighborhood)}, ` : ''}
                 {b.destination.name}
               </span>
               {web && (
@@ -266,7 +266,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           <div>
             <h2 className="text-xl font-semibold text-selva-900">{t('Sobre el negocio')}</h2>
             <p className="mt-3 leading-relaxed whitespace-pre-line text-tinta/90">
-              {b.description}
+              {t(b.description)}
             </p>
             {b.category.adultsOnly && (
               <p className="mt-6 flex items-start gap-2 rounded-xl bg-coral-600/5 p-4 text-sm text-coral-600">

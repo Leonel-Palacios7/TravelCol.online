@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useId, useMemo, useState } from 'react';
 import type { SeriesPoint, SeriesSet } from '@/lib/dashboard-types';
@@ -60,6 +61,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: { value: 
 export function TrendBars({
   series, metrics, format = 'cop', height = 220, title, subtitle, mode = 'stack', headline,
 }: { series: SeriesSet; metrics: Metric[]; format?: ValueFormat; height?: number; title: string; subtitle?: string; mode?: 'stack' | 'group'; headline?: string }) {
+  const t = useT();
   const [range, setRange] = useState<'monthly' | 'weekly'>('monthly');
   const [hover, setHover] = useState<number | null>(null);
   const points = series[range];
@@ -79,11 +81,11 @@ export function TrendBars({
           <h3 className="text-sm font-semibold text-pizarra">{title}</h3>
           <p className="mt-0.5 text-2xl font-bold tracking-tight text-selva-900">
             {fmtValue(sum, format)}
-            <span className="ml-2 text-xs font-medium text-pizarra">{headline ? `${headline} · ` : ''}{range === 'monthly' ? 'últimos 12 meses' : 'últimas 12 semanas'}</span>
+            <span className="ml-2 text-xs font-medium text-pizarra">{headline ? `${headline} · ` : ''}{range === 'monthly' ? t('últimos 12 meses') : t('últimas 12 semanas')}</span>
           </p>
           {subtitle && <p className="text-xs text-pizarra">{subtitle}</p>}
         </div>
-        <Toggle label="Periodo de la gráfica" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[['monthly', 'Mensual'], ['weekly', 'Semanal']]} />
+        <Toggle label={t('Periodo de la gráfica')} value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[['monthly', 'Mensual'], ['weekly', 'Semanal']]} />
       </div>
       <div className="relative" style={{ height }}>
         {/* Rejilla recesiva */}
@@ -170,6 +172,7 @@ export function TrendBars({
 export function AreaTrend({
   points, metric, format = 'cop', height = 120, color = SERIES_COLORS[0], tone = 'light',
 }: { points: SeriesPoint[]; metric: string | string[]; format?: ValueFormat; height?: number; color?: string; tone?: 'light' | 'dark' }) {
+  const t = useT();
   const id = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const metricKey = Array.isArray(metric) ? metric.join('|') : metric;
@@ -191,7 +194,7 @@ export function AreaTrend({
   };
   const dark = tone === 'dark';
   return (
-    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={`Tendencia diaria: ${points[0]?.label ?? ''} a ${points.at(-1)?.label ?? ''}, máximo ${fmtValue(Math.max(...values, 0), format, false)}`}>
+    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={t('Tendencia diaria: {p0} a {p1}, máximo {p2}', { p0: points[0]?.label ?? '', p1: points.at(-1)?.label ?? '', p2: fmtValue(Math.max(...values, 0), format, false) })}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">

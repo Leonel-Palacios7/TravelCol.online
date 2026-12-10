@@ -92,10 +92,10 @@ export function BusinessCard({
           <MapPin className="h-3.5 w-3.5 shrink-0 text-naranja-600" aria-hidden />
           <span>
             <span className="font-semibold text-selva-900">{b.destination.name}</span>, {b.destination.department}
-            {b.neighborhood ? ` · ${b.neighborhood}` : ''}
+            {b.neighborhood ? ` · ${t(b.neighborhood)}` : ''}
           </span>
         </p>
-        <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{b.description}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{t(b.description)}</p>
         {b.lodgingFromCop && (
           <p className="mt-2 text-sm text-pizarra">
             {t('Desde')} <span className="text-base font-bold text-selva-900">{formatCOP(b.lodgingFromCop)}</span> {t('la noche')}

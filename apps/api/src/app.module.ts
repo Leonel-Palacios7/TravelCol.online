@@ -22,6 +22,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { UsersModule } from './modules/users/users.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { SupportModule } from './modules/support/support.module';
+import { EventsModule } from './modules/events/events.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BusinessesModule } from './modules/businesses/businesses.module';
@@ -64,6 +65,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
     BusinessesModule,
     DashboardsModule,
     SupportModule,
+    EventsModule,
     HealthModule,
     JobsModule,
   ],

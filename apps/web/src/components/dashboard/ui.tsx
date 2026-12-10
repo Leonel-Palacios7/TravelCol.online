@@ -7,20 +7,23 @@ import { formatDate, formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { compactCOP, deltaText, fullCOP, initials } from './format';
 
+import { getT, getIdioma } from '@/lib/i18n/server';
 /** Encabezado de bienvenida: saludo, rol, periodo y acciones principales. */
-export function DashHeader({ name, role, period = 'Últimos 30 días', actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
-  const today = formatDate(new Date().toISOString());
+export async function DashHeader({ name, role, period = 'Últimos 30 días', actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
+  const t = await getT();
+  const idioma = await getIdioma();
+  const today = formatDate(new Date().toISOString(), idioma);
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="script text-2xl text-naranja-600">{role}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">¡Bienvenido de nuevo, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">{t('¡Bienvenido de nuevo,')} {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
         {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-2 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-xs font-medium text-selva-900 shadow-sm">
           <CalendarDays className="h-4 w-4 text-naranja-600" aria-hidden />
-          {period} · {today}
+          {t(period)} · {today}
         </span>
         {actions}
       </div>
@@ -28,7 +31,8 @@ export function DashHeader({ name, role, period = 'Últimos 30 días', actions, 
   );
 }
 
-export function DeltaPill({ value, invert, tone = 'light' }: { value: number | null; invert?: boolean; tone?: 'light' | 'dark' }) {
+export async function DeltaPill({ value, invert, tone = 'light' }: { value: number | null; invert?: boolean; tone?: 'light' | 'dark' }) {
+  const t = await getT();
   const good = value === null ? true : invert ? value <= 0 : value >= 0;
   const Icon = value !== null && value < 0 ? ArrowDownRight : ArrowUpRight;
   return (
@@ -37,11 +41,11 @@ export function DeltaPill({ value, invert, tone = 'light' }: { value: number | n
         'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
         tone === 'dark' ? (good ? 'bg-white/15 text-selva-100' : 'bg-white/15 text-coral-100') : good ? 'bg-selva-100 text-selva-800' : 'bg-coral-100 text-coral-600',
       )}
-      title="Frente a los 30 días anteriores"
+      title={t('Frente a los 30 días anteriores')}
     >
       <Icon className="h-3 w-3" aria-hidden />
       {deltaText(value)}
-      <span className="sr-only"> frente a los 30 días anteriores</span>
+      <span className="sr-only"> {t('frente a los 30 días anteriores')}</span>
     </span>
   );
 }
@@ -106,10 +110,11 @@ export function Panel({ title, subtitle, action, children, className }: { title?
   );
 }
 
-export function PanelLink({ href, children }: { href: string; children: ReactNode }) {
+export async function PanelLink({ href, children }: { href: string; children: ReactNode }) {
+  const t = await getT();
   return (
     <Link href={href} className="inline-flex items-center gap-0.5 text-xs font-semibold text-naranja-700 hover:underline">
-      {children}
+      {typeof children === 'string' ? t(children) : children}
       <ChevronRight className="h-3.5 w-3.5" aria-hidden />
     </Link>
   );
@@ -126,11 +131,12 @@ const STATUS_TEXT: Record<string, string> = {
 };
 
 /** Estado con punto de color + texto (nunca solo color). */
-export function StatusDot({ status, label }: { status: string; label?: string }) {
+export async function StatusDot({ status, label }: { status: string; label?: string }) {
+  const t = await getT();
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-selva-900">
       <span className={cn('h-2 w-2 rounded-full', DOT[status] ?? 'bg-pizarra/40')} aria-hidden />
-      {label ?? STATUS_TEXT[status] ?? status}
+      {t(label ?? STATUS_TEXT[status] ?? status)}
     </span>
   );
 }
@@ -164,7 +170,9 @@ export function AvatarStack({ names, total }: { names: string[]; total?: number 
 }
 
 /** Historial de pagos (nombre, fecha, hora, estado, monto). */
-export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pagos registrados.' }: { rows: MoneyRow[]; whoLabel?: string; empty?: string }) {
+export async function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pagos registrados.' }: { rows: MoneyRow[]; whoLabel?: string; empty?: string }) {
+  const idioma = await getIdioma();
+  const t = await getT();
   if (!rows.length) return <p className="py-6 text-center text-sm text-pizarra">{empty}</p>;
   return (
     <div className="-mx-2 overflow-x-auto">
@@ -172,10 +180,10 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
         <thead>
           <tr className="text-[11px] tracking-wide text-pizarra uppercase">
             <th className="px-2 pb-2 font-semibold">{whoLabel}</th>
-            <th className="px-2 pb-2 font-semibold">Fecha</th>
-            <th className="hidden px-2 pb-2 font-semibold 2xl:table-cell">Hora</th>
-            <th className="px-2 pb-2 font-semibold">Estado</th>
-            <th className="px-2 pb-2 text-right font-semibold">Monto</th>
+            <th className="px-2 pb-2 font-semibold">{t('Fecha')}</th>
+            <th className="hidden px-2 pb-2 font-semibold 2xl:table-cell">{t('Hora')}</th>
+            <th className="px-2 pb-2 font-semibold">{t('Estado')}</th>
+            <th className="px-2 pb-2 text-right font-semibold">{t('Monto')}</th>
           </tr>
         </thead>
         <tbody>
@@ -188,13 +196,13 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
                     <p className="truncate font-semibold text-selva-900">{r.who}</p>
                     <p className="flex items-center gap-1.5 truncate text-xs text-pizarra">
                       <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold', KIND[r.kind].cls)}>{KIND[r.kind].label}</span>
-                      <span className="truncate">{r.title}</span>
+                      <span className="truncate">{t(r.title)}</span>
                     </p>
                   </div>
                 </div>
               </td>
-              <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(r.at)}<span className="block text-[11px] 2xl:hidden">{formatTime(r.at)}</span></td>
-              <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at)}</td>
+              <td className="px-2 py-2.5 whitespace-nowrap text-pizarra">{formatDate(r.at, idioma)}<span className="block text-[11px] 2xl:hidden">{formatTime(r.at, idioma)}</span></td>
+              <td className="hidden px-2 py-2.5 whitespace-nowrap text-pizarra 2xl:table-cell">{formatTime(r.at, idioma)}</td>
               <td className="px-2 py-2.5"><StatusDot status={r.status} /></td>
               <td className="px-2 py-2.5 text-right">
                 <p className="font-bold whitespace-nowrap text-selva-900 tabular-nums">{fullCOP(r.amountCop)}</p>
@@ -209,9 +217,10 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
 }
 
 /** Lista ordenada con barra proporcional (ranking de destinos, experiencias…). */
-export function RankList({ items, format = 'cop' }: { items: Array<{ label: string; value: number; sub?: string; href?: string }>; format?: 'cop' | 'int' }) {
+export async function RankList({ items, format = 'cop' }: { items: Array<{ label: string; value: number; sub?: string; href?: string }>; format?: 'cop' | 'int' }) {
+  const t = await getT();
   const max = Math.max(...items.map((i) => i.value), 1);
-  if (!items.length) return <p className="py-4 text-sm text-pizarra">Sin datos en el periodo.</p>;
+  if (!items.length) return <p className="py-4 text-sm text-pizarra">{t('Sin datos en el periodo.')}</p>;
   return (
     <ol className="space-y-3.5">
       {items.map((it, i) => (
@@ -249,10 +258,11 @@ export function QueueTile({ href, n, label, icon: Icon, hint }: { href: string; 
   );
 }
 
-export function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'xs' }) {
+export async function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'xs' }) {
+  const t = await getT();
   const s = size === 'sm' ? 'h-4 w-4' : 'h-3 w-3';
   return (
-    <span className="inline-flex" aria-label={`${value} de 5 estrellas`}>
+    <span className="inline-flex" aria-label={t('{p0} de 5 estrellas', { p0: value })}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star key={i} className={cn(s, i <= Math.round(value) ? 'fill-miel-500 text-miel-500' : 'fill-arena text-arena')} aria-hidden />
       ))}

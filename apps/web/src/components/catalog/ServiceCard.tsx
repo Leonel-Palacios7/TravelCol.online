@@ -58,7 +58,7 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
               <Star className="h-3.5 w-3.5 fill-miel-500 text-miel-500" aria-hidden />
               {service.ratingAverage.toFixed(1)}
               <span className="font-normal text-pizarra">({service.reviewCount})</span>
-              <span className="sr-only">{t(service.reviewCount === 1 ? 'reseña' : 'reseñas')}</span>
+              <span className="sr-only">{t(service.reviewCount === 1 ? t('reseña') : t('reseñas'))}</span>
             </p>
           )}
         </div>
@@ -66,12 +66,12 @@ export function ServiceCard({ service, prioridad = false }: { service: ServiceCa
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-selva-700">
           <Link href={`/experiencias/${service.slug}`} className="after:absolute after:inset-0 focus:outline-none">
-            {service.title}
+            {t(service.title)}
           </Link>
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{service.summary}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm text-pizarra">{t(service.summary)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-pizarra">
-          <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{formatDuration(service.durationMinutes)}</span>
+          <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{formatDuration(service.durationMinutes, idioma)}</span>
           <span>{t('Cancelación {p}', { p: t(LABELS.cancellationPolicy[service.cancellationPolicy]).toLowerCase() })}</span>
           {service.provider.rntVerified && (
             <span className="inline-flex items-center gap-1 text-selva-700"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />{t('RNT verificado')}</span>

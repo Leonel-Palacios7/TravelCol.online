@@ -1,3 +1,6 @@
+'use client';
+
+import { useT } from '@/components/preferencias/Preferencias';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
@@ -8,8 +11,9 @@ import { cn } from '@/lib/cn';
  * el movimiento es corto y se apaga con prefers-reduced-motion (ver .logo-* en globals.css).
  */
 export function Logo({ light = false, className }: { light?: boolean; className?: string }) {
+  const t = useT();
   return (
-    <Link href="/" className={cn('logo-marca group inline-flex items-center gap-2', className)} aria-label="TravelCol.online, ir al inicio">
+    <Link href="/" className={cn('logo-marca group inline-flex items-center gap-2', className)} aria-label={t('TravelCol.online, ir al inicio')}>
       <svg viewBox="0 0 40 40" className="h-9 w-9 overflow-visible" aria-hidden="true">
         <circle cx="26" cy="13" r="7" fill="#f28c38" className="logo-halo" />
         <circle cx="26" cy="13" r="7" fill="#f28c38" className="logo-sol" />

@@ -2,7 +2,7 @@ import { MapaSitios } from '@/components/destinos/MapaSitios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, MapPin, Sun } from 'lucide-react';
+import { CalendarHeart, Clock, Landmark, MapPin, PartyPopper, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
@@ -20,6 +20,7 @@ import { abs, migasJsonLd } from '@/lib/seo';
 
 interface Destination { slug: string; name: string; department: string; summary: string; description: string; isPilot: boolean }
 import { getT } from '@/lib/i18n/server';
+import { HISTORIAS } from '@/lib/historia';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -84,14 +85,14 @@ export default async function DestinationPage({ params }: Params) {
             <Link href="/destinos" className="hover:underline">{t('Destinos')}</Link> / <span className="text-white">{d.name}</span>
           </nav>
           <p className="animate-subir script text-4xl text-naranja-200" style={{ '--delay': '100ms' } as React.CSSProperties}>
-            {d.isPilot ? 'Destino TravelCol' : 'Destino'}
+            {t(d.isPilot ? t('Destino TravelCol') : t('Destino'))}
           </p>
           <h1 className="animate-subir text-4xl font-bold sm:text-6xl" style={{ '--delay': '200ms' } as React.CSSProperties}>
             {d.name}, {d.department}
           </h1>
           <p className="animate-subir mt-3 flex flex-wrap gap-4 text-sm font-medium text-white/90" style={{ '--delay': '300ms' } as React.CSSProperties}>
-            {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />Clima {ed.clima.toLowerCase()}</span>}
-            {ed.desdeBogota && <span className="inline-flex items-center gap-1" title={NOTA_TIEMPO}><Clock className="h-4 w-4" aria-hidden />{ed.desdeBogota}</span>}
+            {ed.clima && <span className="inline-flex items-center gap-1"><Sun className="h-4 w-4" aria-hidden />{t('Clima {c}', { c: t(ed.clima.toLowerCase()) })}</span>}
+            {ed.desdeBogota && <span className="inline-flex items-center gap-1" title={NOTA_TIEMPO}><Clock className="h-4 w-4" aria-hidden />{t(ed.desdeBogota)}</span>}
           </p>
         </div>
         <TornEdge position="bottom" color="#fffaf5" />
@@ -99,17 +100,17 @@ export default async function DestinationPage({ params }: Params) {
 
       <section className="container-tc grid gap-10 overflow-x-clip py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="reveal" data-reveal="left">
-          <p className="eyebrow">Conoce {d.name}</p>
-          <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{d.summary}</h2>
-          <p className="mt-4 whitespace-pre-line text-pizarra">{d.description}</p>
+          <p className="eyebrow">{t('Conoce {nombre}', { nombre: d.name })}</p>
+          <h2 className="text-2xl font-bold text-selva-900 sm:text-3xl">{t(d.summary)}</h2>
+          <p className="mt-4 whitespace-pre-line text-pizarra">{t(d.description)}</p>
           {ed.imperdibles.length > 0 && (
             <>
               <h3 className="mt-6 font-semibold text-selva-900">{t('Imperdibles')}</h3>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {ed.imperdibles.map((t) => (
-                  <li key={t} className="flex items-center gap-2 text-sm text-tinta">
+                {ed.imperdibles.map((x) => (
+                  <li key={x} className="flex items-center gap-2 text-sm text-tinta">
                     <MapPin className="h-4 w-4 shrink-0 text-naranja-600" aria-hidden />
-                    {t}
+                    {t(x)}
                   </li>
                 ))}
               </ul>
@@ -122,6 +123,13 @@ export default async function DestinationPage({ params }: Params) {
               <li>{t('Usa calzado antideslizante para senderos, quebradas y cascadas.')}</li>
               <li>{t('Las condiciones de cada experiencia aparecen en su ficha antes de pagar.')}</li>
             </ul>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {HISTORIAS[d.slug] && (
+              <Link href={`/historia/${d.slug}`} className="chip"><Landmark className="h-4 w-4 text-naranja-600" aria-hidden />{t('Historia de {nombre}', { nombre: d.name })}</Link>
+            )}
+            <Link href={`/eventos?municipio=${d.slug}`} className="chip"><CalendarHeart className="h-4 w-4 text-naranja-600" aria-hidden />{t('Eventos en {nombre}', { nombre: d.name })}</Link>
+            <Link href={`/fiestas?municipio=${d.slug}`} className="chip"><PartyPopper className="h-4 w-4 text-naranja-600" aria-hidden />{t('Fiestas')}</Link>
           </div>
         </div>
         <div className="grid h-[420px] grid-cols-2 grid-rows-2 gap-4">
@@ -142,7 +150,7 @@ export default async function DestinationPage({ params }: Params) {
         <section className="container-tc pb-16" aria-labelledby="sitios-municipio">
           <div className="reveal">
             <p className="eyebrow">{t('Qué visitar')}</p>
-            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Sitios turísticos de {d.name}</h2>
+            <h2 id="sitios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">{t('Sitios turísticos de {nombre}', { nombre: d.name })}</h2>
             <p className="mt-2 max-w-2xl text-pizarra">{t('Cascadas, miradores, historia y sabores del municipio. Horarios, tarifas y accesos cambian: confírmalos con la alcaldía o con un guía local antes de ir.')}</p>
           </div>
           <MapaSitios sitios={ed.sitios} centro={ed.geo} municipio={d.name} />
@@ -153,11 +161,11 @@ export default async function DestinationPage({ params }: Params) {
                 className="reveal rounded-2xl bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5 transition hover:ring-naranja-500"
                 style={{ '--reveal-delay': `${(i % 3) * 90}ms` } as React.CSSProperties}
               >
-                <span className="inline-flex items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">{x.tipo}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800">{t(x.tipo)}</span>
                 <h3 className="mt-2 flex items-start gap-1.5 font-semibold text-selva-900">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-600" aria-hidden />{x.nombre}
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-naranja-600" aria-hidden />{t(x.nombre)}
                 </h3>
-                <p className="mt-1.5 text-sm text-pizarra">{x.detalle}</p>
+                <p className="mt-1.5 text-sm text-pizarra">{t(x.detalle)}</p>
               </li>
             ))}
           </ul>
@@ -168,17 +176,17 @@ export default async function DestinationPage({ params }: Params) {
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="eyebrow">{t('Comercio local')}</p>
-            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">Negocios en {d.name}</h2>
+            <h2 id="negocios-municipio" className="text-2xl font-bold text-selva-900 sm:text-3xl">{t('Negocios en {nombre}', { nombre: d.name })}</h2>
             <p className="mt-1 text-pizarra">{t('Con horario, dirección y WhatsApp para que llegues sin perder tiempo.')}</p>
           </div>
-          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">Ver todos en {d.name}</Link>
+          <Link href={`/negocios?destination=${d.slug}`} className="btn-ghost shrink-0">{t('Ver todos en {nombre}', { nombre: d.name })}</Link>
         </div>
         {businessCategories && businessCategories.length > 0 && (
-          <nav aria-label={`Tipos de negocio en ${d.name}`} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+          <nav aria-label={t('Tipos de negocio en {nombre}', { nombre: d.name })} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
             {businessCategories.map((c) => (
               <Link key={c.slug} href={`/negocios?destination=${d.slug}&category=${c.slug}`} className="chip">
                 <BusinessIcon icon={c.icon} className="h-4 w-4 text-naranja-600" />
-                {c.name}
+                {t(c.name)}
               </Link>
             ))}
           </nav>
@@ -196,7 +204,7 @@ export default async function DestinationPage({ params }: Params) {
           </div>
         ) : (
           <div className="mt-6">
-            <EmptyState title={`Aún no hay negocios publicados en ${d.name}`} action={<Link href="/para-negocios" className="btn-primary">{t('Publica tu negocio')}</Link>}>
+            <EmptyState title={t('Aún no hay negocios publicados en {p0}', { p0: d.name })} action={<Link href="/para-negocios" className="btn-primary">{t('Publica tu negocio')}</Link>}>
               {t('¿Tienes una tienda, droguería, panadería u hospedaje aquí? Sé el primero en aparecer.')}
             </EmptyState>
           </div>
@@ -204,7 +212,7 @@ export default async function DestinationPage({ params }: Params) {
       </section>
 
       <section className="container-tc">
-        <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">Experiencias en {d.name}</h2>
+        <h2 className="reveal text-2xl font-bold text-selva-900 sm:text-3xl">{t('Experiencias en {nombre}', { nombre: d.name })}</h2>
         {services && services.items.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {services.items.map((s, i) => (

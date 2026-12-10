@@ -1,6 +1,8 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
+import { MapaDeFiesta } from '@/components/fiesta/ModoFiesta';
 import 'leaflet/dist/leaflet.css';
 import type { BusinessPin } from '@/lib/types';
 import { cn } from '@/lib/cn';
@@ -11,6 +13,7 @@ import { cn } from '@/lib/cn';
  * HTML, para que un nombre de negocio no pueda inyectar código.
  */
 export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Mapa de comercios' }: { pins: BusinessPin[]; className?: string; alto?: string; titulo?: string }) {
+  const t = useT();
   const caja = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
 
@@ -83,8 +86,9 @@ export function MapaNegocios({ pins, className, alto = 'h-[420px]', titulo = 'Ma
   return (
     <div className={cn('relative isolate overflow-hidden rounded-xl2 shadow-tarjeta ring-1 ring-selva-900/10', className)}>
       <div ref={caja} className={cn('z-0 w-full bg-selva-50', alto)} role="region" aria-label={titulo} data-testid="mapa-negocios" />
+      <MapaDeFiesta />
       {error && (
-        <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">No pudimos cargar el mapa. Revisa tu conexión.</p>
+        <p className="absolute inset-0 grid place-items-center bg-arena p-6 text-center text-sm text-pizarra">{t('No pudimos cargar el mapa. Revisa tu conexión.')}</p>
       )}
     </div>
   );

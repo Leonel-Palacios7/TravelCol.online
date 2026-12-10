@@ -7,8 +7,10 @@ import { PanelTitle, Section } from '@/components/panel/PanelShell';
 import { CuentaCobroForm } from '@/components/cobros/CuentaCobroForm';
 import { AvisoModo, HistorialPagos } from '@/components/cobros/HistorialPagos';
 
+import { getT } from '@/lib/i18n/server';
 /** Cuenta donde el negocio (hotel u hospedaje) recibe el dinero de sus reservas. */
 export default async function CobrosNegocioPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const { id } = await params;
   await requireSession(`/cuenta/negocios/${id}/cobros`);
   // En paralelo: la API ya verifica que el negocio sea del usuario.
@@ -20,14 +22,14 @@ export default async function CobrosNegocioPage({ params }: { params: Promise<{ 
   if (!b || !data) notFound();
   return (
     <>
-      <PanelTitle title={`Cobros · ${b.name}`} actions={<Link href="/cuenta/negocios" className="btn-ghost">Volver a mis negocios</Link>}>
-        Cuando un huésped paga una reserva, te enviamos el total menos el costo de la pasarela de pagos (Wompi). TravelCol no cobra comisión por las reservas de hospedaje.
+      <PanelTitle title={t('Cobros · {p0}', { p0: b.name })} actions={<Link href="/cuenta/negocios" className="btn-ghost">{t('Volver a mis negocios')}</Link>}>
+        {t('Cuando un huésped paga una reserva, te enviamos el total menos el costo de la pasarela de pagos (Wompi). TravelCol no cobra comisión por las reservas de hospedaje.')}
       </PanelTitle>
       <AvisoModo automatic={data.automatic} release={data.release} />
-      <Section title="Tu cuenta de cobro">
+      <Section title={t('Tu cuenta de cobro')}>
         <CuentaCobroForm endpoint={`/me/businesses/${id}/payout-account`} actual={data.account} />
       </Section>
-      <Section title="Pagos recibidos">
+      <Section title={t('Pagos recibidos')}>
         <HistorialPagos pagos={data.disbursements} conCosto />
       </Section>
     </>

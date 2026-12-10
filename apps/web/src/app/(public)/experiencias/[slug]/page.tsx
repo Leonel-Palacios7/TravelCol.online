@@ -16,7 +16,7 @@ import { DESTINOS, destinoEditorial } from '@/lib/destinos';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { abs, migasJsonLd } from '@/lib/seo';
 
-import { getT } from '@/lib/i18n/server';
+import { getT, getIdioma } from '@/lib/i18n/server';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -67,6 +67,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function ServiceDetail({ params }: Params) {
+  const idioma = await getIdioma();
   const t = await getT();
   const { slug } = await params;
   const s = await load(slug);
@@ -119,7 +120,7 @@ export default async function ServiceDetail({ params }: Params) {
       <nav aria-label={t('Ruta de navegación')} className="mb-4 text-sm text-pizarra">
         <Link href="/experiencias" className="hover:underline">{t('Experiencias')}</Link> /{' '}
         <Link href={`/destinos/${s.destination.slug}`} className="hover:underline">{s.destination.name}</Link> /{' '}
-        <span className="text-selva-900">{s.title}</span>
+        <span className="text-selva-900">{t(s.title)}</span>
       </nav>
 
       {s.isDemo && (
@@ -142,41 +143,41 @@ export default async function ServiceDetail({ params }: Params) {
           </div>
         ))}
       </div>
-      {s.media[0]?.credit && <p className="mt-2 text-xs text-pizarra">{s.media[0].credit}</p>}
+      {s.media[0]?.credit && <p className="mt-2 text-xs text-pizarra">{idioma === 'en' ? s.media[0].credit.replace(/^Foto:? (?:de )?(.+) en Unsplash$/, 'Photo: $1 on Unsplash') : s.media[0].credit}</p>}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-selva-100 px-3 py-1 text-xs font-semibold text-selva-800">{s.category.name}</span>
+            <span className="rounded-full bg-selva-100 px-3 py-1 text-xs font-semibold text-selva-800">{t(s.category.name)}</span>
             {s.isDemo && <DemoBadge />}
           </div>
-          <h1 className="mt-3 text-3xl font-bold text-selva-900 sm:text-4xl">{s.title}</h1>
+          <h1 className="mt-3 text-3xl font-bold text-selva-900 sm:text-4xl">{t(s.title)}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-pizarra">
             <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4 text-tierra-500" aria-hidden />{s.destination.name}, {s.destination.department}</span>
-            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-tierra-500" aria-hidden />{formatDuration(s.durationMinutes)}</span>
-            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4 text-tierra-500" aria-hidden />Hasta {s.maxParticipantsPerBooking} por reserva</span>
+            <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-tierra-500" aria-hidden />{formatDuration(s.durationMinutes, idioma)}</span>
+            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4 text-tierra-500" aria-hidden />{t('Hasta {n} por reserva', { n: s.maxParticipantsPerBooking })}</span>
             {s.reviewCount > 0 && s.ratingAverage && (
-              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} reseñas verificadas)</span>
+              <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({t('{n} reseñas verificadas', { n: s.reviewCount })})</span>
             )}
           </div>
           <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={s.destination} /></div>
 
           <section className="mt-8">
             <h2 className="text-xl font-semibold text-selva-900">{t('Sobre la experiencia')}</h2>
-            <div className="mt-3 space-y-3 whitespace-pre-line text-pizarra">{s.description}</div>
+            <div className="mt-3 space-y-3 whitespace-pre-line text-pizarra">{t(s.description)}</div>
           </section>
 
           <section className="mt-8 grid gap-6 sm:grid-cols-2">
             <div className="card p-5">
               <h2 className="font-semibold text-selva-900">{t('Incluye')}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{i}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
+                {s.includes.length ? s.includes.map((i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-selva-700" aria-hidden />{t(i)}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
               </ul>
             </div>
             <div className="card p-5">
               <h2 className="font-semibold text-selva-900">{t('No incluye')}</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{i}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
+                {s.excludes.length ? s.excludes.map((i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 shrink-0 text-coral-600" aria-hidden />{t(i)}</li>) : <li className="text-pizarra">{t('Sin información')}</li>}
               </ul>
             </div>
           </section>
@@ -185,20 +186,20 @@ export default async function ServiceDetail({ params }: Params) {
             <div>
               <h2 className="text-xl font-semibold text-selva-900">{t('Requisitos')}</h2>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-pizarra">
-                {s.minAge ? <li>Edad mínima: {s.minAge} años</li> : null}
-                {s.requirements.map((r) => <li key={r}>{r}</li>)}
+                {s.minAge ? <li>{t('Edad mínima: {n} años', { n: s.minAge })}</li> : null}
+                {s.requirements.map((r) => <li key={r}>{t(r)}</li>)}
                 {!s.minAge && s.requirements.length === 0 && <li>{t('Sin requisitos especiales')}</li>}
               </ul>
             </div>
             <div>
               <h2 className="text-xl font-semibold text-selva-900">{t('Punto de encuentro')}</h2>
-              <p className="mt-3 text-sm text-pizarra">{s.meetingPoint}</p>
+              <p className="mt-3 text-sm text-pizarra">{t(s.meetingPoint)}</p>
             </div>
           </section>
 
           <section className="mt-8 rounded-2xl bg-miel-100 p-5">
-            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />Política de cancelación: {LABELS.cancellationPolicy[s.cancellationPolicy]}</h2>
-            <p className="mt-2 text-sm text-selva-900/80">{describeCancellationPolicy(s.cancellationPolicy)}</p>
+            <h2 className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-5 w-5" aria-hidden />{t('Política de cancelación: {p}', { p: t(LABELS.cancellationPolicy[s.cancellationPolicy]) })}</h2>
+            <p className="mt-2 text-sm text-selva-900/80">{t(describeCancellationPolicy(s.cancellationPolicy))}</p>
             <Link href="/legal/cancelaciones" className="mt-2 inline-block text-sm font-medium underline">{t('Ver política completa')}</Link>
           </section>
 
@@ -206,20 +207,20 @@ export default async function ServiceDetail({ params }: Params) {
             <h2 className="font-semibold text-selva-900">{t('Ofrecido por')}</h2>
             <Link href={`/operadores/${s.provider.slug}`} className="mt-2 inline-block text-lg font-semibold text-tierra-600 hover:underline">{s.provider.businessName}</Link>
             <p className="mt-1 text-sm text-pizarra">
-              {s.provider.rntVerified ? 'Registro Nacional de Turismo verificado por TravelCol.' : 'RNT pendiente de verificación.'}
+              {t(s.provider.rntVerified ? t('Registro Nacional de Turismo verificado por TravelCol.') : t('RNT pendiente de verificación.'))}
             </p>
           </section>
 
           {otras.length > 0 && (
             <section className="mt-10" aria-labelledby="otras-experiencias">
-              <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">Otras experiencias en {s.destination.name} y alrededores</h2>
+              <h2 id="otras-experiencias" className="text-xl font-semibold text-selva-900">{t('Otras experiencias en {nombre} y alrededores', { nombre: s.destination.name })}</h2>
               <p className="mt-1 text-sm text-pizarra">{t('Planes en el mismo municipio y en los pueblos más cercanos.')}</p>
               <ul className="mt-4 grid gap-5 sm:grid-cols-2">
                 {otras.map((o) => (
                   <li key={o.id}><ServiceCard service={o} /></li>
                 ))}
               </ul>
-              <Link href={`/experiencias?destination=${s.destination.slug}`} className="btn-ghost mt-5 inline-flex">Ver todas en {s.destination.name}</Link>
+              <Link href={`/experiencias?destination=${s.destination.slug}`} className="btn-ghost mt-5 inline-flex">{t('Ver todas en {nombre}', { nombre: s.destination.name })}</Link>
             </section>
           )}
         </div>
@@ -235,7 +236,7 @@ export default async function ServiceDetail({ params }: Params) {
             policy={s.cancellationPolicy}
             loggedIn={!!user}
           />
-          <p className="mt-3 text-center text-xs text-pizarra">Desde {formatCOP(s.priceCop)} por persona · Precios en COP</p>
+          <p className="mt-3 text-center text-xs text-pizarra">{t('Desde {precio} por persona · Precios en COP', { precio: formatCOP(s.priceCop) })}</p>
         </aside>
       </div>
     </div>

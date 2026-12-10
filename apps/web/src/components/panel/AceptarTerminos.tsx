@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useEffect, useRef, useState } from 'react';
 import { FileText, Loader2, ShieldCheck } from 'lucide-react';
@@ -23,6 +24,7 @@ const RUTA: Record<Pendiente['type'], string> = {
  * la autorización debe corresponder a la versión vigente). La aceptación queda registrada.
  */
 export function AceptarTerminos() {
+  const t = useT();
   const [pendientes, setPendientes] = useState<Pendiente[]>([]);
   const [acepto, setAcepto] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -66,16 +68,16 @@ export function AceptarTerminos() {
     >
       <div className="p-6">
         <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-selva-700"><ShieldCheck className="h-4 w-4" aria-hidden />Actualizamos nuestras condiciones</p>
-        <h2 id="terminos-titulo" className="mt-1 text-xl font-bold">Revisa y acepta para continuar</h2>
-        <p className="mt-2 text-sm text-pizarra">Publicamos una versión nueva de estos documentos. Tu aceptación queda registrada con la fecha y la versión.</p>
+        <h2 id="terminos-titulo" className="mt-1 text-xl font-bold">{t('Revisa y acepta para continuar')}</h2>
+        <p className="mt-2 text-sm text-pizarra">{t('Publicamos una versión nueva de estos documentos. Tu aceptación queda registrada con la fecha y la versión.')}</p>
         <ul className="mt-4 grid gap-2">
           {pendientes.map((p) => (
             <li key={p.id}>
               <a href={RUTA[p.type]} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-2xl p-3 ring-1 ring-selva-900/10 transition hover:bg-crema hover:ring-naranja-300">
                 <FileText className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{p.title}</span>
-                  <span className="text-xs text-pizarra">Versión {p.version} · se abre en otra pestaña</span>
+                  <span className="block font-semibold">{t(p.title)}</span>
+                  <span className="text-xs text-pizarra">{t('Versión')} {p.version} {t('· se abre en otra pestaña')}</span>
                 </span>
               </a>
             </li>
@@ -83,7 +85,7 @@ export function AceptarTerminos() {
         </ul>
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 h-4 w-4 accent-selva-700" />
-          <span>Leí y acepto {pendientes.length > 1 ? 'estos documentos' : 'este documento'}.</span>
+          <span>{t('Leí y acepto')} {pendientes.length > 1 ? t('estos documentos') : t('este documento')}.</span>
         </label>
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-coral-600">{error}</p>}
         <button
@@ -92,7 +94,7 @@ export function AceptarTerminos() {
           disabled={!acepto || enviando}
           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-selva-800 px-5 py-3 font-semibold text-white transition hover:bg-selva-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Aceptar y continuar
+          {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t('Aceptar y continuar')}
         </button>
       </div>
     </dialog>

@@ -16,6 +16,9 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
     items: [
       ['/experiencias', 'Experiencias'],
       ['/descuentos', 'Descuentos'],
+      ['/eventos', 'Eventos'],
+      ['/fiestas', 'Calendario de fiestas'],
+      ['/historia', 'Historia de los pueblos'],
       ['/destinos', 'Destinos'],
       ['/negocios', 'Comercio local'],
       ['/negocios/en-linea', 'Negocios en línea'],
@@ -28,6 +31,8 @@ const COLUMNAS: Array<{ titulo: string; items: Array<[string, string]> }> = [
     items: [
       ['/proveedores', 'Sé anfitrión'],
       ['/para-negocios', 'Publica tu negocio'],
+      ['/eventos/publicar', 'Publica tu evento'],
+      ['/plataforma', 'La plataforma'],
       ['/cuenta', 'Mi cuenta'],
       ['/contacto', 'Contacto y PQR'],
     ],
@@ -197,7 +202,13 @@ export async function Footer() {
               </p>
             </div>
             <p>{t('Pagos procesados por Wompi. TravelCol no almacena datos de tarjetas.')}</p>
-            <div className="franja-atardecer h-1.5 w-24 rounded-full" aria-hidden />
+            <p className="flex items-center gap-3">
+              <span>
+                Powered by{' '}
+                <a href="https://remydev.com" target="_blank" rel="noopener" className="font-semibold text-white/80 underline-offset-2 hover:text-naranja-200 hover:underline">remydev.com</a>
+              </span>
+              <span className="franja-atardecer h-1.5 w-16 rounded-full" aria-hidden />
+            </p>
           </div>
         </div>
       </div>

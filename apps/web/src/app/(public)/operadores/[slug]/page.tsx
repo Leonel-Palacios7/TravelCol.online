@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+import { getT, getIdioma } from '@/lib/i18n/server';
 interface ProviderPublic {
   slug: string; businessName: string; description: string; rntNumber: string | null; rntVerified: boolean; isDemo: boolean; createdAt: string;
   destination: { name: string; department: string }; services: ServiceCardDto[];
@@ -21,15 +22,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function ProviderProfilePage({ params }: Params) {
+  const idioma = await getIdioma();
+  const t = await getT();
   const p = await load((await params).slug);
   if (!p) notFound();
   return (
     <>
-      <PageHeader eyebrow="Operador local" title={p.businessName}>{p.destination.name}, {p.destination.department} · En TravelCol desde {formatDate(p.createdAt)}</PageHeader>
+      <PageHeader eyebrow={t('Operador local')} title={p.businessName}>{p.destination.name}, {p.destination.department} · En TravelCol desde {formatDate(p.createdAt, idioma)}</PageHeader>
       <section className="container-tc grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
         <div>
           {p.isDemo && (
-            <p role="note" className="mb-4 flex gap-2 rounded-2xl bg-blue-50 p-4 text-sm text-anil-600"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />Perfil de demostración: no representa a un operador real.</p>
+            <p role="note" className="mb-4 flex gap-2 rounded-2xl bg-blue-50 p-4 text-sm text-anil-600"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />{t('Perfil de demostración: no representa a un operador real.')}</p>
           )}
           <h2 className="text-xl font-semibold text-selva-900">Sobre nosotros</h2>
           <p className="mt-3 whitespace-pre-line text-pizarra">{p.description}</p>
@@ -39,7 +42,7 @@ export default async function ProviderProfilePage({ params }: Params) {
           {p.rntVerified ? (
             <p className="mt-2 flex items-center gap-2 text-sm text-selva-800"><BadgeCheck className="h-5 w-5" aria-hidden />RNT {p.rntNumber} verificado</p>
           ) : (
-            <p className="mt-2 text-sm text-pizarra">Registro Nacional de Turismo pendiente de verificación por TravelCol.</p>
+            <p className="mt-2 text-sm text-pizarra">{t('Registro Nacional de Turismo pendiente de verificación por TravelCol.')}</p>
           )}
         </aside>
       </section>
@@ -48,7 +51,7 @@ export default async function ProviderProfilePage({ params }: Params) {
         {p.services.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{p.services.map((s) => <ServiceCard key={s.id} service={s} />)}</div>
         ) : (
-          <div className="mt-6"><EmptyState title="Sin experiencias publicadas" /></div>
+          <div className="mt-6"><EmptyState title={t('Sin experiencias publicadas')} /></div>
         )}
       </section>
     </>

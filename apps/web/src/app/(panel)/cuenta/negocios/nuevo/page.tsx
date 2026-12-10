@@ -5,7 +5,9 @@ import type { BusinessCategoryRow, DestinationRow, PlanRow } from '@/lib/types';
 import { PanelTitle } from '@/components/panel/PanelShell';
 import { BusinessForm } from '@/components/negocios/BusinessForm';
 
+import { getT } from '@/lib/i18n/server';
 export default async function NuevoNegocioPage({ searchParams }: { searchParams: Promise<{ plan?: string; meses?: string; virtual?: string }> }) {
+  const t = await getT();
   const user = await requireSession('/cuenta/negocios/nuevo');
   const { plan, meses, virtual } = await searchParams;
   const n = Math.trunc(Number(meses));
@@ -17,11 +19,11 @@ export default async function NuevoNegocioPage({ searchParams }: { searchParams:
   ]);
   return (
     <>
-      <PanelTitle title="Registrar un negocio">
-        Revisamos cada ficha antes de publicarla. Cuando la aprobemos, te llegará la primera cuota para pagar con Wompi.{' '}
-        <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">Volver a mis negocios</Link>
+      <PanelTitle title={t('Registrar un negocio')}>
+        {t('Revisamos cada ficha antes de publicarla. Cuando la aprobemos, te llegará la primera cuota para pagar con Wompi.')}{' '}
+        <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">{t('Volver a mis negocios')}</Link>
       </PanelTitle>
-      {!user.emailVerified && <p className="mb-4 rounded-xl bg-miel-100 px-4 py-3 text-sm">Debes verificar tu correo antes de registrar un negocio.</p>}
+      {!user.emailVerified && <p className="mb-4 rounded-xl bg-miel-100 px-4 py-3 text-sm">{t('Debes verificar tu correo antes de registrar un negocio.')}</p>}
       <BusinessForm categories={categories} destinations={destinations} plans={plans} initialPlanSlug={plan} initialMonths={initialMonths} initialOnline={virtual === '1'} />
     </>
   );

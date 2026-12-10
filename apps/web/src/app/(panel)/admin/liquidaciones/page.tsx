@@ -4,6 +4,7 @@ import { PanelTitle, Section, TableCard } from '@/components/panel/PanelShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 
+import { getT, getIdioma } from '@/lib/i18n/server';
 interface Balance { providerId: string; businessName: string; unsettledCop: number; settleableCop: number; pendingServiceCop: number }
 interface Settlement {
   id: string; periodEnd: string; grossCop: number; commissionCop: number; refundsCop: number; netCop: number; status: string;
@@ -11,16 +12,18 @@ interface Settlement {
 }
 
 export default async function LiquidacionesPage() {
+  const idioma = await getIdioma();
+  const t = await getT();
   const [balances, settlements] = await Promise.all([apiGet<Balance[]>('/admin/settlements/balances'), apiGet<Settlement[]>('/admin/settlements')]);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   return (
     <>
-      <PanelTitle title="Liquidaciones a proveedores">
-        Una liquidación agrupa los movimientos de servicios ya prestados hasta la fecha de corte. El pago se hace fuera de la plataforma y se registra con su referencia.
+      <PanelTitle title={t('Liquidaciones a proveedores')}>
+        {t('Una liquidación agrupa los movimientos de servicios ya prestados hasta la fecha de corte. El pago se hace fuera de la plataforma y se registra con su referencia.')}
       </PanelTitle>
-      <Section title="Saldos por liquidar">
+      <Section title={t('Saldos por liquidar')}>
         <TableCard>
-          <thead><tr><th>Proveedor</th><th className="text-right">Liquidable hoy</th><th className="text-right">Servicios por prestar</th><th className="text-right">Acción</th></tr></thead>
+          <thead><tr><th>{t('Proveedor')}</th><th className="text-right">{t('Liquidable hoy')}</th><th className="text-right">{t('Servicios por prestar')}</th><th className="text-right">{t('Acción')}</th></tr></thead>
           <tbody>
             {balances.map((b) => (
               <tr key={b.providerId}>
@@ -29,9 +32,9 @@ export default async function LiquidacionesPage() {
                 <td className="text-right font-mono text-pizarra">{formatCOP(b.pendingServiceCop)}</td>
                 <td className="text-right">
                   {b.settleableCop > 0 ? (
-                    <ActionDialog label="Generar liquidación" variant="primary" title={`Liquidar a ${b.businessName}`} description="Incluye los movimientos sin liquidar hasta la fecha de corte (hora de Colombia)." endpoint="/admin/settlements" fixed={{ providerId: b.providerId }} fields={[{ name: 'periodEnd', label: 'Fecha de corte', type: 'date', required: true, defaultValue: today }]} submitLabel="Generar" />
+                    <ActionDialog label={t('Generar liquidación')} variant="primary" title={t('Liquidar a {p0}', { p0: b.businessName })} description={t('Incluye los movimientos sin liquidar hasta la fecha de corte (hora de Colombia).')} endpoint="/admin/settlements" fixed={{ providerId: b.providerId }} fields={[{ name: 'periodEnd', label: 'Fecha de corte', type: 'date', required: true, defaultValue: today }]} submitLabel={t('Generar')} />
                   ) : (
-                    <span className="text-xs text-pizarra">Se liquida después de prestado el servicio</span>
+                    <span className="text-xs text-pizarra">{t('Se liquida después de prestado el servicio')}</span>
                   )}
                 </td>
               </tr>
@@ -40,28 +43,28 @@ export default async function LiquidacionesPage() {
           </tbody>
         </TableCard>
       </Section>
-      <Section title="Historial">
+      <Section title={t('Historial')}>
         <TableCard>
-          <thead><tr><th>Proveedor</th><th>Corte</th><th>Ventas</th><th>Comisión</th><th>Reembolsos</th><th>Neto</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>{t('Proveedor')}</th><th>{t('Corte')}</th><th>{t('Ventas')}</th><th>{t('Comisión')}</th><th>{t('Reembolsos')}</th><th>{t('Neto')}</th><th>{t('Estado')}</th><th></th></tr></thead>
           <tbody>
             {settlements.map((s) => (
               <tr key={s.id}>
                 <td>{s.provider.businessName}<span className="block text-xs text-pizarra">{s._count.entries} movimientos</span></td>
-                <td>{formatDate(s.periodEnd)}</td>
+                <td>{formatDate(s.periodEnd, idioma)}</td>
                 <td>{formatCOP(s.grossCop)}</td><td>{formatCOP(s.commissionCop)}</td><td>{formatCOP(s.refundsCop)}</td>
                 <td className="font-semibold">{formatCOP(s.netCop)}</td>
                 <td><StatusBadge status={s.status} />{s.payoutReference && <span className="block font-mono text-xs">{s.payoutReference}</span>}</td>
                 <td className="text-right">
                   {s.status === 'DRAFT' && (
                     <div className="flex justify-end gap-2">
-                      <ActionDialog label="Registrar pago" variant="primary" title="Registrar pago de la liquidación" description={`Confirma que transferiste ${formatCOP(s.netCop)} a ${s.provider.businessName}.`} endpoint={`/admin/settlements/${s.id}/pay`} fields={[{ name: 'payoutReference', label: 'Referencia de la transferencia', required: true }, { name: 'notes', label: 'Notas', type: 'textarea' }]} submitLabel="Registrar pago" />
-                      <ActionDialog label="Anular" variant="danger" title="Anular liquidación" description="Los movimientos vuelven a quedar pendientes de liquidar." endpoint={`/admin/settlements/${s.id}/cancel`} submitLabel="Anular" />
+                      <ActionDialog label={t('Registrar pago')} variant="primary" title={t('Registrar pago de la liquidación')} description={`Confirma que transferiste ${formatCOP(s.netCop)} a ${s.provider.businessName}.`} endpoint={`/admin/settlements/${s.id}/pay`} fields={[{ name: 'payoutReference', label: 'Referencia de la transferencia', required: true }, { name: 'notes', label: 'Notas', type: 'textarea' }]} submitLabel={t('Registrar pago')} />
+                      <ActionDialog label={t('Anular')} variant="danger" title={t('Anular liquidación')} description={t('Los movimientos vuelven a quedar pendientes de liquidar.')} endpoint={`/admin/settlements/${s.id}/cancel`} submitLabel={t('Anular')} />
                     </div>
                   )}
                 </td>
               </tr>
             ))}
-            {!settlements.length && <tr><td colSpan={8} className="text-pizarra">Aún no hay liquidaciones.</td></tr>}
+            {!settlements.length && <tr><td colSpan={8} className="text-pizarra">{t('Aún no hay liquidaciones.')}</td></tr>}
           </tbody>
         </TableCard>
       </Section>

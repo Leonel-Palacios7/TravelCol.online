@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/preferencias/Preferencias';
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -24,6 +25,7 @@ const finDelMes = (d: string) => addDays(sumarMes(d, 1), -1);
  * un rango tocando dos días y aplica un precio especial, lo cierra o lo reabre.
  */
 export function CalendarioHabitacion({ businessId, roomId }: { businessId: string; roomId: string }) {
+  const t = useT();
   const hoy = todayInBogota();
   const [mes, setMes] = useState(primeroDelMes(hoy));
   const [datos, setDatos] = useState<Datos | null>(null);
@@ -58,7 +60,7 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
     setMsg(null);
     try {
       const r = await api<{ days: number }>(`/me/businesses/${businessId}/rooms/${roomId}/calendar`, { method: 'PUT', body: { from: desde, to: hasta ?? desde, ...cambio } });
-      setMsg({ t: `Listo: ${r.days} ${r.days === 1 ? 'noche actualizada' : 'noches actualizadas'}.`, ok: true });
+      setMsg({ t: `Listo: ${r.days} ${r.days === 1 ? t('noche actualizada') : t('noches actualizadas')}.`, ok: true });
       setDesde(null);
       setHasta(null);
       setPrecio('');
@@ -77,11 +79,11 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
   return (
     <div className="rounded-xl2 bg-white p-4 ring-1 ring-selva-900/10" data-testid="calendario-habitacion">
       <div className="flex items-center justify-between">
-        <button type="button" className="rounded-full p-2 hover:bg-arena disabled:opacity-40" onClick={() => setMes(sumarMes(mes, -1))} disabled={mes <= primeroDelMes(hoy)} aria-label="Mes anterior">
+        <button type="button" className="rounded-full p-2 hover:bg-arena disabled:opacity-40" onClick={() => setMes(sumarMes(mes, -1))} disabled={mes <= primeroDelMes(hoy)} aria-label={t('Mes anterior')}>
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </button>
         <p className="font-semibold text-selva-900 capitalize">{MESES[m - 1]} {y}</p>
-        <button type="button" className="rounded-full p-2 hover:bg-arena disabled:opacity-40" onClick={() => setMes(sumarMes(mes, 1))} disabled={mes >= sumarMes(primeroDelMes(hoy), 11)} aria-label="Mes siguiente">
+        <button type="button" className="rounded-full p-2 hover:bg-arena disabled:opacity-40" onClick={() => setMes(sumarMes(mes, 1))} disabled={mes >= sumarMes(primeroDelMes(hoy), 11)} aria-label={t('Mes siguiente')}>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </button>
       </div>
@@ -91,7 +93,7 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
       {!datos ? (
         <p className="py-10 text-center text-sm text-pizarra"><Loader2 className="mx-auto h-5 w-5 animate-spin" aria-hidden />Cargando…</p>
       ) : (
-        <div className="mt-1 grid grid-cols-7 gap-1" role="grid" aria-label={`Noches de ${MESES[m - 1]}`}>
+        <div className="mt-1 grid grid-cols-7 gap-1" role="grid" aria-label={t('Noches de {p0}', { p0: MESES[m - 1] ?? '' })}>
           {Array.from({ length: offset }, (_, i) => <span key={`v${i}`} />)}
           {datos.days.map((d) => {
             const pasado = d.date < hoy;
@@ -103,7 +105,7 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
                 disabled={pasado}
                 onClick={() => elegir(d.date)}
                 aria-pressed={enRango(d.date)}
-                aria-label={`${d.date}: ${d.closed ? 'cerrada' : `${libres} de ${datos.room.units} libres`}, ${formatCOP(d.priceCop ?? datos.room.basePriceCop)}`}
+                aria-label={`${d.date}: ${d.closed ? 'cerrada' : `${libres} {t('de $')}{datos.room.units} libres`}, ${formatCOP(d.priceCop ?? datos.room.basePriceCop)}`}
                 className={cn(
                   'flex min-h-14 flex-col items-center justify-center rounded-lg p-1 text-[11px] leading-tight ring-1 transition',
                   pasado ? 'cursor-default bg-arena/50 text-pizarra/50 ring-transparent' : 'hover:ring-naranja-400',
@@ -123,17 +125,17 @@ export function CalendarioHabitacion({ businessId, roomId }: { businessId: strin
           })}
         </div>
       )}
-      <p className="mt-2 text-xs text-pizarra">Toca un día y luego otro para elegir un rango. Precio en miles de pesos; &quot;libres/total&quot; son las habitaciones sin reservar.</p>
+      <p className="mt-2 text-xs text-pizarra">{t('Toca un día y luego otro para elegir un rango. Precio en miles de pesos; «libres/total» son las habitaciones sin reservar.')}</p>
       {desde && (
         <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-naranja-50 p-3">
           <p className="w-full text-sm font-semibold text-selva-900">Del {desde} al {hasta ?? desde}</p>
           <div>
-            <label htmlFor={`precio-${roomId}`} className="label">Precio especial por noche</label>
+            <label htmlFor={`precio-${roomId}`} className="label">{t('Precio especial por noche')}</label>
             <input id={`precio-${roomId}`} inputMode="numeric" className="input w-40" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="220000" />
           </div>
           <button type="button" className="btn-primary" disabled={busy || !precio} onClick={() => aplicar({ priceCop: Number(precio.replace(/\D/g, '')) })}>Aplicar precio</button>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={() => aplicar({ priceCop: null })}>Volver al precio base</button>
-          <button type="button" className="btn-danger" disabled={busy} onClick={() => aplicar({ closed: true })}>Cerrar noches</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={() => aplicar({ priceCop: null })}>{t('Volver al precio base')}</button>
+          <button type="button" className="btn-danger" disabled={busy} onClick={() => aplicar({ closed: true })}>{t('Cerrar noches')}</button>
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => aplicar({ closed: false })}>Reabrir</button>
         </div>
       )}
