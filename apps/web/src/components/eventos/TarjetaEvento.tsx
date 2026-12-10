@@ -10,7 +10,7 @@ export async function TarjetaEvento({ evento: e }: { evento: EventPublic }) {
   const tr = await getTr();
   const idioma = await getIdioma();
   return (
-    <Link href={`/eventos/${e.slug}`} className="card group flex gap-4 p-4 transition hover:-translate-y-1 hover:shadow-suave hover:ring-1 hover:ring-naranja-400" data-testid="tarjeta-evento">
+    <Link href={`/eventos/${e.slug}`} className="card group flex min-w-0 gap-4 p-4 transition hover:-translate-y-1 hover:shadow-suave hover:ring-1 hover:ring-naranja-400" data-testid="tarjeta-evento">
       <span className="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-naranja-500 py-2 text-tinta" aria-hidden>
         <span className="text-2xl leading-none font-bold">{diaEvento(e.startsAt)}</span>
         <span className="text-xs font-semibold uppercase">{mesEvento(e.startsAt, idioma)}</span>
