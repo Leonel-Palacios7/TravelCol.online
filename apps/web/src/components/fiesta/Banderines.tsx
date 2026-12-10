@@ -1,7 +1,10 @@
+import { getTr } from '@/lib/i18n/server';
 const COLORES = ['#f28c38', '#ffd36b', '#8c86d9', '#3a7a72', '#ff9d8f'];
 
 /** Guirnalda de banderines para "vestir de fiesta" el mapa u otro bloque en fechas especiales. */
-export function Banderines({ titulo, prefijo = 'De fiesta' }: { titulo: string; prefijo?: string }) {
+export async function Banderines({ titulo, prefijo }: { titulo: string; prefijo?: string }) {
+  const tr = await getTr();
+  prefijo ??= tr("De fiesta", "Festival time");
   const n = 24;
   return (
     <div className="pointer-events-none absolute inset-0 z-[500]" data-testid="banderines-fiesta">

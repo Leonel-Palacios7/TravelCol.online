@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { getTr } from '@/lib/i18n/server';
 
 /**
  * Logotipo: sol, montañas y río + palabra TravelCol.
  * Animación sobria (ver .logo-tc en globals.css): al pasar el cursor o enfocar con teclado el sol
  * sube con un brillo suave, el río fluye y «Col» se subraya; respeta «reducir movimiento».
  */
-export function Logo({ light = false, className }: { light?: boolean; className?: string }) {
+export async function Logo({ light = false, className }: { light?: boolean; className?: string }) {
+  const tr = await getTr();
   return (
-    <Link href="/" className={cn('logo-tc group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg', className)} aria-label="TravelCol.online, ir al inicio">
+    <Link href="/" className={cn('logo-tc group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg', className)} aria-label={tr("TravelCol.online, ir al inicio", "TravelCol.online, go to home")}>
       <span className="logo-marca relative grid h-9 w-9 place-items-center">
         <svg viewBox="0 0 40 40" className="h-9 w-9 overflow-visible" aria-hidden="true">
           <circle className="logo-halo" cx="26" cy="13" r="7" fill="#f28c38" />

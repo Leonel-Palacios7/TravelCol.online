@@ -1,13 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { CreditCard, Loader2 } from 'lucide-react';
 import type { CheckoutDto } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { redirectToWompi } from '@/lib/wompi';
 
 /** Genera el enlace de pago de la cuota y lleva al checkout de Wompi (PSE, Nequi, Daviplata o tarjeta). */
-export function PayInvoiceButton({ invoiceId, small = false, endpoint, label = 'Pagar con Wompi' }: { invoiceId?: string; small?: boolean; endpoint?: string; label?: string }) {
+export function PayInvoiceButton({ invoiceId, small = false, endpoint, label }: { invoiceId?: string; small?: boolean; endpoint?: string; label?: string }) {
+  const tr = useTr();
+  label ??= tr("Pagar con Wompi", "Pay with Wompi");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (

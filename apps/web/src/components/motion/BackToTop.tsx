@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -10,6 +11,7 @@ import { cn } from '@/lib/cn';
  * más de 600 px. Respeta "reducir movimiento" (sin inclinación ni desplazamiento suave).
  */
 export function BackToTop() {
+  const tr = useTr();
   const [visible, setVisible] = useState(false);
   const [progreso, setProgreso] = useState(0);
   const [despegando, setDespegando] = useState(false);
@@ -62,8 +64,8 @@ export function BackToTop() {
       <button
         ref={boton}
         type="button"
-        aria-label="Volver arriba"
-        title="Volver arriba"
+        aria-label={tr("Volver arriba", "Back to top")}
+        title={tr("Volver arriba", "Back to top")}
         tabIndex={visible ? 0 : -1}
         onPointerMove={inclinar}
         onPointerLeave={soltar}

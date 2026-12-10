@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BedDouble, CalendarDays, Users } from 'lucide-react';
+import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { formatCOP } from '@/lib/format';
@@ -15,6 +16,7 @@ import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHosped
 const POLITICA = { FLEXIBLE: 'flexible', MODERATE: 'moderada', STRICT: 'estricta' } as const;
 
 export default async function MisHospedajesPage({ searchParams }: { searchParams: Promise<{ reserva?: string }> }) {
+  const tr = await getTr();
   await requireSession('/cuenta/hospedajes');
   const sp = await searchParams;
   const rows = await apiGet<LodgingBookingRow[]>('/me/lodging-bookings');
@@ -23,16 +25,16 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PanelTitle title="Mis hospedajes" actions={<Link href="/negocios?category=hoteles-y-hospedajes" className="btn-ghost">Buscar hospedaje</Link>}>
-        Tus reservas de hoteles, fincas y hostales del directorio.
+      <PanelTitle title={tr("Mis hospedajes", "My stays")} actions={<Link href="/negocios?category=hoteles-y-hospedajes" className="btn-ghost">{tr("Buscar hospedaje", "Find lodging")}</Link>}>
+        {tr("Tus reservas de hoteles, fincas y hostales del directorio.", "Your bookings at hotels, country estates and hostels in the directory.")}
       </PanelTitle>
       <AutoRefresh active={esperando} />
       {retorno && (
         <div className="mb-4">
           {retorno.status === 'CONFIRMED' ? (
-            <FormAlert kind="success">¡Pago aprobado! Tu reserva {retorno.code} quedó confirmada. El hotel ya fue notificado.</FormAlert>
+            <FormAlert kind="success">{tr("¡Pago aprobado! Tu reserva", "Payment approved! Your booking")} {retorno.code} {tr("quedó confirmada. El hotel ya fue notificado.", "is confirmed. The hotel has been notified.")}</FormAlert>
           ) : retorno.status === 'PENDING_PAYMENT' ? (
-            <FormAlert kind="success">Estamos esperando la confirmación de Wompi para la reserva {retorno.code}. Esta página se actualiza sola.</FormAlert>
+            <FormAlert kind="success">{tr("Estamos esperando la confirmación de Wompi para la reserva", "We are waiting for Wompi’s confirmation for booking")} {retorno.code}{tr(". Esta página se actualiza sola.", ". This page refreshes on its own.")}</FormAlert>
           ) : null}
         </div>
       )}
@@ -59,23 +61,23 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
               </div>
               {r.status === 'PENDING_PAYMENT' && (
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-selva-900/10 pt-4">
-                  {r.holdExpiresAt && <p className="mr-auto text-xs text-pizarra">Apartada hasta las {new Intl.DateTimeFormat('es-CO', { timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date(r.holdExpiresAt))}</p>}
-                  <ActionDialog label="Cancelar" variant="ghost" title={`Cancelar ${r.code}`} description="Liberamos la habitación para otras personas. No se ha hecho ningún cobro." endpoint={`/me/lodging-bookings/${r.id}/cancel`} submitLabel="Cancelar reserva" />
-                  <PayInvoiceButton endpoint={`/me/lodging-bookings/${r.id}/checkout`} label="Pagar ahora" small />
+                  {r.holdExpiresAt && <p className="mr-auto text-xs text-pizarra">{tr("Apartada hasta las", "Held until")} {new Intl.DateTimeFormat('es-CO', { timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date(r.holdExpiresAt))}</p>}
+                  <ActionDialog label={tr("Cancelar", "Cancel")} variant="ghost" title={`Cancelar ${r.code}`} description={tr("Liberamos la habitación para otras personas. No se ha hecho ningún cobro.", "We released the room for other guests. No charge was made.")} endpoint={`/me/lodging-bookings/${r.id}/cancel`} submitLabel={tr("Cancelar reserva", "Cancel booking")} />
+                  <PayInvoiceButton endpoint={`/me/lodging-bookings/${r.id}/checkout`} label={tr("Pagar ahora", "Pay now")} small />
                 </div>
               )}
               {r.cancelQuote && (
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-selva-900/10 pt-4">
                   <p className="mr-auto text-xs text-pizarra">
-                    Política {POLITICA[r.cancellationPolicy ?? 'MODERATE']}. Si cancelas hoy te devolvemos {r.cancelQuote.refundCop > 0 ? <strong className="text-selva-900">{formatCOP(r.cancelQuote.refundCop)} ({r.cancelQuote.refundPercent} %)</strong> : <strong className="text-coral-600">$0 (sin reembolso)</strong>}.
+                    {tr("Política", "Policy")} {POLITICA[r.cancellationPolicy ?? 'MODERATE']}{tr(". Si cancelas hoy te devolvemos", ". If you cancel today we refund")} {r.cancelQuote.refundCop > 0 ? <strong className="text-selva-900">{formatCOP(r.cancelQuote.refundCop)} ({r.cancelQuote.refundPercent} %)</strong> : <strong className="text-coral-600">{tr("$0 (sin reembolso)", "$0 (no refund)")}</strong>}.
                   </p>
                   <ActionDialog
-                    label="Cancelar reserva"
+                    label={tr("Cancelar reserva", "Cancel booking")}
                     variant="danger"
                     title={`Cancelar ${r.code}`}
                     description={`Según la política del hotel te devolvemos ${formatCOP(r.cancelQuote.refundCop)} (${r.cancelQuote.refundPercent} %) al mismo medio de pago. Esta acción no se puede deshacer.`}
                     endpoint={`/me/lodging-bookings/${r.id}/cancel`}
-                    fields={[{ name: 'reason', label: 'Motivo (opcional)', type: 'textarea' }]}
+                    fields={[{ name: 'reason', label: tr("Motivo (opcional)", "Reason (optional)"), type: 'textarea' }]}
                     submitLabel="Sí, cancelar"
                   />
                 </div>
@@ -83,18 +85,18 @@ export default async function MisHospedajesPage({ searchParams }: { searchParams
               {r.refund && (
                 <p className="mt-4 rounded-xl bg-arena p-3 text-sm" data-testid="reembolso">
                   {r.refund.status === 'EXECUTED'
-                    ? <>Te devolvimos {formatCOP(r.refund.cop)} (ref. {r.refund.reference}). Según tu banco o medio de pago, puede tardar unos días en verse.</>
+                    ? <>{tr("Te devolvimos", "We refunded")} {formatCOP(r.refund.cop)} {tr("(ref.", "(ref.")} {r.refund.reference}{tr("). Según tu banco o medio de pago, puede tardar unos días en verse.", "). Depending on your bank or payment method, it may take a few days to show.")}</>
                     : r.refund.cop > 0
-                      ? <>Reembolso de {formatCOP(r.refund.cop)} ({r.refund.percent} %) en trámite. Te avisaremos cuando se haga.</>
-                      : <>Cancelada sin reembolso según la política del hotel.</>}
+                      ? <>{tr("Reembolso de", "Refund of")} {formatCOP(r.refund.cop)} ({r.refund.percent} {tr("%) en trámite. Te avisaremos cuando se haga.", "%) in progress. We’ll let you know when it is done.")}</>
+                      : <>{tr("Cancelada sin reembolso según la política del hotel.", "Cancelled without refund under the hotel’s policy.")}</>}
                 </p>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <EmptyState title="Aún no tienes reservas de hospedaje" action={<Link href="/negocios?category=hoteles-y-hospedajes" className="btn-primary">Ver hoteles y fincas</Link>}>
-          Busca por fechas en la ficha de cada hotel y reserva con pago seguro.
+        <EmptyState title={tr("Aún no tienes reservas de hospedaje", "You don’t have any lodging bookings yet")} action={<Link href="/negocios?category=hoteles-y-hospedajes" className="btn-primary">{tr("Ver hoteles y fincas", "See hotels and country estates")}</Link>}>
+          {tr("Busca por fechas en la ficha de cada hotel y reserva con pago seguro.", "Search by dates on each hotel’s page and book with secure payment.")}
         </EmptyState>
       )}
     </>

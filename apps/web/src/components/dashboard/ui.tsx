@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { getTr, getIdioma } from '@/lib/i18n/server';
+import { par, type Par } from '@/lib/i18n/idioma';
 import { ArrowDownRight, ArrowUpRight, CalendarDays, ChevronRight, Star, type LucideIcon } from 'lucide-react';
-import { LABELS } from '@travelcol/contracts';
+import { LABELS, LABELS_EN } from '@travelcol/contracts';
 import type { MoneyRow } from '@/lib/dashboard-types';
 import { formatDate, formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { compactCOP, deltaText, fullCOP, initials } from './format';
 
 /** Encabezado de bienvenida: saludo, rol, periodo y acciones principales. */
-export function DashHeader({ name, role, period = 'Últimos 30 días', actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
+export async function DashHeader({ name, role, period, actions, children }: { name: string; role: string; period?: string; actions?: ReactNode; children?: ReactNode }) {
+  const tr = await getTr();
+  period ??= tr("Últimos 30 días", "Last 30 days");
   const today = formatDate(new Date().toISOString());
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="script text-2xl text-naranja-600">{role}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">¡Bienvenido de nuevo, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl">{tr("¡Bienvenido de nuevo,", "Welcome back,")} {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}!</h1>
         {children && <div className="mt-1 max-w-2xl text-sm text-pizarra">{children}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -28,7 +32,8 @@ export function DashHeader({ name, role, period = 'Últimos 30 días', actions, 
   );
 }
 
-export function DeltaPill({ value, invert, tone = 'light' }: { value: number | null; invert?: boolean; tone?: 'light' | 'dark' }) {
+export async function DeltaPill({ value, invert, tone = 'light' }: { value: number | null; invert?: boolean; tone?: 'light' | 'dark' }) {
+  const tr = await getTr();
   const good = value === null ? true : invert ? value <= 0 : value >= 0;
   const Icon = value !== null && value < 0 ? ArrowDownRight : ArrowUpRight;
   return (
@@ -37,11 +42,11 @@ export function DeltaPill({ value, invert, tone = 'light' }: { value: number | n
         'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
         tone === 'dark' ? (good ? 'bg-white/15 text-selva-100' : 'bg-white/15 text-coral-100') : good ? 'bg-selva-100 text-selva-800' : 'bg-coral-100 text-coral-600',
       )}
-      title="Frente a los 30 días anteriores"
+      title={tr("Frente a los 30 días anteriores", "Compared with the previous 30 days")}
     >
       <Icon className="h-3 w-3" aria-hidden />
       {deltaText(value)}
-      <span className="sr-only"> frente a los 30 días anteriores</span>
+      <span className="sr-only"> {tr("frente a los 30 días anteriores", "compared with the previous 30 days")}</span>
     </span>
   );
 }
@@ -126,19 +131,25 @@ const STATUS_TEXT: Record<string, string> = {
 };
 
 /** Estado con punto de color + texto (nunca solo color). */
-export function StatusDot({ status, label }: { status: string; label?: string }) {
+const STATUS_TEXT_EN: Record<string, string> = {
+  ...LABELS_EN.paymentStatus, ...LABELS_EN.bookingStatus, ...LABELS_EN.businessStatus,
+  PAID: 'Paid', OVERDUE: 'Overdue', VOID: 'Voided', PENDING: 'Pending', OPEN: 'Open', IN_PROGRESS: 'In progress', CLOSED: 'Closed', RESOLVED: 'Resolved', DRAFT: 'Draft',
+};
+
+export async function StatusDot({ status, label }: { status: string; label?: string }) {
+  const textos = (await getIdioma()) === 'en' ? STATUS_TEXT_EN : STATUS_TEXT;
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-selva-900">
       <span className={cn('h-2 w-2 rounded-full', DOT[status] ?? 'bg-pizarra/40')} aria-hidden />
-      {label ?? STATUS_TEXT[status] ?? status}
+      {label ?? textos[status] ?? status}
     </span>
   );
 }
 
-const KIND: Record<MoneyRow['kind'], { label: string; cls: string }> = {
-  EXPERIENCIA: { label: 'Experiencia', cls: 'bg-naranja-50 text-naranja-800' },
-  HOSPEDAJE: { label: 'Hospedaje', cls: 'bg-selva-100 text-selva-800' },
-  CUOTA: { label: 'Cuota', cls: 'bg-anil-100 text-anil-700' },
+const KIND: Record<MoneyRow['kind'], { label: Par; cls: string }> = {
+  EXPERIENCIA: { label: par("Experiencia", "Experience"), cls: 'bg-naranja-50 text-naranja-800' },
+  HOSPEDAJE: { label: par("Hospedaje", "Lodging"), cls: 'bg-selva-100 text-selva-800' },
+  CUOTA: { label: par("Cuota", "Invoice"), cls: 'bg-anil-100 text-anil-700' },
 };
 const METHOD: Record<string, string> = { CARD: 'Tarjeta', NEQUI: 'Nequi', PSE: 'PSE', DAVIPLATA: 'Daviplata', BANCOLOMBIA_TRANSFER: 'Bancolombia', TRANSFERENCIA: 'Transferencia', WOMPI: 'Wompi', EFECTIVO: 'Efectivo' };
 
@@ -164,7 +175,9 @@ export function AvatarStack({ names, total }: { names: string[]; total?: number 
 }
 
 /** Historial de pagos (nombre, fecha, hora, estado, monto). */
-export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pagos registrados.' }: { rows: MoneyRow[]; whoLabel?: string; empty?: string }) {
+export async function MoneyTable({ rows, whoLabel = 'Cliente', empty }: { rows: MoneyRow[]; whoLabel?: string; empty?: string }) {
+  const tr = await getTr();
+  empty ??= tr("Aún no hay pagos registrados.", "No payments recorded yet.");
   if (!rows.length) return <p className="py-6 text-center text-sm text-pizarra">{empty}</p>;
   return (
     <div className="-mx-2 overflow-x-auto">
@@ -172,10 +185,10 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
         <thead>
           <tr className="text-[11px] tracking-wide text-pizarra uppercase">
             <th className="px-2 pb-2 font-semibold">{whoLabel}</th>
-            <th className="px-2 pb-2 font-semibold">Fecha</th>
-            <th className="hidden px-2 pb-2 font-semibold 2xl:table-cell">Hora</th>
-            <th className="px-2 pb-2 font-semibold">Estado</th>
-            <th className="px-2 pb-2 text-right font-semibold">Monto</th>
+            <th className="px-2 pb-2 font-semibold">{tr("Fecha", "Date")}</th>
+            <th className="hidden px-2 pb-2 font-semibold 2xl:table-cell">{tr("Hora", "Time")}</th>
+            <th className="px-2 pb-2 font-semibold">{tr("Estado", "Status")}</th>
+            <th className="px-2 pb-2 text-right font-semibold">{tr("Monto", "Amount")}</th>
           </tr>
         </thead>
         <tbody>
@@ -187,7 +200,7 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
                   <div className="max-w-[15rem] min-w-0 xl:max-w-[18rem]">
                     <p className="truncate font-semibold text-selva-900">{r.who}</p>
                     <p className="flex items-center gap-1.5 truncate text-xs text-pizarra">
-                      <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold', KIND[r.kind].cls)}>{KIND[r.kind].label}</span>
+                      <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold', KIND[r.kind].cls)}>{tr(KIND[r.kind].label)}</span>
                       <span className="truncate">{r.title}</span>
                     </p>
                   </div>
@@ -209,9 +222,10 @@ export function MoneyTable({ rows, whoLabel = 'Cliente', empty = 'Aún no hay pa
 }
 
 /** Lista ordenada con barra proporcional (ranking de destinos, experiencias…). */
-export function RankList({ items, format = 'cop' }: { items: Array<{ label: string; value: number; sub?: string; href?: string }>; format?: 'cop' | 'int' }) {
+export async function RankList({ items, format = 'cop' }: { items: Array<{ label: string; value: number; sub?: string; href?: string }>; format?: 'cop' | 'int' }) {
+  const tr = await getTr();
   const max = Math.max(...items.map((i) => i.value), 1);
-  if (!items.length) return <p className="py-4 text-sm text-pizarra">Sin datos en el periodo.</p>;
+  if (!items.length) return <p className="py-4 text-sm text-pizarra">{tr("Sin datos en el periodo.", "No data for this period.")}</p>;
   return (
     <ol className="space-y-3.5">
       {items.map((it, i) => (

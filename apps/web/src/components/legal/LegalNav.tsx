@@ -1,22 +1,25 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { getTr } from '@/lib/i18n/server';
+import { par } from '@/lib/i18n/idioma';
 
 /** Documentos legales y de ayuda, en el orden en que se muestran en el pie y en el centro legal. */
 export const DOCS_LEGALES = [
-  { href: '/legal', titulo: 'Centro legal', resumen: 'Las normas colombianas que aplican y lo que significan para ti.' },
-  { href: '/legal/terminos', titulo: 'Términos y condiciones', resumen: 'Reglas de uso, reservas, pagos y responsabilidades.' },
-  { href: '/legal/privacidad', titulo: 'Tratamiento de datos', resumen: 'Qué datos tratamos, para qué y cómo los protegemos.' },
-  { href: '/legal/tus-datos', titulo: 'Tus datos personales', resumen: 'Tus derechos de habeas data y cómo ejercerlos.' },
-  { href: '/legal/cancelaciones', titulo: 'Cancelaciones y reembolsos', resumen: 'Políticas, retracto y reversión del pago.' },
-  { href: '/legal/medios-de-pago', titulo: 'Medios de pago', resumen: 'PSE, Nequi, Daviplata y tarjetas: seguridad y derechos.' },
-  { href: '/legal/proveedores', titulo: 'Condiciones para anfitriones', resumen: 'RNT, obligaciones, comisión y liquidaciones.' },
+  { href: '/legal', titulo: par("Centro legal", "Legal center"), resumen: par("Las normas colombianas que aplican y lo que significan para ti.", "The Colombian rules that apply and what they mean for you.") },
+  { href: '/legal/terminos', titulo: par("Términos y condiciones", "Terms and conditions"), resumen: par("Reglas de uso, reservas, pagos y responsabilidades.", "Rules of use, bookings, payments and responsibilities.") },
+  { href: '/legal/privacidad', titulo: par("Tratamiento de datos", "Data processing"), resumen: par("Qué datos tratamos, para qué y cómo los protegemos.", "What data we process, why and how we protect it.") },
+  { href: '/legal/tus-datos', titulo: par("Tus datos personales", "Your personal data"), resumen: par("Tus derechos de habeas data y cómo ejercerlos.", "Your data rights and how to exercise them.") },
+  { href: '/legal/cancelaciones', titulo: par("Cancelaciones y reembolsos", "Cancellations and refunds"), resumen: par("Políticas, retracto y reversión del pago.", "Policies, withdrawal and payment reversal.") },
+  { href: '/legal/medios-de-pago', titulo: par("Medios de pago", "Payment methods"), resumen: par("PSE, Nequi, Daviplata y tarjetas: seguridad y derechos.", "PSE, Nequi, Daviplata and cards: security and rights.") },
+  { href: '/legal/proveedores', titulo: par("Condiciones para anfitriones", "Host terms"), resumen: par("RNT, obligaciones, comisión y liquidaciones.", "RNT, obligations, commission and payouts.") },
 ] as const;
 
 /** Menú lateral de los documentos legales. */
-export function LegalNav({ actual }: { actual: string }) {
+export async function LegalNav({ actual }: { actual: string }) {
+  const tr = await getTr();
   return (
-    <nav aria-label="Documentos legales" className="rounded-xl2 bg-white p-4 shadow-tarjeta ring-1 ring-selva-900/5">
-      <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-pizarra uppercase">Documentos</p>
+    <nav aria-label={tr("Documentos legales", "Legal documents")} className="rounded-xl2 bg-white p-4 shadow-tarjeta ring-1 ring-selva-900/5">
+      <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-pizarra uppercase">{tr("Documentos", "Documents")}</p>
       <ul className="space-y-0.5 text-sm">
         {DOCS_LEGALES.map((d) => (
           <li key={d.href}>
@@ -28,7 +31,7 @@ export function LegalNav({ actual }: { actual: string }) {
                 actual === d.href ? 'bg-naranja-50 font-semibold text-naranja-800' : 'text-selva-900 hover:bg-naranja-50/60 hover:text-naranja-700',
               )}
             >
-              {d.titulo}
+              {tr(d.titulo)}
             </Link>
           </li>
         ))}
@@ -38,11 +41,12 @@ export function LegalNav({ actual }: { actual: string }) {
 }
 
 /** Índice de secciones de un documento. */
-export function IndiceLegal({ items }: { items: Array<{ id: string; titulo: string }> }) {
+export async function IndiceLegal({ items }: { items: Array<{ id: string; titulo: string }> }) {
+  const tr = await getTr();
   if (items.length < 3) return null;
   return (
-    <nav aria-label="En este documento" className="rounded-xl2 bg-arena p-4">
-      <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-pizarra uppercase">En este documento</p>
+    <nav aria-label={tr("En este documento", "In this document")} className="rounded-xl2 bg-arena p-4">
+      <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-pizarra uppercase">{tr("En este documento", "In this document")}</p>
       <ol className="space-y-1 text-sm">
         {items.map((it) => (
           <li key={it.id}>

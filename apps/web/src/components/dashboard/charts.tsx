@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import type { SeriesPoint, SeriesSet } from '@/lib/dashboard-types';
 import { cn } from '@/lib/cn';
 import { BRAND, SERIES_COLORS, fmtValue, type ValueFormat } from './format';
@@ -60,6 +61,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: { value: 
 export function TrendBars({
   series, metrics, format = 'cop', height = 220, title, subtitle, mode = 'stack', headline,
 }: { series: SeriesSet; metrics: Metric[]; format?: ValueFormat; height?: number; title: string; subtitle?: string; mode?: 'stack' | 'group'; headline?: string }) {
+  const tr = useTr();
   const [range, setRange] = useState<'monthly' | 'weekly'>('monthly');
   const [hover, setHover] = useState<number | null>(null);
   const points = series[range];
@@ -83,7 +85,7 @@ export function TrendBars({
           </p>
           {subtitle && <p className="text-xs text-pizarra">{subtitle}</p>}
         </div>
-        <Toggle label="Periodo de la gráfica" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[['monthly', 'Mensual'], ['weekly', 'Semanal']]} />
+        <Toggle label={tr("Periodo de la gráfica", "Chart period")} value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[['monthly', 'Mensual'], ['weekly', 'Semanal']]} />
       </div>
       <div className="relative" style={{ height }}>
         {/* Rejilla recesiva */}
@@ -191,7 +193,7 @@ export function AreaTrend({
   };
   const dark = tone === 'dark';
   return (
-    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={`Tendencia diaria: ${points[0]?.label ?? ''} a ${points.at(-1)?.label ?? ''}, máximo ${fmtValue(Math.max(...values, 0), format, false)}`}>
+    <div className="relative" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={`Tendencia diaria: ${points[0]?.label ?? ''} a ${points.at(-1)?.label ?? ''}{tr(", máximo $", ", maximum $")}{fmtValue(Math.max(...values, 0), format, false)}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">

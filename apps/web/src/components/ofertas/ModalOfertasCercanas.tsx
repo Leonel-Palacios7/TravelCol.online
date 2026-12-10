@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import Link from 'next/link';
 import { BadgePercent, Heart, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
@@ -35,6 +36,7 @@ function sugerencias(o: OffersResponse, excluir?: string): Sugerencia[] {
  * de toda la región). Se cierra con Esc, con la X o tocando fuera. No aparece si no hay ofertas.
  */
 export function ModalOfertasCercanas({ municipio, excluir, abierto, onClose }: { municipio: Municipio; excluir?: string; abierto: boolean; onClose: () => void }) {
+  const tr = useTr();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<Sugerencia[] | null>(null);
   const [region, setRegion] = useState(false);
@@ -79,13 +81,13 @@ export function ModalOfertasCercanas({ municipio, excluir, abierto, onClose }: {
         <div className="p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-coral-600"><Heart className="h-4 w-4 fill-coral-500 text-coral-500" aria-hidden />Guardado en favoritos</p>
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-coral-600"><Heart className="h-4 w-4 fill-coral-500 text-coral-500" aria-hidden />{tr("Guardado en favoritos", "Saved to favorites")}</p>
               <h2 id="ofertas-cercanas-titulo" className="mt-1 text-xl font-bold">
                 {region ? 'Descuentos cerca de ti en la región' : `Descuentos en ${municipio.name}`}
               </h2>
-              {region && <p className="mt-1 text-sm text-pizarra">Hoy no hay descuentos en {municipio.name}; estos están en los municipios vecinos.</p>}
+              {region && <p className="mt-1 text-sm text-pizarra">{tr("Hoy no hay descuentos en", "No discounts today in")} {municipio.name}; estos están en los municipios vecinos.</p>}
             </div>
-            <button type="button" onClick={() => dialogo.current?.close()} className="rounded-full p-2 text-pizarra hover:bg-arena" aria-label="Cerrar"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={() => dialogo.current?.close()} className="rounded-full p-2 text-pizarra hover:bg-arena" aria-label={tr("Cerrar", "Close")}><X className="h-5 w-5" /></button>
           </div>
           <ul className="mt-4 space-y-2">
             {items.map((s) => (
@@ -104,7 +106,7 @@ export function ModalOfertasCercanas({ municipio, excluir, abierto, onClose }: {
               </li>
             ))}
           </ul>
-          <Link href={`/ofertas`} onClick={() => dialogo.current?.close()} className="btn-primary mt-5 w-full"><BadgePercent className="h-4 w-4" aria-hidden />Ver todos los descuentos</Link>
+          <Link href={`/ofertas`} onClick={() => dialogo.current?.close()} className="btn-primary mt-5 w-full"><BadgePercent className="h-4 w-4" aria-hidden />{tr("Ver todos los descuentos", "See all discounts")}</Link>
         </div>
       )}
     </dialog>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTr } from '@/lib/i18n/cliente';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Foto as FotoDatos } from '@/lib/fotos';
 import { Foto } from '@/components/ui/Foto';
@@ -20,6 +21,7 @@ const INTERVALO = 6500;
  * Solo se montan las fotos ya vistas y la siguiente, para no descargar todo de golpe.
  */
 export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
+  const tr = useTr();
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(false);
   const [manual, setManual] = useState(false);
@@ -53,7 +55,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
         className="absolute inset-0 -z-10 overflow-hidden"
         role="region"
         aria-roledescription="carrusel"
-        aria-label="Paisajes de Villeta, Sasaima y La Vega"
+        aria-label={tr("Paisajes de Villeta, Sasaima y La Vega", "Landscapes of Villeta, Sasaima and La Vega")}
       >
         {slides.map((s, i) => (
           <div
@@ -100,14 +102,14 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
           <div
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/25 p-1 backdrop-blur"
             role="group"
-            aria-label="Controles del carrusel"
+            aria-label={tr("Controles del carrusel", "Carousel controls")}
             aria-controls="carrusel-heroe"
           >
             <button
               type="button"
               onClick={() => ir(actual - 1)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label="Foto anterior"
+              aria-label={tr("Foto anterior", "Previous photo")}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
@@ -128,7 +130,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
               type="button"
               onClick={() => ir(actual + 1)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label="Foto siguiente"
+              aria-label={tr("Foto siguiente", "Next photo")}
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
@@ -136,7 +138,7 @@ export function HeroCarousel({ slides }: { slides: Diapositiva[] }) {
               type="button"
               onClick={() => setManual((m) => !m)}
               className="grid h-8 w-8 place-items-center rounded-full text-white transition hover:bg-white/20"
-              aria-label={manual ? 'Reanudar carrusel' : 'Pausar carrusel'}
+              aria-label={manual ? 'Reanudar carrusel' : tr("Pausar carrusel", "Pause carousel")}
             >
               {manual ? (
                 <Play className="h-3.5 w-3.5" aria-hidden />

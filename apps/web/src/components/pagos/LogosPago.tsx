@@ -1,4 +1,7 @@
+'use client';
+
 import { LOGOS_VECTOR } from './logos-data';
+import { useTr } from '@/lib/i18n/cliente';
 
 /** Medios de pago que muestra TravelCol. Wompi cobra en pesos; PayPal en dólares. */
 export type MedioPago = 'pse' | 'nequi' | 'daviplata' | 'visa' | 'mastercard' | 'americanexpress' | 'paypal' | 'wompi';
@@ -32,7 +35,9 @@ interface Props {
 }
 
 /** Fila de logos de medios de pago, sobre fichas blancas para que cada marca conserve su color. */
-export function LogosPago({ metodos = MEDIOS_TODOS, tamano = 'sm', className = '', etiqueta = 'Medios de pago aceptados' }: Props) {
+export function LogosPago({ metodos = MEDIOS_TODOS, tamano = 'sm', className = '', etiqueta }: Props) {
+  const tr = useTr();
+  etiqueta ??= tr("Medios de pago aceptados", "Accepted payment methods");
   const ficha = tamano === 'md' ? 'h-9 min-w-14 px-2.5' : 'h-7 min-w-11 px-2';
   const icono = tamano === 'md' ? 'h-5' : 'h-4';
   return (

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import type { BusinessCategoryRow, DestinationRow, MyBusiness, PlanRow } from '@/lib/types';
@@ -11,6 +12,7 @@ import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 import { VerificarDominio } from '@/components/negocios/VerificarDominio';
 
 export default async function EditarNegocioPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTr();
   await requireSession('/cuenta/negocios');
   const { id } = await params;
   const [mine, categories, destinations, plans] = await Promise.all([
@@ -24,14 +26,14 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
   return (
     <>
       <PanelTitle title={`Editar ${business.name}`} actions={<StatusBadge status={business.status} kind="business" />}>
-        Los cambios se reflejan en la ficha pública. <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">Volver a mis negocios</Link>
+        {tr("Los cambios se reflejan en la ficha pública.", "Changes show on the public page.")} <Link href="/cuenta/negocios" className="text-naranja-700 hover:underline">{tr("Volver a mis negocios", "Back to my businesses")}</Link>
       </PanelTitle>
       {business.isOnline && business.domain && (
         <div className="mb-6"><VerificarDominio businessId={business.id} /></div>
       )}
       <div className="mb-6">
-        <GestorFotos base={`/me/businesses/${business.id}/media`} max={12} titulo="Fotos de tu negocio"
-          ayuda={business.category.supportsLodging ? 'Fachada, piscina, zonas comunes y desayuno. Las fotos de cada habitación se suben en Hospedaje.' : 'Fachada, interior, productos o servicios que ofreces. La primera es la portada.'} />
+        <GestorFotos base={`/me/businesses/${business.id}/media`} max={12} titulo={tr("Fotos de tu negocio", "Your business photos")}
+          ayuda={business.category.supportsLodging ? 'Fachada, piscina, zonas comunes y desayuno. Las fotos de cada habitación se suben en Hospedaje.' : tr("Fachada, interior, productos o servicios que ofreces. La primera es la portada.", "Facade, interior, products or services you offer. The first one is the cover.")} />
       </div>
       <BusinessForm categories={categories} destinations={destinations} plans={plans} business={business} />
       <div className="mt-6">

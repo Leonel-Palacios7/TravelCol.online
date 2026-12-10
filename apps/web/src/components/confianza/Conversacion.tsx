@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTr } from '@/lib/i18n/cliente';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Ban, BedDouble, Loader2, Send } from 'lucide-react';
 import { MESSAGE_MAX, responseTimeLabel } from '@travelcol/contracts';
@@ -17,6 +18,7 @@ const POLL_MS = 10_000;
 
 /** Hilo de mensajes con respuesta, actualización periódica y bloqueo (dueño). El texto nunca se interpreta como HTML. */
 export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
+  const tr = useTr();
   const [data, setData] = useState(inicial);
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       setData((d) => ({ ...d, messages: [...d.messages, r.message] }));
       setTexto('');
     } catch (e) {
-      setError(e instanceof ClientApiError ? e.message : 'No se pudo enviar el mensaje');
+      setError(e instanceof ClientApiError ? e.message : tr("No se pudo enviar el mensaje", "The message couldn’t be sent"));
     } finally {
       setEnviando(false);
     }
@@ -62,7 +64,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       await api(`/me/conversations/${data.id}/block`, { method: 'PUT', body: { blocked } });
       setData((d) => ({ ...d, blocked }));
     } catch (e) {
-      setError(e instanceof ClientApiError ? e.message : 'No se pudo actualizar');
+      setError(e instanceof ClientApiError ? e.message : tr("No se pudo actualizar", "It couldn’t be updated"));
     }
   };
 
@@ -75,7 +77,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
             {!esNegocio && data.business.verified && <SelloVerificado />}
           </h1>
           <p className="text-xs text-pizarra">
-            {esNegocio ? <>Viajero que escribió a <Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.name}</Link></> : <><Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.categoryName}</Link>{tiempo ? ` · ${tiempo}` : ''}</>}
+            {esNegocio ? <>{tr("Viajero que escribió a", "Traveler who wrote to")} <Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.name}</Link></> : <><Link href={`/negocios/${data.business.slug}`} className="underline">{data.business.categoryName}</Link>{tiempo ? ` · ${tiempo}` : ''}</>}
           </p>
         </div>
         {esNegocio && (
@@ -88,7 +90,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       {esNegocio && data.stays.length > 0 && (
         <p className="flex items-center gap-2 border-b border-selva-900/5 bg-selva-50 px-4 py-2 text-xs text-selva-900">
           <BedDouble className="h-4 w-4" aria-hidden />
-          Reservas con tu hospedaje: {data.stays.map((s) => `${s.code} (${s.checkIn} a ${s.checkOut})`).join(', ')}
+          {tr("Reservas con tu hospedaje:", "Bookings at your lodging:")} {data.stays.map((s) => `${s.code} (${s.checkIn} a ${s.checkOut})`).join(', ')}
         </p>
       )}
 
@@ -103,7 +105,7 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
                   <p className="break-words whitespace-pre-line">{m.body}</p>
                   {m.hasLink && !m.mine && (
                     <p className="mt-1.5 flex items-start gap-1 rounded-lg bg-miel-100 px-2 py-1 text-[11px] text-tinta">
-                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />Tiene un enlace. No ingreses contraseñas ni pagues por fuera de TravelCol.
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />{tr("Tiene un enlace. No ingreses contraseñas ni pagues por fuera de TravelCol.", "It contains a link. Don’t enter passwords or pay outside TravelCol.")}
                     </p>
                   )}
                   <p className={cn('mt-0.5 text-right text-[10px]', m.mine ? 'text-tinta/70' : 'text-pizarra')}>{hora(m.createdAt)}</p>
@@ -116,13 +118,13 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
       </ol>
 
       {data.blocked && !esNegocio ? (
-        <p className="border-t border-selva-900/10 px-4 py-3 text-sm text-pizarra">Este negocio no recibe más mensajes en esta conversación. Puedes llamarlo o escribirle por WhatsApp desde su ficha.</p>
+        <p className="border-t border-selva-900/10 px-4 py-3 text-sm text-pizarra">{tr("Este negocio no recibe más mensajes en esta conversación. Puedes llamarlo o escribirle por WhatsApp desde su ficha.", "This business no longer receives messages in this conversation. You can call it or message it on WhatsApp from its page.")}</p>
       ) : (
         <form
           className="border-t border-selva-900/10 p-3"
           onSubmit={(e) => { e.preventDefault(); void enviar(); }}
         >
-          <label htmlFor="respuesta" className="sr-only">Escribe un mensaje</label>
+          <label htmlFor="respuesta" className="sr-only">{tr("Escribe un mensaje", "Write a message")}</label>
           <div className="flex items-end gap-2">
             <textarea
               id="respuesta"
@@ -132,14 +134,14 @@ export function Conversacion({ inicial }: { inicial: ConversationDetail }) {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar(); } }}
-              placeholder={esNegocio && data.blocked ? 'Bloqueaste a este viajero; aún puedes escribirle.' : 'Escribe un mensaje…'}
+              placeholder={esNegocio && data.blocked ? 'Bloqueaste a este viajero; aún puedes escribirle.' : tr("Escribe un mensaje…", "Write a message…")}
             />
-            <button type="submit" className="btn-primary h-11 px-4" disabled={enviando || !texto.trim()} aria-label="Enviar">
+            <button type="submit" className="btn-primary h-11 px-4" disabled={enviando || !texto.trim()} aria-label={tr("Enviar", "Send")}>
               {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
             </button>
           </div>
           {error && <p role="alert" className="mt-1 text-sm text-coral-600">{error}</p>}
-          <p className="mt-1 text-[11px] text-pizarra">Enter envía · Mayús + Enter salta de línea. Por seguridad, nunca compartas claves ni datos de tarjetas.</p>
+          <p className="mt-1 text-[11px] text-pizarra">{tr("Enter envía · Mayús + Enter salta de línea. Por seguridad, nunca compartas claves ni datos de tarjetas.", "Enter sends · Shift + Enter adds a line. For your safety, never share passwords or card details.")}</p>
         </form>
       )}
     </section>

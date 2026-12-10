@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTr } from '@/lib/i18n/server';
 import { AvisoSoloEspanol } from '@/components/legal/AvisoSoloEspanol';
 import { ArrowRight, BadgeCheck, Ban, BookOpenCheck, Check, Landmark, Scale, ShieldCheck, Users, X } from 'lucide-react';
 import { migasJsonLd } from '@/lib/seo';
@@ -74,7 +75,8 @@ const PROS_CONTRAS = {
   ],
 };
 
-export default function CentroLegalPage() {
+export default async function CentroLegalPage() {
+  const tr = await getTr();
   return (
     <>
       <JsonLd data={migasJsonLd([{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Centro legal', ruta: '/legal' }])} />
@@ -91,9 +93,9 @@ export default function CentroLegalPage() {
                 <li key={d.href}>
                   <Link href={d.href} className="group block h-full rounded-xl2 bg-white p-5 shadow-tarjeta ring-1 ring-selva-900/5 transition hover:-translate-y-0.5 hover:ring-naranja-500">
                     <span className="flex items-center justify-between font-semibold text-selva-900 group-hover:text-naranja-700">
-                      {d.titulo}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                      {tr(d.titulo)}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
                     </span>
-                    <span className="mt-1 block text-sm text-pizarra">{d.resumen}</span>
+                    <span className="mt-1 block text-sm text-pizarra">{tr(d.resumen)}</span>
                   </Link>
                 </li>
               ))}

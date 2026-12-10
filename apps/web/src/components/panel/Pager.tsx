@@ -1,7 +1,9 @@
+import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 
 /** Paginación basada en la URL (?page=N); conserva el resto de filtros. */
-export function Pager({ page, pageSize, total, basePath, params = {} }: { page: number; pageSize: number; total: number; basePath: string; params?: Record<string, string | undefined> }) {
+export async function Pager({ page, pageSize, total, basePath, params = {} }: { page: number; pageSize: number; total: number; basePath: string; params?: Record<string, string | undefined> }) {
+  const tr = await getTr();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   const href = (p: number) => {
@@ -11,11 +13,11 @@ export function Pager({ page, pageSize, total, basePath, params = {} }: { page: 
     return `${basePath}?${q.toString()}`;
   };
   return (
-    <nav aria-label="Paginación" className="mt-4 flex items-center justify-between text-sm">
-      <span className="text-pizarra">Página {page} de {pages} · {total} registros</span>
+    <nav aria-label={tr("Paginación", "Pagination")} className="mt-4 flex items-center justify-between text-sm">
+      <span className="text-pizarra">{tr(`Página ${page} de ${pages} · ${total} registros`, `Page ${page} of ${pages} · ${total} records`)}</span>
       <div className="flex gap-2">
-        {page > 1 && <Link className="btn-ghost px-4 py-1.5" href={href(page - 1)}>Anterior</Link>}
-        {page < pages && <Link className="btn-ghost px-4 py-1.5" href={href(page + 1)}>Siguiente</Link>}
+        {page > 1 && <Link className="btn-ghost px-4 py-1.5" href={href(page - 1)}>{tr("Anterior", "Previous")}</Link>}
+        {page < pages && <Link className="btn-ghost px-4 py-1.5" href={href(page + 1)}>{tr("Siguiente", "Next")}</Link>}
       </div>
     </nav>
   );
