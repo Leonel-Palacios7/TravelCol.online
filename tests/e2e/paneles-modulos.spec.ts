@@ -38,4 +38,12 @@ test.describe('Paneles por módulos', () => {
     await expect(page.getByTestId('modulo-pagos')).not.toContainText('Planes de negocios');
     await expect(page.getByTestId('modulo-tabs')).toContainText('Cobros de mis negocios');
   });
+
+  test('un id mal formado en el panel muestra «no encontrado» y no un error', async ({ page }) => {
+    await login(page, DEMO.tourist.email, DEMO.tourist.password);
+    // El panel transmite en streaming (loading.tsx), así que el código HTTP ya salió como 200:
+    // lo que importa es que se vea la página de «no encontrado» y no el error genérico.
+    await page.goto('/cuenta/reservas/no-es-un-id');
+    await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+  });
 });
