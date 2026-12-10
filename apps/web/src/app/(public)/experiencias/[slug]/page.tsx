@@ -105,16 +105,28 @@ export default async function ServiceDetail({ params }: Params) {
         </div>
       )}
 
-      {/* Galería: fotos del anfitrión; si tiene menos de 3, se completa con fotos del destino. */}
-      <div className="grid h-[260px] gap-3 sm:h-[420px] sm:grid-cols-4 sm:grid-rows-2">
+      {/* Galería: fotos del anfitrión; si tiene menos de 3, se completa con fotos del destino.
+          En celular es un carrusel deslizable (scroll-snap, sin JS); desde sm es un mosaico. */}
+      <div
+        className="-mx-4 flex h-[260px] snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:h-[420px] sm:grid-cols-4 sm:grid-rows-2 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+        data-testid="galeria-experiencia"
+        aria-label={tr('Fotos de la experiencia', 'Experience photos')}
+        role="region"
+        tabIndex={0}
+      >
         {galeria.map((g, i) => (
           <div
             key={g.key}
-            className={`reveal relative overflow-hidden rounded-3xl bg-selva-50 ${i === 0 ? 'sm:col-span-3 sm:row-span-2' : 'hidden sm:block'}`}
+            className={`relative w-[88%] shrink-0 snap-center overflow-hidden rounded-3xl bg-selva-50 sm:w-auto ${i === 0 ? 'reveal sm:col-span-3 sm:row-span-2' : ''}`}
             data-reveal="zoom"
             style={{ '--reveal-delay': `${i * 100}ms` } as React.CSSProperties}
           >
-            <Foto {...g.props} sizes={i === 0 ? '(min-width: 640px) 75vw, 100vw' : '25vw'} prioridad={i === 0} className="transition-transform duration-700 hover:scale-105" />
+            <Foto {...g.props} sizes={i === 0 ? '(min-width: 640px) 75vw, 88vw' : '(min-width: 640px) 25vw, 88vw'} prioridad={i === 0} ansiosa={i < 3} className="transition-transform duration-700 hover:scale-105" />
+            {galeria.length > 1 && (
+              <span className="absolute right-3 bottom-3 rounded-full bg-selva-950/60 px-2.5 py-1 text-xs font-semibold text-white sm:hidden" aria-hidden>
+                {i + 1}/{galeria.length}
+              </span>
+            )}
           </div>
         ))}
       </div>

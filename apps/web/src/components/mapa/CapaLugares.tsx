@@ -39,7 +39,7 @@ export function useCapaLugares(municipio: string | undefined, montado: MapaMonta
   // Crea los marcadores una vez por mapa y datos.
   useEffect(() => {
     if (!montado || !lugares?.length) return;
-    const { L, mapa } = montado;
+    const { L } = montado;
     const mapaGrupos = grupos.current;
     for (const tipo of TIPOS_LUGAR) {
       const info = INFO_LUGAR[tipo];

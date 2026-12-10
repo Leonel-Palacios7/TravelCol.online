@@ -23,7 +23,7 @@ export default async function CreditosPage() {
           {fotos.map((f, i) => (
             <li key={f.id} className="reveal overflow-hidden rounded-2xl bg-white shadow-tarjeta" style={{ '--reveal-delay': `${(i % 4) * 80}ms` } as React.CSSProperties}>
               <div className="relative aspect-[4/3]">
-                <Foto foto={f} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
+                <Foto foto={f} ansiosa={i < 8} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
               </div>
               <p className="p-4 text-sm text-pizarra">
                 <span className="block font-medium text-selva-900">{tr(f.alt, f.altEn ?? f.alt)}</span>

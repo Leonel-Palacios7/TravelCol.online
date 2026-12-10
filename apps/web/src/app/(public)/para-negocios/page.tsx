@@ -9,13 +9,11 @@ import { TarjetasPlanes } from '@/components/negocios/TarjetasPlanes';
 import { CalendarClock, CreditCard, Eye, FileText, HandCoins, PauseCircle, RefreshCw, ShieldCheck, Store, Unlock } from 'lucide-react';
 import { apiGet } from '@/lib/api-server';
 import type { BusinessCategoryRow, PlanRow } from '@/lib/types';
-import { formatCOP } from '@/lib/format';
 import { FOTOS } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
-import { cn } from '@/lib/cn';
 import { LogosPago, MEDIOS_WOMPI } from '@/components/pagos/LogosPago';
 
 export const metadata: Metadata = {

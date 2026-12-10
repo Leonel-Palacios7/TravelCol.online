@@ -49,7 +49,7 @@ export function GaleriaFotos({ fotos, titulo, compacta = false, grande = false, 
             )}
             aria-label={tr(`Ver foto ${i + 1} de ${fotos.length}: ${f.alt}`, `View photo ${i + 1} of ${fotos.length}: ${f.alt}`)}
           >
-            <Foto src={f.url} alt={f.alt} prioridad={grande && i === 0} sizes={i === 0 && !compacta ? '(min-width: 640px) 50vw, 100vw' : '(min-width: 640px) 25vw, 50vw'} className="transition-transform duration-500 group-hover:scale-105" />
+            <Foto src={f.url} alt={f.alt} prioridad={grande && i === 0} ansiosa={i < 3} sizes={i === 0 && !compacta ? '(min-width: 640px) 50vw, 100vw' : '(min-width: 640px) 25vw, 50vw'} className="transition-transform duration-500 group-hover:scale-105" />
             <span className="absolute inset-0 bg-selva-950/0 transition-colors duration-300 group-hover:bg-selva-950/10" aria-hidden />
             {i === visibles.length - 1 && fotos.length > visibles.length && (
               <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-selva-950/55 text-sm font-semibold text-white">
