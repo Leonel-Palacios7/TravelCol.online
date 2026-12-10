@@ -15,8 +15,6 @@ const FILAS: Fila[] = [
   { que: par('Plan más completo', 'Top plan'), travelcol: par('$79.900 al mes · 40 fotos', '$79,900 a month · 40 photos'), otros: par('$120.000 al mes · 15 fotos', '$120,000 a month · 15 photos') },
   { que: par('Estadísticas de visitas y clics', 'Visit and click stats'), travelcol: par('Desde el plan intermedio', 'From the middle plan'), otros: par('Solo en el plan más caro', 'Only on the top plan') },
   { que: par('Botón de WhatsApp', 'WhatsApp button'), travelcol: true, otros: par('Solo en planes pagos', 'Paid plans only') },
-  { que: par('Reseñas, mensajes y sello Verificado', 'Reviews, messages and Verified badge'), travelcol: true, otros: false },
-  { que: par('Reservas de hospedaje sin comisión', 'Lodging bookings with no commission'), travelcol: true, otros: false },
   { que: par('Al empezar', 'When you start'), travelcol: par('1 mes de regalo con el primer pago', '1 free month with the first payment'), otros: par('10 días de prueba', '10-day trial') },
 ];
 
@@ -50,7 +48,7 @@ export async function ComparativaPlanes() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-center text-[11px] text-pizarra">{tr('Valores de referencia de tarifas públicas, diciembre de 2026. No incluyen IVA.', 'Reference values from public price lists, December 2026. VAT not included.')}</p>
+      <p className="mt-2 text-center text-[11px] text-pizarra">{tr('Valores de referencia de tarifas públicas, diciembre de 2026.', 'Reference values from public price lists, December 2026.')}</p>
     </section>
   );
 }

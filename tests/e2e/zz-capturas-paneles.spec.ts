@@ -25,3 +25,13 @@ test('zz capturas de paneles', async ({ page }) => {
   await login(page, DEMO.tourist.email, DEMO.tourist.password);
   await fotos([['/cuenta', '10-viajero-inicio'], ['/cuenta/pagos', '11-viajero-pagos']]);
 });
+
+test('zz captura de la tabla comparativa', async ({ page }) => {
+  test.skip(!process.env.CAPTURAS, 'solo bajo pedido');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/para-negocios');
+  const tabla = page.getByTestId('comparativa-planes');
+  await tabla.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await tabla.screenshot({ path: '/tmp/capturas-paneles/12-comparativa.png' });
+});

@@ -144,7 +144,7 @@ export async function ActividadMunicipio({ vista, base, modulo, municipio }: { v
             <thead>
               <tr className="rounded-lg bg-crema text-[11px] tracking-wide text-pizarra uppercase">
                 <th className="px-2 py-2 font-semibold">{tr('Actividad', 'Activity')}</th>
-                <th className="px-2 py-2 font-semibold">{tr('Código', 'Code')}</th>
+                <th className="hidden px-2 py-2 font-semibold 2xl:table-cell">{tr('Código', 'Code')}</th>
                 <th className="px-2 py-2 font-semibold">{tr('Monto', 'Amount')}</th>
                 <th className="px-2 py-2 font-semibold">{tr('Estado', 'Status')}</th>
                 <th className="px-2 py-2 font-semibold">{tr('Fecha', 'Date')}</th>
@@ -162,7 +162,7 @@ export async function ActividadMunicipio({ vista, base, modulo, municipio }: { v
                         <div className="min-w-0 max-w-[14rem]"><p className="truncate font-medium text-selva-900">{m.title}</p><p className="truncate text-[11px] text-pizarra">{m.municipio.name}{vista !== 'viajero' ? ` · ${m.who}` : ''}</p></div>
                       </div>
                     </td>
-                    <td className="px-2 py-2.5 font-mono text-xs text-pizarra">{m.code}</td>
+                    <td className="hidden px-2 py-2.5 font-mono text-xs text-pizarra 2xl:table-cell">{m.code}</td>
                     <td className="px-2 py-2.5 font-semibold tabular-nums">{fullCOP(m.amountCop)}</td>
                     <td className="px-2 py-2.5"><span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', ec)}>{et}</span></td>
                     <td className="px-2 py-2.5 text-xs whitespace-nowrap">{formatDate(m.at, en ? 'en' : 'es')}, {formatTime(m.at, en ? 'en' : 'es')}</td>
