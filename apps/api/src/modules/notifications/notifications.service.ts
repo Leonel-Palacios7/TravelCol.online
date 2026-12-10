@@ -124,12 +124,16 @@ export class NotificationsService {
     });
     for (const mail of pending) {
       const { html, text } = renderEmail(mail.template, mail.subject, mail.payload, env().WEB_URL);
+      // En desarrollo, MAIL_REDIRECT_TO manda todo a un solo buzón y deja ver a quién iba.
+      const desvio = env().MAIL_REDIRECT_TO;
+      const to = desvio || mail.toEmail;
+      const subject = desvio ? `[Para: ${mail.toEmail}] ${mail.subject}`.slice(0, 250) : mail.subject;
       try {
         const driver = env().MAIL_DRIVER;
         if (driver === 'smtp') {
-          await this.smtp().sendMail({ from: env().MAIL_FROM, to: mail.toEmail, subject: mail.subject, html, text });
+          await this.smtp().sendMail({ from: env().MAIL_FROM, to, subject, html, text });
         } else if (driver === 'resend' || driver === 'postmark') {
-          await sendViaApi(driver, env().MAIL_API_KEY, { from: env().MAIL_FROM, to: mail.toEmail, subject: mail.subject, html, text });
+          await sendViaApi(driver, env().MAIL_API_KEY, { from: env().MAIL_FROM, to, subject, html, text });
         } else if (env().NODE_ENV === 'production') {
           // Sin proveedor configurado: no se simula el envío. Queda pendiente y visible.
           await this.prisma.emailOutbox.update({
@@ -138,7 +142,7 @@ export class NotificationsService {
           });
           continue;
         } else {
-          this.logger.log(`[DEV] Correo "${mail.subject}" para ${mail.toEmail}`);
+          this.logger.log(`[DEV] Correo "${subject}" para ${to}`);
           const dir = env().MAIL_PREVIEW_DIR;
           if (dir) {
             await mkdir(dir, { recursive: true });

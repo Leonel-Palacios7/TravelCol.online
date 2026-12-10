@@ -1,3 +1,4 @@
+import { mediaUrl } from '../catalog/catalog.mapper';
 import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import type { z } from 'zod';
@@ -184,6 +185,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
+      avatarUrl: user.avatarKey ? mediaUrl(user.avatarKey) : null,
       phone: user.phone,
       role: user.role,
       emailVerified: !!user.emailVerifiedAt,

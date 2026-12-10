@@ -64,6 +64,8 @@ export interface AvailabilitySlotDto {
 }
 
 export interface SessionUserDto {
+  /** Foto de perfil (URL) o null. */
+  avatarUrl?: string | null;
   id: string;
   email: string;
   fullName: string;

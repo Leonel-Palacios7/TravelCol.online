@@ -26,7 +26,7 @@ export default async function CuentaLayout({ children }: { children: React.React
   ];
   if (user.role === 'TOURIST') nav.push({ href: '/cuenta/ser-proveedor', label: tr("Ser proveedor", "Become a provider"), icon: 'store', group: G.cuenta });
   return (
-    <PanelShell title={user.fullName} subtitle={tr("Mi cuenta", "My account")} nav={nav}>
+    <PanelShell avatarUrl={user.avatarUrl} title={user.fullName} subtitle={tr("Mi cuenta", "My account")} nav={nav}>
       {children}
     </PanelShell>
   );

@@ -64,6 +64,10 @@ describe('Correo por API y webhook de alertas', () => {
     expect(issues({ MAIL_DRIVER: 'resend' })).toContain('MAIL_API_KEY');
     expect(issues({ MAIL_DRIVER: 'postmark', MAIL_API_KEY: 'x' })).toBe('');
   });
+  it('MAIL_REDIRECT_TO exige un correo válido y no se permite en producción', () => {
+    expect(issues({ MAIL_REDIRECT_TO: 'no-es-correo' })).toContain('MAIL_REDIRECT_TO');
+    expect(issues({ MAIL_REDIRECT_TO: 'pruebas@travelcol.test' })).toBe('');
+  });
   it('el webhook de alertas debe ser https', () => {
     expect(issues({ OPS_ALERT_WEBHOOK_URL: 'http://hooks.slack.com/x' })).toContain('OPS_ALERT_WEBHOOK_URL');
   });

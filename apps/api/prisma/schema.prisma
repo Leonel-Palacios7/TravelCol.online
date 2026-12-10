@@ -192,6 +192,8 @@ model User {
   marketingOptIn   Boolean    @default(false) @map("marketing_opt_in")
   /// Idioma de la web que usó por última vez (es/en): define el idioma de sus correos.
   locale           String     @default("es") @db.VarChar(2)
+  /// Foto de perfil (cuadrada, sin EXIF) en el almacenamiento de objetos.
+  avatarKey        String?    @map("avatar_key") @db.VarChar(200)
   failedLoginCount Int        @default(0) @map("failed_login_count")
   lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
   lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)

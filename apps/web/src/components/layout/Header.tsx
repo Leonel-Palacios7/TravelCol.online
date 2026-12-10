@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getSession } from '@/lib/session';
+import { Avatar } from '@/components/ui/Avatar';
 import { HeaderShell } from './HeaderShell';
 import { Logo } from './Logo';
 import { MobileMenu } from './MobileMenu';
@@ -53,7 +54,8 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
           <ThemeToggle light={overlay} />
           {user && panel ? (
             <>
-              <Link href={panel.href} className={overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'}>
+              <Link href={panel.href} className={`${overlay ? 'btn bg-white/15 text-white hover:bg-white/25' : 'btn-ghost'} pl-1.5`}>
+                <Avatar nombre={user.fullName} url={user.avatarUrl} size={28} />
                 {panel.label}
               </Link>
               <LogoutButton light={overlay} />

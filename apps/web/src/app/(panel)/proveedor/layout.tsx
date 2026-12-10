@@ -21,7 +21,7 @@ export default async function ProveedorLayout({ children }: { children: React.Re
   ];
   const user = await requireSession('/proveedor', ['PROVIDER']);
   return (
-    <PanelShell title={user.fullName} subtitle={tr("Proveedor", "Provider")} nav={NAV}>
+    <PanelShell avatarUrl={user.avatarUrl} title={user.fullName} subtitle={tr("Proveedor", "Provider")} nav={NAV}>
       {children}
     </PanelShell>
   );

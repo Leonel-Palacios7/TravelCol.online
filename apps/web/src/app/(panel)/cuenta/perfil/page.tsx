@@ -3,6 +3,7 @@ import { requireSession } from '@/lib/session';
 import { getTr } from '@/lib/i18n/server';
 import { PanelTitle, Section } from '@/components/panel/PanelShell';
 import { ProfileForm } from '@/components/account/ProfileForm';
+import { FotoPerfil } from '@/components/account/FotoPerfil';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 
 export default async function PerfilPage() {
@@ -11,6 +12,7 @@ export default async function PerfilPage() {
   return (
     <>
       <PanelTitle title={tr("Perfil y datos personales", "Profile and personal data")}>{tr("Actualiza tu información y ejerce tus derechos como titular de datos (Ley 1581 de 2012).", "Update your information and exercise your rights as a data subject (Colombian Law 1581 of 2012).")}</PanelTitle>
+      <FotoPerfil nombre={user.fullName} url={user.avatarUrl ?? null} />
       <ProfileForm user={user} />
       <Section title={tr("Tus datos personales", "Your personal data")}>
         <div className="card space-y-4 p-6 text-sm">

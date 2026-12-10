@@ -112,6 +112,11 @@ const envSchema = z
     SMTP_URL: z.string().default(''),
     /** Carpeta donde, en desarrollo, se guarda el HTML de cada correo para revisarlo en el navegador. */
     MAIL_PREVIEW_DIR: z.string().default(''),
+    /**
+     * Solo desarrollo y pruebas: TODOS los correos (de cualquier usuario) se envían a esta dirección,
+     * con el destinatario original en el asunto. Sirve para probar registros y ventas con un solo buzón.
+     */
+    MAIL_REDIRECT_TO: z.union([z.literal(''), z.email()]).default(''),
     // ---- PayPal (reservas de turistas extranjeros, cobro en USD) ----
     PAYPAL_CLIENT_ID: z.string().default(''),
     PAYPAL_CLIENT_SECRET: z.string().default(''),
@@ -163,6 +168,9 @@ const envSchema = z
     }
     if (env.WOMPI_SIMULATOR && (env.NODE_ENV === 'production' || env.WOMPI_ENV === 'PRODUCTION')) {
       ctx.addIssue({ code: 'custom', path: ['WOMPI_SIMULATOR'], message: 'La pasarela simulada solo se permite en desarrollo y pruebas' });
+    }
+    if (env.MAIL_REDIRECT_TO && env.NODE_ENV === 'production') {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_REDIRECT_TO'], message: 'Desviar todos los correos solo se permite en desarrollo y pruebas' });
     }
     if (env.NODE_ENV !== 'production') return;
     const required: Array<keyof typeof env> = [

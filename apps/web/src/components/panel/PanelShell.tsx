@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/ui/Avatar';
 import type { ReactNode } from 'react';
 import { NavLink, type IconName } from './NavLink';
 import { ModuloTabs } from './ModuloTabs';
@@ -13,13 +14,16 @@ export interface PanelNavItem {
 }
 
 /** Estructura común de los paneles: navegación lateral (horizontal en móvil) y contenido. */
-export function PanelShell({ title, subtitle, nav, children }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode }) {
+export function PanelShell({ title, subtitle, nav, children, avatarUrl }: { title: string; subtitle?: string; nav: PanelNavItem[]; children: ReactNode; avatarUrl?: string | null }) {
   return (
     <div className="container-tc grid gap-6 py-6 lg:grid-cols-[240px_1fr] lg:gap-10 lg:py-10">
       <aside className="min-w-0">
-        <div className="mb-4 hidden lg:block">
-          <p className="script text-2xl text-tierra-500">{subtitle}</p>
-          <p className="text-lg font-bold text-selva-900">{title}</p>
+        <div className="mb-4 hidden items-center gap-3 lg:flex">
+          <Avatar nombre={title} url={avatarUrl} size={48} className="ring-2 ring-white shadow-sm" />
+          <div className="min-w-0">
+            <p className="script text-2xl leading-none text-tierra-500">{subtitle}</p>
+            <p className="truncate text-lg font-bold text-selva-900">{title}</p>
+          </div>
         </div>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
           {nav.map((n, i) => (
