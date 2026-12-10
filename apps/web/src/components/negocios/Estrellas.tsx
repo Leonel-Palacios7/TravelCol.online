@@ -24,9 +24,9 @@ export function Estrellas({ valor, className, tam = 'h-4 w-4' }: { valor: number
 }
 
 /** "4.5 (12 reseñas)" o "Sin reseñas aún". */
-export function ResumenCalificacion({ rating, className }: { rating: { avg: number; count: number }; className?: string }) {
+export function ResumenCalificacion({ rating, className }: { rating?: { avg: number; count: number } | null; className?: string }) {
   const tr = useTr();
-  if (!rating.count) return <span className={cn('text-xs text-pizarra', className)}>{tr("Sin reseñas aún", "No reviews yet")}</span>;
+  if (!rating?.count) return <span className={cn('text-xs text-pizarra', className)}>{tr("Sin reseñas aún", "No reviews yet")}</span>;
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-xs text-pizarra', className)}>
       <Estrellas valor={rating.avg} tam="h-3.5 w-3.5" />

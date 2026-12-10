@@ -1136,3 +1136,8 @@ html.cambiando-tema *::after { transition: background-color 0.35s ease, color 0.
     animation: none;
   }
 }
+
+/* Respaldo de fotos que no cargan (components/ui/Foto.tsx): en modo oscuro, tonos selva. */
+[data-theme='dark'] .foto-respaldo {
+  background-image: linear-gradient(135deg, var(--color-selva-900), var(--color-selva-800) 55%, rgb(242 140 56 / 0.25));
+}

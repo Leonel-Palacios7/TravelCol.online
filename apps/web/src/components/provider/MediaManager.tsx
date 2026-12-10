@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { FormAlert } from '@/components/forms/Field';
+import { Foto } from '@/components/ui/Foto';
 
 export function MediaManager({ serviceId, media, editable }: { serviceId: string; media: Array<{ id: string; url: string; alt: string }>; editable: boolean }) {
   const tr = useTr();
@@ -41,7 +42,7 @@ export function MediaManager({ serviceId, media, editable }: { serviceId: string
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {media.map((m) => (
           <figure key={m.id} className="group relative overflow-hidden rounded-xl bg-arena">
-            <img src={m.url} alt={m.alt} className="aspect-[4/3] w-full object-cover" />
+            <div className="relative aspect-[4/3] w-full"><Foto src={m.url} alt={m.alt} sizes="(min-width: 640px) 25vw, 50vw" /></div>
             {editable && (
               <button
                 type="button"
