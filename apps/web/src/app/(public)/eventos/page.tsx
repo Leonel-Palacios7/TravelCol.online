@@ -86,7 +86,7 @@ export default async function EventosPage({ searchParams }: { searchParams: SP }
           ) : data.items.length ? (
             <>
               <p className="mb-4 text-sm text-pizarra" aria-live="polite">{data.total} {data.total === 1 ? tr("evento próximo", "upcoming event") : tr("eventos próximos", "upcoming events")}</p>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="lista-eventos">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="lista-eventos">
                 {data.items.map((e) => <TarjetaEvento key={e.id} evento={e} />)}
               </div>
               {paginas > 1 && (
