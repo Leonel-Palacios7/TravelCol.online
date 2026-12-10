@@ -48,7 +48,8 @@ export async function apiGetOrNull<T>(path: string, opts: { auth?: boolean; reva
   try {
     return await apiGet<T>(path, opts);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) return null;
+    // 400: un id mal formado en la URL (p. ej. /cuenta/negocios/abc) también es «no encontrado».
+    if (e instanceof ApiError && (e.status === 400 || e.status === 404 || e.status === 401 || e.status === 403)) return null;
     throw e;
   }
 }
