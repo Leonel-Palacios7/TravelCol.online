@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
@@ -11,6 +12,13 @@ import { canTransitionPayment, mapWompiStatus } from '../../domain/payment-state
 import { integritySignature } from '../../domain/wompi-signature';
 import { humanCode } from '../../common/crypto';
 import type { WompiTransaction } from '../payments/wompi.client';
+=======
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import type { z } from 'zod';
+import { EXTRA_LABELS, extraPrecio, todayInBogota, type extraCreateSchema, type extraPaySchema, type ExtraStatus } from '@travelcol/contracts';
+import type { Prisma } from '../../generated/prisma/client';
+>>>>>>> origin/main
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { pageArgs } from '../../common/pagination';
@@ -32,11 +40,14 @@ const extraSelect = {
 } satisfies Prisma.PromoExtraSelect;
 
 const cop = (n: number) => `$${n.toLocaleString('es-CO')}`;
+<<<<<<< HEAD
 const CONFIG_KEY = 'extras_config';
 /** Una solicitud de vitrina sin pagar reserva su cupo por 2 días. */
 const RESERVA_MS = 2 * 86_400_000;
 /** Cuántas semanas hacia adelante se ofrecen vitrinas. */
 const HORIZONTE_DIAS = 180;
+=======
+>>>>>>> origin/main
 
 /** Extras a la carta: impulso de temporada (vitrina) y evento destacado. */
 @Injectable()
@@ -48,6 +59,7 @@ export class ExtrasService {
   ) {}
 
   /** Extras pagados y vigentes en este momento. */
+<<<<<<< HEAD
   private vigentes(now: Date, type: Prisma.PromoExtraWhereInput['type'] & string): Prisma.PromoExtraWhereInput {
     return { type, status: 'PAID', startsAt: { lte: now }, endsAt: { gt: now } };
   }
@@ -63,6 +75,19 @@ export class ExtrasService {
       orderBy: { paidAt: 'asc' },
       select: { businessId: true },
       take: 60,
+=======
+  private vigentes(now: Date, type: 'IMPULSO_TEMPORADA' | 'EVENTO_DESTACADO'): Prisma.PromoExtraWhereInput {
+    return { type, status: 'PAID', startsAt: { lte: now }, endsAt: { gt: now } };
+  }
+
+  /** Vitrina de temporada: negocios con impulso vigente (de un municipio o de todos). */
+  async vitrina(destination?: string, now = new Date()) {
+    const extras = await this.prisma.promoExtra.findMany({
+      where: { ...this.vigentes(now, 'IMPULSO_TEMPORADA'), ...(destination ? { destination: { slug: destination } } : {}), business: PUBLISHABLE },
+      orderBy: { paidAt: 'asc' },
+      select: { businessId: true },
+      take: 50,
+>>>>>>> origin/main
     });
     const ids = [...new Set(extras.map((e) => e.businessId).filter((x): x is string => !!x))];
     if (!ids.length) return [];
@@ -73,6 +98,7 @@ export class ExtrasService {
     return orden.map((id) => rows.find((r) => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r).map(toPublicBusiness);
   }
 
+<<<<<<< HEAD
   // ------------------------------------------------------------------ Configuración (precios y cupos)
   async config(): Promise<ExtraConfig> {
     const row = await this.prisma.platformSetting.findUnique({ where: { key: CONFIG_KEY } });
@@ -116,6 +142,8 @@ export class ExtrasService {
     });
   }
 
+=======
+>>>>>>> origin/main
   mine(userId: string) {
     return this.prisma.promoExtra.findMany({ where: { requestedById: userId }, select: extraSelect, orderBy: { createdAt: 'desc' }, take: 100 });
   }
@@ -131,6 +159,7 @@ export class ExtrasService {
   async create(userId: string, input: z.output<typeof extraCreateSchema>, now = new Date()) {
     let data: Omit<Prisma.PromoExtraUncheckedCreateInput, 'code' | 'requestedById'>;
     let nombre: string;
+<<<<<<< HEAD
     const { precios, cupos } = await this.config();
     if (esVitrina(input.type) && 'weekStart' in input) {
       const b = await this.prisma.business.findFirst({ where: { id: input.businessId, ownerId: userId }, select: { id: true, name: true, status: true, destinationId: true, destination: { select: { slug: true } } } });
@@ -146,19 +175,29 @@ export class ExtrasService {
       data = { type: input.type, businessId: b.id, destinationId: b.destinationId, startsAt: inicio, endsAt: new Date(inicio.getTime() + SEMANA), weeks: 1, priceCop: extraPrecio(input.type, 1, precios) };
       nombre = b.name;
     } else if (input.type === 'IMPULSO_TEMPORADA') {
+=======
+    if (input.type === 'IMPULSO_TEMPORADA') {
+>>>>>>> origin/main
       const b = await this.prisma.business.findFirst({ where: { id: input.businessId, ownerId: userId }, select: { id: true, name: true, status: true, destinationId: true } });
       if (!b) throw new NotFoundException('Negocio no encontrado');
       if (b.status !== 'ACTIVE') throw new ConflictException('Tu negocio debe estar publicado para salir en la vitrina');
       if (input.startDate < todayInBogota(now)) throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'La fecha de inicio no puede ser anterior a hoy', errors: [{ path: 'startDate', message: 'Elige hoy o una fecha futura' }] });
       const inicio = bogotaDayRange(input.startDate).from;
+<<<<<<< HEAD
       data = { type: input.type, businessId: b.id, destinationId: b.destinationId, startsAt: inicio, endsAt: new Date(inicio.getTime() + input.weeks * SEMANA), weeks: input.weeks, priceCop: extraPrecio(input.type, input.weeks, precios) };
       nombre = b.name;
     } else if (input.type === 'EVENTO_DESTACADO') {
+=======
+      data = { type: input.type, businessId: b.id, destinationId: b.destinationId, startsAt: inicio, endsAt: new Date(inicio.getTime() + input.weeks * SEMANA), weeks: input.weeks, priceCop: extraPrecio(input.type, input.weeks) };
+      nombre = b.name;
+    } else {
+>>>>>>> origin/main
       const e = await this.prisma.event.findFirst({ where: { id: input.eventId, submittedById: userId }, select: { id: true, title: true, status: true, startsAt: true, endsAt: true, destinationId: true } });
       if (!e) throw new NotFoundException('Evento no encontrado');
       if (e.status !== 'PUBLISHED') throw new ConflictException('Solo se destaca un evento ya publicado en la agenda');
       const fin = e.endsAt ?? new Date(e.startsAt.getTime() + 12 * 3_600_000);
       if (fin <= now) throw new ConflictException('Este evento ya terminó');
+<<<<<<< HEAD
       data = { type: input.type, eventId: e.id, destinationId: e.destinationId, startsAt: now, endsAt: fin, weeks: 1, priceCop: extraPrecio(input.type, 1, precios) };
       nombre = e.title;
     } else {
@@ -170,6 +209,13 @@ export class ExtrasService {
         ...(data.businessId ? { businessId: data.businessId } : { eventId: data.eventId }),
         ...(esVitrina(data.type) ? { startsAt: data.startsAt } : {}),
       },
+=======
+      data = { type: input.type, eventId: e.id, destinationId: e.destinationId, startsAt: now, endsAt: fin, weeks: 1, priceCop: extraPrecio(input.type) };
+      nombre = e.title;
+    }
+    const abierto = await this.prisma.promoExtra.findFirst({
+      where: { type: data.type, status: { in: ['PENDING_PAYMENT', 'PAID'] }, endsAt: { gt: now }, ...(data.businessId ? { businessId: data.businessId } : { eventId: data.eventId }) },
+>>>>>>> origin/main
       select: { code: true },
     });
     if (abierto) throw new ConflictException(`Ya tienes este extra pendiente o vigente (${abierto.code}).`);
@@ -201,6 +247,7 @@ export class ExtrasService {
   }
 
   async pay(adminId: string, id: string, input: z.output<typeof extraPaySchema>) {
+<<<<<<< HEAD
     const x = await this.activar(this.prisma, id, { actorId: adminId, method: input.method, reference: input.reference });
     if (!x) throw new ConflictException('Solo se registra el pago de un extra pendiente');
     return x;
@@ -220,10 +267,23 @@ export class ExtrasService {
     await this.audit.log({ actorId: p.actorId, action: 'PROMO_EXTRA_PAID', entityType: 'PromoExtra', entityId: id, metadata: { method: p.method, reference: p.reference } }, db as Prisma.TransactionClient);
     const x = await db.promoExtra.findUniqueOrThrow({ where: { id }, select: { ...extraSelect, requestedById: true } });
     await this.notifications.notify({ userId: x.requestedById, type: 'PROMO_EXTRA_PAID', title: `Recibimos el pago de ${x.code}`, body: `${EXTRA_LABELS[x.type][0]} activo hasta el ${x.endsAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`, link: '/cuenta/extras' }, db as Prisma.TransactionClient);
+=======
+    const now = new Date();
+    const e = await this.prisma.promoExtra.findUnique({ where: { id }, select: { type: true, startsAt: true, weeks: true } });
+    if (!e) throw new NotFoundException('Extra no encontrado');
+    // Si se paga después de la fecha de inicio, la vitrina corre desde el pago para no perder días pagados.
+    const corre = e.type === 'IMPULSO_TEMPORADA' && e.startsAt < now ? { startsAt: now, endsAt: new Date(now.getTime() + e.weeks * SEMANA) } : {};
+    const r = await this.prisma.promoExtra.updateMany({ where: { id, status: 'PENDING_PAYMENT' }, data: { status: 'PAID', paidAt: now, paymentMethod: input.method, paymentReference: input.reference, ...corre } });
+    if (r.count === 0) throw new ConflictException('Solo se registra el pago de un extra pendiente');
+    await this.audit.log({ actorId: adminId, action: 'PROMO_EXTRA_PAID', entityType: 'PromoExtra', entityId: id, metadata: { method: input.method, reference: input.reference } });
+    const x = await this.prisma.promoExtra.findUniqueOrThrow({ where: { id }, select: { ...extraSelect, requestedById: true } });
+    await this.notifications.notify({ userId: x.requestedById, type: 'PROMO_EXTRA_PAID', title: `Recibimos el pago de ${x.code}`, body: `${EXTRA_LABELS[x.type][0]} activo hasta el ${x.endsAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}.`, link: '/cuenta/extras' });
+>>>>>>> origin/main
     const { requestedById: _r, ...rest } = x;
     return rest;
   }
 
+<<<<<<< HEAD
   // ------------------------------------------------------------------ Pago con Wompi
   /** Prepara el pago de un extra pendiente en Wompi Web Checkout; se activa solo con el webhook aprobado. */
   async checkout(userId: string, id: string): Promise<CheckoutDto> {
@@ -291,6 +351,8 @@ export class ExtrasService {
     return { outcome: 'PROCESSED' };
   }
 
+=======
+>>>>>>> origin/main
   async adminCancel(adminId: string, id: string, reason: string) {
     const r = await this.prisma.promoExtra.updateMany({ where: { id, status: { in: ['PENDING_PAYMENT', 'PAID'] } }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason } });
     if (r.count === 0) throw new ConflictException('Este extra ya no se puede cancelar');
