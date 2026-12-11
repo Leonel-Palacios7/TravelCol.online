@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { apiGet } from '@/lib/api-server';
 import { rutaApagada } from '@/lib/modulos';
 import { HISTORIAS } from '@/lib/historia';
+import { DESTINOS } from '@/lib/destinos';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const revalidate = 3600;
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...fixed.map((p) => ({ url: `${SITE}${p}`, changeFrequency: 'weekly' as const, priority: p === '' ? 1 : p === '/experiencias' || p === '/destinos' ? 0.9 : p === '/negocios' ? 0.8 : 0.5 })),
     ...e.destinations.map((slug) => ({ url: `${SITE}/destinos/${slug}`, changeFrequency: 'weekly' as const, priority: 0.8 })),
     ...Object.keys(HISTORIAS).map((slug) => ({ url: `${SITE}/destinos/${slug}/historia`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+    ...Object.keys(DESTINOS).map((slug) => ({ url: `${SITE}/destinos/${slug}/seguro`, changeFrequency: 'monthly' as const, priority: 0.5 })),
     ...eventos.map((ev) => ({ url: `${SITE}/eventos/${ev.slug}`, changeFrequency: 'daily' as const, priority: 0.6 })),
     ...e.services.map((s) => ({ url: `${SITE}/experiencias/${s.slug}`, lastModified: s.updatedAt, changeFrequency: 'daily' as const, priority: 0.8 })),
     ...e.providers.map((p) => ({ url: `${SITE}/operadores/${p.slug}` })),
