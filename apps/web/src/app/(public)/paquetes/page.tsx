@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Package, ShieldCheck, Wallet } from 'lucide-react';
+import { CalendarDays, ShieldCheck, Wallet } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
