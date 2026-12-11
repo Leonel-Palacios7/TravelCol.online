@@ -229,6 +229,7 @@ model User {
   businessReports       BusinessReport[]       @relation("BusinessReportReporter")
   eventsSubmitted       Event[]                @relation("EventSubmittedBy")
   eventsReviewed        Event[]                @relation("EventReviewedBy")
+  tripPlans             TripPlan[]
 
   @@index([role, status])
   @@map("users")
@@ -1561,4 +1562,50 @@ model Event {
   @@index([destinationId, status, startsAt])
   @@index([submittedById])
   @@map("events")
+}
+
+enum TripItemKind {
+  EXPERIENCE
+  BUSINESS
+  EVENT
+  SITE
+  NOTE
+}
+
+/// Planificador de viaje del viajero: itinerario por días.
+model TripPlan {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  title           String    @db.VarChar(80)
+  destinationSlug String?   @map("destination_slug") @db.VarChar(80)
+  startDate       DateTime? @map("start_date") @db.Date
+  days            Int       @default(2)
+  notes           String?   @db.VarChar(1000)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items TripPlanItem[]
+
+  @@index([userId, updatedAt])
+  @@map("trip_plans")
+}
+
+/// Parada del itinerario. Para experiencias, negocios y eventos se guarda el slug y una copia del título.
+model TripPlanItem {
+  id        String       @id @default(uuid()) @db.Uuid
+  planId    String       @map("plan_id") @db.Uuid
+  day       Int
+  position  Int
+  kind      TripItemKind
+  refSlug   String?      @map("ref_slug") @db.VarChar(140)
+  title     String       @db.VarChar(140)
+  time      String?      @db.VarChar(5)
+  note      String?      @db.VarChar(300)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  plan TripPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, day, position])
+  @@map("trip_plan_items")
 }

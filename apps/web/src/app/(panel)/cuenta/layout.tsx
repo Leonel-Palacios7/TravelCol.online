@@ -11,6 +11,7 @@ export default async function CuentaLayout({ children }: { children: React.React
   const G = { inicio: tr('Inicio', 'Home'), viajes: tr('Mis viajes', 'My trips'), pagos: tr('Pagos', 'Payments'), negocios: tr('Mis negocios', 'My businesses'), avisos: tr('Mensajes y avisos', 'Messages and alerts'), cuenta: tr('Mi cuenta', 'My account') };
   const nav: PanelNavItem[] = [
     { href: '/cuenta', label: tr("Resumen", "Overview"), icon: 'dashboard', exact: true, group: G.inicio },
+    { href: '/cuenta/viajes', label: tr("Planificador de viaje", "Trip planner"), icon: 'route', group: G.viajes },
     { href: '/cuenta/reservas', label: tr("Mis reservas", "My bookings"), icon: 'bookings', group: G.viajes },
     { href: '/cuenta/hospedajes', label: tr("Mis hospedajes", "My stays"), icon: 'bed', group: G.viajes },
     { href: '/cuenta/favoritos', label: tr("Favoritos", "Favorites"), icon: 'heart', group: G.viajes },

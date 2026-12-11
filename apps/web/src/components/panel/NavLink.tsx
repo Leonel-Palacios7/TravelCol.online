@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BadgeCheck, Banknote, BarChart3, Bell, BookOpen, CalendarCheck, ClipboardList, CreditCard, FileText, Heart,
-  LayoutDashboard, MessageSquare, Receipt, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Star, Store, User, Users, Webhook, BedDouble, MessagesSquare, Flag, PartyPopper } from 'lucide-react';
+  LayoutDashboard, MessageSquare, Receipt, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Star, Store, User, Users, Webhook, BedDouble, MessagesSquare, Flag, PartyPopper, Route } from 'lucide-react';
 import { useMensajesNoLeidos } from '@/components/confianza/mensajesNoLeidos';
 import { cn } from '@/lib/cn';
 
@@ -13,7 +13,7 @@ const ICONS = {
   dashboard: LayoutDashboard, bookings: CalendarCheck, heart: Heart, bell: Bell, user: User, store: Store,
   services: BookOpen, money: Banknote, docs: FileText, applications: ClipboardList, verified: BadgeCheck,
   payments: CreditCard, webhook: Webhook, refund: RotateCcw, receipt: Receipt, users: Users, settings: Settings,
-  audit: ScrollText, star: Star, pqr: MessageSquare, chart: BarChart3, shield: ShieldCheck, shop: ShoppingBag, bed: BedDouble, chat: MessagesSquare, flag: Flag, party: PartyPopper,
+  audit: ScrollText, star: Star, pqr: MessageSquare, chart: BarChart3, shield: ShieldCheck, shop: ShoppingBag, bed: BedDouble, chat: MessagesSquare, flag: Flag, party: PartyPopper, route: Route,
 } as const;
 export type IconName = keyof typeof ICONS;
 
