@@ -311,6 +311,8 @@ const businessFields = {
   neighborhood: optionalText(2, 120),
   /** Negocio que vende o atiende solo por internet, con su propio dominio (website). */
   isOnline: z.boolean().optional(),
+  /** Negocio en línea que también tiene local físico (solo planes con hybridEnabled: Premium). */
+  isHybrid: z.boolean().optional(),
   onlineCoverage: z.enum(ONLINE_COVERAGE).optional(),
   phone: colombianPhone,
   whatsapp: optionalPhone,
@@ -346,7 +348,8 @@ export const businessCreateSchema = z
   .superRefine((v, ctx) => {
     if (v.isOnline) {
       if (!dominioDe(v.website)) ctx.addIssue({ code: 'custom', path: ['website'], message: 'Escribe la dirección de tu tienda en línea con tu dominio (https://tudominio.com)' });
-    } else if (!v.address) {
+    }
+    if ((!v.isOnline || v.isHybrid) && !v.address) {
       ctx.addIssue({ code: 'custom', path: ['address'], message: 'Escribe la dirección del local' });
     }
   });

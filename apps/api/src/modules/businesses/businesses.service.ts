@@ -33,11 +33,11 @@ export const publicSelect = {
   id: true, slug: true, name: true, description: true, address: true, neighborhood: true, phone: true, whatsapp: true,
   openingHours: true, website: true, isDemo: true, weeklyHours: true, latitude: true, longitude: true, ratingAvg: true, ratingCount: true,
   verifiedAt: true, responseRate: true, responseMinutes: true, rntNumber: true, rntVerifiedAt: true,
-  isOnline: true, domain: true, domainVerifiedAt: true, onlineCoverage: true,
+  isOnline: true, isHybrid: true, domain: true, domainVerifiedAt: true, onlineCoverage: true,
   media: { orderBy: { sortOrder: 'asc' }, take: 40, select: { id: true, storageKey: true, alt: true, credit: true } },
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
-  plan: { select: { slug: true, name: true, isFeatured: true, maxPhotos: true, linksEnabled: true, logoEnabled: true } },
+  plan: { select: { slug: true, name: true, isFeatured: true, maxPhotos: true, linksEnabled: true, logoEnabled: true, hybridEnabled: true } },
   logoKey: true,
   // Tarifa más baja de sus habitaciones activas ("desde $X la noche").
   rooms: { where: { isActive: true }, orderBy: { basePriceCop: 'asc' }, take: 1, select: { basePriceCop: true } },
@@ -52,11 +52,13 @@ export function toPublicBusiness(b: PublicRow) {
   const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, domainVerifiedAt, media, logoKey, ...rest } = b;
   // Cada plan muestra hasta cierta cantidad de fotos; el plan Gratis no muestra enlace (salvo la tienda en línea).
   const photos = media.slice(0, b.plan.maxPhotos).map((m) => ({ id: m.id, url: mediaUrl(m.storageKey), alt: m.alt, credit: m.credit }));
-  const { maxPhotos: _max, linksEnabled, logoEnabled, ...plan } = b.plan;
+  const { maxPhotos: _max, linksEnabled, logoEnabled, hybridEnabled, ...plan } = b.plan;
   return {
     ...rest,
     plan,
     website: linksEnabled || b.isOnline ? b.website : null,
+    /** Local físico y tienda en línea en la misma ficha: solo mientras el plan lo incluya (Premium). */
+    isHybrid: b.isOnline && b.isHybrid && hybridEnabled,
     photos,
     /** Logo propio: solo si el plan lo incluye (Premium). */
     logoUrl: logoEnabled && logoKey ? mediaUrl(logoKey) : null,
@@ -85,9 +87,9 @@ function toBusinessData<T extends { weeklyHours?: unknown; location?: { lat: num
 }
 
 /** Columnas de negocio en línea al registrar: dominio tomado de website y token de verificación. */
-function onlineData(input: { isOnline?: boolean; website?: string; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' }) {
-  if (!input.isOnline) return { isOnline: false, domain: null, domainToken: null, onlineCoverage: null };
-  return { isOnline: true, domain: dominioDe(input.website), domainToken: randomToken(18), onlineCoverage: input.onlineCoverage ?? 'NACIONAL' };
+function onlineData(input: { isOnline?: boolean; isHybrid?: boolean; website?: string; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' }) {
+  if (!input.isOnline) return { isOnline: false, isHybrid: false, domain: null, domainToken: null, onlineCoverage: null };
+  return { isOnline: true, isHybrid: !!input.isHybrid, domain: dominioDe(input.website), domainToken: randomToken(18), onlineCoverage: input.onlineCoverage ?? 'NACIONAL' };
 }
 
 /**
@@ -124,7 +126,7 @@ export class BusinessesService {
     return this.prisma.subscriptionPlan.findMany({
       where: { isActive: true },
       orderBy: { sortOrder: 'asc' },
-      select: { id: true, slug: true, name: true, nameEn: true, description: true, descriptionEn: true, priceCop: true, features: true, isFeatured: true, maxPhotos: true, statsEnabled: true, linksEnabled: true },
+      select: { id: true, slug: true, name: true, nameEn: true, description: true, descriptionEn: true, priceCop: true, features: true, isFeatured: true, maxPhotos: true, statsEnabled: true, linksEnabled: true, hybridEnabled: true },
     });
   }
 
@@ -148,7 +150,9 @@ export class BusinessesService {
       ...PUBLISHABLE,
       id: disponibles ? { in: disponibles } : undefined,
       verifiedAt: q.verificado ? { not: null } : undefined,
-      isOnline: q.enLinea === '1' ? true : q.enLinea === '0' ? false : undefined,
+      isOnline: q.enLinea === '1' ? true : undefined,
+      // Con local: incluye a los Premium que además venden en línea (local físico + tienda).
+      AND: q.enLinea === '0' ? [{ OR: [{ isOnline: false }, { isHybrid: true, plan: { hybridEnabled: true } }] }] : undefined,
       domainVerifiedAt: q.dominio ? { not: null } : undefined,
       category: q.category ? { slug: q.category } : undefined,
       destination: q.destination ? { slug: q.destination } : undefined,
@@ -230,8 +234,10 @@ export class BusinessesService {
     if (cat?.supportsLodging && !input.rntNumber) throw new BadRequestException(RNT_REQUIRED);
     const { acceptTerms: _accepted, ...fields } = input;
     const online = onlineData(fields);
+    if (online.isHybrid) await this.assertHybridPlan(input.planId);
     if (online.domain) await this.assertDomainFree(online.domain);
-    const data = toBusinessData({ ...fields, address: fields.address ?? 'Atención en línea', ...(fields.isOnline ? { location: null } : {}) });
+    const soloEnLinea = online.isOnline && !online.isHybrid;
+    const data = toBusinessData({ ...fields, address: fields.address ?? 'Atención en línea', ...(soloEnLinea ? { location: null } : {}) });
     const business = await this.prisma.$transaction(async (tx) => {
       const b = await tx.business.create({ data: { ...data, ...online, ownerId: user.id, slug: uniqueSlug(fields.name), status: 'PENDING_REVIEW' } });
       await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId } }, tx);
@@ -255,8 +261,10 @@ export class BusinessesService {
     const isOnline = input.isOnline ?? b.isOnline;
     const website = input.website !== undefined ? input.website : b.website;
     const domain = isOnline ? dominioDe(website) : null;
+    const isHybrid = isOnline && (input.isHybrid ?? b.isHybrid);
     if (isOnline && !domain) throw new BadRequestException('Escribe la dirección de tu tienda en línea con tu dominio (https://tudominio.com)');
-    if (!isOnline && !(input.address ?? b.address)) throw new BadRequestException('Escribe la dirección del local');
+    if ((!isOnline || isHybrid) && !(input.address ?? b.address)) throw new BadRequestException('Escribe la dirección del local');
+    if (isHybrid && (input.isHybrid || input.planId)) await this.assertHybridPlan(input.planId ?? b.planId);
     if (domain && domain !== b.domain) await this.assertDomainFree(domain, id);
     const domainData = domain === b.domain ? {} : { domain, domainToken: domain ? randomToken(18) : null, domainVerifiedAt: null };
     const { address, ...resto } = input;
@@ -273,7 +281,7 @@ export class BusinessesService {
         const fin = new Date(Date.now() + trialDays * 86_400_000);
         Object.assign(data, { trialEndsAt: fin, paidThrough: fin });
       }
-      await tx.business.update({ where: { id }, data: { ...data, ...(address ? { address } : {}), ...domainData, ...(rntChanged ? { rntVerifiedAt: null } : {}), ...(planChange?.kind === 'to-free' && b.status === 'PENDING_PAYMENT' ? { status: 'ACTIVE' as const } : {}) } });
+      await tx.business.update({ where: { id }, data: { ...data, isHybrid, ...(address ? { address } : {}), ...domainData, ...(rntChanged ? { rntVerifiedAt: null } : {}), ...(planChange?.kind === 'to-free' && b.status === 'PENDING_PAYMENT' ? { status: 'ACTIVE' as const } : {}) } });
       if (planChange?.kind === 'to-free') {
         await tx.businessInvoice.updateMany({ where: { businessId: id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: 'Cambio al plan Gratis' } });
       } else if (planChange?.kind === 'upgrade-from-free' && b.status === 'ACTIVE') {
@@ -378,6 +386,12 @@ export class BusinessesService {
         data: { months, amountCop: inv.plan.priceCop * months, periodEnd: addMonths(inv.periodStart, months) },
       });
     }
+  }
+
+  /** Local físico + tienda en línea solo con planes que lo incluyen (Premium). */
+  private async assertHybridPlan(planId: string) {
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId }, select: { hybridEnabled: true } });
+    if (!plan?.hybridEnabled) throw new BadRequestException('Tener local físico y tienda en línea en la misma ficha es parte del plan Premium');
   }
 
   private async assertRefs(categoryId?: string, destinationId?: string, planId?: string) {

@@ -86,7 +86,7 @@ export async function BusinessCard({
         </div>
         <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800 ring-1 ring-naranja-200" data-testid="municipio-negocio">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {b.isOnline ? tr("Desde ", "From ") : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
+          {b.isOnline && !b.isHybrid ? tr("Desde ", "From ") : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {b.verified && <SelloVerificado />}
@@ -105,7 +105,7 @@ export async function BusinessCard({
           </p>
         )}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4">
-          {b.isOnline ? <Cobertura value={b.onlineCoverage} /> : <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />}
+          {b.isOnline && !b.isHybrid ? <Cobertura value={b.onlineCoverage} /> : <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} />}
         </div>
       </div>
       {/* Encima del enlace que cubre la tarjeta. */}

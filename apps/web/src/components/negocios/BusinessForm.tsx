@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Globe, Loader2, Store } from 'lucide-react';
+import { Globe, Layers, Loader2, Store } from 'lucide-react';
 import { BILLING_TERMS, ONLINE_COVERAGE, ONLINE_COVERAGE_LABELS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
@@ -36,7 +36,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const [ok, setOk] = useState(false);
   const editing = !!business;
   const initialPlan = plans.find((p) => p.slug === initialPlanSlug) ?? plans.find((p) => p.isFeatured) ?? plans[0];
-  const { register, handleSubmit, formState, control } = useForm<BusinessCreateInput>({
+  const { register, handleSubmit, formState, control, setValue } = useForm<BusinessCreateInput>({
     // En edición no se pide aceptar condiciones (ya se aceptaron al registrar).
     resolver: zodResolver(editing ? businessUpdateSchema : businessCreateSchema) as never,
     defaultValues: business
@@ -46,7 +46,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           phone: business.phone, whatsapp: business.whatsapp ?? '', openingHours: business.openingHours ?? '', website: business.website ?? '',
           weeklyHours: business.weeklyHours, location: business.location,
           rntNumber: business.rntNumber ?? '', billingMonths: business.billingMonths ?? 1,
-          isOnline: business.isOnline ?? false, onlineCoverage: business.onlineCoverage ?? undefined,
+          isOnline: business.isOnline ?? false, isHybrid: business.isHybrid ?? false, onlineCoverage: business.onlineCoverage ?? undefined,
         }
       : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths, isOnline: initialOnline, onlineCoverage: initialOnline ? 'NACIONAL' : undefined },
   });
@@ -58,7 +58,13 @@ export function BusinessForm({ categories, destinations, plans, business, initia
   const planId = useWatch({ control, name: 'planId' });
   const meses = Number(useWatch({ control, name: 'billingMonths' })) || 1;
   const plan = plans.find((p) => p.id === planId);
-  const enLinea = !!useWatch({ control, name: 'isOnline' });
+  const isOnline = !!useWatch({ control, name: 'isOnline' });
+  const isHybrid = !!useWatch({ control, name: 'isHybrid' });
+  const hibrido = isOnline && isHybrid;
+  /** Solo tienda en línea, sin local. Con «ambos» se piden los datos de los dos. */
+  const enLinea = isOnline && !hibrido;
+  const planHibrido = plans.find((p) => p.hybridEnabled);
+  const modo = hibrido ? 'ambos' : isOnline ? 'linea' : 'local';
   return (
     <form
       noValidate
@@ -84,24 +90,27 @@ export function BusinessForm({ categories, destinations, plans, business, initia
     >
       <fieldset className="sm:col-span-2" data-testid="tipo-negocio">
         <legend className="mb-2 text-sm font-semibold text-selva-900">{tr("¿Cómo atiendes a tus clientes?", "How do you serve your customers?")}</legend>
-        <Controller
-          control={control}
-          name="isOnline"
-          render={({ field }) => (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                { valor: false, Icono: Store, titulo: tr("Tengo local o atiendo en el municipio", "I have a shop or serve in the town"), texto: tr("Dirección, horario y ubicación en el mapa.", "Address, hours and location on the map.") },
-                { valor: true, Icono: Globe, titulo: tr("Vendo por internet con mi dominio", "I sell online with my own domain"), texto: tr("Tienda en línea propia (https://tudominio.com), con envíos o servicio a distancia.", "Your own online store (https://yourdomain.com), with shipping or remote service.") },
-              ].map((o) => (
-                <button key={String(o.valor)} type="button" aria-pressed={!!field.value === o.valor} onClick={() => field.onChange(o.valor)}
-                  className={`flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition ${!!field.value === o.valor ? 'bg-naranja-50 ring-2 ring-naranja-500' : 'bg-white ring-selva-900/10 hover:ring-naranja-300'}`}>
-                  <o.Icono className="mt-0.5 h-5 w-5 shrink-0 text-naranja-700" aria-hidden />
-                  <span><span className="block font-semibold text-selva-900">{o.titulo}</span><span className="text-sm text-pizarra">{o.texto}</span></span>
-                </button>
-              ))}
-            </div>
-          )}
-        />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { valor: 'local', Icono: Store, titulo: tr("Tengo local o atiendo en el municipio", "I have a shop or serve in the town"), texto: tr("Dirección, horario y ubicación en el mapa.", "Address, hours and location on the map.") },
+            { valor: 'linea', Icono: Globe, titulo: tr("Vendo por internet con mi dominio", "I sell online with my own domain"), texto: tr("Tienda en línea propia (https://tudominio.com), con envíos o servicio a distancia.", "Your own online store (https://yourdomain.com), with shipping or remote service.") },
+            ...(planHibrido ? [{ valor: 'ambos', Icono: Layers, titulo: tr("Las dos: local y tienda en línea", "Both: shop and online store"), texto: tr("Con el plan Premium tienes tu negocio físico y tu negocio digital en una sola ficha.", "With the Premium plan you get your physical and online business in one listing.") }] : []),
+          ].map((o) => (
+            <button key={o.valor} type="button" aria-pressed={modo === o.valor} data-testid={`modo-${o.valor}`}
+              onClick={() => {
+                setValue('isOnline', o.valor !== 'local', { shouldDirty: true });
+                setValue('isHybrid', o.valor === 'ambos', { shouldDirty: true });
+                if (o.valor === 'ambos' && planHibrido) setValue('planId', planHibrido.id, { shouldDirty: true });
+              }}
+              className={`flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition ${modo === o.valor ? 'bg-naranja-50 ring-2 ring-naranja-500' : 'bg-white ring-selva-900/10 hover:ring-naranja-300'}`}>
+              <o.Icono className="mt-0.5 h-5 w-5 shrink-0 text-naranja-700" aria-hidden />
+              <span><span className="block font-semibold text-selva-900">{o.titulo}</span><span className="text-sm text-pizarra">{o.texto}</span></span>
+            </button>
+          ))}
+        </div>
+        {hibrido && planHibrido && planId !== planHibrido.id && (
+          <p className="field-error" role="alert">{tr('Tener local y tienda en línea en la misma ficha es parte del plan Premium. Elige Premium o una sola opción.', 'Having a shop and an online store in one listing is part of the Premium plan. Choose Premium or a single option.')}</p>
+        )}
       </fieldset>
       <Field id="name" label={tr("Nombre del negocio", "Business name")} error={e.name?.message}>
         <input id="name" className="input" autoComplete="organization" {...register('name')} />
@@ -165,7 +174,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           </Field>
         </div>
       )}
-      {enLinea ? (
+      {isOnline && (
         <>
           <Field id="website" label={tr("Dirección de tu tienda en línea", "Your online store address")} error={e.website?.message} hint={tr("Con tu propio dominio, por ejemplo https://mitienda.com. Luego te pediremos demostrar que es tuyo.", "With your own domain, for example https://mystore.com. We’ll then ask you to prove it is yours.")}>
             <input id="website" className="input" inputMode="url" placeholder="https://mitienda.com" required aria-required="true" {...register('website', { setValueAs: opcional })} />
@@ -176,7 +185,8 @@ export function BusinessForm({ categories, destinations, plans, business, initia
             </select>
           </Field>
         </>
-      ) : (
+      )}
+      {!enLinea && (
         <>
           <Field id="address" label={tr("Dirección", "Address")} error={e.address?.message}>
             <input id="address" className="input" autoComplete="street-address" placeholder="Calle 5 # 4-20" {...register('address', { setValueAs: opcional })} />
@@ -195,7 +205,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       <Field id="openingHours" label={tr("Horario en texto (opcional)", "Hours as text (optional)")} error={e.openingHours?.message} hint={tr("Resumen corto, ej.: Lunes a sábado 7 a. m. a 8 p. m. El detalle va abajo.", "Short summary, e.g.: Monday to Saturday 7 a.m. to 8 p.m. Details go below.")}>
         <input id="openingHours" className="input" {...register('openingHours', { setValueAs: opcional })} />
       </Field>
-      {!enLinea && (
+      {!isOnline && (
         <Field id="website" label={tr("Sitio web o red social (opcional)", "Website or social media (optional)")} error={e.website?.message} hint={tr("Debe empezar por https://", "Must start with https://")}>
           <input id="website" className="input" inputMode="url" placeholder="https://" {...register('website', { setValueAs: opcional })} />
         </Field>

@@ -95,3 +95,45 @@ describe('Negocios en línea', () => {
     expect(locales.body.items.some((x: { id: string }) => x.id === b.id)).toBe(false);
   });
 });
+
+describe('Premium: local físico y tienda en línea en la misma ficha', () => {
+  it('solo el plan Premium acepta las dos opciones y la ficha muestra ambas', async () => {
+    // Planes propios de esta prueba (slug único) para no alterar los que usan otras pruebas.
+    const premium = await ctx.prisma.subscriptionPlan.create({ data: { slug: `premium-${uniq()}`, name: 'Premium', description: 'Prueba', priceCop: 79_900, hybridEnabled: true } });
+    const owner = await createUser(ctx.prisma);
+    const c = await login(ctx.app, owner.email);
+    const dom = `hibrido-${uniq()}.example`;
+    const datos = { ...online(`Híbrido ${uniq()}`, `https://${dom}`), isHybrid: true, address: 'Calle 5 # 4-20' };
+    // Con un plan que no lo incluye, se rechaza.
+    const sinPlan = await c.post('/me/businesses', datos);
+    expect(sinPlan.status).toBe(400);
+    expect(sinPlan.body.message).toContain('Premium');
+    // Sin dirección tampoco: es un local físico.
+    expect((await c.post('/me/businesses', { ...datos, planId: premium.id, address: undefined })).status).toBe(400);
+
+    const r = await c.post('/me/businesses', { ...datos, planId: premium.id, location: { lat: 5.01, lng: -74.47 } });
+    expect(r.status).toBe(201);
+    const b = await ctx.prisma.business.findUniqueOrThrow({ where: { id: r.body.id } });
+    expect(b).toMatchObject({ isOnline: true, isHybrid: true, domain: dom, address: 'Calle 5 # 4-20' });
+    expect(b.latitude).not.toBeNull();
+
+    await ctx.prisma.business.update({ where: { id: b.id }, data: { status: 'ACTIVE', paidThrough: new Date(Date.now() + 20 * 86_400_000) } });
+    const anon = await new Client(ctx.app).init();
+    const ficha = await anon.get(`/businesses/${b.slug}`);
+    expect(ficha.status).toBe(200);
+    expect(ficha.body).toMatchObject({ isOnline: true, isHybrid: true, address: 'Calle 5 # 4-20' });
+    expect(ficha.body.plan.hybridEnabled).toBeUndefined();
+    // Aparece tanto en negocios en línea como en el directorio de locales.
+    const enLinea = await anon.get('/businesses?enLinea=1&pageSize=48');
+    expect(enLinea.body.items.some((x: { id: string }) => x.id === b.id)).toBe(true);
+    const locales = await anon.get('/businesses?enLinea=0&pageSize=48');
+    expect(locales.body.items.some((x: { id: string }) => x.id === b.id)).toBe(true);
+
+    // Si el negocio deja Premium, la ficha deja de mostrarse como híbrida.
+    const destacado = await ctx.prisma.subscriptionPlan.create({ data: { slug: `destacado-${uniq()}`, name: 'Destacado', description: 'Prueba', priceCop: 29_900 } });
+    await ctx.prisma.business.update({ where: { id: b.id }, data: { planId: destacado.id } });
+    expect((await anon.get(`/businesses/${b.slug}`)).body.isHybrid).toBe(false);
+    // Y no puede volver a pedir las dos opciones sin Premium.
+    expect((await c.patch(`/me/businesses/${b.id}`, { isHybrid: true })).status).toBe(400);
+  });
+});

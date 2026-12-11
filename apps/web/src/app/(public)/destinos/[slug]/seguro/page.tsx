@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ExternalLink, LifeBuoy, Phone, ShieldCheck } from 'lucide-react';
+import { Bike, Building2, ExternalLink, LifeBuoy, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { apiGetOrNull } from '@/lib/api-server';
 import { getTr } from '@/lib/i18n/server';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { LugaresCercanos } from '@/components/seguridad/LugaresCercanos';
 import { DESTINOS } from '@/lib/destinos';
-import { CONSEJOS_SEGURIDAD, FUENTES_LINEAS, LINEAS_EMERGENCIA } from '@/lib/pueblo-seguro';
+import { CONSEJOS_SEGURIDAD, CONTACTOS_LOCALES, FUENTES_LINEAS, LINEAS_EMERGENCIA, TIPOS_CONTACTO_LOCAL } from '@/lib/pueblo-seguro';
 import { migasJsonLd } from '@/lib/seo';
 import { cn } from '@/lib/cn';
 
@@ -35,6 +35,7 @@ export default async function PuebloSeguroPage({ params }: Params) {
   if (!d) notFound();
   const tr = await getTr();
   const centro = DESTINOS[d.slug]?.centro;
+  const locales = CONTACTOS_LOCALES[d.slug] ?? [];
   return (
     <>
       <JsonLd
@@ -75,6 +76,52 @@ export default async function PuebloSeguroPage({ params }: Params) {
             </ul>
           </section>
 
+          <section aria-labelledby="contactos-locales">
+            <h2 id="contactos-locales" className="font-display text-xl text-selva-900">{tr(`Contactos de ${d.name}`, `${d.name} contacts`)}</h2>
+            <p className="mt-1 text-sm text-pizarra">
+              {tr('Números publicados por cada entidad. Donde aún no tenemos uno local verificado, te mostramos la línea nacional, que te comunica con la más cercana.', 'Numbers published by each agency. Where we do not yet have a verified local number, we show the national line, which connects you to the nearest office.')}
+            </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="contactos-locales">
+              {TIPOS_CONTACTO_LOCAL.map((t) => {
+                const propios = locales.filter((c) => c.tipo === t.tipo);
+                if (propios.length === 0) {
+                  return (
+                    <li key={t.tipo} className="flex items-center gap-3 rounded-2xl bg-crema/60 p-4 ring-1 ring-selva-900/5" data-testid={`contacto-${t.tipo}`}>
+                      <Building2 className="h-5 w-5 shrink-0 text-selva-700" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-selva-900">{tr(...t.nombre)}</span>
+                        <span className="block text-sm text-pizarra">
+                          {t.nacional ? tr('Sin número local verificado todavía.', 'No verified local number yet.') : tr('Número local en verificación. Consulta la página oficial del municipio.', 'Local number being verified. Check the town’s official website.')}
+                        </span>
+                      </span>
+                      {t.nacional && (
+                        <a href={`tel:${encodeURIComponent(t.nacional.marcar)}`} className="shrink-0 rounded-full bg-white px-3 py-1.5 font-display font-bold tabular-nums text-coral-600 ring-1 ring-coral-600/30 hover:bg-coral-600/5">
+                          {t.nacional.numero}
+                        </a>
+                      )}
+                    </li>
+                  );
+                }
+                return propios.map((c) => (
+                  <li key={c.nombre[0]} className="rounded-2xl bg-white p-4 ring-1 ring-selva-900/10" data-testid={`contacto-${t.tipo}`}>
+                    <p className="flex items-center gap-2 font-semibold text-selva-900"><Building2 className="h-5 w-5 shrink-0 text-naranja-600" aria-hidden />{tr(...c.nombre)}</p>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {c.telefonos.map((tel) => (
+                        <li key={tel.marcar}>
+                          <a href={`tel:${tel.marcar}`} className="inline-flex items-center gap-1.5 rounded-full bg-coral-600 px-3 py-1.5 text-sm font-semibold tabular-nums text-white hover:bg-coral-600/90">
+                            <Phone className="h-3.5 w-3.5" aria-hidden />{tel.numero}{tel.nota && <span className="font-normal text-white/90">· {tr(...tel.nota)}</span>}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    {c.direccion && <p className="mt-2 flex items-start gap-1.5 text-sm text-pizarra"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{c.direccion}</p>}
+                    <a href={c.fuente} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-pizarra hover:underline">{tr('Fuente oficial', 'Official source')}<ExternalLink className="h-3 w-3" aria-hidden /></a>
+                  </li>
+                ));
+              })}
+            </ul>
+          </section>
+
           {centro ? (
             <LugaresCercanos municipio={d.slug} centro={centro} />
           ) : (
@@ -93,6 +140,11 @@ export default async function PuebloSeguroPage({ params }: Params) {
                 </li>
               ))}
             </ul>
+          </section>
+          <section className="rounded-2xl bg-naranja-50/60 p-5 text-sm ring-1 ring-naranja-200" data-testid="enlace-mototaxi">
+            <p className="flex items-center gap-2 font-semibold text-selva-900"><Bike className="h-4 w-4" aria-hidden />{tr('¿Necesitas moverte?', 'Need a ride?')}</p>
+            <p className="mt-1 text-pizarra">{tr(`Mototaxi y motocarguero en ${d.name}: llámalos o escríbeles directo.`, `Moto taxis and cargo motorbikes in ${d.name}: call or message them directly.`)}</p>
+            <Link href={`/mototaxi?municipio=${d.slug}`} className="mt-2 inline-block font-semibold text-anil-700 hover:underline">{tr('Ver mototaxis →', 'See moto taxis →')}</Link>
           </section>
           <section className="rounded-2xl bg-selva-50 p-5 text-sm">
             <p className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-4 w-4" aria-hidden />{tr('¿Algo salió mal con una reserva?', 'Something wrong with a booking?')}</p>
