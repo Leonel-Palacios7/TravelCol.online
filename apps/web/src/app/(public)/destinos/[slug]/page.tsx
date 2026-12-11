@@ -6,7 +6,7 @@ import { getIdioma } from '@/lib/i18n/server';
 import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BookOpen, Clock, Download, MapPin, Sparkles, Sun } from 'lucide-react';
+import { BookOpen, Clock, Download, LifeBuoy, MapPin, Sparkles, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
@@ -132,6 +132,13 @@ export default async function DestinationPage({ params, searchParams }: Params) 
               <li>{tr("Las condiciones de cada experiencia aparecen en su ficha antes de pagar.", "Each experience’s conditions are shown on its page before you pay.")}</li>
             </ul>
           </div>
+          <Link href={`/destinos/${d.slug}/seguro`} className="group mt-4 flex items-center gap-4 rounded-2xl bg-coral-100 p-4 ring-1 ring-coral-600/20 transition hover:-translate-y-0.5 hover:shadow-suave" data-testid="enlace-pueblo-seguro">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-coral-600"><LifeBuoy className="h-5 w-5" aria-hidden /></span>
+            <span>
+              <span className="block font-semibold text-selva-900">{tr(`Pueblo Seguro: emergencias en ${d.name}`, `Safe Town: emergencies in ${d.name}`)}</span>
+              <span className="block text-sm text-pizarra">{tr('Líneas de emergencia, hospitales y policía con la ruta para llegar.', 'Emergency numbers, hospitals and police with directions.')}</span>
+            </span>
+          </Link>
           {historia && (
             <Link href={`/destinos/${d.slug}/historia`} className="group mt-4 flex items-start gap-4 rounded-2xl bg-anil-100 p-5 ring-1 ring-anil-500/20 transition hover:-translate-y-0.5 hover:shadow-suave" data-testid="enlace-historia">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-anil-700"><BookOpen className="h-5 w-5" aria-hidden /></span>
