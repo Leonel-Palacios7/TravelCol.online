@@ -32,3 +32,4 @@ process.env.WOMPI_PAYOUTS_API_KEY = 'payouts_key_test';
 process.env.WOMPI_PAYOUTS_PRINCIPAL_ID = 'principal_test';
 process.env.WOMPI_PAYOUTS_ACCOUNT_ID = 'acct_test';
 process.env.WOMPI_PAYOUTS_EVENTS_SECRET = 'payouts_events_secret_test';
+process.env.BUSINESS_TRIAL_DAYS = '0'; // Las pruebas de cobro existentes asumen sin prueba gratis; prueba-gratis.spec la activa.
