@@ -20,6 +20,7 @@ export default async function CuentaLayout({ children }: { children: React.React
     { href: '/cuenta/negocios/cobros', label: tr("Cobros de mis negocios", "My businesses' income"), icon: 'payments', group: G.pagos },
     { href: '/cuenta/panel-negocios', label: tr("Panel de negocios", "Business dashboard"), icon: 'chart', group: G.negocios },
     { href: '/cuenta/negocios', label: tr("Mis negocios", "My businesses"), icon: 'shop', group: G.negocios },
+    { href: '/cuenta/agencia', label: tr("Agencia digital", "Digital agency"), icon: 'megaphone', group: G.negocios },
     { href: '/cuenta/mensajes', label: tr("Mensajes", "Messages"), icon: 'chat', badge: 'mensajes', group: G.avisos },
     { href: '/cuenta/notificaciones', label: tr("Notificaciones", "Notifications"), icon: 'bell', group: G.avisos },
     { href: '/cuenta/perfil', label: tr("Perfil y datos", "Profile and data"), icon: 'user', group: G.cuenta },

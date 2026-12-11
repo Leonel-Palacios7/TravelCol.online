@@ -25,6 +25,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { SupportModule } from './modules/support/support.module';
 import { EventsModule } from './modules/events/events.module';
 import { TripsModule } from './modules/trips/trips.module';
+import { AgencyModule } from './modules/agency/agency.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BusinessesModule } from './modules/businesses/businesses.module';
@@ -70,6 +71,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
     SupportModule,
     EventsModule,
     TripsModule,
+    AgencyModule,
     HealthModule,
     JobsModule,
   ],
