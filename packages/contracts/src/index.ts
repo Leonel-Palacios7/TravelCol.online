@@ -16,3 +16,4 @@ export * from './festivos';
 export * from './zod-es';
 export * from './events';
 export * from './planes';
+export * from './trips';

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CalendarPlus, Clock, ExternalLink, Mail, MapPin, MessageCircle, Navigation, Ticket, User } from 'lucide-react';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_LABELS_EN, whatsappLink } from '@travelcol/contracts';
+import { AgregarAViaje } from '@/components/viajes/AgregarAViaje';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGetOrNull } from '@/lib/api-server';
 import { abs, migasJsonLd, SITE } from '@/lib/seo';
@@ -91,6 +92,7 @@ export default async function EventoPage({ params }: Params) {
               <p className="text-center text-xs text-pizarra">WhatsApp {formatPhone(e.organizerWhatsapp)}</p>
               <a href={enlaceLugar(e)} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full" data-testid="ver-lugar"><Navigation className="h-4 w-4" aria-hidden />{tr('Ver el lugar y cómo llegar', 'See the venue and directions')}</a>
               <a href={enlaceCalendario(e, SITE)} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full"><CalendarPlus className="h-4 w-4" aria-hidden />{tr('Agregar a mi calendario', 'Add to my calendar')}</a>
+              <AgregarAViaje kind="EVENT" slug={e.slug} municipio={e.destination.slug} nombreMunicipio={e.destination.name} className="w-full justify-center" />
               {e.organizerEmail && <a href={`mailto:${e.organizerEmail}`} className="btn-ghost w-full"><Mail className="h-4 w-4" aria-hidden />{e.organizerEmail}</a>}
               {e.externalUrl && <a href={e.externalUrl} target="_blank" rel="noopener nofollow" className="btn-ghost w-full"><ExternalLink className="h-4 w-4" aria-hidden />{tr('Más información', 'More information')}</a>}
             </div>
