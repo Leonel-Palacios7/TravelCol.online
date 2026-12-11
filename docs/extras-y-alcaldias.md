@@ -4,19 +4,25 @@ Publicidad por temporada que un negocio compra aparte de su plan (sirve con cual
 
 ## Extras a la carta
 
-| Extra | Precio | Qué hace |
+| Extra | Precio inicial | Qué hace |
 |---|---|---|
-| Impulso de temporada | $40.000 por semana (1 a 8 semanas) | El negocio aparece en la **Vitrina de temporada** del inicio, del calendario de fiestas y de la guía de su municipio. |
+| Impulso de temporada | $40.000 por semana (1 a 8 semanas) | Hasta 3 negocios salen primero en el directorio (su categoría y búsquedas, orden por defecto) con «Patrocinado»; rotan cada día. |
 | Evento destacado | $20.000, pago único | El evento va primero en la agenda (`/eventos`) con el sello «Destacado», hasta que termina. |
+| Vitrina en el inicio | $60.000 por semana | Cupo en la «Vitrina de temporada» de la portada. |
+| Vitrina en el calendario | $35.000 por semana | Cupo en la vitrina de `/eventos` y `/calendario-de-fiestas`. |
 
-Precios en `packages/contracts/src/extras.ts` (`EXTRA_PRECIOS`). No tienen comisión.
+- Los precios de las vitrinas ($60.000 y $35.000) los propuso Claude; Leonel los aceptó al elegir traerlos.
+- La administración cambia precios y cupos en **/admin/extras** (`PUT /admin/extras/config`, guardado en `platform_settings` con la clave `extras_config`). Los valores por defecto están en `packages/contracts/src/extras.ts`.
+- Las vitrinas solo se venden por semanas (lunes a domingo) **de temporada**: fiestas del municipio, fechas especiales (Velitas, Novena, Navidad, fin de año) o festivos. Las fechas están en `packages/contracts/src/fiestas.ts`; deben coincidir con `apps/web/src/lib/historia.ts`.
+- Cada vitrina tiene 4 cupos por semana y municipio (editable). Una solicitud sin pagar guarda su cupo 2 días.
+- No tienen comisión.
 
 ### Flujo
 
 1. El dueño pide el extra en **/cuenta/extras** (`POST /me/extras`). Para el impulso elige negocio (publicado), día de inicio (hoy o después) y semanas; el formulario sugiere las próximas fiestas de su municipio (`lib/historia.ts`).
 2. Se crea en estado `PENDING_PAYMENT` con código `EX-XXXXXX`; se avisa al dueño y a la administración.
-3. La administración registra el pago en **/admin/extras** (`POST /admin/extras/:id/pay`, solo rol ADMIN). Si se paga después del día de inicio, las semanas cuentan desde el pago.
-4. Mientras esté `PAID` y vigente, sale en la vitrina (`GET /extras/vitrina?destination=`) o como evento destacado (`featured: true` en `/events`).
+3. Pago: con Wompi desde «Mis extras» (`POST /me/extras/:id/checkout`). El webhook aprobado lo activa solo (`promo_extra_payments`). Si paga por transferencia, la administración lo registra en **/admin/extras** (`POST /admin/extras/:id/pay`, solo ADMIN). Un impulso pagado después del día de inicio cuenta sus semanas desde el pago; la semana de una vitrina es fija.
+4. Mientras esté `PAID` y vigente: vitrinas en `GET /extras/vitrina?lugar=inicio|calendario`, impulso con `sponsored: true` en `GET /businesses`, evento con `featured: true` en `/events`.
 
 - El dueño puede cancelar mientras esté pendiente de pago; la administración puede cancelar en cualquier momento con motivo.
 - No se permite un segundo extra abierto del mismo tipo para el mismo negocio o evento.
@@ -26,4 +32,9 @@ Precios en `packages/contracts/src/extras.ts` (`EXTRA_PRECIOS`). No tienen comis
 
 Página pública **/para-alcaldias**: Pueblo Seguro, agenda de eventos y calendario de fiestas, estadísticas de visitas e información turística, contratables como **licencia anual** o **patrocinio**. No publica precios: el botón lleva a `/contacto?tipo=PETICION` para pedir propuesta.
 
-> Pendiente de definir con el negocio: valor de la licencia por municipio y qué entrega exactamente el informe mensual de visitas.
+La administración registra cada convenio en **/admin/convenios** (`municipal_agreements`, solo ADMIN):
+
+- **Licencia**: genera un enlace privado `/informe/<token>` con cifras agregadas del municipio para 30, 90 o 365 días: visitas a fichas de negocios por día, contactos por canal, negocios más vistos, negocios publicados y eventos. No muestra datos de personas. Al cancelar el convenio, el enlace deja de funcionar.
+- **Patrocinio**: mientras esté vigente, la guía del municipio muestra «Con el apoyo de <patrocinador>» con su enlace (`rel="sponsored"`).
+
+> Pendiente de definir con el negocio: valor de la licencia y del patrocinio por municipio.
