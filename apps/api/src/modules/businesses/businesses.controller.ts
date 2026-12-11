@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import {
   businessSearchSchema, businessUpdateSchema, invoicePaySchema, invoiceVoidSchema, businessMapSchema, businessReviewCreateSchema,
   adminBusinessReviewListSchema, reviewModerationSchema, monthAdjustSchema,
 } from '@travelcol/contracts';
+import { BusinessLogoService } from './business-logo.service';
 import { BusinessMediaService, MAX_UPLOAD_PER_REQUEST } from './business-media.service';
 import { AuthUser, ClientIp, CurrentUser, Public, Roles } from '../../common/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod';
@@ -133,7 +134,27 @@ export class MyBusinessesController {
     private readonly businesses: BusinessesService,
     private readonly media: BusinessMediaService,
     private readonly stats: BusinessStatsService,
+    private readonly logo: BusinessLogoService,
   ) {}
+
+  @Get(':id/logo')
+  @ApiOperation({ summary: 'Logo propio del negocio y si su plan lo muestra (Premium)' })
+  getLogo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.logo.get(u.id, id);
+  }
+
+  @Put(':id/logo')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Sube o reemplaza el logo (JPG, PNG o WebP, máx. 2 MB; plan Premium)' })
+  @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: 2 * 1024 * 1024, files: 1 } }))
+  uploadLogo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    return this.logo.upload(u.id, id, file);
+  }
+
+  @Delete(':id/logo')
+  removeLogo(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
+    return this.logo.remove(u.id, id);
+  }
 
   @Get(':id/stats')
   @ApiOperation({ summary: 'Visitas, clics, reservas, ingresos y favoritos de los últimos 7, 30 o 90 días (planes Destacado y Premium)' })

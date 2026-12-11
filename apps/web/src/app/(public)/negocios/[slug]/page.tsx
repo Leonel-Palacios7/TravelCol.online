@@ -33,6 +33,7 @@ import { abs, migasJsonLd } from '@/lib/seo';
 import { GaleriaFotos } from '@/components/negocios/GaleriaFotos';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { LogoNegocio } from '@/components/negocios/LogoNegocio';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { moduloActivo } from '@/lib/modulos';
 
@@ -152,7 +153,10 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">{tr("Destacado", "Featured")}</span>}
               {b.isDemo && <DemoBadge />}
             </div>
-            <h1 className="mt-2 text-3xl font-bold text-selva-900 sm:text-4xl">{b.name}</h1>
+            <div className="mt-2 flex items-center gap-4">
+              {b.logoUrl && <LogoNegocio url={b.logoUrl} nombre={b.name} size={72} />}
+              <h1 className="text-3xl font-bold text-selva-900 sm:text-4xl">{b.name}</h1>
+            </div>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-pizarra">
               <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4 text-naranja-600" aria-hidden />{b.neighborhood ? `${b.neighborhood}, ` : ''}{b.destination.name}, {b.destination.department}</span>
               <ResumenCalificacion rating={b.rating} />

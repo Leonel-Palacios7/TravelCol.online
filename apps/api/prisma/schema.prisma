@@ -908,6 +908,8 @@ model SubscriptionPlan {
   statsEnabled  Boolean  @default(false) @map("stats_enabled")
   /// Puede mostrar enlace a su sitio web o red social (los negocios en línea siempre muestran su dominio).
   linksEnabled  Boolean  @default(true) @map("links_enabled")
+  /// Muestra el logo propio del negocio en su ficha y tarjeta (Premium).
+  logoEnabled   Boolean  @default(false) @map("logo_enabled")
   nameEn        String?  @map("name_en") @db.VarChar(60)
   descriptionEn String?  @map("description_en") @db.VarChar(300)
   sortOrder     Int      @default(0) @map("sort_order")
@@ -951,6 +953,8 @@ model Business {
   neighborhood              String?            @db.VarChar(120)
   phone                     String             @db.VarChar(20)
   whatsapp                  String?            @db.VarChar(20)
+  /// Logo propio (WebP cuadrado, sin metadatos). Solo se muestra si el plan lo incluye.
+  logoKey                   String?            @map("logo_key") @db.VarChar(300)
   openingHours              String?            @map("opening_hours") @db.VarChar(200)
   /// Horario estructurado: [{ day: 0-6, open: "HH:MM", close: "HH:MM" }] (ver weeklyHoursSchema).
   weeklyHours               Json?              @map("weekly_hours")

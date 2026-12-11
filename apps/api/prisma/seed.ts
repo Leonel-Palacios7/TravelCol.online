@@ -86,10 +86,10 @@ const subscriptionPlans = [
     features: ['Todo lo del plan Gratis', '15 fotos en galería', 'Antes que el plan Gratis en búsquedas', 'Sello «Destacado»', 'Enlace a tu sitio web o red social', 'Estadísticas de visitas y clics', '1 mes de regalo con tu primer pago'],
   },
   {
-    slug: 'premium', name: 'Premium', nameEn: 'Premium', priceCop: 79_900, sortOrder: 3, isFeatured: true, maxPhotos: 40, statsEnabled: true, linksEnabled: true, isActive: true,
+    slug: 'premium', name: 'Premium', nameEn: 'Premium', priceCop: 79_900, sortOrder: 3, isFeatured: true, maxPhotos: 40, statsEnabled: true, linksEnabled: true, logoEnabled: true, isActive: true,
     description: 'Todo incluido: primer lugar, vitrina en el inicio y en tu municipio, logo y asesor.',
     descriptionEn: 'All included: top spot, showcase on the home page and your town, logo and advisor.',
-    features: ['Todo lo del plan Destacado', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Diseño de tu logo si aún no tienes', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
+    features: ['Todo lo del plan Destacado', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Tu logo en la ficha y la tarjeta (te lo diseñamos si no tienes)', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
   },
   {
     slug: 'basico', name: 'Básico', nameEn: 'Basic', priceCop: 39_900, sortOrder: 9, isFeatured: false, maxPhotos: 12, statsEnabled: false, linksEnabled: true, isActive: false,
@@ -542,7 +542,7 @@ async function main() {
   for (const p of subscriptionPlans) {
     // update vacío: si la administración ya ajustó los precios, la semilla no los sobrescribe.
     // Precio y nombre los define la administración: la semilla solo actualiza la descripción y beneficios.
-    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: { description: p.description, features: p.features, nameEn: p.nameEn, descriptionEn: p.descriptionEn, maxPhotos: p.maxPhotos, statsEnabled: p.statsEnabled, linksEnabled: p.linksEnabled, isActive: p.isActive, sortOrder: p.sortOrder } });
+    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: { description: p.description, features: p.features, nameEn: p.nameEn, descriptionEn: p.descriptionEn, maxPhotos: p.maxPhotos, statsEnabled: p.statsEnabled, linksEnabled: p.linksEnabled, logoEnabled: 'logoEnabled' in p ? p.logoEnabled : false, isActive: p.isActive, sortOrder: p.sortOrder } });
     planIds.set(p.slug, { id: row.id, priceCop: row.priceCop });
   }
 

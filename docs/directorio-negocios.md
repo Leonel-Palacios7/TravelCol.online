@@ -44,6 +44,13 @@ la API de inmediato y en la web en menos de un minuto.
 
 Las licoreras se marcan como categoría para mayores de 18 años y su ficha muestra el aviso legal.
 
+### Logo propio (Premium)
+
+El plan con `logo_enabled` (Premium) muestra el logo del negocio junto al nombre en la ficha y en la tarjeta del directorio.
+El dueño lo sube en **Mi cuenta → Mis negocios → Editar** (`PUT /me/businesses/:id/logo`, campo `logo`, JPG/PNG/WebP de hasta 2 MB).
+La API lo ajusta dentro de 400×400 px sin recortar, lo guarda en WebP sin metadatos y conserva la transparencia.
+Si el negocio baja de plan, el logo se conserva pero deja de mostrarse. Si no tiene logo, el equipo se lo diseña (servicio manual del plan).
+
 ## Descubrir y comparar
 
 Inspirado en los patrones de búsqueda de los grandes portales de viajes (no en su marca), para que el
