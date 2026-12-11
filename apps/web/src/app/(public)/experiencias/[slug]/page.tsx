@@ -12,6 +12,7 @@ import { formatCOP, formatDuration } from '@/lib/format';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { BookingWidget } from '@/components/booking/BookingWidget';
 import { FavoriteButton } from '@/components/booking/FavoriteButton';
+import { AgregarAViaje } from '@/components/viajes/AgregarAViaje';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Foto } from '@/components/ui/Foto';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -147,7 +148,7 @@ export default async function ServiceDetail({ params }: Params) {
               <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-miel-500 text-miel-500" aria-hidden />{s.ratingAverage.toFixed(1)} ({s.reviewCount} {tr('reseñas verificadas', 'verified reviews')})</span>
             )}
           </div>
-          <div className="mt-4"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={{ slug: s.destination.slug, name: s.destination.name }} slug={s.slug} /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-2"><FavoriteButton serviceId={s.id} initial={isFav} loggedIn={!!user} municipio={{ slug: s.destination.slug, name: s.destination.name }} slug={s.slug} /><AgregarAViaje kind="EXPERIENCE" slug={s.slug} municipio={s.destination.slug} nombreMunicipio={s.destination.name} /></div>
 
           <section className="mt-8">
             <h2 className="text-xl font-semibold text-selva-900">{tr("Sobre la experiencia", "About the experience")}</h2>

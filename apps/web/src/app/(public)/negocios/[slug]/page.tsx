@@ -14,6 +14,7 @@ import { hoursJsonLd } from '@travelcol/contracts';
 import { getSession } from '@/lib/session';
 import { HoursWeek, OpenNowBadge } from '@/components/negocios/Horario';
 import { FavoritoNegocio } from '@/components/negocios/FavoritoNegocio';
+import { AgregarAViaje } from '@/components/viajes/AgregarAViaje';
 import { CompartirNegocio } from '@/components/negocios/CompartirNegocio';
 import { EscribirNegocio } from '@/components/confianza/EscribirNegocio';
 import { ReportarNegocio } from '@/components/confianza/ReportarNegocio';
@@ -160,6 +161,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
           <div className="flex items-center gap-2">
             <FavoritoNegocio businessId={b.id} nombre={b.name} conTexto municipio={{ slug: b.destination.slug, name: b.destination.name }} slug={b.slug} />
             <CompartirNegocio nombre={b.name} />
+            <AgregarAViaje kind="BUSINESS" slug={b.slug} municipio={b.destination.slug} nombreMunicipio={b.destination.name} />
           </div>
         </div>
         <GaleriaFotos fotos={galeria} titulo={b.name} className="mt-6" grande />
