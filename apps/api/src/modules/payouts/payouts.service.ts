@@ -46,7 +46,7 @@ const mask = (a: PayoutAccount) => ({
  *    de la administración y se avisa por correo al dueño: así una sesión robada no desvía el dinero.
  * 2. Un trabajo periódico crea la transferencia cuando la venta ya es del prestador según PAYOUT_TIMING.
  *    Experiencias: liquidación del proveedor (ventas − comisión − reembolsos). Hospedaje: total − lo
- *    devuelto − costo de la pasarela (sin comisión de TravelCol).
+ *    devuelto − comisión − costo de la pasarela.
  * 3. Otro trabajo la envía a Wompi con idempotency-key. Wompi confirma con un evento firmado.
  */
 @Injectable()
@@ -269,7 +269,7 @@ export class PayoutsService {
     for (const b of lodging) {
       const startsAt = checkInInstant(b.checkIn.toISOString().slice(0, 10));
       if (this.dueFor(startsAt, b.cancellationPolicy, b.confirmedAt ?? b.createdAt) > now) continue;
-      // Al hotel: lo retenido menos la comisión (0 % con plan pago) y el costo de Wompi.
+      // Al hotel: lo retenido menos la comisión (8 % en todos los planes) y el costo de Wompi.
       const { afterCommission } = lodgingSplit(b);
       const feeCop = Math.min(PayoutsService.gatewayFee(b.totalCop), afterCommission);
       const amountCop = afterCommission - feeCop;

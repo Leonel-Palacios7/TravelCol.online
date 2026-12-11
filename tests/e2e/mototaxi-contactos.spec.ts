@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/** Contactos oficiales por municipio en Pueblo Seguro y directorio de mototaxi y motocarguero. */
+/** Contactos oficiales por municipio en Pueblo Seguro y directorio de taxi, mototaxi y motocarguero. */
 test('Pueblo Seguro muestra los contactos locales verificados y la línea nacional cuando falta uno', async ({ page }) => {
   await page.goto('/destinos/villeta/seguro');
   const contactos = page.getByTestId('contactos-locales');
@@ -12,7 +12,8 @@ test('Pueblo Seguro muestra los contactos locales verificados y la línea nacion
 
   await page.getByTestId('enlace-mototaxi').getByRole('link').click();
   await expect(page).toHaveURL(/\/mototaxi\?municipio=villeta$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Mototaxi y motocarguero en Villeta');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Taxi, mototaxi y motocarguero en Villeta');
+  await expect(page.getByTestId('lista-taxi')).toContainText('Taxi Villeta Express');
   await expect(page.getByTestId('lista-mototaxi')).toContainText('Don Jairo');
 });
 
@@ -21,6 +22,7 @@ test('mototaxi filtra por municipio y muestra cómo inscribirse cuando no hay na
   await expect(page.getByTestId('lista-mototaxi')).toContainText('Don Jairo');
   await page.getByTestId('mototaxi-municipios').getByRole('link', { name: 'Sasaima' }).click();
   await expect(page).toHaveURL(/municipio=sasaima/);
+  await expect(page.getByText('Aún no hay taxis inscritos aquí')).toBeVisible();
   await expect(page.getByText('Aún no hay mototaxistas inscritos aquí')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Inscribirme' })).toHaveAttribute('href', '/cuenta/negocios/nuevo');
 });

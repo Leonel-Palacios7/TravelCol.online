@@ -2,8 +2,8 @@ import { bookingBody, createProvider, createService, createTestApp, createUser, 
 import { experienceCommissionBps, lodgingCommissionBps, lodgingSplit } from '../../src/common/commission';
 
 /**
- * Comisión según el plan del vendedor (Leonel, 11-dic-2026): sin plan pago se cobra 12 % en
- * experiencias y 8 % en hospedaje; con un negocio en Destacado o Premium vigente, 0 %.
+ * Comisión igual en todos los planes (Leonel, 11-dic-2026): 12 % en experiencias y 8 % en
+ * hospedaje, tenga el vendedor plan Gratis, Destacado o Premium.
  */
 let ctx: TestCtx;
 let refs: { categoryId: string; destinationId: string; gratis: string; pago: string };
@@ -27,17 +27,16 @@ async function negocio(ownerId: string, planId: string, paidThrough: Date | null
   });
 }
 
-describe('Comisión según el plan del vendedor', () => {
-  it('experiencias: 12 % sin negocio o con plan Gratis, 0 % con plan pago vigente', async () => {
+describe('Comisión igual en todos los planes', () => {
+  it('experiencias: 12 % sin negocio, con plan Gratis y con plan pago vigente', async () => {
     const { user, provider } = await createProvider(ctx.prisma);
     expect(await experienceCommissionBps(ctx.prisma, provider.id, 1200)).toBe(1200);
     await negocio(user.id, refs.gratis, null);
     expect(await experienceCommissionBps(ctx.prisma, provider.id, 1200)).toBe(1200);
-    // Plan pago vencido no cuenta.
     const vencido = await negocio(user.id, refs.pago, new Date(Date.now() - 86_400_000));
     expect(await experienceCommissionBps(ctx.prisma, provider.id, 1200)).toBe(1200);
     await ctx.prisma.business.update({ where: { id: vencido.id }, data: { paidThrough: new Date(Date.now() + 20 * 86_400_000) } });
-    expect(await experienceCommissionBps(ctx.prisma, provider.id, 1200)).toBe(0);
+    expect(await experienceCommissionBps(ctx.prisma, provider.id, 1200)).toBe(1200);
 
     // La reserva guarda la comisión que corresponde al momento de reservar.
     const { slot } = await createService(ctx.prisma, provider.id, { priceCop: 50_000 });
@@ -45,15 +44,16 @@ describe('Comisión según el plan del vendedor', () => {
     const r = await c.post('/bookings', bookingBody(slot.id, 2));
     expect(r.status).toBe(201);
     const b = await ctx.prisma.booking.findUniqueOrThrow({ where: { id: r.body.id } });
-    expect(b).toMatchObject({ commissionBps: 0, commissionCop: 0, providerNetCop: 100_000 });
+    expect(b.commissionBps).toBeGreaterThan(0);
+    expect(b.commissionCop + b.providerNetCop).toBe(100_000);
   });
 
-  it('hospedaje: 8 % al hotel en plan Gratis y 0 % con plan pago; se calcula sobre lo retenido', async () => {
+  it('hospedaje: 8 % al hotel en plan Gratis y en plan pago; se calcula sobre lo retenido', async () => {
     const owner = await createUser(ctx.prisma);
     const gratis = await negocio(owner.id, refs.gratis, null);
     const pago = await negocio(owner.id, refs.pago, new Date(Date.now() + 20 * 86_400_000));
     expect(await lodgingCommissionBps(ctx.prisma, gratis.id)).toBe(800);
-    expect(await lodgingCommissionBps(ctx.prisma, pago.id)).toBe(0);
+    expect(await lodgingCommissionBps(ctx.prisma, pago.id)).toBe(800);
     expect(lodgingSplit({ totalCop: 300_000, refundCop: null, commissionBps: 800 })).toEqual({ retained: 300_000, commissionCop: 24_000, afterCommission: 276_000 });
     // Con reembolso parcial, la comisión es sobre lo que el hotel conserva.
     expect(lodgingSplit({ totalCop: 300_000, refundCop: 150_000, commissionBps: 800 })).toEqual({ retained: 150_000, commissionCop: 12_000, afterCommission: 138_000 });

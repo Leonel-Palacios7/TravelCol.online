@@ -213,7 +213,7 @@ describe('Hospedaje: cancelación según la política del hotel, sello en reseñ
     expect((await g.c.get('/me/lodging-bookings')).body[0].refund).toMatchObject({ status: 'EXECUTED', cop: 200_000 });
   });
 
-  it('Estricta con menos de 7 días: sin reembolso y el hotel recibe el total menos Wompi', async () => {
+  it('Estricta con menos de 7 días: sin reembolso y el hotel recibe el total menos comisión y Wompi', async () => {
     const { bk, g } = await reservaPagada('STRICT', d(3), d(4));
     const r = await g.c.post(`/me/lodging-bookings/${bk.id}/cancel`);
     expect(r.body).toMatchObject({ refundPercent: 0, refundCop: 0 });
@@ -221,10 +221,10 @@ describe('Hospedaje: cancelación según la política del hotel, sello en reseñ
     expect(row).toMatchObject({ status: 'CANCELLED', refundStatus: null, payoutStatus: 'PENDING' });
     const admin = await login(ctx.app, (await createUser(ctx.prisma, 'ADMIN')).email);
     const po = await admin.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 3_500, reference: 'TRF-9' });
-    expect(po.body.payoutCop).toBe(96_500);
+    expect(po.body.payoutCop).toBe(88_500);
   });
 
-  it('Moderada entre 72 y 24 h: 50 %; el hotel recibe la otra mitad menos Wompi', async () => {
+  it('Moderada entre 72 y 24 h: 50 %; el hotel recibe la otra mitad menos comisión y Wompi', async () => {
     const { bk, g } = await reservaPagada('MODERATE', d(2), d(4));
     // Llegada en 2 días a las 15:00: entre 24 y 72 horas salvo justo después de la medianoche.
     const svc = ctx.app.get(LodgingService);
@@ -233,7 +233,7 @@ describe('Hospedaje: cancelación según la política del hotel, sello en reseñ
     expect(r).toMatchObject({ refundPercent: 50, refundCop: 100_000 });
     const admin = await login(ctx.app, (await createUser(ctx.prisma, 'ADMIN')).email);
     expect((await admin.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 150_000, reference: 'X' })).status).toBe(400);
-    expect((await admin.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 7_000, reference: 'TRF-10' })).body.payoutCop).toBe(93_000);
+    expect((await admin.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 7_000, reference: 'TRF-10' })).body.payoutCop).toBe(85_000);
   });
 
   it('reseña con sello "Se hospedó aquí" y el directorio filtra hoteles con cupo en las fechas', async () => {

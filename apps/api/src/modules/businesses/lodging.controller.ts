@@ -116,7 +116,7 @@ export class LodgingController {
   }
 }
 
-/** Liquidaciones a hoteles: sin comisión, total menos el costo real de Wompi. */
+/** Liquidaciones a hoteles: lo retenido menos la comisión (8 %) y el costo real de Wompi. */
 @ApiTags('Administración')
 @Roles('ADMIN', 'SUPPORT')
 @Controller('admin/lodging-bookings')

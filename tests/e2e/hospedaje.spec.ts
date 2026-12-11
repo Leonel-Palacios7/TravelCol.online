@@ -7,7 +7,7 @@ const HOTEL = 'demo-hotel-mirador-del-rio';
 /**
  * Reservar hospedaje: el viajero busca por fechas, aparta una habitación y paga con Wompi (checkout
  * simulado + webhook firmado); el hotel ve la reserva y la administración registra la liquidación
- * sin comisión (total menos el costo de Wompi).
+ * con la comisión del 8 % (total menos comisión y costo de Wompi), igual en todos los planes.
  */
 test.describe.serial('Reservar hospedaje', () => {
   const stamp = Date.now();
@@ -98,7 +98,7 @@ test.describe.serial('Reservar hospedaje', () => {
     await expect(hab.getByRole('status')).toContainText('1 noche actualizada');
   });
 
-  test('la administración liquida al hotel Premium sin comisión', async ({ page }) => {
+  test('la administración liquida al hotel con 8 % de comisión aunque sea Premium', async ({ page }) => {
     await logout(page);
     await login(page, DEMO.admin.email, DEMO.admin.password);
     await page.goto('/admin/hospedaje');
@@ -109,6 +109,6 @@ test.describe.serial('Reservar hospedaje', () => {
     await dialog.getByLabel('Referencia de la transferencia').fill(`TRF-${stamp}`);
     await dialog.getByRole('button', { name: 'Registrar', exact: true }).click();
     await page.goto('/admin/hospedaje?payout=PAID');
-    await expect(page.locator('tr', { hasText: code })).toContainText(/\$\s?349\.000/);
+    await expect(page.locator('tr', { hasText: code })).toContainText(/\$\s?320\.200/);
   });
 });

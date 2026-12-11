@@ -141,8 +141,8 @@ describe('Transferencia automática al hotel', () => {
     await payouts.schedule(despues);
     await payouts.schedule(despues); // idempotente
     const p = await ctx.prisma.payout.findUniqueOrThrow({ where: { lodgingBookingId: bk.id } });
-    // 300.000 − (2,65 % + $700) × 1,19 = 300.000 − 10.294
-    expect(p).toMatchObject({ amountCop: 289_706, feeCop: 10_294, status: 'SCHEDULED' });
+    // 300.000 − 8 % (24.000) − (2,65 % + $700) × 1,19 (10.294)
+    expect(p).toMatchObject({ amountCop: 265_706, feeCop: 10_294, status: 'SCHEDULED' });
 
     const create = jest.spyOn(wompi, 'createPayout').mockImplementation(async () => ({ id: `wp-${uniq()}` }));
     await payouts.sendDue(despues);
@@ -150,7 +150,7 @@ describe('Transferencia automática al hotel', () => {
     expect(create).toHaveBeenCalledTimes(1);
     const [ref, tx, idem] = create.mock.calls[0]!;
     expect(ref).toBe(p.reference);
-    expect(tx).toMatchObject({ bankId: 'bank-nequi', accountNumber: '3105551234', legalId: '1020304050', legalIdType: 'CC', amountInCents: 28_970_600, name: 'María Pérez' });
+    expect(tx).toMatchObject({ bankId: 'bank-nequi', accountNumber: '3105551234', legalId: '1020304050', legalIdType: 'CC', amountInCents: 26_570_600, name: 'María Pérez' });
     expect(idem).toMatch(new RegExp(`^${p.id}`));
     const sent = await ctx.prisma.payout.findUniqueOrThrow({ where: { id: p.id } });
     expect(sent.status).toBe('SENT');
@@ -165,7 +165,7 @@ describe('Transferencia automática al hotel', () => {
     expect((await enviarEvento(ev)).status).toBe(200);
     expect((await enviarEvento(ev)).status).toBe(200); // reintento de Wompi: no duplica
     expect(await ctx.prisma.payout.findUniqueOrThrow({ where: { id: p.id } })).toMatchObject({ status: 'PAID' });
-    expect(await ctx.prisma.lodgingBooking.findUniqueOrThrow({ where: { id: bk.id } })).toMatchObject({ payoutStatus: 'PAID', payoutCop: 289_706, payoutFeeCop: 10_294 });
+    expect(await ctx.prisma.lodgingBooking.findUniqueOrThrow({ where: { id: bk.id } })).toMatchObject({ payoutStatus: 'PAID', payoutCop: 265_706, payoutFeeCop: 10_294 });
     expect(await ctx.prisma.notification.count({ where: { userId: b.ownerId, type: 'LODGING_PAYOUT' } })).toBe(1);
     // La liquidación manual ya no aplica.
     expect((await adminC.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 9_000, reference: 'TRF-X' })).status).toBe(409);
@@ -177,7 +177,7 @@ describe('Transferencia automática al hotel', () => {
     const { bk, c } = await reservaPagada(b.id, ownerC, 2); // llega en 2 días: con Moderada se devuelve el 50 %
     await ctx.prisma.lodgingBooking.update({ where: { id: bk.id }, data: { cancellationPolicy: 'MODERATE' } });
     // Se fuerza una transferencia programada (como con PAYOUT_TIMING=ON_APPROVAL).
-    await ctx.prisma.payout.create({ data: { reference: `TC-H-${bk.code}`, accountId: (await ctx.prisma.payoutAccount.findFirstOrThrow({ where: { businessId: b.id } })).id, lodgingBookingId: bk.id, amountCop: 289_706, feeCop: 10_294, dueAt: new Date(Date.now() + 3_600_000) } });
+    await ctx.prisma.payout.create({ data: { reference: `TC-H-${bk.code}`, accountId: (await ctx.prisma.payoutAccount.findFirstOrThrow({ where: { businessId: b.id } })).id, lodgingBookingId: bk.id, amountCop: 265_706, feeCop: 10_294, dueAt: new Date(Date.now() + 3_600_000) } });
     const cancel = await c.post(`/me/lodging-bookings/${bk.id}/cancel`);
     expect(cancel.status).toBe(200);
     expect(await ctx.prisma.payout.count({ where: { lodgingBookingId: bk.id } })).toBe(0);
@@ -185,8 +185,8 @@ describe('Transferencia automática al hotel', () => {
     expect(after).toMatchObject({ status: 'CANCELLED', refundCop: 150_000, payoutStatus: 'PENDING' });
     await payouts.schedule(new Date(Date.now() + 10 * 86_400_000));
     const p = await ctx.prisma.payout.findUniqueOrThrow({ where: { lodgingBookingId: bk.id } });
-    // Al hotel: lo no devuelto (150.000) menos el costo de la pasarela sobre lo cobrado (10.294).
-    expect(p).toMatchObject({ amountCop: 139_706, feeCop: 10_294 });
+    // Al hotel: lo no devuelto (150.000) menos 8 % (12.000) y el costo de la pasarela sobre lo cobrado (10.294).
+    expect(p).toMatchObject({ amountCop: 127_706, feeCop: 10_294 });
   });
 
   it('un rechazo de Wompi queda fallido, avisa al dueño y la administración lo reintenta', async () => {

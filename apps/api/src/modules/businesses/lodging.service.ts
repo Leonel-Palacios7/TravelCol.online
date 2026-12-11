@@ -235,7 +235,7 @@ export class LodgingService {
           discountPercent: q.discountPercent || null,
           contactPhone: input.contactPhone, notes: input.notes,
           cancellationPolicy: room.business.lodgingCancellationPolicy,
-          // 0 % si el hotel tiene plan pago (Destacado o Premium); si no, 8 %. Se cobra al liquidar, no al huésped.
+          // 8 % en todos los planes (LODGING_COMMISSION_BPS). Se cobra al liquidar, no al huésped.
           commissionBps: await lodgingCommissionBps(tx, room.businessId),
           holdExpiresAt: new Date(Date.now() + env().BOOKING_HOLD_MINUTES * 60_000),
         },
@@ -389,7 +389,7 @@ export class LodgingService {
 
   /**
    * Aplica una transacción de Wompi YA VERIFICADA. Devuelve null si la referencia no es de hospedaje.
-   * Aprobada: confirma la reserva y deja la liquidación al hotel pendiente (sin comisión).
+   * Aprobada: confirma la reserva y deja la liquidación al hotel pendiente (la comisión se descuenta al liquidar).
    */
   async applyWompiTransaction(t: WompiTransaction): Promise<{ outcome: 'PROCESSED' | 'DUPLICATE' | 'MISMATCH' | 'STALE' } | null> {
     const attempt = await this.prisma.lodgingPayment.findUnique({ where: { reference: t.reference } });
@@ -475,7 +475,7 @@ export class LodgingService {
     return this.prisma.$transaction(async (tx) => {
       const b = await tx.lodgingBooking.findUnique({ where: { id } });
       if (!b) throw new NotFoundException('Reserva no encontrada');
-      // Si el huésped canceló, al hotel le corresponde lo que no se devolvió, menos la comisión si no tiene plan pago.
+      // Si el huésped canceló, al hotel le corresponde lo que no se devolvió, menos la comisión.
       const { commissionCop, afterCommission } = lodgingSplit(b);
       if (input.feeCop > afterCommission) throw new BadRequestException('El costo de Wompi no puede superar lo que corresponde al hotel');
       const payoutCop = afterCommission - input.feeCop;

@@ -190,7 +190,7 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial, precios,
         <span>{tr('Total', 'Total')}{tipo === 'IMPULSO_TEMPORADA' ? ` (${semanas} × ${formatCOP(precios.IMPULSO_TEMPORADA)})` : vitrina ? ` (${tr('1 semana', '1 week')})` : ''}</span>
         <strong className="text-lg text-selva-900">{formatCOP(total)}</strong>
       </p>
-      <p className="text-xs text-pizarra">{tr('Precio fijo, sin comisión. El equipo te contacta con los datos de pago (transferencia, Nequi o efectivo) y se activa cuando lo registremos. Si pagas después del día de inicio, las semanas cuentan desde el pago.', 'Fixed price, no commission. We send the payment details (bank transfer, Nequi or cash) and it goes live once recorded. If you pay after the start date, the weeks count from the payment.')}</p>
+      <p className="text-xs text-pizarra">{tr('Precio fijo, sin comisión. Pagas en línea con Wompi y se activa solo, o por transferencia y se activa cuando lo registremos. Si el impulso se paga después del día de inicio, las semanas cuentan desde el pago. Una vitrina sin pagar guarda tu cupo 2 días.', 'Fixed price, no commission. Pay online with Wompi and it goes live automatically, or by bank transfer and it goes live once recorded. If a boost is paid after the start date, the weeks count from the payment. An unpaid showcase holds your slot for 2 days.')}</p>
       <button type="submit" className="btn-primary" disabled={enviando || (tipo === 'EVENTO_DESTACADO' ? !eventos.length : !activos.length || (vitrina && !semanaVitrina))} data-testid="enviar-extra">
         {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tr('Solicitar', 'Request')}
       </button>

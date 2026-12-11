@@ -101,7 +101,7 @@ export class BookingsService {
            AND "reserved_count" + ${participants} <= "capacity"`;
       if (held !== 1) throw new ConflictException('No hay cupos suficientes para este horario');
 
-      // Con negocio en plan pago (Destacado o Premium) el proveedor no paga comisión.
+      // Comisión general de experiencias, igual en todos los planes.
       const bps = await experienceCommissionBps(tx, service.providerId, await this.settings.commissionBps(tx));
       // La oferta se evalúa al crear la reserva: el precio apartado es el que se cobra.
       const price = effectivePrice(service);

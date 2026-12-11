@@ -128,11 +128,10 @@ publicar habitaciones y recibir reservas por noche pagadas con Wompi.
   revisar disponibilidad o reembolsar.
 - El dueño no puede reservar en su propio hotel. El hotel ve nombre y celular del huésped, nunca su correo.
 
-### Dinero: comisión según el plan
+### Dinero: comisión igual en todos los planes
 
-- Decisión de Leonel (7-dic-2026): TravelCol cobra con Wompi y transfiere al hotel. Desde el 11-dic-2026 la comisión depende del plan del hotel:
-  - **Destacado o Premium vigente:** 0 % de comisión.
-  - **Plan Gratis:** 8 %. La variable `LODGING_COMMISSION_BPS` (por defecto 800) fija ese porcentaje.
+- Decisión de Leonel (7-dic-2026): TravelCol cobra con Wompi y transfiere al hotel. Desde el 11-dic-2026 todos los planes (Gratis, Destacado y Premium) pagan la misma comisión:
+  - **8 %** en hospedaje. La variable `LODGING_COMMISSION_BPS` (por defecto 800) fija ese porcentaje.
 - La comisión que aplica se guarda en la reserva (`commission_bps`) en el momento de reservar.
   - Se cobra al hotel al liquidar, sobre lo que el hotel conserva (el total menos los reembolsos). Al huésped no se le suma nada.
 - Valor que se transfiere: `payout_cop = retenido − commission_cop − payout_fee_cop`.
