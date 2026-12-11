@@ -55,6 +55,37 @@ export class BusinessStatsService {
       const d = porDia.get(r.day.toISOString().slice(0, 10));
       if (d) for (const k of Object.keys(d) as Array<keyof typeof d>) d[k] += r[k];
     }
-    return { days, totals: actual, previous: anterior, daily: [...porDia.entries()].map(([day, v]) => ({ day, ...v })) };
+    const negocio = await this.resumenNegocio(businessId, corte, desde, days);
+    return { days, totals: actual, previous: anterior, daily: [...porDia.entries()].map(([day, v]) => ({ day, ...v })), business: negocio };
+  }
+
+  /**
+   * Resultados del negocio en el periodo y en el anterior: reservas de hospedaje confirmadas o
+   * completadas (por fecha de confirmación), ingresos de esas reservas, favoritos nuevos y reseñas.
+   */
+  private async resumenNegocio(businessId: string, corte: Date, desde: Date, days: number) {
+    // Los días son fechas de Colombia (medianoche UTC del día local); se pasan a instantes reales (+5 h).
+    const inicioActual = new Date(corte.getTime() + 5 * 3_600_000);
+    const inicioAnterior = new Date(desde.getTime() + 5 * 3_600_000);
+    const fin = new Date(inicioActual.getTime() + days * 86_400_000);
+    const estados = { in: ['CONFIRMED', 'COMPLETED'] as Array<'CONFIRMED' | 'COMPLETED'> };
+    const reservas = (gte: Date, lt: Date) =>
+      this.prisma.lodgingBooking.aggregate({ where: { businessId, status: estados, confirmedAt: { gte, lt } }, _count: { _all: true }, _sum: { totalCop: true, nights: true } });
+    const favoritos = (gte: Date, lt: Date) => this.prisma.businessFavorite.count({ where: { businessId, createdAt: { gte, lt } } });
+    const [rAct, rAnt, fAct, fAnt, resenas, resenasPeriodo] = await Promise.all([
+      reservas(inicioActual, fin),
+      reservas(inicioAnterior, inicioActual),
+      favoritos(inicioActual, fin),
+      favoritos(inicioAnterior, inicioActual),
+      this.prisma.businessReview.aggregate({ where: { businessId, status: 'PUBLISHED' }, _avg: { rating: true }, _count: { _all: true } }),
+      this.prisma.businessReview.count({ where: { businessId, status: 'PUBLISHED', createdAt: { gte: inicioActual, lt: fin } } }),
+    ]);
+    const forma = (r: typeof rAct, fav: number) => ({ bookings: r._count._all, revenueCop: r._sum.totalCop ?? 0, nights: r._sum.nights ?? 0, favorites: fav });
+    return {
+      current: { ...forma(rAct, fAct), reviews: resenasPeriodo },
+      previous: forma(rAnt, fAnt),
+      rating: resenas._avg.rating === null ? null : Math.round(resenas._avg.rating * 10) / 10,
+      reviewCount: resenas._count._all,
+    };
   }
 }

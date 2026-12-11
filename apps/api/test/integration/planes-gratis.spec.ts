@@ -74,6 +74,16 @@ describe('Plan Gratis, mejora de plan y estadísticas', () => {
     expect(stats.status).toBe(200);
     expect(stats.body.totals).toMatchObject({ views: 1, whatsapp: 1 });
     expect(stats.body.daily).toHaveLength(30);
+    // Resultados del negocio: un favorito de hoy cuenta en el periodo actual.
+    const fan = await createUser(ctx.prisma);
+    await ctx.prisma.businessFavorite.create({ data: { userId: fan.id, businessId: id } });
+    const semana = await ownerC.get(`/me/businesses/${id}/stats?dias=7`);
+    expect(semana.status).toBe(200);
+    expect(semana.body.days).toBe(7);
+    expect(semana.body.daily).toHaveLength(7);
+    expect(semana.body.business).toMatchObject({ current: { bookings: 0, revenueCop: 0, favorites: 1, reviews: 0 }, previous: { favorites: 0 }, rating: null, reviewCount: 0 });
+    // Un periodo no permitido vuelve a 30 días.
+    expect((await ownerC.get(`/me/businesses/${id}/stats?dias=365`)).body.days).toBe(30);
     expect((await anon.get(`/businesses/${created.body.slug}`)).body.website).toBe('https://instagram.com/panaderia');
 
     // Volver a Gratis: sigue publicado y no se le cobra.
