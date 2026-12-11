@@ -8,6 +8,7 @@ import {
 } from '@travelcol/contracts';
 import type { CancellationPolicy, Prisma } from '../../generated/prisma/client';
 import { PrismaService, type Tx } from '../../common/prisma.service';
+import { lodgingCommissionBps, lodgingSplit } from '../../common/commission';
 import { AuditService } from '../../common/audit.service';
 import { humanCode } from '../../common/crypto';
 import { env } from '../../config/env';
@@ -234,6 +235,8 @@ export class LodgingService {
           discountPercent: q.discountPercent || null,
           contactPhone: input.contactPhone, notes: input.notes,
           cancellationPolicy: room.business.lodgingCancellationPolicy,
+          // 0 % si el hotel tiene plan pago (Destacado o Premium); si no, 8 %. Se cobra al liquidar, no al huésped.
+          commissionBps: await lodgingCommissionBps(tx, room.businessId),
           holdExpiresAt: new Date(Date.now() + env().BOOKING_HOLD_MINUTES * 60_000),
         },
       });
@@ -462,27 +465,27 @@ export class LodgingService {
     return rows.map((r) => ({
       ...toBookingDto(r),
       business: r.business,
-      payout: { status: r.payoutStatus, feeCop: r.payoutFeeCop, payoutCop: r.payoutCop, reference: r.payoutReference, paidAt: r.payoutPaidAt?.toISOString() ?? null },
+      payout: { status: r.payoutStatus, feeCop: r.payoutFeeCop, commissionBps: r.commissionBps, commissionCop: r.payoutStatus === 'PAID' ? r.commissionCop : lodgingSplit(r).commissionCop, payoutCop: r.payoutCop, reference: r.payoutReference, paidAt: r.payoutPaidAt?.toISOString() ?? null },
       payment: r.payments[0] ?? null,
     }));
   }
 
-  /** Registra la transferencia al hotel: total menos el costo real que cobró Wompi (sin comisión de TravelCol). */
+  /** Registra la transferencia al hotel: lo retenido menos la comisión (si aplica) y el costo real que cobró Wompi. */
   async registerPayout(actorId: string, id: string, input: { feeCop: number; reference: string }) {
     return this.prisma.$transaction(async (tx) => {
       const b = await tx.lodgingBooking.findUnique({ where: { id } });
       if (!b) throw new NotFoundException('Reserva no encontrada');
-      // Si el huésped canceló, al hotel le corresponde lo que no se devolvió.
-      const retained = b.totalCop - (b.refundCop ?? 0);
-      if (input.feeCop > retained) throw new BadRequestException('El costo de Wompi no puede superar lo que corresponde al hotel');
-      const payoutCop = retained - input.feeCop;
+      // Si el huésped canceló, al hotel le corresponde lo que no se devolvió, menos la comisión si no tiene plan pago.
+      const { commissionCop, afterCommission } = lodgingSplit(b);
+      if (input.feeCop > afterCommission) throw new BadRequestException('El costo de Wompi no puede superar lo que corresponde al hotel');
+      const payoutCop = afterCommission - input.feeCop;
       await PayoutsService.releaseLodgingPayout(tx, id);
       const ok = await tx.lodgingBooking.updateMany({
         where: { id, payoutStatus: 'PENDING', status: { in: ['CONFIRMED', 'COMPLETED', 'CANCELLED'] } },
-        data: { payoutStatus: 'PAID', payoutFeeCop: input.feeCop, payoutCop, payoutReference: input.reference, payoutPaidAt: new Date(), payoutById: actorId },
+        data: { payoutStatus: 'PAID', payoutFeeCop: input.feeCop, payoutCop, commissionCop, payoutReference: input.reference, payoutPaidAt: new Date(), payoutById: actorId },
       });
       if (ok.count !== 1) throw new ConflictException('Esta reserva no tiene una liquidación pendiente');
-      await this.audit.log({ actorId, action: 'LODGING_PAYOUT_REGISTERED', entityType: 'LodgingBooking', entityId: id, metadata: { feeCop: input.feeCop, payoutCop, reference: input.reference } }, tx);
+      await this.audit.log({ actorId, action: 'LODGING_PAYOUT_REGISTERED', entityType: 'LodgingBooking', entityId: id, metadata: { feeCop: input.feeCop, commissionCop, payoutCop, reference: input.reference } }, tx);
       const owner = await tx.business.findUniqueOrThrow({ where: { id: b.businessId }, select: { ownerId: true } });
       await this.notifications.notify({ userId: owner.ownerId, type: 'LODGING_PAYOUT', title: 'Te transferimos una reserva', body: `${b.code}: $${payoutCop.toLocaleString('es-CO')} (ref. ${input.reference})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
       return { ok: true, payoutCop };

@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHospedaje';
 
-/** Liquidaciones a hoteles: sin comisión; el total menos el costo real de Wompi. */
+/** Liquidaciones a hoteles: lo retenido menos la comisión (0 % con plan pago, 8 % en Gratis) y el costo real de Wompi. */
 export default async function AdminHospedajePage({ searchParams }: { searchParams: Promise<{ payout?: string; refund?: string }> }) {
   const tr = await getTr();
   const user = await requireSession('/admin/hospedaje', ['ADMIN', 'SUPPORT']);
@@ -20,12 +20,14 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
   const rows = await apiGet<LodgingBookingRow[]>(`/admin/lodging-bookings${qs}`);
   // Al hotel le corresponde lo cobrado menos lo devuelto al huésped (antes del costo de Wompi).
   const retenido = (r: LodgingBookingRow) => r.totalCop - (r.refund?.cop ?? 0);
+  const comision = (r: LodgingBookingRow) => r.payout?.commissionCop ?? 0;
+  const pct = (r: LodgingBookingRow) => `${((r.payout?.commissionBps ?? 0) / 100).toLocaleString('es-CO')} %`;
   const pendiente = rows.filter((r) => r.payout?.status === 'PENDING').reduce((s, r) => s + retenido(r), 0);
 
   return (
     <>
       <PanelTitle title={tr("Pagos a hoteles", "Hotel payouts")}>
-        {tr("Reservas de hospedaje cobradas con Wompi. TravelCol no cobra comisión: transfiere al hotel el total menos el costo que cobró Wompi (consúltalo en el panel de Wompi por la referencia). Lo usual es liquidar después de la llegada del huésped.", "Lodging bookings charged with Wompi. TravelCol charges no commission: it transfers the total to the hotel minus Wompi’s fee (look it up in the Wompi dashboard by reference). Payouts usually happen after the guest arrives.")}
+        {tr("Reservas de hospedaje cobradas con Wompi. Hoteles con plan Destacado o Premium no pagan comisión; en plan Gratis es 8 %. Se transfiere al hotel lo retenido menos la comisión y el costo que cobró Wompi (consúltalo en el panel de Wompi por la referencia). Lo usual es liquidar después de la llegada del huésped.", "Lodging bookings charged with Wompi. Hotels on Featured or Premium pay no commission; on the Free plan it is 8%. The hotel receives the retained amount minus the commission and Wompi’s fee (look it up in the Wompi dashboard by reference). Payouts usually happen after the guest arrives.")}
       </PanelTitle>
       {payout === 'PENDING' && <p className="mb-4 text-sm text-pizarra">{tr("Total cobrado por liquidar:", "Total charged pending payout:")} <strong className="text-selva-900">{formatCOP(pendiente)}</strong> {tr('(antes del costo de Wompi).', '(before the Wompi fee).')}</p>}
       <StatusTabs basePath="/admin/hospedaje" current={payout} param="payout" options={[{ value: 'PENDING', label: tr("Por liquidar", "Pending payout") }, { value: 'REFUND', label: tr("Reembolsos por hacer", "Refunds to make") }, { value: 'PAID', label: tr("Liquidadas", "Paid out") }, { value: 'ALL', label: tr("Todas", "All") }]} />
@@ -58,7 +60,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
                   <td className="px-2 py-3 text-xs">{r.payment ? <><p className="font-mono">{r.payment.reference}</p><p className="text-pizarra">{r.payment.paymentMethodType} · {r.payment.providerTransactionId}</p></> : '—'}</td>
                   <td className="px-2 py-3 text-xs">
                     {r.payout?.status === 'PAID' ? (
-                      <><p className="font-semibold text-selva-900">{formatCOP(r.payout.payoutCop ?? 0)}</p><p className="text-pizarra">{tr("Costo Wompi", "Wompi fee")} {formatCOP(r.payout.feeCop ?? 0)} {tr("· Ref.", "· Ref.")} {r.payout.reference}</p></>
+                      <><p className="font-semibold text-selva-900">{formatCOP(r.payout.payoutCop ?? 0)}</p><p className="text-pizarra">{comision(r) > 0 && <>{tr("Comisión", "Commission")} {formatCOP(comision(r))} · </>}{tr("Costo Wompi", "Wompi fee")} {formatCOP(r.payout.feeCop ?? 0)} {tr("· Ref.", "· Ref.")} {r.payout.reference}</p></>
                     ) : r.payout?.status === 'PENDING' ? 'Pendiente' : '—'}
                   </td>
                   <td className="space-y-2 px-4 py-3 text-right">
@@ -78,7 +80,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
                         label={tr("Registrar transferencia", "Record transfer")}
                         variant="primary"
                         title={`Liquidar ${r.code}`}
-                        description={tr(`Corresponde al hotel: ${formatCOP(retenido(r))}${r.refund ? ` (cobrado ${formatCOP(r.totalCop)} menos ${formatCOP(r.refund.cop)} devueltos)` : ''}. Escribe el costo que cobró Wompi por esta transacción y la referencia de la transferencia al hotel. Se transfiere ese valor menos el costo.`, `Due to the hotel: ${formatCOP(retenido(r))}${r.refund ? ` (charged ${formatCOP(r.totalCop)} minus ${formatCOP(r.refund.cop)} refunded)` : ''}. Enter the fee Wompi charged for this transaction and the reference of the transfer to the hotel. That amount minus the fee is transferred.`)}
+                        description={tr(`Corresponde al hotel: ${formatCOP(retenido(r) - comision(r))}${r.refund ? ` (cobrado ${formatCOP(r.totalCop)} menos ${formatCOP(r.refund.cop)} devueltos)` : ''}${comision(r) > 0 ? `, ya descontada la comisión de ${pct(r)} (${formatCOP(comision(r))})` : ''}. Escribe el costo que cobró Wompi por esta transacción y la referencia de la transferencia al hotel. Se transfiere ese valor menos el costo.`, `Due to the hotel: ${formatCOP(retenido(r) - comision(r))}${r.refund ? ` (charged ${formatCOP(r.totalCop)} minus ${formatCOP(r.refund.cop)} refunded)` : ''}${comision(r) > 0 ? `, after the ${pct(r)} commission (${formatCOP(comision(r))})` : ''}. Enter the fee Wompi charged for this transaction and the reference of the transfer to the hotel. That amount minus the fee is transferred.`)}
                         endpoint={`/admin/lodging-bookings/${r.id}/payout`}
                         fields={[{ name: 'feeCop', label: tr("Costo de Wompi (COP)", "Wompi fee (COP)"), type: 'number', required: true }, { name: 'reference', label: tr("Referencia de la transferencia", "Transfer reference"), required: true }]}
                         submitLabel="Registrar"

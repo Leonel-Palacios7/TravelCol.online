@@ -15,7 +15,7 @@ export const FAQ: Array<[string, string]> = [
   ['¿Qué hago si hay un fraude o no me prestan el servicio?', 'Puedes pedir la reversión del pago dentro de los 5 días hábiles siguientes a cuando supiste del problema: escríbenos y avisa a tu banco, Nequi o Daviplata. Los participantes del pago tienen 15 días hábiles para devolverte el dinero (Decreto 587 de 2016).'],
   ['¿Cómo recibo el reembolso?', 'Por el mismo medio de pago o por transferencia a una cuenta a tu nombre. Cada reembolso queda registrado con su referencia; los tiempos dependen de tu entidad financiera.'],
   ['¿Los anfitriones están verificados?', 'Revisamos documentos como el Registro Nacional de Turismo (RNT) antes de publicar. La ficha de cada anfitrión indica si su RNT fue verificado.'],
-  ['¿Cuánto cuesta publicar mi negocio?', 'Hay tres planes mensuales (Básico, Destacado y Premium), sin permanencia y sin comisión por venta. Los precios están en la página Publica tu negocio.'],
+  ['¿Cuánto cuesta publicar mi negocio?', 'Hay tres planes: Gratis, Destacado y Premium, sin permanencia. Con Destacado o Premium no pagas comisión por lo que vendas en TravelCol; con el plan Gratis es 8 % en hospedaje y 12 % en experiencias. Pagando 12 meses o más te sumamos un mes de regalo. Los precios están en la página Publica tu negocio.'],
   ['¿Qué significa “DEMO”?', 'Son experiencias y negocios de demostración usados en entornos de prueba. No corresponden a anfitriones reales y sus precios son ilustrativos.'],
   ['¿Cómo ejerzo mis derechos sobre mis datos personales?', 'Desde “Mi cuenta” puedes corregir y descargar tus datos o pedir su supresión. También puedes radicar una solicitud en la página de contacto; respondemos consultas en 10 días hábiles y reclamos en 15 (Ley 1581 de 2012).'],
 ];
@@ -33,7 +33,7 @@ export const FAQ_EN: Array<[string, string]> = [
   ['What if there is fraud or the service is not provided?', 'You can request a payment reversal within 5 business days of learning about the problem: write to us and notify your bank, Nequi or Daviplata. The payment participants have 15 business days to return your money (Decree 587 of 2016).'],
   ['How do I receive a refund?', 'Through the same payment method or by transfer to an account in your name. Every refund is recorded with its reference; timing depends on your financial institution.'],
   ['Are hosts verified?', 'We review documents such as the National Tourism Registry (RNT) before publishing. Each host’s profile shows whether their RNT was verified.'],
-  ['How much does it cost to list my business?', 'There are three monthly plans (Basic, Featured and Premium), with no lock-in and no sales commission. Prices are on the List your business page.'],
+  ['How much does it cost to list my business?', 'There are three plans: Free, Featured and Premium, with no lock-in. With Featured or Premium you pay no commission on what you sell on TravelCol; on the Free plan it is 8% for lodging and 12% for experiences. Paying 12 months or more adds a free month. Prices are on the List your business page.'],
   ['What does “DEMO” mean?', 'These are demo experiences and businesses used in test environments. They are not real hosts and their prices are illustrative.'],
   ['How do I exercise my rights over my personal data?', 'From “My account” you can correct and download your data or request its deletion. You can also file a request on the contact page; we answer inquiries within 10 business days and complaints within 15 (Colombian Law 1581 of 2012).'],
 ];

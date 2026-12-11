@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { checkInInstant, refundWindowClosesAt, type PayoutAccountInput } from '@travelcol/contracts';
 import type { PayoutAccount, PayoutStatus } from '../../generated/prisma/client';
 import { PrismaService, type Tx } from '../../common/prisma.service';
+import { lodgingSplit } from '../../common/commission';
 import { AuditService } from '../../common/audit.service';
 import { humanCode } from '../../common/crypto';
 import { open, seal } from '../../common/secret-box';
@@ -262,15 +263,16 @@ export class PayoutsService {
     // Hospedaje: una transferencia por reserva.
     const lodging = await this.prisma.lodgingBooking.findMany({
       where: { payoutStatus: 'PENDING', payout: null, business: { payoutAccount: { status: 'VERIFIED' } } },
-      select: { id: true, code: true, checkIn: true, totalCop: true, refundCop: true, cancellationPolicy: true, confirmedAt: true, createdAt: true, business: { select: { payoutAccount: { select: { id: true } } } } },
+      select: { id: true, code: true, checkIn: true, totalCop: true, refundCop: true, commissionBps: true, cancellationPolicy: true, confirmedAt: true, createdAt: true, business: { select: { payoutAccount: { select: { id: true } } } } },
       take: 200,
     });
     for (const b of lodging) {
       const startsAt = checkInInstant(b.checkIn.toISOString().slice(0, 10));
       if (this.dueFor(startsAt, b.cancellationPolicy, b.confirmedAt ?? b.createdAt) > now) continue;
-      const retained = b.totalCop - (b.refundCop ?? 0);
-      const feeCop = Math.min(PayoutsService.gatewayFee(b.totalCop), retained);
-      const amountCop = retained - feeCop;
+      // Al hotel: lo retenido menos la comisión (0 % con plan pago) y el costo de Wompi.
+      const { afterCommission } = lodgingSplit(b);
+      const feeCop = Math.min(PayoutsService.gatewayFee(b.totalCop), afterCommission);
+      const amountCop = afterCommission - feeCop;
       if (amountCop <= 0 || !b.business.payoutAccount) continue;
       const r = await this.prisma.payout.createMany({ data: [{ reference: `TC-H-${b.code}`, accountId: b.business.payoutAccount.id, lodgingBookingId: b.id, amountCop, feeCop, dueAt: now }], skipDuplicates: true });
       created += r.count;
@@ -395,7 +397,7 @@ export class PayoutsService {
     }
     if (p.lodgingBooking) {
       const b = p.lodgingBooking;
-      await tx.lodgingBooking.updateMany({ where: { id: b.id, payoutStatus: 'PENDING' }, data: { payoutStatus: 'PAID', payoutFeeCop: p.feeCop, payoutCop: p.amountCop, payoutReference: p.reference, payoutPaidAt: now, payoutById: actorId } });
+      await tx.lodgingBooking.updateMany({ where: { id: b.id, payoutStatus: 'PENDING' }, data: { payoutStatus: 'PAID', payoutFeeCop: p.feeCop, payoutCop: p.amountCop, commissionCop: lodgingSplit(b).commissionCop, payoutReference: p.reference, payoutPaidAt: now, payoutById: actorId } });
       await this.notifications.notify({ userId: b.business.ownerId, type: 'LODGING_PAYOUT', title: 'Te transferimos una reserva', body: `${b.code}: $${p.amountCop.toLocaleString('es-CO')} (ref. ${p.reference})`, link: `/cuenta/negocios/${b.businessId}/hospedaje` }, tx);
     }
     await this.audit.log({ actorId, action: 'PAYOUT_PAID', entityType: 'Payout', entityId: payoutId, metadata: { reference, amountCop: p.amountCop } }, tx);

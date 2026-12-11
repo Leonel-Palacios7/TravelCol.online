@@ -136,7 +136,7 @@ export interface LodgingBookingRow {
   checkIn: string; checkOut: string; nights: number; guests: number; nightlyPrices: Array<{ date: string; priceCop: number }>;
   totalCop: number; discountPercent?: number | null; contactPhone: string; notes: string | null; holdExpiresAt: string | null; confirmedAt: string | null; createdAt: string;
   guest?: { fullName: string };
-  payout?: { status: string; payoutCop: number | null; feeCop?: number | null; reference: string | null; paidAt: string | null };
+  payout?: { status: string; payoutCop: number | null; feeCop?: number | null; commissionBps?: number; commissionCop?: number | null; reference: string | null; paidAt: string | null };
   business?: { name: string; slug: string; phone: string };
   payment?: { reference: string; providerTransactionId: string | null; paymentMethodType: string | null } | null;
   cancellationPolicy?: 'FLEXIBLE' | 'MODERATE' | 'STRICT';

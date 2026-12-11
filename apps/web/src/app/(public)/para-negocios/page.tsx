@@ -33,7 +33,7 @@ const PASOS = [
 /** Garantías comunes a todos los planes: reflejan reglas que el sistema ya aplica. */
 const GARANTIAS = [
   { icon: Unlock, titulo: par('Sin permanencia', 'No lock-in'), texto: par('Sin multas ni cláusulas de permanencia: si dejas de pagar, tu negocio solo se oculta hasta que vuelvas.', 'No penalties or lock-in clauses: if you stop paying, your business is only hidden until you come back.') },
-  { icon: HandCoins, titulo: par('Sin comisión por tus ventas', 'No commission on your sales'), texto: par('Lo que vendes en tu local es tuyo. En hospedaje solo se descuenta el costo de la pasarela.', 'What you sell in your shop is yours. For lodging, only the payment gateway cost is deducted.') },
+  { icon: HandCoins, titulo: par('0 % de comisión con plan pago', '0% commission on a paid plan'), texto: par('Con Destacado o Premium no pagas comisión por habitaciones ni experiencias vendidas en TravelCol. En el plan Gratis es 8 % en hospedaje y 12 % en experiencias.', 'With Featured or Premium you pay no commission on rooms or experiences sold on TravelCol. On the Free plan it is 8% for lodging and 12% for experiences.') },
   { icon: RefreshCw, titulo: par('Cambia de plan sin costo', 'Change plans for free'), texto: par('Sube o baja de plan; el cambio aplica desde la siguiente cuota.', 'Upgrade or downgrade; the change applies from the next fee.') },
   { icon: PauseCircle, titulo: par('Periodo de gracia', 'Grace period'), texto: par('Si se te pasa la fecha tienes 5 días para pagar sin perder nada; al pagar te reactivamos al instante.', 'If you miss the date you have 5 days to pay without losing anything; once you pay we reactivate you instantly.') },
   { icon: ShieldCheck, titulo: par('Tus datos son tuyos', 'Your data is yours'), texto: par('Tratamos tu información según la Ley 1581 de 2012 y puedes descargarla desde tu cuenta.', 'We handle your information under Colombian Law 1581 of 2012 and you can download it from your account.') },
@@ -73,7 +73,7 @@ export default async function ParaNegociosPage() {
           <p className="script text-3xl text-naranja-300">{tr("Para negocios", "For businesses")}</p>
           <h1 className="mt-1 max-w-2xl text-4xl font-bold sm:text-5xl">{tr("Que cada viajero que llega encuentre tu negocio", "Let every visitor find your business")}</h1>
           <p className="mt-4 max-w-xl text-lg text-white/90">
-            {tr("Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio por una mensualidad fija, sin comisiones por venta.", "Anyone visiting Villeta, Sasaima or La Vega needs a pharmacy, fresh bread, a place to sleep or the corner shop. List your business for a fixed monthly fee, with no sales commission.")}
+            {tr("Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio por una mensualidad fija y, con plan pago, sin comisiones por venta.", "Anyone visiting Villeta, Sasaima or La Vega needs a pharmacy, fresh bread, a place to sleep or the corner shop. List your business for a fixed monthly fee and, on a paid plan, with no sales commission.")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/cuenta/negocios/nuevo" className="btn-primary">{tr("Registrar mi negocio", "Register my business")}</Link>

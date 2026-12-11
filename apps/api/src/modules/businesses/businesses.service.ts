@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { dominioDe, isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
+import { dominioDe, isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, annualBonusMonths, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
 import { mediaUrl } from '../catalog/catalog.mapper';
 import { saleEmail } from '../notifications/email-templates';
 import { env } from '../../config/env';
@@ -535,7 +535,10 @@ export class BusinessesService {
     const now = new Date();
     // Mes de regalo: solo en el primer pago de un negocio nuevo (nunca antes pagó una cuota).
     const paidBefore = await tx.businessInvoice.count({ where: { businessId: inv.businessId, status: 'PAID' } });
-    const bonusMonths = paidBefore === 0 ? WELCOME_BONUS_MONTHS : 0;
+    const welcomeMonths = paidBefore === 0 ? WELCOME_BONUS_MONTHS : 0;
+    // Plan anual: cada pago de 12 meses o más suma un mes más.
+    const annualMonths = annualBonusMonths(inv.months);
+    const bonusMonths = welcomeMonths + annualMonths;
     const res = await tx.businessInvoice.updateMany({
       where: { id, status: { in: OPEN_INVOICE } },
       data: { status: 'PAID', paidAt: now, paymentMethod: p.method, paymentReference: p.reference ?? null, notes: p.notes ?? undefined, recordedById: p.actorId, bonusMonths },
@@ -558,12 +561,12 @@ export class BusinessesService {
     }, tx);
     await this.audit.log({
       actorId: p.actorId, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip: p.ip,
-      metadata: { businessId: b.id, amountCop: inv.amountCop, months: inv.months, bonusMonths, method: p.method, reference: p.reference ?? null, status: next },
+      metadata: { businessId: b.id, amountCop: inv.amountCop, months: inv.months, bonusMonths, welcomeMonths, annualMonths, method: p.method, reference: p.reference ?? null, status: next },
     }, tx);
     const mail = saleEmail({
       kind: 'PLAN', code: inv.code, customerName: b.owner.fullName, paidAt: now.toISOString(),
       paymentMethod: p.method, paymentReference: p.reference ?? null, totalCop: inv.amountCop,
-      businessName: b.name, planName: inv.plan.name, monthlyCop: inv.plan.priceCop, months: inv.months, bonusMonths,
+      businessName: b.name, planName: inv.plan.name, monthlyCop: inv.plan.priceCop, months: inv.months, bonusMonths, welcomeMonths, annualMonths,
       coverageUntil: coverage.toISOString(), active: next === 'ACTIVE', link: '/cuenta/negocios',
     });
     await this.notifications.queueEmail(b.owner.email, mail.template, mail.subject, mail.payload, tx);

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Globe, Layers, Loader2, Store } from 'lucide-react';
-import { BILLING_TERMS, ONLINE_COVERAGE, ONLINE_COVERAGE_LABELS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, type BusinessCreateInput } from '@travelcol/contracts';
+import { BILLING_TERMS, ONLINE_COVERAGE, ONLINE_COVERAGE_LABELS, businessCreateSchema, businessUpdateSchema, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS, annualBonusMonths, type BusinessCreateInput } from '@travelcol/contracts';
 import { api } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import type { BusinessCategoryRow, MyBusiness, PlanRow } from '@/lib/types';
@@ -159,7 +159,8 @@ export function BusinessForm({ categories, destinations, plans, business, initia
         {e.billingMonths && <p className="field-error">{e.billingMonths.message}</p>}
         {plan && (
           <p className="mt-3 text-sm text-tinta" aria-live="polite">
-            {tr("Pagas", "You pay")} <strong>{formatCOP(plan.priceCop * meses)}</strong> {tr('por', 'for')} {meses === 1 ? tr('1 mes', '1 month') : tr(`${meses} meses`, `${meses} months`)} ({formatCOP(plan.priceCop)} × {meses}{tr(", sin descuentos ni cargos ocultos).", ", with no discounts or hidden charges).")}
+            {tr("Pagas", "You pay")} <strong>{formatCOP(plan.priceCop * meses)}</strong> {tr('por', 'for')} {meses === 1 ? tr('1 mes', '1 month') : tr(`${meses} meses`, `${meses} months`)} ({formatCOP(plan.priceCop)} × {meses}{tr(", sin cargos ocultos).", ", with no hidden charges).")}
+            {annualBonusMonths(meses) > 0 && <> <span className="font-semibold text-selva-800" data-testid="bono-anual-form">{tr(`Por pagar ${meses} meses te sumamos ${annualBonusMonths(meses)} mes más.`, `For paying ${meses} months we add ${annualBonusMonths(meses)} more month.`)}</span></>}
             {!editing && <> <span className="font-semibold text-naranja-800">{tr("Y por ser nuevo te regalamos", "And as a new business we give you")} {WELCOME_BONUS_MONTHS} {tr("mes adicional.", "extra month.")}</span></>}
             {editing && <span className="block text-xs text-pizarra">{tr("Si tienes una cuota pendiente sin pagar, se recalcula con el nuevo plazo.", "If you have an unpaid invoice, it is recalculated with the new term.")}</span>}
           </p>

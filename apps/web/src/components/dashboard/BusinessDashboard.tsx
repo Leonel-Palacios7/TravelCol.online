@@ -65,7 +65,7 @@ export async function BusinessDashboard({ d, name, municipio }: { d: Data; name:
                   <div className="rounded-xl bg-white/10 p-3">
                     <p className="text-[11px] text-white/70">{tr("Recibido en 12 meses", "Received in 12 months")}</p>
                     <p className="text-lg font-bold">{compactCOP(k.receivedCop12m)}</p>
-                    <p className="text-[11px] text-white/70">{tr("Sin comisión de TravelCol", "No TravelCol commission")}</p>
+                    <p className="text-[11px] text-white/70">{tr("Neto, después de comisión y pasarela", "Net, after commission and gateway")}</p>
                   </div>
                 </div>
               }

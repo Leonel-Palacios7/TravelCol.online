@@ -29,7 +29,7 @@ export default async function HospedajeDuenioPage({ params }: { params: Promise<
   return (
     <>
       <PanelTitle title={`Hospedaje · ${b.name}`} actions={<Link href="/cuenta/negocios" className="btn-ghost">{tr("Volver a mis negocios", "Back to my businesses")}</Link>}>
-        {tr("Publica tus habitaciones, ajusta precios por temporada y recibe reservas pagadas. TravelCol no cobra comisión: te transferimos el total menos el costo de Wompi.", "Publish your rooms, adjust seasonal prices and receive paid bookings. TravelCol charges no commission: we transfer the total minus Wompi’s fee.")}
+        {tr("Publica tus habitaciones, ajusta precios por temporada y recibe reservas pagadas. Con plan Destacado o Premium no cobramos comisión; en el plan Gratis es 8 %. Te transferimos el total menos la comisión (si aplica) y el costo de Wompi.", "Publish your rooms, adjust seasonal prices and receive paid bookings. On Featured or Premium we charge no commission; on the Free plan it is 8%. We transfer the total minus the commission (if any) and Wompi’s fee.")}
       </PanelTitle>
       {!b.rntVerifiedAt && (
         <p className="mb-4 rounded-xl bg-coral-600/10 p-3 text-sm text-coral-600" data-testid="aviso-rnt">

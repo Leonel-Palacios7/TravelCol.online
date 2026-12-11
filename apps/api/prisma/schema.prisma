@@ -1265,7 +1265,11 @@ model LodgingBooking {
   confirmedAt        DateTime?           @map("confirmed_at") @db.Timestamptz(3)
   cancelledAt        DateTime?           @map("cancelled_at") @db.Timestamptz(3)
   cancelReason       String?             @map("cancel_reason") @db.VarChar(500)
-  /// Liquidación al hotel: sin comisión; se transfiere el total menos el costo real de Wompi.
+  /// Comisión de TravelCol al reservar: 0 si el hotel tiene plan pago (Destacado/Premium); si no, LODGING_COMMISSION_BPS.
+  commissionBps      Int                 @default(0) @map("commission_bps")
+  /// Comisión cobrada al liquidar, sobre lo que retiene el hotel (total menos reembolso).
+  commissionCop      Int?                @map("commission_cop")
+  /// Liquidación al hotel: total retenido menos la comisión (si aplica) y el costo real de Wompi.
   payoutStatus       LodgingPayoutStatus @default(NOT_DUE) @map("payout_status")
   payoutFeeCop       Int?                @map("payout_fee_cop")
   payoutCop          Int?                @map("payout_cop")

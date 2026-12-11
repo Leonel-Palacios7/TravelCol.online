@@ -125,7 +125,8 @@ describe('Planes por varios meses, mes de regalo y ajuste de meses', () => {
     expect((await ownerC.patch(`/me/businesses/${c.body.id}`, { billingMonths: 12 })).status).toBe(200);
     const abierta = await ctx.prisma.businessInvoice.findFirstOrThrow({ where: { businessId: c.body.id, status: 'PENDING' } });
     expect(abierta).toMatchObject({ months: 12, amountCop: 39_900 * 12 });
-    expect((await pagarCuota(adminC, c.body.id)).r.body.bonusMonths).toBe(0);
+    // Segundo pago: ya sin bienvenida, pero por ser de 12 meses suma el mes del plan anual.
+    expect((await pagarCuota(adminC, c.body.id)).r.body.bonusMonths).toBe(1);
     expect((await ownerC.patch(`/me/businesses/${c.body.id}`, { billingMonths: 49 })).status).toBe(400);
   });
 
