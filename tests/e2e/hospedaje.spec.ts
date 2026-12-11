@@ -98,7 +98,7 @@ test.describe.serial('Reservar hospedaje', () => {
     await expect(hab.getByRole('status')).toContainText('1 noche actualizada');
   });
 
-  test('la administración liquida al hotel sin comisión', async ({ page }) => {
+  test('la administración liquida al hotel Premium sin comisión', async ({ page }) => {
     await logout(page);
     await login(page, DEMO.admin.email, DEMO.admin.password);
     await page.goto('/admin/hospedaje');

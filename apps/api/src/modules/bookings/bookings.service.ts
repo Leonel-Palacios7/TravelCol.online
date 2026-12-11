@@ -7,6 +7,7 @@ import { refundPercentFor, type BookingDto, type createBookingSchema } from '@tr
 import { PrismaService, Tx } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { SettingsService } from '../../common/settings.service';
+import { experienceCommissionBps } from '../../common/commission';
 import { humanCode } from '../../common/crypto';
 import { addMinutes, hoursBetween } from '../../common/time';
 import { env } from '../../config/env';
@@ -100,7 +101,8 @@ export class BookingsService {
            AND "reserved_count" + ${participants} <= "capacity"`;
       if (held !== 1) throw new ConflictException('No hay cupos suficientes para este horario');
 
-      const bps = await this.settings.commissionBps(tx);
+      // Con negocio en plan pago (Destacado o Premium) el proveedor no paga comisión.
+      const bps = await experienceCommissionBps(tx, service.providerId, await this.settings.commissionBps(tx));
       // La oferta se evalúa al crear la reserva: el precio apartado es el que se cobra.
       const price = effectivePrice(service);
       const q = quote(price.priceCop, participants, bps);

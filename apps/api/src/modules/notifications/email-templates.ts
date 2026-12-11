@@ -78,6 +78,9 @@ export interface PlanSale extends SaleBase {
   monthlyCop: number;
   months: number;
   bonusMonths: number;
+  /** Desglose del regalo: bienvenida (primer pago) y plan anual (12 meses o más). */
+  welcomeMonths?: number;
+  annualMonths?: number;
   coverageUntil: string;
   active: boolean;
 }
@@ -242,12 +245,22 @@ function hospedaje(p: LodgingSale, web: string) {
   return { titulo: t('¡Tu hospedaje está confirmado!', 'Your stay is confirmed!'), etiqueta: t('Hospedaje', 'Lodging'), preheader: `${p.businessName} · ${p.checkIn} ${t('a', 'to')} ${p.checkOut} · ${p.code}`, cuerpo };
 }
 
+/** Texto del regalo de meses: bienvenida, plan anual o ambos. */
+function regalo(p: PlanSale) {
+  const anual = p.annualMonths ?? 0;
+  const bienvenida = p.welcomeMonths ?? (anual ? 0 : p.bonusMonths);
+  const partes: string[] = [];
+  if (bienvenida) partes.push(t(`por ser negocio nuevo, <strong>${bienvenida} mes adicional</strong>`, `as a new business, <strong>${bienvenida} extra month</strong>`));
+  if (anual) partes.push(t(`por pagar el plan anual o más, <strong>${anual} mes adicional</strong>`, `for paying a yearly plan or longer, <strong>${anual} extra month</strong>`));
+  return t(`<strong>¡Gracias!</strong> Te regalamos ${partes.join(' y ')} de publicación, sin costo.`, `<strong>Thank you!</strong> You get ${partes.join(' and ')} of listing, free of charge.`);
+}
+
 function plan(p: PlanSale, web: string) {
   const meses = `${p.months} ${p.months === 1 ? t('mes', 'month') : t('meses', 'months')}`;
   const cuerpo =
     parrafo(t(`Hola, <strong>${esc(p.customerName)}</strong>. Recibimos el pago del plan de <strong>${esc(p.businessName)}</strong>. Gracias por confiar en TravelCol para mostrar tu negocio.`, `Hi, <strong>${esc(p.customerName)}</strong>. We received the plan payment for <strong>${esc(p.businessName)}</strong>. Thank you for trusting TravelCol to showcase your business.`)) +
     (p.bonusMonths > 0
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:${C.naranjaClaro};border-radius:16px"><tr><td style="padding:16px 20px;font-size:15px;color:${C.tinta}">🎁 ${t(`<strong>¡Bienvenido!</strong> Por ser negocio nuevo te regalamos <strong>${p.bonusMonths} mes adicional</strong> de publicación, sin costo.`, `<strong>Welcome!</strong> As a new business you get <strong>${p.bonusMonths} extra month</strong> of listing, free of charge.`)}</td></tr></table>`
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:${C.naranjaClaro};border-radius:16px"><tr><td style="padding:16px 20px;font-size:15px;color:${C.tinta}">🎁 ${regalo(p)}</td></tr></table>`
       : '') +
     tarjeta(t('Tu plan', 'Your plan'),
       fila(t('Cuota', 'Invoice'), `<span style="font-family:monospace;font-weight:700;color:${C.naranjaOscuro}">${esc(p.code)}</span>`) +

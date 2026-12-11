@@ -170,7 +170,7 @@ export async function AdminDashboard({ d, name, municipio }: { d: Data; name: st
         </Panel>
       </div>
       <p className="mt-6 flex items-center gap-2 text-xs text-pizarra">
-        <Receipt className="h-3.5 w-3.5" aria-hidden /> {tr("Cifras calculadas con los registros de la base de datos en hora de Colombia.", "Figures calculated from database records in Colombia time.")} <BedDouble className="h-3.5 w-3.5" aria-hidden /> {tr("El hospedaje se transfiere al hotel sin comisión.", "Lodging is transferred to the hotel without commission.")}
+        <Receipt className="h-3.5 w-3.5" aria-hidden /> {tr("Cifras calculadas con los registros de la base de datos en hora de Colombia.", "Figures calculated from database records in Colombia time.")} <BedDouble className="h-3.5 w-3.5" aria-hidden /> {tr("Hospedaje: 0 % de comisión a hoteles con plan pago y 8 % al plan Gratis.", "Lodging: 0% commission for hotels on a paid plan and 8% on the Free plan.")}
       </p>
     </>
   );

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTr } from '@/lib/i18n/cliente';
 import { useState } from 'react';
 import { Gift } from 'lucide-react';
-import { BILLING_TERMS, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS } from '@travelcol/contracts';
+import { ANNUAL_BONUS_MIN_MONTHS, ANNUAL_BONUS_MONTHS, annualBonusMonths, BILLING_TERMS, MAX_BILLING_MONTHS, WELCOME_BONUS_MONTHS } from '@travelcol/contracts';
 import { formatCOP } from '@/lib/format';
 import type { PlanRow } from '@/lib/types';
 
@@ -21,6 +21,10 @@ export function PlazoPlanes({ plans }: { plans: PlanRow[] }) {
       <p className="flex items-start gap-2 rounded-xl bg-naranja-100 p-3 text-sm text-tinta">
         <Gift className="mt-0.5 h-5 w-5 shrink-0 text-naranja-700" aria-hidden />
         <span><strong>{tr('¡Bienvenido!', 'Welcome!')}</strong> {tr('Por ser negocio nuevo, la plataforma te regala ', 'As a new business, the platform gives you ')}<strong>{tr(`${WELCOME_BONUS_MONTHS} mes adicional`, `${WELCOME_BONUS_MONTHS} extra month`)}</strong>{tr(' en el plan que escojas, con tu primer pago.', ' on the plan you choose, with your first payment.')}</span>
+      </p>
+      <p className="mt-2 flex items-start gap-2 rounded-xl bg-selva-50 p-3 text-sm text-tinta" data-testid="bono-anual">
+        <Gift className="mt-0.5 h-5 w-5 shrink-0 text-selva-700" aria-hidden />
+        <span><strong>{tr('Plan anual:', 'Yearly plan:')}</strong> {tr(`si pagas ${ANNUAL_BONUS_MIN_MONTHS} meses o más, te sumamos `, `if you pay for ${ANNUAL_BONUS_MIN_MONTHS} months or more, we add `)}<strong>{tr(`${ANNUAL_BONUS_MONTHS} mes más`, `${ANNUAL_BONUS_MONTHS} more month`)}</strong>{tr(' en cada pago, en cualquier plan.', ' on every payment, on any plan.')}</span>
       </p>
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold text-selva-900">{tr("¿Por cuántos meses quieres pagar?", "How many months do you want to pay for?")}</legend>
@@ -43,13 +47,13 @@ export function PlazoPlanes({ plans }: { plans: PlanRow[] }) {
             <li key={p.id} className="rounded-xl bg-crema p-4 ring-1 ring-selva-900/5">
               <p className="text-sm font-semibold text-selva-900">{p.name}</p>
               <p className="mt-1 text-2xl font-bold text-selva-900">{formatCOP(p.priceCop * meses)}</p>
-              <p className="text-xs text-pizarra">{formatCOP(p.priceCop)} × {meses} {tr(meses === 1 ? 'mes' : 'meses', meses === 1 ? 'month' : 'months')} · {tr(`publicado ${meses + WELCOME_BONUS_MONTHS} meses el primer pago`, `listed ${meses + WELCOME_BONUS_MONTHS} months with the first payment`)}</p>
+              <p className="text-xs text-pizarra">{formatCOP(p.priceCop)} × {meses} {tr(meses === 1 ? 'mes' : 'meses', meses === 1 ? 'month' : 'months')} · {tr(`publicado ${meses + WELCOME_BONUS_MONTHS + annualBonusMonths(meses)} meses el primer pago`, `listed ${meses + WELCOME_BONUS_MONTHS + annualBonusMonths(meses)} months with the first payment`)}</p>
               <Link href={`/cuenta/negocios/nuevo?plan=${p.slug}&meses=${meses}`} className="mt-3 inline-block text-sm font-semibold text-naranja-700 hover:underline">{tr(`Elegir ${p.name} por ${meses} ${meses === 1 ? 'mes' : 'meses'}`, `Choose ${p.name} for ${meses} ${meses === 1 ? 'month' : 'months'}`)}</Link>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-4 text-xs text-pizarra">{tr("Mismo precio mensual, sin descuentos ni recargos por plazo. Puedes cambiar el plazo después; aplica desde tu próxima cuota.", "Same monthly price, no discounts or surcharges by term. You can change the term later; it applies from your next fee.")}</p>
+      <p className="mt-4 text-xs text-pizarra">{tr("Mismo precio mensual, sin recargos por plazo; desde 12 meses te sumamos un mes de regalo. Puedes cambiar el plazo después; aplica desde tu próxima cuota.", "Same monthly price, no surcharges by term; from 12 months we add a free month. You can change the term later; it applies from your next fee.")}</p>
     </div>
   );
 }

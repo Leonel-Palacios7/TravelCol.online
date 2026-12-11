@@ -29,6 +29,8 @@ const envSchema = z
     EVENTS_THROTTLE_LIMIT: z.coerce.number().int().min(1).default(10),
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(120).default(20),
     DEFAULT_COMMISSION_BPS: z.coerce.number().int().min(0).max(5000).default(1200),
+    /** Comisión de hospedaje para hoteles SIN plan pago (800 = 8 %). Con Destacado o Premium es 0 %. */
+    LODGING_COMMISSION_BPS: z.coerce.number().int().min(0).max(5000).default(800),
     /** Valkey/Redis para el limitador de peticiones compartido (redis://usuario:clave@host:6379/0). */
     REDIS_URL: z
       .string()
