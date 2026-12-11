@@ -6,7 +6,7 @@ import { getIdioma } from '@/lib/i18n/server';
 import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BookOpen, Clock, MapPin, Sparkles, Sun } from 'lucide-react';
+import { BookOpen, Clock, Download, MapPin, Sparkles, Sun } from 'lucide-react';
 import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
@@ -168,6 +168,12 @@ export default async function DestinationPage({ params, searchParams }: Params) 
             {fiesta && <Banderines titulo={fiesta.titulo} prefijo={tr('De fiesta', 'Celebrating')} />}
             <MapaSitios sitios={ed.sitios} centro={ed.centro} municipio={d.name} slug={d.slug} />
           </div>
+          {ed.sitios.some((s) => s.punto) && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-pizarra">
+              <a href={`/api/gpx/${d.slug}`} download className="btn-ghost inline-flex items-center gap-1.5" data-testid="descargar-gpx"><Download className="h-4 w-4" aria-hidden />{tr('Descargar puntos (GPX)', 'Download points (GPX)')}</a>
+              <span>{tr('Ábrelos en tu app de mapas o senderismo, también sin conexión. Son puntos para orientarte, no trazados de senderos.', 'Open them in your maps or hiking app, even offline. They are points to orient yourself, not trail tracks.')}</span>
+            </p>
+          )}
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="sitios-turisticos">
             {ed.sitios.map((sitio, i) => (
               <li
