@@ -209,3 +209,17 @@ test('zodEnEspanol: mensajes de validación en español', async () => {
   const sinCampo = z.object({ n: z.string() }).safeParse({});
   assert.equal(sinCampo.error!.issues[0]!.message, 'Este campo es obligatorio');
 });
+
+import { esSemanaDeTemporada, lunesDe, semanasDeTemporada } from './fiestas';
+import { extraCreateSchema, extraPrecio } from './extras';
+test('vitrinas: solo semanas de temporada (fiestas, fechas especiales o festivos) y precio por semana', () => {
+  assert.equal(lunesDe('2027-01-24'), '2027-01-18'); // domingo → lunes anterior
+  const villeta = semanasDeTemporada('villeta', '2027-01-12', '2027-02-28').map((s) => s.inicio);
+  assert.deepEqual(villeta, ['2027-01-11', '2027-01-18', '2027-01-25']); // puente de Reyes y Festival de la Panela
+  assert.equal(esSemanaDeTemporada('villeta', '2027-02-01'), false);
+  assert.equal(esSemanaDeTemporada('sasaima', '2027-01-18'), false); // la Panela es de Villeta
+  assert.equal(esSemanaDeTemporada('villeta', '2027-01-19'), false); // no es lunes
+  assert.equal(extraPrecio('VITRINA_INICIO', 2), 120_000);
+  assert.equal(extraPrecio('EVENTO_DESTACADO', 3), 20_000);
+  assert.equal(extraCreateSchema.safeParse({ type: 'VITRINA_CALENDARIO', businessId: '6f1c1c1e-1c1c-4c1c-8c1c-1c1c1c1c1c1c', weekStart: '2027-01-18' }).success, true);
+});

@@ -1,13 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { EXTRA_PRECIOS, extraCancelSchema, extraCreateSchema, extraListSchema, extraPaySchema } from '@travelcol/contracts';
+import { EXTRA_PRECIOS, EXTRA_TYPES, extraCancelSchema, extraConfigSchema, extraCreateSchema, extraListSchema, extraPaySchema, extraSemanasSchema } from '@travelcol/contracts';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.decorators';
 import { ApiZodBody, ZodPipe } from '../../common/zod';
 import { ExtrasService } from './extras.service';
 
-const vitrinaQuery = z.object({ destination: z.string().regex(/^[a-z0-9-]{2,80}$/).optional() }).strict();
+const vitrinaQuery = z.object({ destination: z.string().regex(/^[a-z0-9-]{2,80}$/).optional(), lugar: z.enum(['inicio', 'calendario']).optional() }).strict();
 
 @ApiTags('Extras a la carta')
 @Controller('extras')
@@ -16,16 +16,24 @@ export class ExtrasController {
 
   @Public()
   @Get('precios')
-  @ApiOperation({ summary: 'Precios de los extras (impulso de temporada por semana, evento destacado)' })
-  precios() {
-    return EXTRA_PRECIOS;
+  @ApiOperation({ summary: 'Precios vigentes de los extras y cupos de las vitrinas' })
+  async precios() {
+    const { precios, cupos } = await this.extras.config();
+    return { ...Object.fromEntries(EXTRA_TYPES.map((t) => [t, { priceCop: precios[t], porSemana: EXTRA_PRECIOS[t].porSemana }])), cupos };
+  }
+
+  @Public()
+  @Get('semanas')
+  @ApiOperation({ summary: 'Semanas de temporada con cupos libres para una vitrina en un municipio' })
+  semanas(@Query(new ZodPipe(extraSemanasSchema)) q: z.output<typeof extraSemanasSchema>) {
+    return this.extras.semanas(q.destination, q.type);
   }
 
   @Public()
   @Get('vitrina')
   @ApiOperation({ summary: 'Negocios con impulso de temporada vigente (vitrina del inicio, calendario y municipio)' })
   vitrina(@Query(new ZodPipe(vitrinaQuery)) q: z.output<typeof vitrinaQuery>) {
-    return this.extras.vitrina(q.destination);
+    return this.extras.vitrina(q.destination, q.lugar);
   }
 }
 
@@ -52,6 +60,14 @@ export class MyExtrasController {
   cancel(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.extras.cancelMine(u.id, id);
   }
+
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post(':id/checkout')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Pagar un extra pendiente con Wompi (se activa solo cuando Wompi lo aprueba)' })
+  checkout(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.extras.checkout(u.id, id);
+  }
 }
 
 @ApiTags('Administración')
@@ -63,6 +79,19 @@ export class AdminExtrasController {
   @Get()
   list(@Query(new ZodPipe(extraListSchema)) q: z.output<typeof extraListSchema>) {
     return this.extras.adminList(q.status, q.page);
+  }
+
+  @Get('config')
+  config() {
+    return this.extras.config();
+  }
+
+  @Roles('ADMIN')
+  @Put('config')
+  @ApiZodBody(extraConfigSchema)
+  @ApiOperation({ summary: 'Cambia los precios de los extras y los cupos por semana de las vitrinas' })
+  setConfig(@CurrentUser() u: AuthUser, @Body(new ZodPipe(extraConfigSchema)) body: z.output<typeof extraConfigSchema>) {
+    return this.extras.setConfig(u.id, body);
   }
 
   @Roles('ADMIN')
