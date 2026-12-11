@@ -25,6 +25,8 @@ const envSchema = z
     THROTTLE_TTL_MS: z.coerce.number().int().default(60_000),
     THROTTLE_LIMIT: z.coerce.number().int().default(120),
     AUTH_THROTTLE_LIMIT: z.coerce.number().int().default(10),
+    /** Eventos que una misma IP puede proponer por hora (evita spam). */
+    EVENTS_THROTTLE_LIMIT: z.coerce.number().int().min(1).default(10),
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(120).default(20),
     DEFAULT_COMMISSION_BPS: z.coerce.number().int().min(0).max(5000).default(1200),
     /** Valkey/Redis para el limitador de peticiones compartido (redis://usuario:clave@host:6379/0). */

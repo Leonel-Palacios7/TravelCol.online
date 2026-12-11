@@ -9,7 +9,7 @@ import { AgregarAViaje } from '@/components/viajes/AgregarAViaje';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { apiGetOrNull } from '@/lib/api-server';
 import { abs, migasJsonLd, SITE } from '@/lib/seo';
-import { formatPhone } from '@/lib/format';
+import { formatCOP, formatPhone } from '@/lib/format';
 import type { EventPublic } from '@/lib/types';
 import { cuandoEvento, diaEvento, enlaceCalendario, enlaceLugar, mesEvento } from '@/components/eventos/util';
 
@@ -52,6 +52,7 @@ export default async function EventoPage({ params }: Params) {
               ...(e.lat !== null && e.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: e.lat, longitude: e.lng } } : {}),
             },
             organizer: { '@type': 'Organization', name: e.organizerName },
+            ...(e.tickets ? { offers: { '@type': 'Offer', url: abs(`/experiencias/${e.tickets.slug}`), price: e.tickets.priceCop, priceCurrency: 'COP', availability: 'https://schema.org/InStock' } } : {}),
             url: abs(`/eventos/${e.slug}`),
           },
           migasJsonLd([{ nombre: 'Eventos', ruta: '/eventos' }, { nombre: e.title, ruta: `/eventos/${e.slug}` }]),
@@ -88,6 +89,12 @@ export default async function EventoPage({ params }: Params) {
           </article>
           <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
             <div className="card space-y-3 p-6">
+              {e.tickets && (
+                <>
+                  <Link href={`/experiencias/${e.tickets.slug}`} className="btn-miel w-full" data-testid="comprar-entradas"><Ticket className="h-4 w-4" aria-hidden />{tr('Comprar entradas', 'Buy tickets')}</Link>
+                  <p className="text-center text-xs text-pizarra">{tr('Desde', 'From')} {formatCOP(e.tickets.priceCop)} · {tr('pago seguro en TravelCol', 'secure payment on TravelCol')}</p>
+                </>
+              )}
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary w-full" data-testid="whatsapp-organizador"><MessageCircle className="h-4 w-4" aria-hidden />{tr('Escribir al organizador', 'Message the organizer')}</a>
               <p className="text-center text-xs text-pizarra">WhatsApp {formatPhone(e.organizerWhatsapp)}</p>
               <a href={enlaceLugar(e)} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full" data-testid="ver-lugar"><Navigation className="h-4 w-4" aria-hidden />{tr('Ver el lugar y cómo llegar', 'See the venue and directions')}</a>

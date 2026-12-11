@@ -17,10 +17,17 @@ const publicSelect = {
   id: true, slug: true, title: true, description: true, category: true, venue: true, address: true, lat: true, lng: true,
   startsAt: true, endsAt: true, priceText: true, organizerName: true, organizerWhatsapp: true, organizerEmail: true,
   externalUrl: true, isDemo: true, destination: { select: { slug: true, name: true } },
+  ticketService: { select: { slug: true, title: true, priceCop: true, status: true } },
 } satisfies Prisma.EventSelect;
 
 type EventRow = Prisma.EventGetPayload<{ select: typeof publicSelect }>;
-const toPublic = (e: EventRow) => ({ ...e, lat: e.lat === null ? null : Number(e.lat), lng: e.lng === null ? null : Number(e.lng) });
+/** Las entradas solo se muestran mientras la experiencia siga publicada. */
+const toPublic = ({ ticketService, ...e }: EventRow) => ({
+  ...e,
+  lat: e.lat === null ? null : Number(e.lat),
+  lng: e.lng === null ? null : Number(e.lng),
+  tickets: ticketService && ticketService.status === 'PUBLISHED' ? { slug: ticketService.slug, title: ticketService.title, priceCop: ticketService.priceCop } : null,
+});
 
 /** Un evento sigue vigente mientras no haya terminado (o, sin fin, durante el día en que empieza). */
 const vigente = (now: Date): Prisma.EventWhereInput => ({
@@ -61,6 +68,17 @@ export class EventsService {
     if (!destination) throw new BadRequestException({ message: 'Elige un municipio válido', errors: [{ path: 'destination', message: 'Elige un municipio válido' }] });
     const pendientes = await this.prisma.event.count({ where: { submittedById: userId, status: 'PENDING' } });
     if (pendientes >= MAX_PENDIENTES) throw new ConflictException(`Tienes ${pendientes} eventos en revisión. Espera a que los revisemos para enviar más.`);
+    // Evento pago: las entradas se venden con una experiencia publicada del mismo proveedor, así el
+    // cobro, la comisión, el reembolso y el pago al organizador siguen las reglas de las experiencias.
+    let ticketServiceId: string | null = null;
+    if (input.ticketService) {
+      const svc = await this.prisma.tourismService.findFirst({
+        where: { slug: input.ticketService, status: 'PUBLISHED', provider: { userId } },
+        select: { id: true },
+      });
+      if (!svc) throw new BadRequestException({ message: 'Elige una experiencia publicada de tu cuenta de proveedor para vender las entradas', errors: [{ path: 'ticketService', message: 'Experiencia no válida' }] });
+      ticketServiceId = svc.id;
+    }
     const e = await this.prisma.event.create({
       data: {
         slug: uniqueSlug(input.title),
@@ -79,6 +97,7 @@ export class EventsService {
         organizerWhatsapp: input.organizerWhatsapp,
         organizerEmail: input.organizerEmail ?? null,
         externalUrl: input.externalUrl ?? null,
+        ticketServiceId,
         submittedById: userId,
       },
       select: { id: true, slug: true, status: true },

@@ -23,7 +23,9 @@ export function aIsoBogota(local: string) {
 
 type Errores = Partial<Record<string, string>>;
 
-export function EventForm({ prellenado }: { prellenado?: { organizerName?: string; organizerWhatsapp?: string; organizerEmail?: string } }) {
+export interface ServicioEntradas { slug: string; title: string; priceCop: number }
+
+export function EventForm({ prellenado, servicios = [] }: { prellenado?: { organizerName?: string; organizerWhatsapp?: string; organizerEmail?: string }; servicios?: ServicioEntradas[] }) {
   const uid = useId();
   const [errores, setErrores] = useState<Errores>({});
   const tr = useTr();
@@ -48,6 +50,7 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
       venue: val('venue'), address: val('address'), startsAt: aIsoBogota(val('startsAt')), endsAt: aIsoBogota(val('endsAt')),
       priceText: val('priceText'), organizerName: val('organizerName'), organizerWhatsapp: val('organizerWhatsapp'),
       organizerEmail: val('organizerEmail'), externalUrl: val('externalUrl'),
+      ticketService: val('ticketService'),
     };
     const r = eventCreateSchema.safeParse(datos);
     if (!r.success) {
@@ -145,6 +148,14 @@ export function EventForm({ prellenado }: { prellenado?: { organizerName?: strin
         <Field id={id('priceText')} label={tr("Precio (opcional)", "Price (optional)")} error={errores.priceText} hint={tr("Ej.: Entrada libre, o $20.000 por persona.", "E.g.: Free entry, or $20,000 per person.")}>
           <input {...attrs('priceText')} className="input" maxLength={80} />
         </Field>
+        {servicios.length > 0 && (
+          <Field id={id('ticketService')} label={tr('Vender entradas en TravelCol (opcional)', 'Sell tickets on TravelCol (optional)')} error={errores.ticketService} hint={tr('Elige una de tus experiencias publicadas: el botón «Comprar entradas» lleva a ella y el pago, la comisión y el giro funcionan igual que en experiencias.', 'Pick one of your published experiences: the “Buy tickets” button goes there, and payment, commission and payout work the same as for experiences.')}>
+            <select {...attrs('ticketService')} className="input" defaultValue="" data-testid="evento-entradas">
+              <option value="">{tr('No, solo informativo', 'No, information only')}</option>
+              {servicios.map((sv) => <option key={sv.slug} value={sv.slug}>{sv.title} · ${sv.priceCop.toLocaleString('es-CO')}</option>)}
+            </select>
+          </Field>
+        )}
       </fieldset>
 
       <fieldset className="space-y-4">

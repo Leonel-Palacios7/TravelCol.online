@@ -38,6 +38,7 @@ const categories = [
   { slug: 'talleres-y-artesanias', name: 'Talleres y artesanías', description: 'Aprende un oficio local: cocina, artesanía y tradiciones.', icon: 'palette', sortOrder: 13 },
   { slug: 'planes-en-familia', name: 'Planes en familia', description: 'Actividades seguras y divertidas para niños y adultos.', icon: 'users', sortOrder: 14 },
   { slug: 'fotografia-y-paisaje', name: 'Fotografía y paisaje', description: 'Salidas guiadas a los mejores miradores y atardeceres.', icon: 'camera', sortOrder: 15 },
+  { slug: 'paquetes-turisticos', name: 'Paquetes turísticos', description: 'Varios planes en uno: transporte, actividades y comida con un solo pago.', icon: 'package', sortOrder: 16 },
 ];
 
 /** Categorías del directorio: cualquier negocio local, sin importar su nicho. */
@@ -1006,16 +1007,19 @@ async function seedDemoEvents(destIds: Map<string, string>) {
       start: dia(9, 19), end: dia(9, 22), price: 'Entrada libre', description: 'Tunas estudiantiles recorren el parque con boleros y música colombiana. Evento de demostración.' },
     { slug: 'demo-feria-campesina-sasaima', title: 'Feria campesina y del café de Sasaima (DEMO)', category: 'FERIA' as const, dest: 'sasaima', venue: 'Plaza de mercado de Sasaima', lat: null, lng: null,
       start: dia(16, 8), end: dia(17, 16), price: 'Entrada libre', description: 'Productores de café, frutas y lácteos de las veredas venden directo. Catas de café y almuerzo campesino. Evento de demostración.' },
+    { slug: 'demo-recorrido-nocturno-villeta', title: 'Recorrido histórico nocturno con entradas (DEMO)', category: 'CULTURA' as const, dest: 'villeta', venue: 'Iglesia de Villeta', lat: null, lng: null,
+      start: dia(6, 18), end: dia(6, 21), price: null, ticket: 'demo-recorrido-historico-villeta', description: 'Recorrido guiado por el centro histórico con entradas en línea: muestra cómo un evento pago usa una experiencia publicada. Evento de demostración.' },
   ];
   for (const e of demo) {
     const destinationId = destIds.get(e.dest);
     if (!destinationId || (await prisma.event.findUnique({ where: { slug: e.slug } }))) continue;
+    const ticket = 'ticket' in e && e.ticket ? await prisma.tourismService.findUnique({ where: { slug: e.ticket }, select: { id: true } }) : null;
     await prisma.event.create({
       data: {
         slug: e.slug, title: e.title, description: e.description, category: e.category, destinationId, venue: e.venue,
         lat: e.lat, lng: e.lng, startsAt: e.start, endsAt: e.end, priceText: e.price,
         organizerName: 'Organizador de demostración', organizerWhatsapp: '3001234567', status: 'PUBLISHED', isDemo: true,
-        submittedById: owner.id, reviewedAt: new Date(),
+        submittedById: owner.id, reviewedAt: new Date(), ticketServiceId: ticket?.id ?? null,
       },
     });
   }

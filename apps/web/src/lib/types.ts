@@ -176,4 +176,5 @@ export interface EventPublic {
   venue: string; address: string | null; lat: number | null; lng: number | null; startsAt: string; endsAt: string | null;
   priceText: string | null; organizerName: string; organizerWhatsapp: string; organizerEmail: string | null; externalUrl: string | null;
   isDemo: boolean; destination: { slug: string; name: string };
+  tickets?: { slug: string; title: string; priceCop: number } | null;
 }

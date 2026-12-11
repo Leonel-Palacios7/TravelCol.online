@@ -10,6 +10,7 @@ process.env.JOBS_ENABLED = 'false';
 process.env.MAIL_DRIVER = 'disabled';
 process.env.THROTTLE_LIMIT = '100000';
 process.env.AUTH_THROTTLE_LIMIT = '100000';
+process.env.EVENTS_THROTTLE_LIMIT = '100000';
 process.env.MFA_REQUIRED_FOR_STAFF = 'false';
 process.env.PWNED_PASSWORDS_CHECK = 'false';
 process.env.WOMPI_ENV = 'SANDBOX';

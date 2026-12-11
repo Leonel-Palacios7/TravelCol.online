@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { env } from '../../config/env';
 import { z } from 'zod';
 import { eventAdminListSchema, eventCreateSchema, eventRejectSchema, eventSearchSchema } from '@travelcol/contracts';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.decorators';
@@ -38,7 +39,7 @@ export class MyEventsController {
   }
 
   /** Cualquier cuenta puede proponer un evento; queda en revisión hasta que la administración lo apruebe. */
-  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @Throttle({ default: { limit: () => env().EVENTS_THROTTLE_LIMIT, ttl: 3_600_000 } })
   @Post()
   @ApiZodBody(eventCreateSchema)
   create(@CurrentUser() user: AuthUser, @Body(new ZodPipe(eventCreateSchema)) body: z.output<typeof eventCreateSchema>) {
