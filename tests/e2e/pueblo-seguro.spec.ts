@@ -16,10 +16,10 @@ test('Pueblo Seguro de Villeta muestra líneas, lugares de ayuda y comparte ubic
   await expect(lugares.filter({ hasText: 'Hospital de prueba' })).toBeVisible();
   await expect(lugares.filter({ hasText: 'Estación de policía de prueba' })).toBeVisible();
   await expect(lugares.filter({ hasText: 'Colegio de prueba' })).toHaveCount(0);
-  await expect(lugares.first().getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute('href', /google\.com\/maps\/dir/);
+  await expect(lugares.first().getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?/);
 
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 5.0083, longitude: -74.4737 });
   await page.getByRole('button', { name: 'Ordenar por cercanía a mí' }).click();
-  await expect(page.getByTestId('compartir-ubicacion')).toHaveAttribute('href', /wa\.me\/\?text=.*5\.008300%2C-74\.473700/);
+  await expect(page.getByTestId('compartir-ubicacion')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*5\.008300%2C-74\.473700/);
 });
