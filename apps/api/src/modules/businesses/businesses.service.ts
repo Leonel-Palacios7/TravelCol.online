@@ -37,7 +37,8 @@ export const publicSelect = {
   media: { orderBy: { sortOrder: 'asc' }, take: 40, select: { id: true, storageKey: true, alt: true, credit: true } },
   category: { select: { slug: true, name: true, icon: true, adultsOnly: true, supportsLodging: true } },
   destination: { select: { slug: true, name: true, department: true } },
-  plan: { select: { slug: true, name: true, isFeatured: true, maxPhotos: true, linksEnabled: true } },
+  plan: { select: { slug: true, name: true, isFeatured: true, maxPhotos: true, linksEnabled: true, logoEnabled: true } },
+  logoKey: true,
   // Tarifa más baja de sus habitaciones activas ("desde $X la noche").
   rooms: { where: { isActive: true }, orderBy: { basePriceCop: 'asc' }, take: 1, select: { basePriceCop: true } },
 } satisfies Prisma.BusinessSelect;
@@ -48,15 +49,17 @@ type PublicRow = Prisma.BusinessGetPayload<{ select: typeof publicSelect }>;
 /** Convierte decimales a números y valida el horario guardado (si está corrupto, se omite). */
 export function toPublicBusiness(b: PublicRow) {
   const hours = weeklyHoursSchema.safeParse(b.weeklyHours);
-  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, domainVerifiedAt, media, ...rest } = b;
+  const { latitude, longitude, ratingAvg, weeklyHours: _raw, rooms, verifiedAt, rntVerifiedAt, domainVerifiedAt, media, logoKey, ...rest } = b;
   // Cada plan muestra hasta cierta cantidad de fotos; el plan Gratis no muestra enlace (salvo la tienda en línea).
   const photos = media.slice(0, b.plan.maxPhotos).map((m) => ({ id: m.id, url: mediaUrl(m.storageKey), alt: m.alt, credit: m.credit }));
-  const { maxPhotos: _max, linksEnabled, ...plan } = b.plan;
+  const { maxPhotos: _max, linksEnabled, logoEnabled, ...plan } = b.plan;
   return {
     ...rest,
     plan,
     website: linksEnabled || b.isOnline ? b.website : null,
     photos,
+    /** Logo propio: solo si el plan lo incluye (Premium). */
+    logoUrl: logoEnabled && logoKey ? mediaUrl(logoKey) : null,
     cover: photos[0] ?? null,
     lodgingFromCop: rooms[0]?.basePriceCop ?? null,
     weeklyHours: hours.success ? hours.data : null,

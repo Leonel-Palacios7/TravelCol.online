@@ -13,6 +13,7 @@ import { BusinessIcon } from './BusinessIcon';
 import { OpenNowBadge } from './Horario';
 import { FavoritoNegocio } from './FavoritoNegocio';
 import { ResumenCalificacion } from './Estrellas';
+import { LogoNegocio } from './LogoNegocio';
 
 /** Tarjeta de un comercio del directorio: foto de su categoría, barrio y municipio. */
 export async function BusinessCard({
@@ -72,14 +73,17 @@ export async function BusinessCard({
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-naranja-700">
-          <Link
-            href={`/negocios/${b.slug}`}
-            className="after:absolute after:inset-0 focus:outline-none"
-          >
-            {b.name}
-          </Link>
-        </h3>
+        <div className="flex items-center gap-3">
+          {b.logoUrl && <LogoNegocio url={b.logoUrl} nombre={b.name} size={44} />}
+          <h3 className="text-lg leading-snug font-semibold text-selva-900 transition-colors group-hover:text-naranja-700">
+            <Link
+              href={`/negocios/${b.slug}`}
+              className="after:absolute after:inset-0 focus:outline-none"
+            >
+              {b.name}
+            </Link>
+          </h3>
+        </div>
         <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-naranja-50 px-2.5 py-0.5 text-xs font-semibold text-naranja-800 ring-1 ring-naranja-200" data-testid="municipio-negocio">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
           {b.isOnline ? tr("Desde ", "From ") : ''}{b.destination.name}{b.destination.department ? `, ${b.destination.department}` : ''}
