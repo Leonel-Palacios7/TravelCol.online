@@ -39,6 +39,8 @@ export const eventCreateSchema = z
     organizerWhatsapp: colombianPhone,
     organizerEmail: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional().or(z.literal('').transform(() => undefined)),
     externalUrl: z.string().trim().max(300).pipe(z.url({ protocol: /^https$/, message: 'Usa un enlace que empiece por https://' })).optional().or(z.literal('').transform(() => undefined)),
+    /** Evento pago: slug de una experiencia publicada del mismo proveedor con la que se venden las entradas. */
+    ticketService: z.string().trim().regex(/^[a-z0-9-]{2,140}$/).optional().or(z.literal('').transform(() => undefined)),
   })
   .strict()
   .superRefine((v, ctx) => {

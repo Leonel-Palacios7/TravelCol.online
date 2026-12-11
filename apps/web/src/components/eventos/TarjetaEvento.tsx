@@ -18,6 +18,7 @@ export async function TarjetaEvento({ evento: e }: { evento: EventPublic }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="rounded-full bg-anil-100 px-2 py-0.5 font-semibold text-anil-700">{tr(EVENT_CATEGORY_LABELS[e.category], EVENT_CATEGORY_LABELS_EN[e.category])}</span>
+          {e.tickets && <span className="rounded-full bg-selva-100 px-2 py-0.5 font-semibold text-selva-800" data-testid="evento-con-entradas">{tr('Entradas en línea', 'Tickets online')}</span>}
           {e.isDemo && <span className="rounded-full bg-anil-600 px-2 py-0.5 font-bold text-white">DEMO</span>}
           <span className="text-pizarra">{horaEvento(e.startsAt, idioma)}</span>
         </span>
