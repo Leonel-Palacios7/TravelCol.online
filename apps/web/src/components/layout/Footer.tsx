@@ -37,6 +37,7 @@ const COLUMNAS: Array<{ titulo: ClavePie; items: Array<[string, ClavePie | 'nav.
       ['/proveedores', 'anfitrion'],
       ['/para-negocios', 'nav.publica'],
       ['/agencia-digital', 'agenciaDigital'],
+      ['/para-alcaldias', 'paraAlcaldias'],
       ['/cuenta', 'nav.miCuenta'],
       ['/contacto', 'contactoPqr'],
     ],

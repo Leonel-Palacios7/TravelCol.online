@@ -22,8 +22,10 @@ const publicSelect = {
 
 type EventRow = Prisma.EventGetPayload<{ select: typeof publicSelect }>;
 /** Las entradas solo se muestran mientras la experiencia siga publicada. */
-const toPublic = ({ ticketService, ...e }: EventRow) => ({
+const toPublic = ({ ticketService, ...e }: EventRow, destacados: Set<string> = new Set()) => ({
   ...e,
+  /** Pagó «Evento destacado» (extra a la carta) y sigue vigente. */
+  featured: destacados.has(e.id),
   lat: e.lat === null ? null : Number(e.lat),
   lng: e.lng === null ? null : Number(e.lng),
   tickets: ticketService && ticketService.status === 'PUBLISHED' ? { slug: ticketService.slug, title: ticketService.title, priceCop: ticketService.priceCop } : null,
@@ -50,17 +52,27 @@ export class EventsService {
       ...(q.destination ? { destination: { slug: q.destination } } : {}),
       ...(q.category ? { category: q.category } : {}),
     };
-    const [items, total] = await Promise.all([
-      this.prisma.event.findMany({ where, select: publicSelect, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], ...pageArgs(q.page, q.pageSize) }),
+    const destacados = await this.destacados(now);
+    const ids = [...destacados];
+    // Los destacados van primero en la primera página; el resto se pagina sin repetirlos.
+    const [primeros, items, total] = await Promise.all([
+      q.page === 1 && ids.length ? this.prisma.event.findMany({ where: { ...where, id: { in: ids } }, select: publicSelect, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }] }) : Promise.resolve([]),
+      this.prisma.event.findMany({ where: ids.length ? { AND: [where, { id: { notIn: ids } }] } : where, select: publicSelect, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], ...pageArgs(q.page, q.pageSize) }),
       this.prisma.event.count({ where }),
     ]);
-    return { items: items.map(toPublic), total, page: q.page, pageSize: q.pageSize };
+    return { items: [...primeros, ...items].map((e) => toPublic(e, destacados)), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  /** Eventos con «Evento destacado» pagado y vigente. */
+  private async destacados(now = new Date()) {
+    const rows = await this.prisma.promoExtra.findMany({ where: { type: 'EVENTO_DESTACADO', status: 'PAID', startsAt: { lte: now }, endsAt: { gt: now } }, select: { eventId: true } });
+    return new Set(rows.map((r) => r.eventId).filter((x): x is string => !!x));
   }
 
   async bySlug(slug: string) {
     const e = await this.prisma.event.findFirst({ where: { slug, status: 'PUBLISHED' }, select: publicSelect });
     if (!e) throw new NotFoundException('Evento no encontrado');
-    return toPublic(e);
+    return toPublic(e, await this.destacados());
   }
 
   async create(userId: string, input: CreateInput) {

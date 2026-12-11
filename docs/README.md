@@ -11,6 +11,7 @@
 | [flujo-reservas-y-pagos.md](flujo-reservas-y-pagos.md) | Estados de reservas y pagos, inventario, webhook y conciliación |
 | [pagos-wompi.md](pagos-wompi.md) | Configuración de Wompi Sandbox, pruebas y paso a producción |
 | [finanzas-comisiones.md](finanzas-comisiones.md) | Comisión, libro contable, reembolsos y liquidaciones |
+| [extras-y-alcaldias.md](extras-y-alcaldias.md) | Impulso de temporada, evento destacado y oferta para alcaldías |
 | [api.md](api.md) y [openapi.json](openapi.json) | Convenciones de la API y especificación OpenAPI 3 |
 | [variables-de-entorno.md](variables-de-entorno.md) | Todas las variables, valores por defecto y secretos |
 | [desarrollo-local.md](desarrollo-local.md) | Puesta en marcha en un equipo de desarrollo |
