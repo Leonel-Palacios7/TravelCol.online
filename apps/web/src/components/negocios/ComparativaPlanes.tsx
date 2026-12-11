@@ -15,7 +15,7 @@ const FILAS: Fila[] = [
   { que: par('Plan más completo', 'Top plan'), travelcol: par('$79.900 al mes · 40 fotos', '$79,900 a month · 40 photos'), otros: par('$120.000 al mes · 15 fotos', '$120,000 a month · 15 photos') },
   { que: par('Estadísticas de visitas y clics', 'Visit and click stats'), travelcol: par('Desde el plan intermedio', 'From the middle plan'), otros: par('Solo en el plan más caro', 'Only on the top plan') },
   { que: par('Botón de WhatsApp', 'WhatsApp button'), travelcol: true, otros: par('Solo en planes pagos', 'Paid plans only') },
-  { que: par('Al empezar', 'When you start'), travelcol: par('1 mes de regalo con el primer pago', '1 free month with the first payment'), otros: par('10 días de prueba', '10-day trial') },
+  { que: par('Al empezar', 'When you start'), travelcol: par('10 días gratis y 1 mes de regalo con el primer pago', '10 free days plus 1 free month with the first payment'), otros: par('10 días de prueba', '10-day trial') },
 ];
 
 export async function ComparativaPlanes() {

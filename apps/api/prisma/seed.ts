@@ -83,13 +83,13 @@ const subscriptionPlans = [
     slug: 'destacado', name: 'Destacado', nameEn: 'Featured', priceCop: 29_900, sortOrder: 2, isFeatured: true, maxPhotos: 15, statsEnabled: true, linksEnabled: true, isActive: true,
     description: 'El recomendado: aparece antes que los gratuitos, con estadísticas y más fotos.',
     descriptionEn: 'Our pick: show up before free listings, with stats and more photos.',
-    features: ['Todo lo del plan Gratis', '15 fotos en galería', 'Antes que el plan Gratis en búsquedas', 'Sello «Destacado»', 'Enlace a tu sitio web o red social', 'Estadísticas de visitas y clics', '1 mes de regalo con tu primer pago'],
+    features: ['Todo lo del plan Gratis', '15 fotos en galería', 'Antes que el plan Gratis en búsquedas', 'Sello «Destacado»', 'Enlace a tu sitio web o red social', 'Estadísticas de visitas y clics', '10 días gratis para probarlo', '1 mes de regalo con tu primer pago'],
   },
   {
     slug: 'premium', name: 'Premium', nameEn: 'Premium', priceCop: 79_900, sortOrder: 3, isFeatured: true, maxPhotos: 40, statsEnabled: true, linksEnabled: true, isActive: true,
     description: 'Todo incluido: primer lugar, vitrina en el inicio y en tu municipio, logo y asesor.',
     descriptionEn: 'All included: top spot, showcase on the home page and your town, logo and advisor.',
-    features: ['Todo lo del plan Destacado', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Diseño de tu logo si aún no tienes', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
+    features: ['Todo lo del plan Destacado', '10 días gratis para probarlo', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Diseño de tu logo si aún no tienes', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
   },
   {
     slug: 'basico', name: 'Básico', nameEn: 'Basic', priceCop: 39_900, sortOrder: 9, isFeatured: false, maxPhotos: 12, statsEnabled: false, linksEnabled: true, isActive: false,

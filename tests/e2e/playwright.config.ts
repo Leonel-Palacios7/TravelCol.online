@@ -30,6 +30,8 @@ export const E2E_ENV = {
   PWNED_PASSWORDS_CHECK: 'false',
   // Servicios del municipio en los mapas: puntos de prueba en vez de consultar OpenStreetMap.
   LUGARES_DEMO: '1',
+  // Los recorridos de cobro de negocios asumen el pago de la primera cuota; la prueba gratis se cubre en integración.
+  BUSINESS_TRIAL_DAYS: '0',
 };
 Object.assign(process.env, E2E_ENV);
 
