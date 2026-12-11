@@ -27,6 +27,7 @@ import { EventsModule } from './modules/events/events.module';
 import { TripsModule } from './modules/trips/trips.module';
 import { AgencyModule } from './modules/agency/agency.module';
 import { ExtrasModule } from './modules/extras/extras.module';
+import { ConveniosModule } from './modules/convenios/convenios.module';
 import { HealthModule } from './modules/health/health.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BusinessesModule } from './modules/businesses/businesses.module';
@@ -73,7 +74,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
     EventsModule,
     TripsModule,
     AgencyModule,
-    ExtrasModule,
+    ExtrasModule, ConveniosModule,
     HealthModule,
     JobsModule,
   ],

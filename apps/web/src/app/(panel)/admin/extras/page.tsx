@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BUSINESS_PAYMENT_METHODS, EXTRA_LABELS, labelsFor } from '@travelcol/contracts';
+import { BUSINESS_PAYMENT_METHODS, EXTRA_LABELS, labelsFor, type ExtraConfig } from '@travelcol/contracts';
 import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
@@ -11,6 +11,7 @@ import { StatusTabs } from '@/components/panel/Pager';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 import { EstadoExtra } from '@/components/extras/EstadoExtra';
+import { ConfigExtras } from '@/components/extras/ConfigExtras';
 
 export const metadata: Metadata = { title: 'Extras y publicidad', robots: { index: false } };
 
@@ -18,14 +19,18 @@ export default async function AdminExtrasPage({ searchParams }: { searchParams: 
   const tr = await getTr();
   const user = await requireSession('/admin/extras', ['ADMIN', 'SUPPORT']);
   const status = (await searchParams).status;
-  const data = await apiGet<{ items: PromoExtraRow[]; total: number }>(`/admin/extras${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  const [data, config] = await Promise.all([
+    apiGet<{ items: PromoExtraRow[]; total: number }>(`/admin/extras${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+    apiGet<ExtraConfig>('/admin/extras/config'),
+  ]);
   const ahora = new Date().getTime();
   const medio = (m: string | null) => (m && m in labelsFor(tr.idioma).businessPaymentMethod ? labelsFor(tr.idioma).businessPaymentMethod[m as (typeof BUSINESS_PAYMENT_METHODS)[number]] : m);
   return (
     <>
       <PanelTitle title={tr('Extras y publicidad', 'Extras and advertising')}>
-        {tr('Impulsos de temporada y eventos destacados que piden los negocios. Se activan cuando la administración registra el pago; si se paga después del día de inicio, las semanas cuentan desde el pago.', 'Seasonal boosts and featured events requested by businesses. They go live when an admin records the payment; if paid after the start date, the weeks count from the payment.')}
+        {tr('Impulsos de temporada, eventos destacados y vitrinas que piden los negocios. Con Wompi se activan solos; si pagan por transferencia, registra aquí el pago. Un impulso pagado después del día de inicio cuenta sus semanas desde el pago.', 'Seasonal boosts, featured events and showcases requested by businesses. Wompi payments go live automatically; for bank transfers, record the payment here. A boost paid after its start date counts its weeks from the payment.')}
       </PanelTitle>
+      <ConfigExtras inicial={config} editable={user.role === 'ADMIN'} />
       <StatusTabs
         basePath="/admin/extras"
         current={status}

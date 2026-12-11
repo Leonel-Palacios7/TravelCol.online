@@ -11,7 +11,7 @@ import type { Paginated, ServiceCardDto } from '@travelcol/contracts';
 import { apiGetOrNull } from '@/lib/api-server';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
-import { VitrinaTemporada } from '@/components/extras/VitrinaTemporada';
+import { ApoyoMunicipio } from '@/components/extras/ApoyoMunicipio';
 import { MapaNegocios } from '@/components/negocios/MapaNegocios';
 import { MapaSitios } from '@/components/destinos/MapaSitios';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
@@ -106,6 +106,9 @@ export default async function DestinationPage({ params, searchParams }: Params) 
         </div>
         <TornEdge position="bottom" color="#fffaf5" />
       </section>
+      <div className="container-tc">
+        <ApoyoMunicipio destino={d.slug} className="pt-6" />
+      </div>
 
       <section className="container-tc grid gap-10 overflow-x-clip py-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="reveal" data-reveal="left">
@@ -200,10 +203,6 @@ export default async function DestinationPage({ params, searchParams }: Params) 
           </ul>
         </section>
       )}
-
-      <div className="container-tc">
-        <VitrinaTemporada destino={d.slug} className="pb-16" titulo={tr(`Destacados de temporada en ${d.name}`, `Seasonal picks in ${d.name}`)} />
-      </div>
 
       <section className="container-tc pb-16" aria-labelledby="negocios-municipio">
         <div className="reveal flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

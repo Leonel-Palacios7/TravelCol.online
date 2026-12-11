@@ -16,6 +16,7 @@ import { LodgingService } from '../businesses/lodging.service';
 import { LedgerService } from '../finance/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WompiClient, type WompiTransaction } from './wompi.client';
+import { ExtrasService } from '../extras/extras.service';
 import { AlertsService } from '../notifications/alerts.service';
 
 export type WebhookOutcome =
@@ -42,6 +43,7 @@ export class PaymentsService {
     private readonly businesses: BusinessesService,
     private readonly lodging: LodgingService,
     private readonly alerts: AlertsService,
+    private readonly extras: ExtrasService,
   ) {}
 
   private configured() {
@@ -228,7 +230,10 @@ export class PaymentsService {
       if (invoice) return invoice;
       // ¿O el de una reserva de hospedaje?
       const lodging = await this.lodging.applyWompiTransaction(t);
-      return lodging ?? { outcome: 'UNKNOWN_REFERENCE' };
+      if (lodging) return lodging;
+      // ¿O el de un extra a la carta?
+      const extra = await this.extras.applyWompiTransaction(t);
+      return extra ?? { outcome: 'UNKNOWN_REFERENCE' };
     }
     const amountOk = BigInt(t.amount_in_cents) === payment.amountInCents && t.currency === payment.currency;
     const txIdOk = !payment.providerTransactionId || payment.providerTransactionId === t.id;

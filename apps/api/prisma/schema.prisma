@@ -384,6 +384,7 @@ model Destination {
   businesses   Business[]
   events       Event[]
   promoExtras  PromoExtra[]
+  agreements   MunicipalAgreement[]
 
   @@map("destinations")
 }
@@ -1704,6 +1705,8 @@ model AgencyOrder {
 enum PromoExtraType {
   IMPULSO_TEMPORADA
   EVENTO_DESTACADO
+  VITRINA_INICIO
+  VITRINA_CALENDARIO
 }
 
 enum PromoExtraStatus {
@@ -1735,13 +1738,77 @@ model PromoExtra {
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  business    Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  event       Event?      @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id])
-  requestedBy User        @relation("PromoExtraRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  business    Business?           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  event       Event?              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  destination Destination         @relation(fields: [destinationId], references: [id])
+  requestedBy User                @relation("PromoExtraRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  payments    PromoExtraPayment[]
 
   @@index([type, status, startsAt, endsAt])
   @@index([requestedById, createdAt])
   @@index([status, createdAt])
   @@map("promo_extras")
+}
+
+/// Intento de pago de un extra con Wompi (se activa solo cuando llega el webhook aprobado).
+model PromoExtraPayment {
+  id                    String             @id @default(uuid()) @db.Uuid
+  extraId               String             @map("extra_id") @db.Uuid
+  reference             String             @unique @db.VarChar(64)
+  environment           PaymentEnvironment
+  amountInCents         BigInt             @map("amount_in_cents")
+  currency              String             @default("COP") @db.Char(3)
+  status                PaymentStatus      @default(CREATED)
+  providerTransactionId String?            @unique @map("provider_transaction_id") @db.VarChar(64)
+  paymentMethodType     String?            @map("payment_method_type") @db.VarChar(40)
+  statusMessage         String?            @map("status_message") @db.VarChar(300)
+  createdById           String             @map("created_by_id") @db.Uuid
+  approvedAt            DateTime?          @map("approved_at") @db.Timestamptz(3)
+  lastEventAt           DateTime?          @map("last_event_at") @db.Timestamptz(3)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  extra PromoExtra @relation(fields: [extraId], references: [id], onDelete: Restrict)
+
+  @@index([extraId, createdAt])
+  @@map("promo_extra_payments")
+}
+
+enum AgreementKind {
+  LICENCIA
+  PATROCINIO
+}
+
+enum AgreementStatus {
+  ACTIVE
+  CANCELLED
+}
+
+/// Convenio con una alcaldía (licencia anual) o patrocinio de la guía de un municipio.
+model MunicipalAgreement {
+  id            String          @id @default(uuid()) @db.Uuid
+  code          String          @unique @db.VarChar(20)
+  kind          AgreementKind
+  destinationId String          @map("destination_id") @db.Uuid
+  /// Alcaldía, entidad o empresa que contrata.
+  entityName    String          @map("entity_name") @db.VarChar(160)
+  contactName   String?         @map("contact_name") @db.VarChar(120)
+  contactEmail  String?         @map("contact_email") @db.VarChar(254)
+  /// Nombre que se muestra como «Con el apoyo de…» (patrocinio).
+  sponsorName   String?         @map("sponsor_name") @db.VarChar(120)
+  sponsorUrl    String?         @map("sponsor_url") @db.VarChar(300)
+  startsAt      DateTime        @map("starts_at") @db.Date
+  endsAt        DateTime        @map("ends_at") @db.Date
+  valueCop      Int?            @map("value_cop")
+  notes         String?         @db.VarChar(1000)
+  /// Enlace privado del informe de visitas (solo licencia).
+  reportToken   String?         @unique @map("report_token") @db.VarChar(64)
+  status        AgreementStatus @default(ACTIVE)
+  createdById   String          @map("created_by_id") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  destination Destination @relation(fields: [destinationId], references: [id])
+
+  @@index([destinationId, kind, status])
+  @@map("municipal_agreements")
 }

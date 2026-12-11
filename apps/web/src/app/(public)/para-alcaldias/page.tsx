@@ -34,7 +34,7 @@ export default async function ParaAlcaldiasPage() {
       icon: BarChart3, href: '/contacto?tipo=PETICION',
       t: tr('Estadísticas de visitas', 'Visit statistics'),
       d: tr('Cuántas personas consultan la guía del municipio, sus negocios y sus eventos, mes a mes. Útil para el plan de desarrollo turístico y los informes de gestión.', 'How many people view the town guide, its businesses and its events, month by month. Useful for the tourism development plan and management reports.'),
-      i: [tr('Informe mensual preparado por el equipo', 'Monthly report prepared by the team'), tr('Datos agregados, sin datos personales de los visitantes', 'Aggregated data, no personal visitor data')],
+      i: [tr('Enlace privado con el informe al día: últimos 30, 90 o 365 días', 'Private link with an up-to-date report: last 30, 90 or 365 days'), tr('Visitas por día, contactos por canal, negocios más vistos y eventos; sin datos de personas', 'Views per day, contacts by channel, most viewed businesses and events; no personal data')],
     },
     {
       icon: Info, href: '/destinos',
@@ -44,8 +44,8 @@ export default async function ParaAlcaldiasPage() {
     },
   ];
   const formas = [
-    { icon: FileSignature, t: tr('Licencia anual', 'Annual license'), d: tr('La alcaldía contrata el servicio por un año: los cuatro módulos para su municipio, informe mensual y acompañamiento del equipo. Se formaliza con contrato y factura.', 'The town hall hires the service for one year: all four modules for its town, monthly report and team support. Formalized with a contract and invoice.') },
-    { icon: Handshake, t: tr('Patrocinio', 'Sponsorship'), d: tr('Una entidad o empresa patrocina la guía del municipio (por ejemplo, Pueblo Seguro o el calendario de fiestas) y su marca aparece como patrocinador.', 'An organization or company sponsors the town guide (for example, Safe Town or the festival calendar) and its brand appears as the sponsor.') },
+    { icon: FileSignature, t: tr('Licencia anual', 'Annual license'), d: tr('La alcaldía contrata el servicio por un año: los cuatro módulos para su municipio, el informe privado de visitas y acompañamiento del equipo. Se formaliza con contrato y factura.', 'The town hall hires the service for one year: all four modules for its town, the private visits report and team support. Formalized with a contract and invoice.') },
+    { icon: Handshake, t: tr('Patrocinio', 'Sponsorship'), d: tr('Una entidad o empresa patrocina la guía del municipio (por ejemplo, Pueblo Seguro o el calendario de fiestas) y en la guía aparece «Con el apoyo de» con su nombre y enlace.', 'An organization or company sponsors the town guide (for example, Safe Town or the festival calendar) and the guide shows “With the support of” with its name and link.') },
   ];
   return (
     <>

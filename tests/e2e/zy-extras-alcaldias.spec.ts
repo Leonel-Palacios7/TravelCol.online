@@ -8,11 +8,12 @@ async function confirmar(page: Page, boton: string) {
 
 /**
  * Extras a la carta y oferta para alcaldías. Va casi al final (zy-) porque el impulso pagado
- * hace aparecer la vitrina de temporada en el inicio y el calendario; al terminar se cancela.
+ * hace aparecer vitrinas y «Patrocinado»; al terminar se cancela todo.
  */
 test.describe.serial('Extras a la carta y alcaldías', () => {
   test.afterAll(async () => {
     await dbQuery(`UPDATE promo_extras SET status = 'CANCELLED', cancelled_at = now(), cancel_reason = 'Fin de la prueba E2E' WHERE status <> 'CANCELLED'`);
+    await dbQuery(`UPDATE municipal_agreements SET status = 'CANCELLED', report_token = NULL WHERE status = 'ACTIVE'`);
   });
 
   test('para negocios muestra los precios de los extras y enlaza a alcaldías', async ({ page }) => {
@@ -31,7 +32,7 @@ test.describe.serial('Extras a la carta y alcaldías', () => {
     await expect(page).toHaveURL(/\/contacto\?tipo=PETICION$/);
   });
 
-  test('el negocio compra un impulso de temporada, la administración registra el pago y sale en la vitrina', async ({ page }) => {
+  test('el negocio compra un impulso de temporada, la administración registra el pago y sale primero con «Patrocinado»', async ({ page }) => {
     test.setTimeout(240_000);
     await login(page, 'negocios.demo@travelcol.local', DEMO.tourist.password);
     await page.goto('/cuenta/extras');
@@ -56,10 +57,56 @@ test.describe.serial('Extras a la carta y alcaldías', () => {
     await page.goto('/admin/extras?status=PAID');
     await expect(page.getByTestId('admin-extras').getByRole('article').filter({ hasText: 'Hotel Mirador del Río' }).first().getByTestId('estado-extra')).toHaveText('Pagado');
 
-    // La vitrina se cachea hasta 1 minuto: se recarga hasta que aparezca.
+    // El listado se cachea hasta 1 minuto: se recarga hasta que aparezca.
     await expect(async () => {
-      await page.goto('/calendario-de-fiestas');
-      await expect(page.getByTestId('vitrina-temporada')).toContainText('Hotel Mirador del Río', { timeout: 2_000 });
+      await page.goto('/negocios?category=hoteles-y-hospedajes');
+      const tarjeta = page.getByRole('article').filter({ hasText: 'Hotel Mirador del Río' }).first();
+      await expect(tarjeta.getByTestId('chip-patrocinado')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 150_000, intervals: [5_000] });
+  });
+
+  test('vitrina del inicio: solo semanas de temporada, con precio de la administración, y se muestra en el inicio', async ({ page }) => {
+    test.setTimeout(240_000);
+    await login(page, 'negocios.demo@travelcol.local', DEMO.tourist.password);
+    await page.goto('/cuenta/extras?tipo=VITRINA_INICIO');
+    const form = page.getByTestId('form-extra');
+    await form.getByTestId('extra-negocio').selectOption({ label: 'Hotel Mirador del Río (DEMO)' });
+    const semana = form.getByTestId('extra-semana-vitrina');
+    await expect(semana).toBeVisible();
+    await expect(semana.locator('option:not([disabled])').first()).toContainText(/cupos/);
+    await expect(form.getByTestId('extra-total')).toContainText('60.000');
+    await form.getByTestId('enviar-extra').click();
+    await expect(page.getByTestId('extra-enviado')).toBeVisible();
+    const mia = page.getByTestId('mis-extras').getByRole('listitem').filter({ hasText: 'Vitrina en el inicio' }).first();
+    await expect(mia.getByRole('button', { name: 'Pagar ahora' })).toBeVisible();
+
+    // Para verla hoy (la semana elegida puede ser futura), se activa una vitrina vigente directamente.
+    await dbQuery(
+      `INSERT INTO promo_extras (id, code, type, business_id, destination_id, requested_by_id, starts_at, ends_at, weeks, price_cop, status, paid_at, payment_method, payment_reference, updated_at)
+       SELECT gen_random_uuid(), 'EX-E2E002', 'VITRINA_INICIO', b.id, b.destination_id, b.owner_id, now() - interval '1 hour', now() + interval '6 days', 1, 60000, 'PAID', now(), 'TRANSFERENCIA', 'E2E', now()
+       FROM businesses b WHERE b.slug = 'demo-supermercado-la-economia'`,
+    );
+    await expect(async () => {
+      await page.goto('/');
+      await expect(page.getByTestId('vitrina-temporada')).toContainText('Supermercado La Economía', { timeout: 2_000 });
+    }).toPass({ timeout: 150_000, intervals: [5_000] });
+  });
+
+  test('convenio de patrocinio: la administración lo registra y la guía muestra «Con el apoyo de»', async ({ page }) => {
+    test.setTimeout(180_000);
+    await login(page, DEMO.admin.email, DEMO.admin.password);
+    await page.goto('/admin/convenios');
+    await page.getByRole('button', { name: 'Registrar convenio' }).click();
+    const d = page.getByRole('dialog');
+    await d.getByLabel('Tipo').selectOption('PATROCINIO');
+    await d.getByLabel('Municipio').selectOption('sasaima');
+    await d.getByLabel('Entidad o empresa que contrata').fill('Cooperativa de Prueba');
+    await d.getByLabel(/Nombre del patrocinador/).fill('Cooperativa de Prueba E2E');
+    await confirmar(page, 'Registrar');
+    await expect(page.getByTestId('admin-convenios').getByRole('article').filter({ hasText: 'Cooperativa de Prueba' }).first().getByTestId('estado-convenio')).toHaveText('Vigente');
+    await expect(async () => {
+      await page.goto('/destinos/sasaima');
+      await expect(page.getByTestId('apoyo-municipio')).toContainText('Cooperativa de Prueba E2E', { timeout: 2_000 });
     }).toPass({ timeout: 150_000, intervals: [5_000] });
   });
 

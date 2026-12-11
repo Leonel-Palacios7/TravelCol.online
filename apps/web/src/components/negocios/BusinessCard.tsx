@@ -57,6 +57,11 @@ export async function BusinessCard({
               Destacado
             </span>
           )}
+          {b.sponsored && (
+            <span className="inline-flex items-center rounded-full bg-selva-900/85 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm" data-testid="chip-patrocinado">
+              {tr('Patrocinado', 'Sponsored')}
+            </span>
+          )}
           {b.isOnline && <ChipEnLinea />}
           {b.isDemo && <DemoBadge />}
         </div>

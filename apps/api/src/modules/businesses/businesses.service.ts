@@ -185,11 +185,29 @@ export class BusinessesService {
       return { items, total: openIds.length, page: q.page, pageSize: q.pageSize };
     }
 
+    // Impulso de temporada pagado y vigente: hasta 3 negocios primero en el orden por defecto, con «Patrocinado».
+    const patrocinados = q.orden !== 'destacados' ? [] : (await this.patrocinados(where, now)).slice(0, q.pageSize);
+    const ids = patrocinados.map((p) => p.id);
+    const n = ids.length;
+    const resto: Prisma.BusinessWhereInput = n ? { AND: [where, { id: { notIn: ids } }] } : where;
+    const skip = q.page === 1 ? 0 : Math.max(0, (q.page - 1) * q.pageSize - n);
+    const take = q.page === 1 ? Math.max(0, q.pageSize - n) : q.pageSize;
     const [total, items] = await this.prisma.$transaction([
       this.prisma.business.count({ where }),
-      this.prisma.business.findMany({ where, orderBy, ...pageArgs(q.page, q.pageSize), select: publicSelect }),
+      this.prisma.business.findMany({ where: resto, orderBy, skip, take, select: publicSelect }),
     ]);
-    return { items: items.map(toPublicBusiness), total, page: q.page, pageSize: q.pageSize };
+    const filas = q.page === 1 ? [...patrocinados, ...items] : items;
+    return { items: filas.map((b) => ({ ...toPublicBusiness(b), sponsored: ids.includes(b.id) })), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  /** Negocios con impulso de temporada vigente que cumplen el filtro; rotan cada día. */
+  private async patrocinados(where: Prisma.BusinessWhereInput, now: Date) {
+    const rows = await this.prisma.business.findMany({
+      where: { AND: [where, { promoExtras: { some: { type: 'IMPULSO_TEMPORADA', status: 'PAID', startsAt: { lte: now }, endsAt: { gt: now } } } }] },
+      orderBy: { id: 'asc' }, take: 30, select: publicSelect,
+    });
+    const dia = Math.floor(now.getTime() / 86_400_000);
+    return rows.map((_, i) => rows[(i + dia) % rows.length]!).slice(0, 3);
   }
 
   async bySlug(slug: string) {

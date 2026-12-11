@@ -108,7 +108,7 @@ export default async function CalendarioPage({ searchParams }: { searchParams: S
           })}
         </ol>
 
-        <VitrinaTemporada className="mt-12" titulo={tr('Para disfrutar las fiestas', 'Enjoy the festivals')} />
+        <VitrinaTemporada lugar="calendario" className="mt-12" titulo={tr('Para disfrutar las fiestas', 'Enjoy the festivals')} />
 
         <section className="mt-12" aria-labelledby="festivos">
           <h2 id="festivos" className="flex items-center gap-2 text-2xl font-bold text-selva-900"><Flag className="h-6 w-6 text-naranja-600" aria-hidden />{tr('Festivos en Colombia', 'Public holidays in Colombia')} {anio}</h2>

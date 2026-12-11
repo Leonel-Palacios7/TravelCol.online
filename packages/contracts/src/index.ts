@@ -19,3 +19,5 @@ export * from './planes';
 export * from './trips';
 export * from './agency';
 export * from './extras';
+export * from './fiestas';
+export * from './convenios';
