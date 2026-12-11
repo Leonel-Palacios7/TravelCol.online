@@ -19,6 +19,7 @@ Los archivos de ejemplo son `apps/api/.env.example`, `apps/web/.env.example` y `
 | `TRUST_PROXY` | `false` | | `true` detrás de Caddy o de un balanceador (IP real del cliente) |
 | `THROTTLE_TTL_MS` / `THROTTLE_LIMIT` | `60000` / `120` | | Límite global por IP |
 | `AUTH_THROTTLE_LIMIT` | `10` | | Límite por minuto en ingreso, registro y recuperación |
+| `EVENTS_THROTTLE_LIMIT` | `10` | | Eventos que una misma IP puede proponer por hora |
 | `BOOKING_HOLD_MINUTES` | `20` | | Retención del cupo mientras se paga |
 | `DEFAULT_COMMISSION_BPS` | `1200` | | Comisión inicial (luego se gestiona en Administración) |
 | `JOBS_ENABLED` | `true` | | Tareas programadas en este proceso. En producción la API usa `false` y el `worker` `true`; un candado de PostgreSQL evita ejecuciones dobles |
