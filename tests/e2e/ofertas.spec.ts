@@ -85,6 +85,8 @@ test.describe('Planes, legal y páginas locales', () => {
     await expect(chips.first()).toBeVisible();
     expect(await chips.count()).toBeGreaterThan(0);
     await page.goto('/destinos');
+    // Orden pedido: Sasaima, Villeta y La Vega.
+    await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: /^(Sasaima|Villeta|La Vega)$/ })).toHaveText(['Sasaima', 'Villeta', 'La Vega']);
     await expect(page.getByText('calle 80')).toHaveCount(0);
     await expect(page.getByText('a 1 h de Bogotá').first()).toBeVisible();
   });
