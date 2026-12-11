@@ -136,9 +136,10 @@ export class MyBusinessesController {
   ) {}
 
   @Get(':id/stats')
-  @ApiOperation({ summary: 'Visitas y clics de los últimos 30 días (planes Destacado y Premium)' })
-  statsFor(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string) {
-    return this.stats.forOwner(u.id, id, 30);
+  @ApiOperation({ summary: 'Visitas, clics, reservas, ingresos y favoritos de los últimos 7, 30 o 90 días (planes Destacado y Premium)' })
+  statsFor(@CurrentUser() u: AuthUser, @Param('id', uuid) id: string, @Query('dias') dias?: string) {
+    const periodo = dias === '7' ? 7 : dias === '90' ? 90 : 30;
+    return this.stats.forOwner(u.id, id, periodo);
   }
 
   @Get(':id/domain')
