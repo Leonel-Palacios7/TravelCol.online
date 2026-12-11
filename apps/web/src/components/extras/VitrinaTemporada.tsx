@@ -12,7 +12,7 @@ import { BusinessCard } from '@/components/negocios/BusinessCard';
  */
 export async function VitrinaTemporada({ destino, titulo, className }: { destino?: string; titulo?: string; className?: string }) {
   const tr = await getTr();
-  const negocios = await apiGet<BusinessPublic[]>(`/extras/vitrina${destino ? `?destination=${encodeURIComponent(destino)}` : ''}`, { auth: false, revalidate: 300 }).catch(() => [] as BusinessPublic[]);
+  const negocios = await apiGet<BusinessPublic[]>(`/extras/vitrina${destino ? `?destination=${encodeURIComponent(destino)}` : ''}`, { auth: false, revalidate: 60 }).catch(() => [] as BusinessPublic[]);
   if (!negocios.length) return null;
   return (
     <section aria-labelledby={`vitrina-${destino ?? 'todos'}`} className={className} data-testid="vitrina-temporada">
