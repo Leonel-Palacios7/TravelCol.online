@@ -96,7 +96,7 @@ export default async function NegociosEnLineaPage({ searchParams }: { searchPara
       </div>
 
       <section className="container-tc py-10">
-        <nav aria-label="Categorías" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2">
+        <nav aria-label="Categorías" className="-mx-4 mt-[5px] mb-8 flex gap-2 overflow-x-auto px-4 pb-2">
           <Link href={link({ category: null, page: null })} className={cn('chip shrink-0', !category && 'chip-activo')}>{tr("Todas", "All")}</Link>
           {categories.map((c) => (
             <Link key={c.slug} href={link({ category: c.slug, page: null })} className={cn('chip shrink-0', category === c.slug && 'chip-activo')} aria-current={category === c.slug ? 'page' : undefined}>{nombreCategoria(c, idioma)}</Link>

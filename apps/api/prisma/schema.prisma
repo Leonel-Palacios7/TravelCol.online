@@ -913,6 +913,8 @@ model SubscriptionPlan {
   linksEnabled  Boolean  @default(true) @map("links_enabled")
   /// Muestra el logo propio del negocio en su ficha y tarjeta (Premium).
   logoEnabled   Boolean  @default(false) @map("logo_enabled")
+  /// Un mismo negocio puede tener local físico y tienda en línea a la vez (Premium).
+  hybridEnabled Boolean  @default(false) @map("hybrid_enabled")
   nameEn        String?  @map("name_en") @db.VarChar(60)
   descriptionEn String?  @map("description_en") @db.VarChar(300)
   sortOrder     Int      @default(0) @map("sort_order")
@@ -969,6 +971,8 @@ model Business {
   website                   String?            @db.VarChar(200)
   /// Negocio que vende o atiende solo por internet (sin local abierto al público).
   isOnline                  Boolean            @default(false) @map("is_online")
+  /// Negocio en línea que además tiene local físico (dirección y mapa). Solo con planes hybridEnabled.
+  isHybrid                  Boolean            @default(false) @map("is_hybrid")
   /// Dominio propio (sin www) tomado de website. Único: un dominio no se publica dos veces.
   domain                    String?            @unique @db.VarChar(253)
   /// Valor que el negocio publica en un registro TXT de su DNS para demostrar que el dominio es suyo.

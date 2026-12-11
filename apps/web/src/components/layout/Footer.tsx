@@ -26,6 +26,7 @@ const COLUMNAS: Array<{ titulo: ClavePie; items: Array<[string, ClavePie | 'nav.
       ['/eventos', 'eventos'],
       ['/calendario-de-fiestas', 'calendarioFiestas'],
       ['/paquetes', 'paquetes'],
+      ['/mototaxi', 'mototaxi'],
       ['/como-funciona', 'comoFunciona'],
       ['/preguntas-frecuentes', 'faq'],
     ],

@@ -52,3 +52,45 @@ export function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; l
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+
+/** Entidades que se muestran en cada municipio, en este orden. */
+export type TipoContactoLocal = 'alcaldia' | 'policia' | 'bomberos' | 'defensa-civil' | 'hospital' | 'cruz-roja';
+
+export interface ContactoLocal {
+  tipo: TipoContactoLocal;
+  nombre: Par;
+  /** Números tal como se muestran; el primero es el principal. */
+  telefonos: Array<{ numero: string; marcar: string; nota?: Par }>;
+  direccion?: string;
+  /** Página oficial donde se tomó el número (se revisó el 11-dic-2026). */
+  fuente: string;
+}
+
+export const TIPOS_CONTACTO_LOCAL: Array<{ tipo: TipoContactoLocal; nombre: Par; nacional?: { numero: string; marcar: string } }> = [
+  { tipo: 'alcaldia', nombre: par('Alcaldía', 'Town hall') },
+  { tipo: 'policia', nombre: par('Policía Nacional', 'National Police'), nacional: { numero: '123', marcar: '123' } },
+  { tipo: 'bomberos', nombre: par('Bomberos', 'Fire department'), nacional: { numero: '119', marcar: '119' } },
+  { tipo: 'defensa-civil', nombre: par('Defensa Civil', 'Civil Defense'), nacional: { numero: '144', marcar: '144' } },
+  { tipo: 'hospital', nombre: par('Hospital y urgencias', 'Hospital and ER'), nacional: { numero: '123', marcar: '123' } },
+  { tipo: 'cruz-roja', nombre: par('Cruz Roja', 'Red Cross'), nacional: { numero: '132', marcar: '132' } },
+];
+
+/**
+ * Números locales por municipio. SOLO los publicados por la propia entidad (policia.gov.co,
+ * sitio oficial de bomberos u hospital). Lo que no se pudo verificar NO se inventa: la página
+ * muestra la línea nacional de esa entidad. Para agregar uno, súmalo aquí con su fuente.
+ */
+export const CONTACTOS_LOCALES: Record<string, ContactoLocal[]> = {
+  villeta: [
+    { tipo: 'policia', nombre: par('Estación de Policía Villeta', 'Villeta Police Station'), telefonos: [{ numero: '313 273 1717', marcar: '+573132731717' }], direccion: 'Carrera 7 con Calle 4, esquina', fuente: 'https://www.policia.gov.co/directorio/estacion-policia-villeta' },
+    { tipo: 'bomberos', nombre: par('Cuerpo de Bomberos Voluntarios de Villeta', 'Villeta Volunteer Fire Department'), telefonos: [{ numero: '310 219 6747', marcar: '+573102196747', nota: par('Emergencias', 'Emergencies') }, { numero: '314 327 7946', marcar: '+573143277946' }], direccion: 'Transversal 1 No. 2-01, barrio San Cayetano', fuente: 'https://bomberosvilleta.com/contactenos' },
+    { tipo: 'hospital', nombre: par('E.S.E. Hospital Salazar de Villeta', 'Salazar Hospital, Villeta'), telefonos: [{ numero: '(601) 895 1127', marcar: '+576018951127', nota: par('Conmutador', 'Switchboard') }], direccion: 'Calle 1 No. 7-56', fuente: 'https://www.hospitalsalazardevilleta.gov.co/index.php/transparencia2/directorio-telefonico' },
+  ],
+  sasaima: [
+    { tipo: 'policia', nombre: par('Estación de Policía Sasaima', 'Sasaima Police Station'), telefonos: [{ numero: '310 251 6091', marcar: '+573102516091' }], direccion: 'Calle 4 con Carrera 7', fuente: 'https://www.policia.gov.co/directorio/estacion-policia-sasaima' },
+  ],
+  'la-vega': [
+    { tipo: 'policia', nombre: par('Estación de Policía La Vega', 'La Vega Police Station'), telefonos: [{ numero: '310 549 5527', marcar: '+573105495527' }], direccion: 'Carrera 4 No. 19-19, esquina', fuente: 'https://www.policia.gov.co/directorio/estacion-policia-vega' },
+    { tipo: 'hospital', nombre: par('E.S.E. Hospital de La Vega', 'La Vega Hospital'), telefonos: [{ numero: '316 331 8097', marcar: '+573163318097', nota: par('Urgencias 24 horas', '24-hour ER') }, { numero: '318 282 5852', marcar: '+573182825852', nota: par('Referencia', 'Referrals') }], direccion: 'Transversal 3 No. 10-50', fuente: 'https://eselavega-cundinamarca.gov.co/contacto/' },
+  ],
+};

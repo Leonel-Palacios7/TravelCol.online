@@ -179,7 +179,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {ofertasInicio.length > 0 && (
           <section className="container-tc pb-20" aria-labelledby="ofertas">
             <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-naranja-100 via-crema to-coral-100 p-6 ring-1 ring-naranja-200 sm:p-10">
-              <span aria-hidden className="animate-flotar absolute -top-10 -right-10 h-48 w-48 rounded-full bg-miel-300/60 blur-2xl" />
               <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <p className="eyebrow">{t.ofertasAntes}</p>

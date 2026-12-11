@@ -113,7 +113,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             telephone: tel,
             address: {
               '@type': 'PostalAddress',
-              ...(b.isOnline ? {} : { streetAddress: b.address }),
+              ...(b.isOnline && !b.isHybrid ? {} : { streetAddress: b.address }),
               addressLocality: b.destination.name,
               addressRegion: b.destination.department,
               addressCountry: 'CO',
@@ -149,6 +149,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               </span>
               {b.verified && <SelloVerificado className="px-3 py-1" />}
               {b.isOnline && <ChipEnLinea />}
+              {b.isHybrid && <span className="rounded-full bg-selva-50 px-3 py-1 text-xs font-semibold text-selva-900 ring-1 ring-selva-900/10" data-testid="chip-hibrido">{tr('Local físico y tienda en línea', 'Physical shop and online store')}</span>}
               {b.isOnline && b.domainVerified && <SelloDominio className="px-3 py-1" />}
               {b.plan.isFeatured && <span className="rounded-full bg-naranja-500 px-3 py-1 text-xs font-semibold text-tinta">{tr("Destacado", "Featured")}</span>}
               {b.isDemo && <DemoBadge />}
@@ -243,6 +244,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
                   {b.domainVerified ? tr('Dominio verificado: el negocio demostró que este sitio es suyo.', 'Verified domain: the business proved this site is theirs.') : tr('Dominio aún sin verificar.', 'Domain not verified yet.')} {tr('Las compras en su sitio son con el negocio.', 'Purchases on its site are made with the business.')}
                 </p>
                 <Cobertura value={b.onlineCoverage} className="text-sm" />
+                {b.isHybrid && <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />}
               </>
             ) : (
               <OpenNowBadge hours={b.weeklyHours} fallback={b.openingHours} className="text-sm" />
@@ -263,7 +265,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
             )}
             <EscribirNegocio businessId={b.id} nombre={b.name} loggedIn={!!user} next={`/negocios/${b.slug}`} responseMinutes={b.responseMinutes} responseRate={b.responseRate} />
             <dl className="space-y-3 border-t border-selva-900/10 pt-4 text-sm">
-              {b.isOnline ? (
+              {b.isOnline && !b.isHybrid ? (
                 <div className="flex gap-2">
                   <dt><MapPin className="h-4 w-4 text-naranja-600" aria-label={tr("Origen", "Based in")} /></dt>
                   <dd>{tr('Negocio en línea con origen en ', 'Online business based in ')}{b.destination.name}, {b.destination.department}</dd>

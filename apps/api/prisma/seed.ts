@@ -60,6 +60,7 @@ const businessCategories = [
   { slug: 'peluquerias-y-belleza', name: 'Peluquerías y belleza', description: 'Peluquería, barbería, uñas y estética.', icon: 'scissors', sortOrder: 15 },
   { slug: 'veterinarias', name: 'Veterinarias y mascotas', description: 'Consulta veterinaria, concentrados y accesorios para mascotas.', icon: 'paw', sortOrder: 16 },
   { slug: 'transporte', name: 'Transporte y taxis', description: 'Taxis, transporte intermunicipal, motos y traslados a fincas.', icon: 'car', sortOrder: 17 },
+  { slug: 'mototaxis-y-motocarga', name: 'Mototaxi y motocarguero', description: 'Personas que te llevan en moto o te cargan mercado, trasteos y encargos dentro del municipio y a las veredas.', icon: 'bike', sortOrder: 17 },
   { slug: 'talleres-y-montallantas', name: 'Talleres y montallantas', description: 'Mecánica, montallantas y repuestos para carro y moto.', icon: 'cog', sortOrder: 18 },
   { slug: 'estaciones-de-servicio', name: 'Estaciones de servicio', description: 'Combustible, lavado y tienda de conveniencia.', icon: 'fuel', sortOrder: 19 },
   { slug: 'papelerias', name: 'Papelerías y misceláneas', description: 'Útiles, fotocopias, regalos y todo lo pequeño.', icon: 'pencil', sortOrder: 20 },
@@ -87,10 +88,10 @@ const subscriptionPlans = [
     features: ['Todo lo del plan Gratis', '15 fotos en galería', 'Antes que el plan Gratis en búsquedas', 'Sello «Destacado»', 'Enlace a tu sitio web o red social', 'Estadísticas de visitas y clics', '10 días gratis para probarlo', '1 mes de regalo con tu primer pago'],
   },
   {
-    slug: 'premium', name: 'Premium', nameEn: 'Premium', priceCop: 79_900, sortOrder: 3, isFeatured: true, maxPhotos: 40, statsEnabled: true, linksEnabled: true, logoEnabled: true, isActive: true,
+    slug: 'premium', name: 'Premium', nameEn: 'Premium', priceCop: 79_900, sortOrder: 3, isFeatured: true, maxPhotos: 40, statsEnabled: true, linksEnabled: true, logoEnabled: true, hybridEnabled: true, isActive: true,
     description: 'Todo incluido: primer lugar, vitrina en el inicio y en tu municipio, logo y asesor.',
     descriptionEn: 'All included: top spot, showcase on the home page and your town, logo and advisor.',
-    features: ['Todo lo del plan Destacado', '10 días gratis para probarlo', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Tu logo en la ficha y la tarjeta (te lo diseñamos si no tienes)', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
+    features: ['Todo lo del plan Destacado', '10 días gratis para probarlo', '40 fotos en galería', 'Primer lugar en tu categoría', 'Vitrina en el inicio y en tu municipio', 'Insignia «Premium»', 'Tu logo en la ficha y la tarjeta (te lo diseñamos si no tienes)', 'Local físico y tienda en línea en un solo plan', 'Verificación en 24 horas hábiles', 'Asesor y soporte preferente por WhatsApp'],
   },
   {
     slug: 'basico', name: 'Básico', nameEn: 'Basic', priceCop: 39_900, sortOrder: 9, isFeatured: false, maxPhotos: 12, statsEnabled: false, linksEnabled: true, isActive: false,
@@ -543,7 +544,7 @@ async function main() {
   for (const p of subscriptionPlans) {
     // update vacío: si la administración ya ajustó los precios, la semilla no los sobrescribe.
     // Precio y nombre los define la administración: la semilla solo actualiza la descripción y beneficios.
-    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: { description: p.description, features: p.features, nameEn: p.nameEn, descriptionEn: p.descriptionEn, maxPhotos: p.maxPhotos, statsEnabled: p.statsEnabled, linksEnabled: p.linksEnabled, logoEnabled: 'logoEnabled' in p ? p.logoEnabled : false, isActive: p.isActive, sortOrder: p.sortOrder } });
+    const row = await prisma.subscriptionPlan.upsert({ where: { slug: p.slug }, create: p, update: { description: p.description, features: p.features, nameEn: p.nameEn, descriptionEn: p.descriptionEn, maxPhotos: p.maxPhotos, statsEnabled: p.statsEnabled, linksEnabled: p.linksEnabled, logoEnabled: 'logoEnabled' in p ? p.logoEnabled : false, hybridEnabled: 'hybridEnabled' in p ? p.hybridEnabled : false, isActive: p.isActive, sortOrder: p.sortOrder } });
     planIds.set(p.slug, { id: row.id, priceCop: row.priceCop });
   }
 
@@ -898,6 +899,7 @@ async function seedDemoBusinesses(demoPw: string, destIds: Map<string, string>, 
     { slug: 'demo-restaurante-el-fogon-de-la-laguna', week: dias([5, 6, 0], '08:00', '18:00'), dest: 'la-vega', name: 'Restaurante El Fogón de la Laguna (DEMO)', cat: 'restaurantes', plan: 'premium', state: 'al-dia', neighborhood: 'Vía a la Laguna del Tabacal', hours: 'Viernes a domingo, 8:00 a. m. – 6:00 p. m.', description: 'Sancocho de gallina a la leña, mazorcada, trucha y postres caseros. Parada obligada después de caminar a la laguna.' },
     { slug: 'demo-drogueria-la-vega', week: todos('07:00', '21:00'), dest: 'la-vega', name: 'Droguería Vida y Salud La Vega (DEMO)', cat: 'droguerias', plan: 'gratis', state: 'al-dia', neighborhood: 'Calle principal', hours: 'Todos los días, 7:00 a. m. – 9:00 p. m.', description: 'Medicamentos, primeros auxilios, bloqueador y repelente. Domicilios en el casco urbano y condominios cercanos.' },
     { slug: 'demo-ferreteria-el-tornillo', week: [...dias([1, 2, 3, 4, 5], '07:00', '12:30'), ...dias([1, 2, 3, 4, 5], '14:00', '18:00'), ...dias([6], '07:00', '13:00')], name: 'Ferretería El Tornillo (DEMO)', cat: 'ferreterias', plan: 'gratis', state: 'en-revision', neighborhood: 'Salida a Guaduas', hours: 'Lunes a sábado, 7:00 a. m. – 6:00 p. m.', description: 'Herramientas, materiales de construcción, pinturas, tubería y repuestos para tu casa o finca.' },
+    { slug: 'demo-mototaxi-don-jairo', week: todos('05:00', '22:00'), name: 'Mototaxi y motocarga Don Jairo (DEMO)', cat: 'mototaxis-y-motocarga', plan: 'gratis', state: 'al-dia', neighborhood: 'Terminal de transporte', hours: 'Todos los días, 5:00 a. m. – 10:00 p. m.', description: 'Te llevo del pueblo a tu finca o a la vereda y te subo el mercado en el motocarguero. Casco para el pasajero y tarifa acordada antes de salir.' },
   ];
   for (const [i, d] of demo.entries()) {
     const plan = planIds.get(d.plan)!;
