@@ -64,6 +64,7 @@ export interface BusinessPin {
 export interface MediaItem { id: string; url: string; alt: string; credit: string | null; sortOrder?: number }
 export interface BusinessPublic {
   photos: MediaItem[]; cover: MediaItem | null; rntNumber: string | null;
+  /** Logo propio (solo plan Premium). */ logoUrl?: string | null;
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };

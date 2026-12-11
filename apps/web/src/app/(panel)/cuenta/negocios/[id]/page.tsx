@@ -8,6 +8,7 @@ import { PanelTitle } from '@/components/panel/PanelShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { BusinessForm } from '@/components/negocios/BusinessForm';
 import { GestorFotos } from '@/components/negocios/GestorFotos';
+import { GestorLogo } from '@/components/negocios/GestorLogo';
 import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 import { VerificarDominio } from '@/components/negocios/VerificarDominio';
 import { EstadisticasNegocio } from '@/components/negocios/EstadisticasNegocio';
@@ -35,6 +36,9 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
       )}
       <div className="mb-6">
         <EstadisticasNegocio businessId={business.id} enabled={!!planActual?.statsEnabled} />
+      </div>
+      <div className="mb-6">
+        <GestorLogo businessId={business.id} nombre={business.name} />
       </div>
       <div className="mb-6">
         <GestorFotos base={`/me/businesses/${business.id}/media`} max={planActual?.maxPhotos ?? 12} titulo={tr("Fotos de tu negocio", "Your business photos")}

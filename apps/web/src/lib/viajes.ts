@@ -30,7 +30,7 @@ export function fechaDelDia(startDate: string | null, day: number) {
   return d.toISOString().slice(0, 10);
 }
 
-const escaparIcs = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const escaparIcs = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /**
  * Calendario .ics del viaje (Google Calendar, Outlook, Apple). Paradas con hora: evento de 1 hora en

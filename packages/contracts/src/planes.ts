@@ -32,7 +32,7 @@ export const PLAN_BENEFICIOS: readonly BeneficioPlan[] = [
   { es: '1 mes de regalo con tu primer pago', en: '1 free month with your first payment', gratis: false, destacado: true, premium: true },
   { es: 'Primer lugar, por encima de todos los planes', en: 'Top spot, above every other plan', gratis: false, destacado: false, premium: true },
   { es: 'Vitrina en el inicio y en la guía de tu municipio', en: 'Showcase on the home page and your town guide', gratis: false, destacado: false, premium: true },
-  { es: 'Diseño de tu logo si aún no tienes', en: 'Logo design if you don’t have one', gratis: false, destacado: false, premium: true },
+  { es: 'Tu logo en la ficha y la tarjeta (te lo diseñamos si no tienes)', en: 'Your logo on your page and card (we design it if you don’t have one)', gratis: false, destacado: false, premium: true },
   { es: 'Verificación de documentos en 24 horas hábiles', en: 'Document verification within 24 business hours', gratis: false, destacado: false, premium: true },
   { es: 'Asesor dedicado y soporte preferente por WhatsApp', en: 'Dedicated advisor and priority WhatsApp support', gratis: false, destacado: false, premium: true },
 ];
