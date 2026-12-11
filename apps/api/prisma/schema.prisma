@@ -439,6 +439,7 @@ model TourismService {
   reviews      Review[]
   favorites    Favorite[]
 
+  ticketEvents Event[] @relation("EventTickets")
   @@index([status, destinationId, categoryId])
   @@index([status, priceCop])
   @@index([providerId, status])
@@ -1547,6 +1548,8 @@ model Event {
   organizerWhatsapp String        @map("organizer_whatsapp") @db.VarChar(20)
   organizerEmail    String?       @map("organizer_email") @db.VarChar(254)
   externalUrl       String?       @map("external_url") @db.VarChar(300)
+  /// Evento pago: entradas que se venden en TravelCol con una experiencia del proveedor (misma comisión y pago).
+  ticketServiceId   String?       @map("ticket_service_id") @db.Uuid
   status            EventStatus   @default(PENDING)
   rejectReason      String?       @map("reject_reason") @db.VarChar(500)
   isDemo            Boolean       @default(false) @map("is_demo")
@@ -1559,10 +1562,12 @@ model Event {
   destination Destination @relation(fields: [destinationId], references: [id])
   submittedBy User        @relation("EventSubmittedBy", fields: [submittedById], references: [id])
   reviewedBy  User?       @relation("EventReviewedBy", fields: [reviewedById], references: [id])
+  ticketService TourismService? @relation("EventTickets", fields: [ticketServiceId], references: [id], onDelete: SetNull)
 
   @@index([status, startsAt])
   @@index([destinationId, status, startsAt])
   @@index([submittedById])
+  @@index([ticketServiceId])
   @@map("events")
 }
 

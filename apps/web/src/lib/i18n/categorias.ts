@@ -39,6 +39,7 @@ const EN: Record<string, string> = {
   'fincas-y-turismo-rural': 'Farms and rural tourism',
   'fotografia-y-paisaje': 'Photography and landscapes',
   'naturaleza-y-aves': 'Nature and birds',
+  'paquetes-turisticos': 'Tour packages',
   'planes-en-familia': 'Family plans',
   'rios-y-balnearios': 'Rivers, pools and swimming spots',
   'talleres-y-artesanias': 'Workshops and crafts',

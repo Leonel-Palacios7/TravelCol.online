@@ -1,4 +1,4 @@
-import { baseCatalog, createTestApp, createUser, login, TestCtx, uniq } from './helpers';
+import { baseCatalog, createProvider, createService, createTestApp, createUser, login, TestCtx, uniq } from './helpers';
 
 /** Eventos: cualquiera con cuenta propone, la administración aprueba y solo lo aprobado y vigente es público. */
 let ctx: TestCtx;
@@ -66,5 +66,39 @@ describe('Eventos', () => {
     expect((await otro.post(`/me/events/${r.body.id}/cancel`, {})).status).toBe(404);
     expect((await autor.post(`/me/events/${r.body.id}/cancel`, {})).status).toBe(200);
     expect((await autor.post(`/me/events/${r.body.id}/cancel`, {})).status).toBe(409);
+  });
+
+  it('evento pago: el proveedor enlaza su experiencia publicada y el público ve la venta de entradas', async () => {
+    const { user, provider } = await createProvider(ctx.prisma);
+    const { service } = await createService(ctx.prisma, provider.id, { priceCop: 35_000 });
+    const { service: borrador } = await createService(ctx.prisma, provider.id, { status: 'DRAFT' });
+    const otro = await createProvider(ctx.prisma);
+    const { service: ajena } = await createService(ctx.prisma, otro.provider.id);
+    const prov = await login(ctx.app, user.email);
+
+    // Solo sus experiencias PUBLICADAS: ni borradores ni las de otro proveedor.
+    expect((await prov.post('/me/events', evento(`Ajeno ${uniq()}`, { ticketService: ajena.slug }))).status).toBe(400);
+    expect((await prov.post('/me/events', evento(`Borrador ${uniq()}`, { ticketService: borrador.slug }))).status).toBe(400);
+
+    const r = await prov.post('/me/events', evento(`Festival ${uniq()}`, { ticketService: service.slug, priceText: '' }));
+    expect(r.status).toBe(201);
+    const admin = await login(ctx.app, (await createUser(ctx.prisma, 'ADMIN')).email);
+    expect((await admin.post(`/admin/events/${r.body.id}/publish`, {})).status).toBe(200);
+    const anon = await login(ctx.app, (await createUser(ctx.prisma)).email);
+    const uno = await anon.get(`/events/${r.body.slug}`);
+    expect(uno.body.tickets).toEqual({ slug: service.slug, title: service.title, priceCop: 35_000 });
+
+    // Si la experiencia deja de estar publicada, el botón de compra desaparece.
+    await ctx.prisma.tourismService.update({ where: { id: service.id }, data: { status: 'ARCHIVED' } });
+    expect((await anon.get(`/events/${r.body.slug}`)).body.tickets).toBeNull();
+  });
+
+  it('un evento sin entradas en línea devuelve tickets null', async () => {
+    const autor = await login(ctx.app, (await createUser(ctx.prisma)).email);
+    const r = await autor.post('/me/events', evento(`Libre ${uniq()}`, { ticketService: '' }));
+    expect(r.status).toBe(201);
+    const admin = await login(ctx.app, (await createUser(ctx.prisma, 'ADMIN')).email);
+    await admin.post(`/admin/events/${r.body.id}/publish`, {});
+    expect((await autor.get(`/events/${r.body.slug}`)).body.tickets).toBeNull();
   });
 });
