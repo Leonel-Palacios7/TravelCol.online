@@ -275,11 +275,11 @@ function plan(p: PlanSale, web: string) {
     tarjeta(t('Tus garantías', 'Your guarantees'),
       `<tr><td style="font-size:14px;line-height:1.7;color:${C.tinta}">` +
       t(`• Sin permanencia: puedes dejar de renovar cuando quieras.<br>` +
-      `• 0 % de comisión sobre tus ventas.<br>` +
+      `• Misma comisión en todos los planes: 8 % en hospedaje y 12 % en experiencias, más la pasarela.<br>` +
       `• Te avisamos antes del vencimiento y tienes días de gracia.<br>` +
       `• Mejora tu ficha con fotos reales: los negocios con fotos reciben más visitas.`,
       `• No lock-in: stop renewing whenever you want.<br>` +
-      `• 0% commission on your sales.<br>` +
+      `• Same commission on every plan: 8% on lodging and 12% on experiences, plus the payment gateway.<br>` +
       `• We remind you before it expires and you get grace days.<br>` +
       `• Improve your listing with real photos: businesses with photos get more visits.`) + `</td></tr>`) +
     boton(t('Ir a mis negocios', 'Go to my businesses'), `${web}${p.link}`);

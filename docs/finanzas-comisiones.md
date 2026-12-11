@@ -13,7 +13,7 @@ neto_proveedor = subtotal − comisión
 ```
 
 - La comisión se configura en Administración, Configuración, en puntos básicos (1200 = 12 %, rango de 0 a 5000). Cada cambio exige un motivo y queda auditado.
-- **Según el plan del proveedor (Leonel, 11-dic-2026):** si el proveedor tiene en el directorio un negocio con plan pago vigente (Destacado o Premium, incluida la prueba gratis), su comisión es **0 %**. Si no tiene negocio o está en el plan Gratis, paga la comisión general (12 %). Lo calcula `experienceCommissionBps` en `apps/api/src/common/commission.ts` al crear la reserva.
+- **Igual en todos los planes (Leonel, 11-dic-2026):** Gratis, Destacado y Premium pagan la misma comisión (12 % en experiencias, 8 % en hospedaje) más el costo de la pasarela. El plan pago da visibilidad y herramientas, no descuento en comisión. Reemplaza la regla anterior del mismo día que dejaba en 0 % a los planes pagos.
 - Cada reserva guarda su `commission_bps`, `commission_cop` y `provider_net_cop`. Un cambio de comisión solo afecta reservas nuevas.
 - Ejemplo: 2 personas × $35.000 = $70.000. Comisión 12 % = $8.400. Neto del proveedor = $61.600.
 

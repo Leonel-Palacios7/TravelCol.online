@@ -4,7 +4,6 @@ import { par } from '@/lib/i18n/idioma';
 import { getTr, getIdioma } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { PlazoPlanes } from '@/components/negocios/PlazoPlanes';
-import { ComparativaPlanes } from '@/components/negocios/ComparativaPlanes';
 import { TarjetasPlanes } from '@/components/negocios/TarjetasPlanes';
 import { CalendarClock, CreditCard, Eye, FileText, HandCoins, CalendarDays, House, Landmark, PartyPopper, PauseCircle, RefreshCw, ShieldCheck, Sparkles, Store, Unlock } from 'lucide-react';
 import { EXTRA_MAX_SEMANAS, EXTRA_PRECIOS, VITRINA_CUPOS_DEFAULT, type ExtraType } from '@travelcol/contracts';
@@ -35,7 +34,7 @@ const PASOS = [
 /** Garantías comunes a todos los planes: reflejan reglas que el sistema ya aplica. */
 const GARANTIAS = [
   { icon: Unlock, titulo: par('Sin permanencia', 'No lock-in'), texto: par('Sin multas ni cláusulas de permanencia: si dejas de pagar, tu negocio solo se oculta hasta que vuelvas.', 'No penalties or lock-in clauses: if you stop paying, your business is only hidden until you come back.') },
-  { icon: HandCoins, titulo: par('0 % de comisión con plan pago', '0% commission on a paid plan'), texto: par('Con Destacado o Premium no pagas comisión por habitaciones ni experiencias vendidas en TravelCol. En el plan Gratis es 8 % en hospedaje y 12 % en experiencias.', 'With Featured or Premium you pay no commission on rooms or experiences sold on TravelCol. On the Free plan it is 8% for lodging and 12% for experiences.') },
+  { icon: HandCoins, titulo: par('Comisión igual en todos los planes', 'Same commission on every plan'), texto: par('Por lo que vendas en TravelCol pagas 8 % en hospedaje y 12 % en experiencias, más el costo de la pasarela, sin importar tu plan. El plan pago te da más visibilidad y herramientas.', 'On what you sell through TravelCol you pay 8% on lodging and 12% on experiences, plus the payment gateway fee, whatever your plan. A paid plan gives you more visibility and tools.') },
   { icon: RefreshCw, titulo: par('Cambia de plan sin costo', 'Change plans for free'), texto: par('Sube o baja de plan; el cambio aplica desde la siguiente cuota.', 'Upgrade or downgrade; the change applies from the next fee.') },
   { icon: PauseCircle, titulo: par('Periodo de gracia', 'Grace period'), texto: par('Si se te pasa la fecha tienes 5 días para pagar sin perder nada; al pagar te reactivamos al instante.', 'If you miss the date you have 5 days to pay without losing anything; once you pay we reactivate you instantly.') },
   { icon: ShieldCheck, titulo: par('Tus datos son tuyos', 'Your data is yours'), texto: par('Tratamos tu información según la Ley 1581 de 2012 y puedes descargarla desde tu cuenta.', 'We handle your information under Colombian Law 1581 of 2012 and you can download it from your account.') },
@@ -78,7 +77,7 @@ export default async function ParaNegociosPage() {
           <p className="script text-3xl text-naranja-300">{tr("Para negocios", "For businesses")}</p>
           <h1 className="mt-1 max-w-2xl text-4xl font-bold sm:text-5xl">{tr("Que cada viajero que llega encuentre tu negocio", "Let every visitor find your business")}</h1>
           <p className="mt-4 max-w-xl text-lg text-white/90">
-            {tr("Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio por una mensualidad fija y, con plan pago, sin comisiones por venta.", "Anyone visiting Villeta, Sasaima or La Vega needs a pharmacy, fresh bread, a place to sleep or the corner shop. List your business for a fixed monthly fee and, on a paid plan, with no sales commission.")}
+            {tr("Quien visita Villeta, Sasaima o La Vega necesita una droguería, pan caliente, un lugar donde dormir o la tienda de la esquina. Publica tu negocio gratis o con una mensualidad fija para tener más visibilidad.", "Anyone visiting Villeta, Sasaima or La Vega needs a pharmacy, fresh bread, a place to sleep or the corner shop. List your business for free or for a flat monthly fee to get more visibility.")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/cuenta/negocios/nuevo" className="btn-primary">{tr("Registrar mi negocio", "Register my business")}</Link>
@@ -118,7 +117,6 @@ export default async function ParaNegociosPage() {
         <p className="reveal mx-auto mt-2 max-w-xl text-center text-pizarra">{tr("Empieza gratis y crece cuando quieras. Los planes pagos se cobran en pesos por mes; paga por 1, 6, 12, 24, 36 o 48 meses, o la cantidad que quieras.", "Start for free and grow whenever you want. Paid plans are billed in pesos per month; pay for 1, 6, 12, 24, 36 or 48 months, or any number you like.")}</p>
         <TarjetasPlanes plans={plans} />
         <PlazoPlanes plans={plans.filter((p) => p.priceCop > 0)} />
-        <ComparativaPlanes />
 
         <ul className="reveal mt-14 grid gap-4 rounded-xl2 bg-white p-6 shadow-tarjeta ring-1 ring-selva-900/5 sm:grid-cols-2 lg:grid-cols-3" aria-label={tr("Garantías en todos los planes", "Guarantees on every plan")}>
           {GARANTIAS.map((g) => (
@@ -135,7 +133,7 @@ export default async function ParaNegociosPage() {
 
       <section id="extras" className="container-tc scroll-mt-24 pb-16" aria-labelledby="extras-titulo">
         <h2 id="extras-titulo" className="reveal text-center text-3xl font-bold text-selva-900">{tr('Extras a la carta', 'Extras à la carte')}</h2>
-        <p className="reveal mx-auto mt-2 max-w-2xl text-center text-pizarra">{tr('Publicidad por temporada, aparte de tu plan y con cualquier plan, incluso el gratis. Precio fijo, sin comisión y sin permanencia.', 'Seasonal advertising, on top of any plan, even the free one. Fixed price, no commission, no lock-in.')}</p>
+        <p className="reveal mx-auto mt-2 max-w-2xl text-center text-pizarra">{tr('Publicidad por temporada, aparte de tu plan y con cualquier plan, incluso el gratis. Precio fijo y sin permanencia.', 'Seasonal advertising, on top of any plan, even the free one. Fixed price, no lock-in.')}</p>
         <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4" data-testid="extras-precios">
           <article className="reveal card flex flex-col gap-3 p-6">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranja-100 text-naranja-700"><Sparkles className="h-5 w-5" aria-hidden /></span>

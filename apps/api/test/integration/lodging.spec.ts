@@ -142,7 +142,7 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     expect((await nvC.post('/lodging-bookings', { roomId: r.id, checkIn: d(40), checkOut: d(41), guests: 1, contactPhone: '3105551234' })).status).toBe(403);
   });
 
-  it('pago con Wompi: confirma por webhook, el admin liquida al hotel sin comisión (total − costo Wompi)', async () => {
+  it('pago con Wompi: confirma por webhook, el admin liquida al hotel (total − comisión − costo Wompi)', async () => {
     const { b, ownerC } = await hotel();
     const r = (await ownerC.post(`/me/businesses/${b.id}/rooms`, room({ units: 2 }))).body;
     const u = await createUser(ctx.prisma);
@@ -173,7 +173,7 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     await ctx.app.get(LodgingService).expireHolds(new Date(Date.now() + 86_400_000));
     expect((await ctx.prisma.lodgingBooking.findUniqueOrThrow({ where: { id: bk.id } })).status).toBe('CONFIRMED');
 
-    // Liquidación: soporte consulta pero no registra; el admin registra total − costo Wompi.
+    // Liquidación: soporte consulta pero no registra; el admin registra total − comisión − costo Wompi.
     const sup = await createUser(ctx.prisma, 'SUPPORT');
     const supC = await login(ctx.app, sup.email);
     const pend = await supC.get('/admin/lodging-bookings?payout=PENDING');
@@ -184,9 +184,10 @@ describe('Hospedaje: habitaciones, calendario y reservas por noche', () => {
     expect((await adminC.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 400_000, reference: 'TRF-1' })).status).toBe(400);
     const po = await adminC.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 9_317, reference: 'TRF-BANCOLOMBIA-1' });
     expect(po.status).toBe(200);
-    expect(po.body.payoutCop).toBe(290_683);
+    // 300.000 − 8 % (24.000) − 9.317 de Wompi.
+    expect(po.body.payoutCop).toBe(266_683);
     expect((await adminC.post(`/admin/lodging-bookings/${bk.id}/payout`, { feeCop: 9_317, reference: 'TRF-2' })).status).toBe(409);
     const own = await ownerC.get(`/me/businesses/${b.id}/lodging-bookings`);
-    expect(own.body[0].payout).toMatchObject({ status: 'PAID', payoutCop: 290_683, reference: 'TRF-BANCOLOMBIA-1' });
+    expect(own.body[0].payout).toMatchObject({ status: 'PAID', payoutCop: 266_683, reference: 'TRF-BANCOLOMBIA-1' });
   });
 });

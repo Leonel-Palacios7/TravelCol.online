@@ -249,7 +249,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
           <div>
             <p className="script text-2xl text-naranja-700">{tr("¿Tienes un negocio?", "Own a business?")}</p>
             <h2 className="text-2xl font-bold text-selva-900">{tr("Que los viajeros te encuentren", "Let travelers find you")}</h2>
-            <p className="mt-1 max-w-xl text-pizarra">{tr("Publica tu tienda, droguería, panadería u hospedaje con una mensualidad fija. Con plan pago, sin comisiones por venta.", "List your shop, pharmacy, bakery or lodging for a flat monthly fee. On a paid plan, no sales commissions.")}</p>
+            <p className="mt-1 max-w-xl text-pizarra">{tr("Publica tu tienda, droguería, panadería u hospedaje gratis o con una mensualidad fija para tener más visibilidad.", "List your shop, pharmacy, bakery or lodging for free or for a flat monthly fee to get more visibility.")}</p>
           </div>
           <Link href="/para-negocios" className="btn-primary shrink-0">{tr("Ver planes", "See plans")}</Link>
         </aside>

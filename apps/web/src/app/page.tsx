@@ -102,6 +102,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* ---------- Héroe a pantalla completa ---------- */}
         <section className="relative isolate flex min-h-[640px] items-end overflow-hidden pt-36 pb-36 sm:pt-28 sm:min-h-[720px] lg:min-h-[86svh] lg:pb-44">
           <HeroCarousel slides={HEROE} />
+          {/* Velo oscuro arriba: el menú blanco se lee aunque la foto sea clara (contraste AA). */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-selva-950/70 via-selva-950/30 to-transparent" aria-hidden data-testid="velo-encabezado" />
           {fiesta && <CieloFiesta />}
           <div className="container-tc text-white">
             {fiesta && <AvisoFiesta titulo={fiesta.titulo} detalle={fiesta.detalle} llamado={idioma === 'en' ? 'tap the sky to celebrate' : undefined} />}

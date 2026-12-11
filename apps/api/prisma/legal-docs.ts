@@ -185,7 +185,7 @@ ${ESCNNA}
 
 ## 4. Cobros, comisión y liquidaciones
 - **Experiencias:** TravelCol cobra una comisión sobre cada reserva confirmada, informada en tu panel y en cada transacción. Liquidamos el neto (ventas menos comisión y reembolsos) por transferencia.
-- **Hospedaje:** sin comisión por venta. Liquidamos el total menos el costo de la pasarela de pagos.
+- **Hospedaje:** comisión del 8 % sobre lo que el hotel conserva de cada reserva, igual en todos los planes. Liquidamos ese valor menos la comisión y el costo de la pasarela de pagos.
 - **Mensualidad del directorio:** se factura cada mes. Tras 5 días de gracia sin pago, el negocio se oculta hasta ponerse al día; al pagar se reactiva.
 - La contribución parafiscal para la promoción del turismo (Ley 2068 de 2020, arts. 34 a 36) y tus impuestos son tu responsabilidad como prestador.
 

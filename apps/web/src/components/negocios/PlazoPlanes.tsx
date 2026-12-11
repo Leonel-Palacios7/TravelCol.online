@@ -48,7 +48,7 @@ export function PlazoPlanes({ plans }: { plans: PlanRow[] }) {
               <p className="text-sm font-semibold text-selva-900">{p.name}</p>
               <p className="mt-1 text-2xl font-bold text-selva-900">{formatCOP(p.priceCop * meses)}</p>
               <p className="text-xs text-pizarra">{formatCOP(p.priceCop)} × {meses} {tr(meses === 1 ? 'mes' : 'meses', meses === 1 ? 'month' : 'months')} · {tr(`publicado ${meses + WELCOME_BONUS_MONTHS + annualBonusMonths(meses)} meses el primer pago`, `listed ${meses + WELCOME_BONUS_MONTHS + annualBonusMonths(meses)} months with the first payment`)}</p>
-              <Link href={`/cuenta/negocios/nuevo?plan=${p.slug}&meses=${meses}`} className="mt-3 inline-block text-sm font-semibold text-naranja-700 hover:underline">{tr(`Elegir ${p.name} por ${meses} ${meses === 1 ? 'mes' : 'meses'}`, `Choose ${p.name} for ${meses} ${meses === 1 ? 'month' : 'months'}`)}</Link>
+              <Link href={`/cuenta/negocios/nuevo?plan=${p.slug}&meses=${meses}`} className="btn-3d mt-4 w-full" data-testid={`elegir-plan-${p.slug}`}>{tr(`Elegir ${p.name} por ${meses} ${meses === 1 ? 'mes' : 'meses'}`, `Choose ${p.name} for ${meses} ${meses === 1 ? 'month' : 'months'}`)}</Link>
             </li>
           ))}
         </ul>

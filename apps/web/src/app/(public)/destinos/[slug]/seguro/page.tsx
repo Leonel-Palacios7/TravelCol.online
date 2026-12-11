@@ -143,8 +143,8 @@ export default async function PuebloSeguroPage({ params }: Params) {
           </section>
           <section className="rounded-2xl bg-naranja-50/60 p-5 text-sm ring-1 ring-naranja-200" data-testid="enlace-mototaxi">
             <p className="flex items-center gap-2 font-semibold text-selva-900"><Bike className="h-4 w-4" aria-hidden />{tr('¿Necesitas moverte?', 'Need a ride?')}</p>
-            <p className="mt-1 text-pizarra">{tr(`Mototaxi y motocarguero en ${d.name}: llámalos o escríbeles directo.`, `Moto taxis and cargo motorbikes in ${d.name}: call or message them directly.`)}</p>
-            <Link href={`/mototaxi?municipio=${d.slug}`} className="mt-2 inline-block font-semibold text-anil-700 hover:underline">{tr('Ver mototaxis →', 'See moto taxis →')}</Link>
+            <p className="mt-1 text-pizarra">{tr(`Taxi, mototaxi y motocarguero en ${d.name}: llámalos o escríbeles directo.`, `Taxis, moto taxis and cargo motorbikes in ${d.name}: call or message them directly.`)}</p>
+            <Link href={`/mototaxi?municipio=${d.slug}`} className="mt-2 inline-block font-semibold text-anil-700 hover:underline">{tr('Ver taxis y mototaxis →', 'See taxis and moto taxis →')}</Link>
           </section>
           <section className="rounded-2xl bg-selva-50 p-5 text-sm">
             <p className="flex items-center gap-2 font-semibold text-selva-900"><ShieldCheck className="h-4 w-4" aria-hidden />{tr('¿Algo salió mal con una reserva?', 'Something wrong with a booking?')}</p>

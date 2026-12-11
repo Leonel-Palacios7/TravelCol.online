@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ActionDialog } from '@/components/panel/ActionDialog';
 import { EstadoHospedaje, fechaCorta } from '@/components/hospedaje/EstadoHospedaje';
 
-/** Liquidaciones a hoteles: lo retenido menos la comisión (0 % con plan pago, 8 % en Gratis) y el costo real de Wompi. */
+/** Liquidaciones a hoteles: lo retenido menos la comisión (8 %, todos los planes) y el costo real de Wompi. */
 export default async function AdminHospedajePage({ searchParams }: { searchParams: Promise<{ payout?: string; refund?: string }> }) {
   const tr = await getTr();
   const user = await requireSession('/admin/hospedaje', ['ADMIN', 'SUPPORT']);
@@ -27,7 +27,7 @@ export default async function AdminHospedajePage({ searchParams }: { searchParam
   return (
     <>
       <PanelTitle title={tr("Pagos a hoteles", "Hotel payouts")}>
-        {tr("Reservas de hospedaje cobradas con Wompi. Hoteles con plan Destacado o Premium no pagan comisión; en plan Gratis es 8 %. Se transfiere al hotel lo retenido menos la comisión y el costo que cobró Wompi (consúltalo en el panel de Wompi por la referencia). Lo usual es liquidar después de la llegada del huésped.", "Lodging bookings charged with Wompi. Hotels on Featured or Premium pay no commission; on the Free plan it is 8%. The hotel receives the retained amount minus the commission and Wompi’s fee (look it up in the Wompi dashboard by reference). Payouts usually happen after the guest arrives.")}
+        {tr("Reservas de hospedaje cobradas con Wompi. La comisión es 8 % para todos los planes (la que aplicaba al reservar queda guardada en cada reserva). Se transfiere al hotel lo retenido menos la comisión y el costo que cobró Wompi (consúltalo en el panel de Wompi por la referencia). Lo usual es liquidar después de la llegada del huésped.", "Lodging bookings charged through Wompi. Commission is 8% on every plan (the rate at booking time is stored on each booking). The hotel receives the retained amount minus the commission and the Wompi fee (check it in the Wompi dashboard by reference). Usually paid out after the guest arrives.")}
       </PanelTitle>
       {payout === 'PENDING' && <p className="mb-4 text-sm text-pizarra">{tr("Total cobrado por liquidar:", "Total charged pending payout:")} <strong className="text-selva-900">{formatCOP(pendiente)}</strong> {tr('(antes del costo de Wompi).', '(before the Wompi fee).')}</p>}
       <StatusTabs basePath="/admin/hospedaje" current={payout} param="payout" options={[{ value: 'PENDING', label: tr("Por liquidar", "Pending payout") }, { value: 'REFUND', label: tr("Reembolsos por hacer", "Refunds to make") }, { value: 'PAID', label: tr("Liquidadas", "Paid out") }, { value: 'ALL', label: tr("Todas", "All") }]} />

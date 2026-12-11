@@ -17,6 +17,7 @@ const EN: Record<string, string> = {
   'hoteles-y-hospedajes': 'Hotels and lodging',
   licoreras: 'Liquor stores',
   'mototaxis-y-motocarga': 'Moto taxis and cargo motorbikes',
+  taxis: 'Taxi',
   'otros-negocios': 'Other businesses',
   panaderias: 'Bakeries',
   papelerias: 'Stationery and variety stores',
