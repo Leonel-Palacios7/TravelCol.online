@@ -5,9 +5,9 @@
 // Prisma 7: cliente generado como TypeScript dentro de src (se compila con la API) y en CommonJS,
 // porque NestJS compila a CommonJS. La URL de conexión vive en prisma.config.ts.
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   // Sin extensión en los imports internos: así Jest y ts-node los resuelven igual que con node10.
   importFileExtension = ""
 }
@@ -230,6 +230,8 @@ model User {
   eventsSubmitted       Event[]                @relation("EventSubmittedBy")
   eventsReviewed        Event[]                @relation("EventReviewedBy")
   tripPlans             TripPlan[]
+
+  agencyOrders AgencyOrder[] @relation("AgencyRequester")
 
   @@index([role, status])
   @@map("users")
@@ -1010,6 +1012,8 @@ model Business {
   monthAdjustments BusinessMonthAdjustment[]
   payoutAccount    PayoutAccount?
 
+  agencyOrders AgencyOrder[]
+
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
   @@index([status, paidThrough])
@@ -1610,4 +1614,67 @@ model TripPlanItem {
 
   @@index([planId, day, position])
   @@map("trip_plan_items")
+}
+
+// ============================ Agencia digital ============================
+
+enum AgencyOrderStatus {
+  REQUESTED
+  QUOTED
+  PAID
+  DELIVERED
+  CANCELLED
+}
+
+/// Servicio digital que TravelCol presta a los negocios (fotos, redes, web, Google Maps). Se cotiza por pedido.
+model AgencyService {
+  id            String   @id @default(uuid()) @db.Uuid
+  slug          String   @unique @db.VarChar(80)
+  name          String   @db.VarChar(120)
+  nameEn        String?  @map("name_en") @db.VarChar(120)
+  description   String   @db.VarChar(600)
+  descriptionEn String?  @map("description_en") @db.VarChar(600)
+  /// Qué incluye (lista corta para la tarjeta).
+  includes      String[] @default([])
+  includesEn    String[] @default([]) @map("includes_en")
+  icon          String   @default("sparkles") @db.VarChar(40)
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  orders AgencyOrder[]
+
+  @@map("agency_services")
+}
+
+/// Pedido de un negocio a la agencia digital: se pide, la administración cotiza, se registra el pago y se entrega.
+model AgencyOrder {
+  id               String            @id @default(uuid()) @db.Uuid
+  code             String            @unique @db.VarChar(20)
+  businessId       String            @map("business_id") @db.Uuid
+  serviceId        String            @map("service_id") @db.Uuid
+  requestedById    String            @map("requested_by_id") @db.Uuid
+  notes            String            @db.VarChar(2000)
+  status           AgencyOrderStatus @default(REQUESTED)
+  quoteCop         Int?              @map("quote_cop")
+  quoteNotes       String?           @map("quote_notes") @db.VarChar(1000)
+  quotedAt         DateTime?         @map("quoted_at") @db.Timestamptz(3)
+  paidAt           DateTime?         @map("paid_at") @db.Timestamptz(3)
+  paymentMethod    String?           @map("payment_method") @db.VarChar(40)
+  paymentReference String?           @map("payment_reference") @db.VarChar(120)
+  deliveredAt      DateTime?         @map("delivered_at") @db.Timestamptz(3)
+  deliveryNotes    String?           @map("delivery_notes") @db.VarChar(1000)
+  cancelledAt      DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason     String?           @map("cancel_reason") @db.VarChar(500)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business    Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  service     AgencyService @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  requestedBy User          @relation("AgencyRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([status, createdAt])
+  @@index([requestedById])
+  @@map("agency_orders")
 }

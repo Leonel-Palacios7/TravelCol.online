@@ -176,3 +176,18 @@ export interface EventPublic {
   priceText: string | null; organizerName: string; organizerWhatsapp: string; organizerEmail: string | null; externalUrl: string | null;
   isDemo: boolean; destination: { slug: string; name: string };
 }
+
+/** Agencia digital: servicio del catálogo y pedido de un negocio. */
+export interface AgencyServiceRow {
+  slug: string; name: string; nameEn: string | null; description: string; descriptionEn: string | null;
+  includes: string[]; includesEn: string[]; icon: string;
+}
+export interface AgencyOrderRow {
+  id: string; code: string; status: import('@travelcol/contracts').AgencyOrderStatus; notes: string;
+  quoteCop: number | null; quoteNotes: string | null; quotedAt: string | null; paidAt: string | null;
+  paymentMethod: string | null; paymentReference: string | null; deliveredAt: string | null; deliveryNotes: string | null;
+  cancelledAt: string | null; cancelReason: string | null; createdAt: string; updatedAt: string;
+  service: { slug: string; name: string; nameEn: string | null; icon: string };
+  business: { id: string; slug: string; name: string };
+  requestedBy?: { fullName: string; email: string; phone: string | null };
+}

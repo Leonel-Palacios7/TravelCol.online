@@ -28,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/negocios', label: tr("Negocios", "Businesses"), icon: 'shop', exact: true, group: G.directorio },
     { href: '/admin/negocios/verificacion', label: tr("Verificación", "Verification"), icon: 'verified', group: G.directorio },
     { href: '/admin/negocios/reportes', label: tr("Reportes de negocios", "Business reports"), icon: 'flag', group: G.directorio },
+    { href: '/admin/agencia', label: tr("Agencia digital", "Digital agency"), icon: 'megaphone', group: G.directorio },
     { href: '/admin/resenas', label: tr("Reseñas", "Reviews"), icon: 'star', group: G.directorio },
     { href: '/admin/solicitudes', label: tr("Solicitudes", "Applications"), icon: 'applications', group: G.experiencias },
     { href: '/admin/proveedores', label: tr("Proveedores", "Providers"), icon: 'verified', group: G.experiencias },
