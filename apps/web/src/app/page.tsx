@@ -248,7 +248,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             )}
 
-            <VitrinaTemporada className="mt-16" />
+            <VitrinaTemporada lugar="inicio" className="mt-16" />
             {businesses.length > 0 && (
               <>
                 <h3 className="reveal mt-16 text-2xl font-bold text-selva-900">{t.destacados}</h3>

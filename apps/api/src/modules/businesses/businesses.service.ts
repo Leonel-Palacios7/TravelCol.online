@@ -186,7 +186,7 @@ export class BusinessesService {
     }
 
     // Impulso de temporada pagado y vigente: hasta 3 negocios primero en el orden por defecto, con «Patrocinado».
-    const patrocinados = q.orden ? [] : (await this.patrocinados(where, now)).slice(0, q.pageSize);
+    const patrocinados = q.orden !== 'destacados' ? [] : (await this.patrocinados(where, now)).slice(0, q.pageSize);
     const ids = patrocinados.map((p) => p.id);
     const n = ids.length;
     const resto: Prisma.BusinessWhereInput = n ? { AND: [where, { id: { notIn: ids } }] } : where;

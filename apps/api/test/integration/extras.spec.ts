@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 import { semanasDeTemporada, todayInBogota, addDays } from '@travelcol/contracts';
 import { baseCatalog, Client, createTestApp, createUser, login, sendWebhook, TestCtx, uniq, wompiEvent } from './helpers';
-=======
-import { todayInBogota } from '@travelcol/contracts';
-import { baseCatalog, Client, createTestApp, createUser, login, TestCtx, uniq } from './helpers';
->>>>>>> origin/main
 
 /** Extras a la carta: impulso de temporada (vitrina) y evento destacado, con pago registrado por la administración. */
 let ctx: TestCtx;
@@ -49,14 +44,10 @@ describe('Extras a la carta', () => {
   it('precios públicos: impulso $40.000 por semana y evento destacado $20.000', async () => {
     const anon = await new Client(ctx.app).init();
     const r = await anon.get('/extras/precios');
-<<<<<<< HEAD
     expect(r.body).toEqual({
       IMPULSO_TEMPORADA: { priceCop: 40_000, porSemana: true }, EVENTO_DESTACADO: { priceCop: 20_000, porSemana: false },
       VITRINA_INICIO: { priceCop: 60_000, porSemana: true }, VITRINA_CALENDARIO: { priceCop: 35_000, porSemana: true }, cupos: 4,
     });
-=======
-    expect(r.body).toEqual({ IMPULSO_TEMPORADA: { priceCop: 40_000, porSemana: true }, EVENTO_DESTACADO: { priceCop: 20_000, porSemana: false } });
->>>>>>> origin/main
   });
 
   it('impulso de temporada: solicitud → pago → aparece en la vitrina del inicio y del municipio', async () => {
@@ -69,11 +60,7 @@ describe('Extras a la carta', () => {
     expect(r.body).toMatchObject({ code: expect.stringMatching(/^EX-[0-9A-F]{6}$/), status: 'PENDING_PAYMENT', priceCop: 80_000, weeks: 2, business: { id: b.id } });
     expect(await ctx.prisma.notification.findFirst({ where: { userId: owner.id, type: 'PROMO_EXTRA_CREATED' } })).not.toBeNull();
     // Sin pago no sale en la vitrina, y no se duplica.
-<<<<<<< HEAD
     expect((await anon.get('/extras/vitrina?destination=villeta')).body.some((x: { id: string }) => x.id === b.id)).toBe(false);
-=======
-    expect((await anon.get('/extras/vitrina')).body.some((x: { id: string }) => x.id === b.id)).toBe(false);
->>>>>>> origin/main
     expect((await c.post('/me/extras', { type: 'IMPULSO_TEMPORADA', businessId: b.id, startDate: todayInBogota(), weeks: 1 })).status).toBe(409);
 
     const p = await admin.post(`/admin/extras/${r.body.id}/pay`, { method: 'TRANSFERENCIA', reference: 'TRX-EX-1' });
@@ -83,14 +70,10 @@ describe('Extras a la carta', () => {
     expect(new Date(p.body.endsAt).getTime() - new Date(p.body.startsAt).getTime()).toBe(14 * 86_400_000);
     expect((await admin.post(`/admin/extras/${r.body.id}/pay`, { method: 'TRANSFERENCIA', reference: 'TRX-EX-1' })).status).toBe(409);
 
-<<<<<<< HEAD
     // El impulso sale en la guía del municipio y primero en el directorio con «Patrocinado».
     const lista = await anon.get('/businesses?destination=villeta&category=panaderias');
+    expect(lista.body.items.slice(0, 3).find((x: { id: string }) => x.id === b.id)).toMatchObject({ sponsored: true });
     expect((await anon.get(`/businesses?destination=villeta&q=${encodeURIComponent(b.name)}&orden=nombre`)).body.items.find((x: { id: string }) => x.id === b.id)).toMatchObject({ sponsored: false });
-    expect((await anon.get('/businesses?destination=villeta&category=panaderias&orden=nombre')).body.items.find((x: { id: string }) => x.id === b.id)?.sponsored).toBe(false);
-=======
-    expect((await anon.get('/extras/vitrina')).body.some((x: { id: string }) => x.id === b.id)).toBe(true);
->>>>>>> origin/main
     expect((await anon.get('/extras/vitrina?destination=villeta')).body.some((x: { id: string }) => x.id === b.id)).toBe(true);
     expect((await anon.get('/extras/vitrina?destination=sasaima')).body.some((x: { id: string }) => x.id === b.id)).toBe(false);
     // Pagado ya no lo cancela el negocio.
@@ -140,7 +123,6 @@ describe('Extras a la carta', () => {
     expect((await soporte.post(`/admin/extras/${r.body.id}/pay`, { method: 'EFECTIVO', reference: 'Caja 1' })).status).toBe(403);
     expect((await c.post(`/me/extras/${r.body.id}/cancel`, {})).body.status).toBe('CANCELLED');
   });
-<<<<<<< HEAD
 
   it('vitrinas: solo semanas de temporada, con cupos, precio editable y pago con Wompi que se activa solo', async () => {
     const admin = await login(ctx.app, (await createUser(ctx.prisma, 'ADMIN')).email);
@@ -193,6 +175,4 @@ describe('Extras a la carta', () => {
     expect((await soporte.put('/admin/extras/config', cfg)).status).toBe(403);
     expect((await admin.put('/admin/extras/config', { precios: cfg.precios, cupos: 4 })).status).toBe(200);
   });
-=======
->>>>>>> origin/main
 });

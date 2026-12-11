@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EXTRA_LABELS, EXTRA_TYPES, todayInBogota, type ExtraType } from '@travelcol/contracts';
+import { EXTRA_LABELS, EXTRA_TYPES, todayInBogota, type ExtraPreciosCop, type ExtraType } from '@travelcol/contracts';
 import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { formatCOP, formatDate } from '@/lib/format';
 import { fechaFiesta, fechasDelAnio } from '@/lib/historia';
-import type { DestinationRow, MyBusiness, PromoExtraRow } from '@/lib/types';
+import type { DestinationRow, ExtrasPrecios, MyBusiness, PromoExtraRow } from '@/lib/types';
+import { PayInvoiceButton } from '@/components/negocios/PayInvoiceButton';
 import { PanelTitle } from '@/components/panel/PanelShell';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ActionDialog } from '@/components/panel/ActionDialog';
@@ -17,16 +18,18 @@ export const metadata: Metadata = { title: 'Extras y publicidad', robots: { inde
 
 interface MiEvento { id: string; title: string; status: string; startsAt: string; endsAt: string | null }
 
-export default async function CuentaExtrasPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
+export default async function CuentaExtrasPage({ searchParams }: { searchParams: Promise<{ tipo?: string; pago?: string }> }) {
   const tr = await getTr();
   await requireSession('/cuenta/extras');
-  const tipo = (await searchParams).tipo;
+  const { tipo, pago } = await searchParams;
   const [negocios, eventos, destinos, extras] = await Promise.all([
     apiGet<MyBusiness[]>('/me/businesses'),
     apiGet<MiEvento[]>('/me/events'),
     apiGet<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 }).catch(() => [] as DestinationRow[]),
     apiGet<PromoExtraRow[]>('/me/extras'),
   ]);
+  const config = await apiGet<ExtrasPrecios>('/extras/precios', { auth: false, revalidate: 60 });
+  const precios = Object.fromEntries(EXTRA_TYPES.map((t) => [t, config[t].priceCop])) as ExtraPreciosCop;
   const hoy = todayInBogota();
   const anio = Number(hoy.slice(0, 4));
   const fiestas: FiestaSugerida[] = [...fechasDelAnio(anio, tr.idioma), ...fechasDelAnio(anio + 1, tr.idioma)]
@@ -42,6 +45,7 @@ export default async function CuentaExtrasPage({ searchParams }: { searchParams:
       <PanelTitle title={tr('Extras y publicidad', 'Extras and advertising')} actions={<Link href="/para-negocios#extras" className="btn-ghost">{tr('Ver precios', 'See prices')}</Link>}>
         {tr('Publicidad por temporada aparte de tu plan: aparece en la vitrina durante las fiestas de tu municipio o destaca tu evento en la agenda. Precio fijo y sin comisión.', 'Seasonal advertising on top of your plan: appear in the showcase during your town’s festivals or feature your event in the agenda. Fixed price, no commission.')}
       </PanelTitle>
+      {pago && <p className="mb-4 rounded-xl bg-selva-50 p-3 text-sm text-selva-800" role="status" data-testid="retorno-pago-extra">{tr('Volviste de Wompi. Si el pago fue aprobado, el extra se activa en unos segundos; recarga esta página para verlo.', 'You’re back from Wompi. If the payment was approved, the extra goes live in a few seconds; reload this page to see it.')}</p>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div>
           {negocios.length || eventosVigentes.length ? (
@@ -50,6 +54,8 @@ export default async function CuentaExtrasPage({ searchParams }: { searchParams:
               eventos={eventosVigentes}
               fiestas={fiestas}
               hoy={hoy}
+              precios={precios}
+              cupos={config.cupos}
               inicial={EXTRA_TYPES.includes(tipo as ExtraType) ? (tipo as ExtraType) : undefined}
             />
           ) : (
@@ -70,7 +76,12 @@ export default async function CuentaExtrasPage({ searchParams }: { searchParams:
                   </div>
                   <p className="text-xs text-pizarra">{x.code} · {x.destination.name} · {formatDate(x.startsAt, tr.idioma)} – {formatDate(x.endsAt, tr.idioma)}{x.type === 'IMPULSO_TEMPORADA' ? ` · ${x.weeks} ${x.weeks === 1 ? tr('semana', 'week') : tr('semanas', 'weeks')}` : ''}</p>
                   <p className="text-sm"><strong>{formatCOP(x.priceCop)}</strong></p>
-                  {x.status === 'PENDING_PAYMENT' && <p className="text-xs text-pizarra">{tr('El equipo te contacta con los datos de pago. Se activa cuando lo registremos.', 'The team will contact you with the payment details. It goes live once recorded.')}</p>}
+                  {x.status === 'PENDING_PAYMENT' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-naranja-50 p-3 text-xs text-pizarra">
+                      <span>{tr('Paga con Wompi (PSE, Nequi, tarjeta) y se activa solo. También puedes pagar por transferencia y lo activamos al registrarlo.', 'Pay with Wompi (PSE, Nequi, card) and it goes live automatically. You can also pay by bank transfer and we activate it once recorded.')}</span>
+                      <PayInvoiceButton endpoint={`/me/extras/${x.id}/checkout`} label={tr('Pagar ahora', 'Pay now')} small />
+                    </div>
+                  )}
                   {x.cancelReason && <p className="text-xs text-coral-600">{tr('Motivo:', 'Reason:')} {x.cancelReason}</p>}
                   {x.status === 'PENDING_PAYMENT' && (
                     <ActionDialog label={tr('Cancelar solicitud', 'Cancel request')} variant="danger" title={tr('Cancelar solicitud', 'Cancel request')} description={tr('La solicitud se cierra y no tiene costo.', 'The request is closed at no cost.')} endpoint={`/me/extras/${x.id}/cancel`} submitLabel={tr('Cancelar solicitud', 'Cancel request')} />

@@ -384,10 +384,7 @@ model Destination {
   businesses   Business[]
   events       Event[]
   promoExtras  PromoExtra[]
-<<<<<<< HEAD
   agreements   MunicipalAgreement[]
-=======
->>>>>>> origin/main
 
   @@map("destinations")
 }
@@ -1708,11 +1705,8 @@ model AgencyOrder {
 enum PromoExtraType {
   IMPULSO_TEMPORADA
   EVENTO_DESTACADO
-<<<<<<< HEAD
   VITRINA_INICIO
   VITRINA_CALENDARIO
-=======
->>>>>>> origin/main
 }
 
 enum PromoExtraStatus {
@@ -1744,25 +1738,17 @@ model PromoExtra {
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-<<<<<<< HEAD
   business    Business?           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   event       Event?              @relation(fields: [eventId], references: [id], onDelete: Cascade)
   destination Destination         @relation(fields: [destinationId], references: [id])
   requestedBy User                @relation("PromoExtraRequester", fields: [requestedById], references: [id], onDelete: Cascade)
   payments    PromoExtraPayment[]
-=======
-  business    Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  event       Event?      @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id])
-  requestedBy User        @relation("PromoExtraRequester", fields: [requestedById], references: [id], onDelete: Cascade)
->>>>>>> origin/main
 
   @@index([type, status, startsAt, endsAt])
   @@index([requestedById, createdAt])
   @@index([status, createdAt])
   @@map("promo_extras")
 }
-<<<<<<< HEAD
 
 /// Intento de pago de un extra con Wompi (se activa solo cuando llega el webhook aprobado).
 model PromoExtraPayment {
@@ -1826,5 +1812,3 @@ model MunicipalAgreement {
   @@index([destinationId, kind, status])
   @@map("municipal_agreements")
 }
-=======
->>>>>>> origin/main

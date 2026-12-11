@@ -1,23 +1,24 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CalendarDays, CheckCircle2, Loader2 } from 'lucide-react';
-import { EXTRA_MAX_SEMANAS, EXTRA_PRECIOS, extraCreateSchema, extraPrecio, type ExtraType } from '@travelcol/contracts';
+import { esVitrina, EXTRA_MAX_SEMANAS, extraCreateSchema, extraPrecio, type ExtraPreciosCop, type ExtraType } from '@travelcol/contracts';
 import { useTr } from '@/lib/i18n/cliente';
 import { api, ClientApiError } from '@/lib/api-client';
 import { formatCOP } from '@/lib/format';
 import { Field, FormAlert } from '@/components/forms/Field';
+import type { SemanaVitrina } from '@/lib/types';
 
 export interface NegocioExtra { id: string; name: string; destinationSlug: string; activo: boolean }
 export interface EventoExtra { id: string; title: string }
 /** Fiesta próxima de un municipio: sugiere desde cuándo comprar el impulso. */
 export interface FiestaSugerida { ambito: string; nombre: string; inicio: string; fechaTexto: string }
 
-type Errores = Partial<Record<'businessId' | 'startDate' | 'weeks' | 'eventId', string>>;
+type Errores = Partial<Record<'businessId' | 'startDate' | 'weeks' | 'eventId' | 'weekStart', string>>;
 
-/** Formulario para comprar un extra: impulso de temporada (por semanas) o evento destacado. */
-export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { negocios: NegocioExtra[]; eventos: EventoExtra[]; fiestas: FiestaSugerida[]; hoy: string; inicial?: ExtraType }) {
+/** Formulario para comprar un extra: impulso de temporada, evento destacado o un cupo en las vitrinas de temporada. */
+export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial, precios, cupos }: { negocios: NegocioExtra[]; eventos: EventoExtra[]; fiestas: FiestaSugerida[]; hoy: string; inicial?: ExtraType; precios: ExtraPreciosCop; cupos: number }) {
   const tr = useTr();
   const router = useRouter();
   const uid = useId();
@@ -32,16 +33,31 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
 
+  const [semanaVitrina, setSemanaVitrina] = useState('');
+  const [semanasVitrina, setSemanasVitrina] = useState<SemanaVitrina[] | null>(null);
   const municipio = negocios.find((n) => n.id === negocio)?.destinationSlug;
   const sugeridas = fiestas.filter((f) => f.ambito === municipio).slice(0, 3);
-  const total = extraPrecio(tipo, semanas);
+  const vitrina = esVitrina(tipo);
+  const total = extraPrecio(tipo, vitrina ? 1 : semanas, precios);
+
+  // Semanas de temporada con cupo para la vitrina elegida en el municipio del negocio.
+  useEffect(() => {
+    if (!vitrina || !municipio) return;
+    let vivo = true;
+    api<SemanaVitrina[]>(`/extras/semanas?destination=${encodeURIComponent(municipio)}&type=${tipo}`, { method: 'GET' })
+      .then((r) => { if (vivo) { setSemanasVitrina(r); setSemanaVitrina(r.find((x) => x.libres > 0)?.inicio ?? ''); } })
+      .catch(() => { if (vivo) setSemanasVitrina([]); });
+    return () => { vivo = false; setSemanasVitrina(null); };
+  }, [vitrina, municipio, tipo]);
 
   async function enviar(form: HTMLFormElement) {
     setError(null);
     const fd = new FormData(form);
-    const datos = tipo === 'IMPULSO_TEMPORADA'
-      ? { type: tipo, businessId: negocio, startDate: inicio, weeks: semanas }
-      : { type: tipo, eventId: String(fd.get('eventId') ?? '') };
+    const datos = vitrina
+      ? { type: tipo, businessId: negocio, weekStart: semanaVitrina }
+      : tipo === 'IMPULSO_TEMPORADA'
+        ? { type: tipo, businessId: negocio, startDate: inicio, weeks: semanas }
+        : { type: tipo, eventId: String(fd.get('eventId') ?? '') };
     const r = extraCreateSchema.safeParse(datos);
     if (!r.success) {
       const e: Errores = {};
@@ -50,6 +66,7 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
         e[k] ??= k === 'businessId' ? tr('Elige el negocio.', 'Choose the business.')
           : k === 'eventId' ? tr('Elige el evento.', 'Choose the event.')
           : k === 'startDate' ? tr('Elige el día de inicio.', 'Choose the start date.')
+          : k === 'weekStart' ? tr('Elige una semana con cupo.', 'Choose a week with space.')
           : tr(`Entre 1 y ${EXTRA_MAX_SEMANAS} semanas.`, `Between 1 and ${EXTRA_MAX_SEMANAS} weeks.`);
       }
       setErrores(e);
@@ -80,15 +97,17 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
       {hecho && (
         <p className="flex items-center gap-2 rounded-xl bg-selva-50 p-3 text-sm text-selva-800" role="status" data-testid="extra-enviado">
           <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden />
-          {tr(`Recibimos tu solicitud ${hecho}. El equipo te contacta con los datos de pago; se activa cuando lo registremos.`, `We received your request ${hecho}. The team will contact you with the payment details; it goes live once recorded.`)}
+          {tr(`Recibimos tu solicitud ${hecho}. Págala en «Mis extras» con Wompi y se activa sola, o por transferencia y la activamos al registrar el pago.`, `We received your request ${hecho}. Pay it under “My extras” with Wompi and it goes live automatically, or by bank transfer and we activate it once recorded.`)}
         </p>
       )}
       {error && <FormAlert>{error}</FormAlert>}
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="mb-2 text-sm font-semibold text-selva-900">{tr('¿Qué quieres?', 'What do you want?')}</legend>
         {([
-          ['IMPULSO_TEMPORADA', tr('Impulso de temporada', 'Seasonal boost'), tr(`${formatCOP(EXTRA_PRECIOS.IMPULSO_TEMPORADA.priceCop)} por semana · tu negocio en la vitrina del inicio, del calendario de fiestas y de tu municipio.`, `${formatCOP(EXTRA_PRECIOS.IMPULSO_TEMPORADA.priceCop)} per week · your business in the showcase on the home page, the festival calendar and your town.`)],
-          ['EVENTO_DESTACADO', tr('Evento destacado', 'Featured event'), tr(`${formatCOP(EXTRA_PRECIOS.EVENTO_DESTACADO.priceCop)} pago único · tu evento primero y resaltado en la agenda hasta que termine.`, `${formatCOP(EXTRA_PRECIOS.EVENTO_DESTACADO.priceCop)} one-time · your event first and highlighted in the agenda until it ends.`)],
+          ['IMPULSO_TEMPORADA', tr('Impulso de temporada', 'Seasonal boost'), tr(`${formatCOP(precios.IMPULSO_TEMPORADA)} por semana · primero en tu categoría y en las búsquedas, con «Patrocinado», y en la guía de tu municipio.`, `${formatCOP(precios.IMPULSO_TEMPORADA)} per week · first in your category and in searches, marked “Sponsored”, and in your town guide.`)],
+          ['EVENTO_DESTACADO', tr('Evento destacado', 'Featured event'), tr(`${formatCOP(precios.EVENTO_DESTACADO)} pago único · tu evento primero y resaltado en la agenda hasta que termine.`, `${formatCOP(precios.EVENTO_DESTACADO)} one-time · your event first and highlighted in the agenda until it ends.`)],
+          ['VITRINA_INICIO', tr('Vitrina en el inicio', 'Home page showcase'), tr(`${formatCOP(precios.VITRINA_INICIO)} por semana · tu negocio en la portada de TravelCol en semanas de fiestas, fechas especiales o festivos. ${cupos} cupos por municipio.`, `${formatCOP(precios.VITRINA_INICIO)} per week · your business on the TravelCol home page during festival weeks, special dates or holidays. ${cupos} spots per town.`)],
+          ['VITRINA_CALENDARIO', tr('Vitrina en el calendario', 'Calendar showcase'), tr(`${formatCOP(precios.VITRINA_CALENDARIO)} por semana · tu negocio en la agenda de eventos y el calendario de fiestas en semanas de temporada. ${cupos} cupos por municipio.`, `${formatCOP(precios.VITRINA_CALENDARIO)} per week · your business in the events agenda and festival calendar during peak weeks. ${cupos} spots per town.`)],
         ] as const).map(([v, t, d]) => (
           <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-4 text-sm transition ${tipo === v ? 'border-naranja-500 bg-naranja-50' : 'border-naranja-100 hover:border-naranja-300'}`}>
             <input type="radio" name="type" value={v} checked={tipo === v} onChange={() => setTipo(v)} className="mt-1 accent-naranja-600" data-testid={`tipo-${v}`} />
@@ -97,7 +116,7 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
         ))}
       </fieldset>
 
-      {tipo === 'IMPULSO_TEMPORADA' ? (
+      {tipo !== 'EVENTO_DESTACADO' ? (
         activos.length ? (
           <>
             <Field id={id('businessId')} label={tr('Negocio', 'Business')} error={errores.businessId}>
@@ -106,6 +125,25 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
                 {activos.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
               </select>
             </Field>
+            {vitrina ? (
+              <Field id={id('weekStart')} label={tr('Semana', 'Week')} error={errores.weekStart} hint={tr('Solo semanas de fiestas de tu municipio, fechas especiales o festivos, de lunes a domingo.', 'Only weeks with your town’s festivals, special dates or holidays, Monday to Sunday.')}>
+                {semanasVitrina === null ? (
+                  <p className="input flex items-center gap-2 text-pizarra"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{negocio ? tr('Buscando semanas…', 'Looking for weeks…') : tr('Elige primero el negocio', 'Choose the business first')}</p>
+                ) : semanasVitrina.length ? (
+                  <select id={id('weekStart')} className="input" value={semanaVitrina} onChange={(e) => setSemanaVitrina(e.target.value)} aria-invalid={errores.weekStart ? true : undefined} data-testid="extra-semana-vitrina">
+                    <option value="" disabled>{tr('Elige una semana', 'Choose a week')}</option>
+                    {semanasVitrina.map((w) => (
+                      <option key={w.inicio} value={w.inicio} disabled={w.libres === 0}>
+                        {w.inicio} → {w.fin} · {w.motivos.join(', ')} · {w.libres === 0 ? tr('sin cupos', 'full') : tr(`${w.libres} de ${w.cupos} cupos`, `${w.libres} of ${w.cupos} spots`)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="input text-pizarra">{tr('No hay semanas de temporada en los próximos meses.', 'No peak weeks in the coming months.')}</p>
+                )}
+              </Field>
+            ) : (
+            <>
             {sugeridas.length > 0 && (
               <div className="rounded-xl bg-arena p-3 text-sm" data-testid="fiestas-sugeridas">
                 <p className="mb-2 font-semibold text-selva-900">{tr('Próximas fiestas de tu municipio', 'Upcoming festivals in your town')}</p>
@@ -131,9 +169,11 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
                 </select>
               </Field>
             </div>
+            </>
+            )}
           </>
         ) : (
-          <p className="rounded-xl bg-arena p-3 text-sm text-pizarra">{tr('Necesitas un negocio activo en el directorio para comprar un impulso de temporada.', 'You need an active business in the directory to buy a seasonal boost.')}</p>
+          <p className="rounded-xl bg-arena p-3 text-sm text-pizarra">{tr('Necesitas un negocio activo en el directorio para comprar este extra.', 'You need an active business in the directory to buy this extra.')}</p>
         )
       ) : eventos.length ? (
         <Field id={id('eventId')} label={tr('Evento', 'Event')} error={errores.eventId}>
@@ -147,11 +187,11 @@ export function PedidoExtra({ negocios, eventos, fiestas, hoy, inicial }: { nego
       )}
 
       <p className="flex items-baseline justify-between rounded-xl bg-naranja-50 p-3 text-sm" data-testid="extra-total">
-        <span>{tr('Total', 'Total')}{tipo === 'IMPULSO_TEMPORADA' ? ` (${semanas} × ${formatCOP(EXTRA_PRECIOS.IMPULSO_TEMPORADA.priceCop)})` : ''}</span>
+        <span>{tr('Total', 'Total')}{tipo === 'IMPULSO_TEMPORADA' ? ` (${semanas} × ${formatCOP(precios.IMPULSO_TEMPORADA)})` : vitrina ? ` (${tr('1 semana', '1 week')})` : ''}</span>
         <strong className="text-lg text-selva-900">{formatCOP(total)}</strong>
       </p>
       <p className="text-xs text-pizarra">{tr('Precio fijo, sin comisión. El equipo te contacta con los datos de pago (transferencia, Nequi o efectivo) y se activa cuando lo registremos. Si pagas después del día de inicio, las semanas cuentan desde el pago.', 'Fixed price, no commission. We send the payment details (bank transfer, Nequi or cash) and it goes live once recorded. If you pay after the start date, the weeks count from the payment.')}</p>
-      <button type="submit" className="btn-primary" disabled={enviando || (tipo === 'IMPULSO_TEMPORADA' ? !activos.length : !eventos.length)} data-testid="enviar-extra">
+      <button type="submit" className="btn-primary" disabled={enviando || (tipo === 'EVENTO_DESTACADO' ? !eventos.length : !activos.length || (vitrina && !semanaVitrina))} data-testid="enviar-extra">
         {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tr('Solicitar', 'Request')}
       </button>
     </form>

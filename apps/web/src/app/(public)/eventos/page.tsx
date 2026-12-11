@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CalendarDays, PartyPopper, Plus } from 'lucide-react';
 import { EVENT_CATEGORIES, EVENT_CATEGORY_LABELS, EVENT_CATEGORY_LABELS_EN, type EventCategory } from '@travelcol/contracts';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { VitrinaTemporada } from '@/components/extras/VitrinaTemporada';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TarjetaEvento } from '@/components/eventos/TarjetaEvento';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -114,6 +115,9 @@ export default async function EventosPage({ searchParams }: { searchParams: SP }
           <Link href="/cuenta/eventos/nuevo" className="btn-primary shrink-0">{tr("Publicar evento", "Post event")}</Link>
         </aside>
       </section>
+      <div className="container-tc pb-12">
+        <VitrinaTemporada lugar="calendario" titulo={tr('Para disfrutar la temporada', 'Enjoy the season')} />
+      </div>
     </>
   );
 }

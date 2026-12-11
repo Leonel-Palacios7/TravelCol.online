@@ -6,11 +6,11 @@ import Link from 'next/link';
 import { PlazoPlanes } from '@/components/negocios/PlazoPlanes';
 import { ComparativaPlanes } from '@/components/negocios/ComparativaPlanes';
 import { TarjetasPlanes } from '@/components/negocios/TarjetasPlanes';
-import { CalendarClock, CreditCard, Eye, FileText, HandCoins, Landmark, PartyPopper, PauseCircle, RefreshCw, ShieldCheck, Sparkles, Store, Unlock } from 'lucide-react';
-import { EXTRA_MAX_SEMANAS, EXTRA_PRECIOS } from '@travelcol/contracts';
+import { CalendarClock, CreditCard, Eye, FileText, HandCoins, CalendarDays, House, Landmark, PartyPopper, PauseCircle, RefreshCw, ShieldCheck, Sparkles, Store, Unlock } from 'lucide-react';
+import { EXTRA_MAX_SEMANAS, EXTRA_PRECIOS, VITRINA_CUPOS_DEFAULT, type ExtraType } from '@travelcol/contracts';
 import { formatCOP } from '@/lib/format';
 import { apiGet } from '@/lib/api-server';
-import type { BusinessCategoryRow, PlanRow } from '@/lib/types';
+import type { BusinessCategoryRow, ExtrasPrecios, PlanRow } from '@/lib/types';
 import { FOTOS } from '@/lib/fotos';
 import { abs, migasJsonLd } from '@/lib/seo';
 import { Foto } from '@/components/ui/Foto';
@@ -43,10 +43,13 @@ const GARANTIAS = [
 ];
 
 export default async function ParaNegociosPage() {
-  const [plans, categories] = await Promise.all([
+  const [plans, categories, extras] = await Promise.all([
     apiGet<PlanRow[]>('/business-plans', { auth: false, revalidate: 300 }).catch(() => []),
     apiGet<BusinessCategoryRow[]>('/business-categories', { auth: false, revalidate: 300 }).catch(() => []),
+    apiGet<ExtrasPrecios>('/extras/precios', { auth: false, revalidate: 60 }).catch(() => null),
   ]);
+  const precio = (t: ExtraType) => extras?.[t].priceCop ?? EXTRA_PRECIOS[t].priceCop;
+  const cupos = extras?.cupos ?? VITRINA_CUPOS_DEFAULT;
   const tr = await getTr();
   const idioma = await getIdioma();
   return (
@@ -133,30 +136,50 @@ export default async function ParaNegociosPage() {
       <section id="extras" className="container-tc scroll-mt-24 pb-16" aria-labelledby="extras-titulo">
         <h2 id="extras-titulo" className="reveal text-center text-3xl font-bold text-selva-900">{tr('Extras a la carta', 'Extras à la carte')}</h2>
         <p className="reveal mx-auto mt-2 max-w-2xl text-center text-pizarra">{tr('Publicidad por temporada, aparte de tu plan y con cualquier plan, incluso el gratis. Precio fijo, sin comisión y sin permanencia.', 'Seasonal advertising, on top of any plan, even the free one. Fixed price, no commission, no lock-in.')}</p>
-        <div className="mt-8 grid gap-6 md:grid-cols-2" data-testid="extras-precios">
+        <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4" data-testid="extras-precios">
           <article className="reveal card flex flex-col gap-3 p-6">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranja-100 text-naranja-700"><Sparkles className="h-5 w-5" aria-hidden /></span>
             <h3 className="text-xl font-bold text-selva-900">{tr('Impulso de temporada', 'Seasonal boost')}</h3>
-            <p className="text-3xl font-bold text-selva-900">{formatCOP(EXTRA_PRECIOS.IMPULSO_TEMPORADA.priceCop)} <span className="text-base font-medium text-pizarra">{tr('por semana', 'per week')}</span></p>
+            <p className="text-3xl font-bold text-selva-900">{formatCOP(precio('IMPULSO_TEMPORADA'))} <span className="text-base font-medium text-pizarra">{tr('por semana', 'per week')}</span></p>
             <ul className="list-disc space-y-1 pl-5 text-sm text-tinta/90">
-              <li>{tr('Tu negocio en la «Vitrina de temporada» del inicio, del calendario de fiestas y de la guía de tu municipio.', 'Your business in the “Seasonal showcase” on the home page, the festival calendar and your town guide.')}</li>
-              <li>{tr('Ideal para las fiestas de tu municipio, puentes festivos y vacaciones.', 'Ideal for your town’s festivals, long weekends and holidays.')}</li>
+              <li>{tr('Tu negocio sale primero en su categoría y en las búsquedas del directorio, con la etiqueta «Patrocinado».', 'Your business shows first in its category and in directory searches, marked “Sponsored”.')}</li>
+              <li>{tr('También aparece en la guía de tu municipio.', 'It also appears in your town guide.')}</li>
               <li>{tr(`Eliges el día de inicio y de 1 a ${EXTRA_MAX_SEMANAS} semanas.`, `You choose the start day and 1 to ${EXTRA_MAX_SEMANAS} weeks.`)}</li>
             </ul>
           </article>
           <article className="reveal card flex flex-col gap-3 p-6">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranja-100 text-naranja-700"><PartyPopper className="h-5 w-5" aria-hidden /></span>
             <h3 className="text-xl font-bold text-selva-900">{tr('Evento destacado', 'Featured event')}</h3>
-            <p className="text-3xl font-bold text-selva-900">{formatCOP(EXTRA_PRECIOS.EVENTO_DESTACADO.priceCop)} <span className="text-base font-medium text-pizarra">{tr('pago único', 'one-time')}</span></p>
+            <p className="text-3xl font-bold text-selva-900">{formatCOP(precio('EVENTO_DESTACADO'))} <span className="text-base font-medium text-pizarra">{tr('pago único', 'one-time')}</span></p>
             <ul className="list-disc space-y-1 pl-5 text-sm text-tinta/90">
               <li>{tr('Tu evento aparece primero en la agenda de eventos, con el sello «Destacado».', 'Your event shows first in the events agenda, with the “Featured” badge.')}</li>
               <li>{tr('Se mantiene destacado hasta que el evento termina.', 'It stays featured until the event ends.')}</li>
               <li>{tr('Publicar el evento sigue siendo gratis; esto es opcional.', 'Publishing the event is still free; this is optional.')}</li>
             </ul>
           </article>
+          <article className="reveal card flex flex-col gap-3 p-6">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranja-100 text-naranja-700"><House className="h-5 w-5" aria-hidden /></span>
+            <h3 className="text-xl font-bold text-selva-900">{tr('Vitrina en el inicio', 'Home page showcase')}</h3>
+            <p className="text-3xl font-bold text-selva-900">{formatCOP(precio('VITRINA_INICIO'))} <span className="text-base font-medium text-pizarra">{tr('por semana', 'per week')}</span></p>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-tinta/90">
+              <li>{tr('Tu negocio en la portada de TravelCol durante la semana que elijas.', 'Your business on the TravelCol home page during the week you choose.')}</li>
+              <li>{tr('Solo en semanas de fiestas de tu municipio, fechas especiales (Novena, Navidad, Año Nuevo) o festivos.', 'Only in weeks with your town’s festivals, special dates (Novena, Christmas, New Year) or holidays.')}</li>
+              <li>{tr(`${cupos} cupos por semana en cada municipio.`, `${cupos} spots per week in each town.`)}</li>
+            </ul>
+          </article>
+          <article className="reveal card flex flex-col gap-3 p-6">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranja-100 text-naranja-700"><CalendarDays className="h-5 w-5" aria-hidden /></span>
+            <h3 className="text-xl font-bold text-selva-900">{tr('Vitrina en el calendario', 'Calendar showcase')}</h3>
+            <p className="text-3xl font-bold text-selva-900">{formatCOP(precio('VITRINA_CALENDARIO'))} <span className="text-base font-medium text-pizarra">{tr('por semana', 'per week')}</span></p>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-tinta/90">
+              <li>{tr('Tu negocio en la agenda de eventos y en el calendario de fiestas.', 'Your business in the events agenda and the festival calendar.')}</li>
+              <li>{tr('Las mismas semanas de temporada que la vitrina del inicio.', 'The same peak weeks as the home page showcase.')}</li>
+              <li>{tr(`${cupos} cupos por semana en cada municipio.`, `${cupos} spots per week in each town.`)}</li>
+            </ul>
+          </article>
         </div>
         <p className="reveal mt-6 text-center text-sm text-pizarra">
-          {tr('Se piden desde tu panel en «Extras y publicidad» y se activan cuando registramos el pago.', 'Request them from your dashboard under “Extras and advertising”; they go live once the payment is recorded.')}{' '}
+          {tr('Se piden desde tu panel en «Extras y publicidad». Pagas con Wompi y se activan solos, o por transferencia.', 'Request them from your dashboard under “Extras and advertising”. Pay with Wompi and they go live automatically, or by bank transfer.')}{' '}
           <Link href="/cuenta/extras" className="font-semibold text-naranja-700 hover:underline">{tr('Comprar un extra', 'Buy an extra')}</Link>
         </p>
         <p className="reveal mt-4 flex items-center justify-center gap-2 text-sm text-pizarra">

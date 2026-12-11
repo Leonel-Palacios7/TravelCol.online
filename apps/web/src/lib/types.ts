@@ -65,6 +65,7 @@ export interface MediaItem { id: string; url: string; alt: string; credit: strin
 export interface BusinessPublic {
   photos: MediaItem[]; cover: MediaItem | null; rntNumber: string | null;
   /** Logo propio (solo plan Premium). */ logoUrl?: string | null;
+  /** Impulso de temporada vigente: sale primero en el directorio con «Patrocinado». */ sponsored?: boolean;
   id: string; slug: string; name: string; description: string; address: string; neighborhood: string | null;
   phone: string; whatsapp: string | null; openingHours: string | null; website: string | null; isDemo: boolean;
   weeklyHours: WeeklyHours | null; location: GeoPoint | null; rating: { avg: number; count: number };
@@ -205,4 +206,24 @@ export interface PromoExtraRow {
   event: { id: string; slug: string; title: string } | null;
   destination: { slug: string; name: string };
   requestedBy?: { fullName: string; email: string; phone: string | null };
+}
+
+/** Precios vigentes de los extras (los fija la administración) y cupos por semana de las vitrinas. */
+export type ExtrasPrecios = Record<import('@travelcol/contracts').ExtraType, { priceCop: number; porSemana: boolean }> & { cupos: number };
+/** Semana de temporada para una vitrina, con cupos libres. */
+export interface SemanaVitrina { inicio: string; fin: string; motivos: string[]; cupos: number; libres: number; priceCop: number }
+
+/** Convenio con una alcaldía o patrocinio. */
+export interface ConvenioRow {
+  id: string; code: string; kind: import('@travelcol/contracts').AgreementKind; entityName: string; contactName: string | null; contactEmail: string | null;
+  sponsorName: string | null; sponsorUrl: string | null; startsAt: string; endsAt: string; valueCop: number | null; notes: string | null;
+  reportToken: string | null; status: 'ACTIVE' | 'CANCELLED'; createdAt: string; destination: { slug: string; name: string };
+}
+export interface InformeConvenio {
+  entidad: string; municipio: { slug: string; name: string }; vigencia: { desde: string; hasta: string };
+  periodo: { dias: number; desde: string; hasta: string }; negociosActivos: number; totalVistas: number;
+  visitas: Array<{ dia: string; vistas: number }>;
+  contactos: { whatsapp: number; llamadas: number; comoLlegar: number; web: number };
+  masVistos: Array<{ nombre: string; slug: string | null; vistas: number }>;
+  eventos: Array<{ title: string; slug: string; startsAt: string }>;
 }
