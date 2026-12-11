@@ -28,6 +28,7 @@ export const PLAN_BENEFICIOS: readonly BeneficioPlan[] = [
   { es: 'Antes que el plan Gratis en tu categoría y búsquedas', en: 'Ahead of Free listings in your category and searches', gratis: false, destacado: true, premium: true },
   { es: 'Estadísticas de visitas y clics', en: 'Visit and click stats', gratis: false, destacado: true, premium: true },
   { es: 'Sello en tu ficha y tarjeta', en: 'Badge on your listing and card', gratis: false, destacado: ['«Destacado»', '“Featured”'], premium: ['«Premium»', '“Premium”'] },
+  { es: '10 días gratis para probarlo (una vez por negocio)', en: '10 days free to try it (once per business)', gratis: false, destacado: true, premium: true },
   { es: '1 mes de regalo con tu primer pago', en: '1 free month with your first payment', gratis: false, destacado: true, premium: true },
   { es: 'Primer lugar, por encima de todos los planes', en: 'Top spot, above every other plan', gratis: false, destacado: false, premium: true },
   { es: 'Vitrina en el inicio y en la guía de tu municipio', en: 'Showcase on the home page and your town guide', gratis: false, destacado: false, premium: true },

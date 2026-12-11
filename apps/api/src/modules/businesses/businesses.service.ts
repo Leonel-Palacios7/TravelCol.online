@@ -262,16 +262,27 @@ export class BusinessesService {
     const { address, ...resto } = input;
     const planChange = input.planId && input.planId !== b.planId ? await this.planChange(b, input.planId, input.billingMonths ?? b.billingMonths) : null;
     if (planChange?.kind === 'upgrade-from-free' && b.status === 'SUSPENDED') throw new ConflictException('Tu negocio está desactivado: escríbenos para reactivarlo antes de cambiar de plan');
+    // Prueba gratis: la primera vez que un negocio publicado sube a un plan pago, lo usa ya mismo por unos días.
+    const trialDays = env().BUSINESS_TRIAL_DAYS;
+    const startsTrial = planChange?.kind === 'upgrade-from-free' && b.status === 'ACTIVE' && !b.trialEndsAt && trialDays > 0;
     await this.prisma.$transaction(async (tx) => {
       const data = toBusinessData(resto);
-      // Subir desde Gratis: el plan nuevo aplica al pagar la cuota de mejora.
-      if (planChange?.kind === 'upgrade-from-free' && b.status === 'ACTIVE') delete (data as { planId?: string }).planId;
+      // Subir desde Gratis: el plan nuevo aplica al pagar la cuota de mejora (o de inmediato si empieza la prueba).
+      if (planChange?.kind === 'upgrade-from-free' && b.status === 'ACTIVE' && !startsTrial) delete (data as { planId?: string }).planId;
+      if (startsTrial) {
+        const fin = new Date(Date.now() + trialDays * 86_400_000);
+        Object.assign(data, { trialEndsAt: fin, paidThrough: fin });
+      }
       await tx.business.update({ where: { id }, data: { ...data, ...(address ? { address } : {}), ...domainData, ...(rntChanged ? { rntVerifiedAt: null } : {}), ...(planChange?.kind === 'to-free' && b.status === 'PENDING_PAYMENT' ? { status: 'ACTIVE' as const } : {}) } });
       if (planChange?.kind === 'to-free') {
         await tx.businessInvoice.updateMany({ where: { businessId: id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: 'Cambio al plan Gratis' } });
       } else if (planChange?.kind === 'upgrade-from-free' && b.status === 'ACTIVE') {
         await tx.businessInvoice.updateMany({ where: { businessId: id, status: { in: OPEN_INVOICE } }, data: { status: 'VOID', notes: 'Reemplazada por otra mejora de plan' } });
-        await this.createInvoice(tx, id, planChange.plan.id, planChange.plan.priceCop, new Date(), input.billingMonths ?? b.billingMonths);
+        if (startsTrial) {
+          await this.audit.log({ actorId: user.id, action: 'BUSINESS_TRIAL_STARTED', entityType: 'Business', entityId: id, metadata: { planId: planChange.plan.id, days: trialDays } }, tx);
+        } else {
+          await this.createInvoice(tx, id, planChange.plan.id, planChange.plan.priceCop, new Date(), input.billingMonths ?? b.billingMonths);
+        }
       } else if (planChange) {
         await this.repricePlanOpenInvoices(tx, id, planChange.plan.id, planChange.plan.priceCop);
       }
@@ -426,13 +437,21 @@ export class BusinessesService {
       const b = await tx.business.findUnique({ where: { id }, include: { plan: true, category: { select: { supportsLodging: true } } } });
       if (!b) throw new NotFoundException('Negocio no encontrado');
       if (decision === 'APPROVE' && b.category.supportsLodging && !b.rntNumber) throw new ConflictException('No se puede aprobar un hospedaje sin RNT activo (Ley 2068 de 2020, art. 38)');
+      // Plan pago aprobado: se publica de una vez con la prueba gratis (si está activa y no la ha usado).
+      const trialDays = env().BUSINESS_TRIAL_DAYS;
+      const trial = decision === 'APPROVE' && b.plan.priceCop > 0 && trialDays > 0 && !b.trialEndsAt;
+      const trialEnd = trial ? new Date(Date.now() + trialDays * 86_400_000) : null;
       const res = await tx.business.updateMany({
         where: { id, status: 'PENDING_REVIEW' },
         // Plan Gratis: se publica al aprobarlo, sin cuota.
-        data: { status: decision === 'APPROVE' ? (b.plan.priceCop === 0 ? 'ACTIVE' : 'PENDING_PAYMENT') : 'REJECTED', reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date() },
+        data: {
+          status: decision === 'APPROVE' ? (b.plan.priceCop === 0 || trial ? 'ACTIVE' : 'PENDING_PAYMENT') : 'REJECTED',
+          reviewNotes: notes, reviewedById: actor.id, reviewedAt: new Date(),
+          ...(trialEnd ? { trialEndsAt: trialEnd, paidThrough: trialEnd } : {}),
+        },
       });
       if (res.count === 0) throw new ConflictException('El negocio ya fue revisado');
-      if (decision === 'APPROVE' && b.plan.priceCop > 0) {
+      if (decision === 'APPROVE' && b.plan.priceCop > 0 && !trial) {
         const now = new Date();
         await this.createInvoice(tx, b.id, b.plan.id, b.plan.priceCop, now, b.billingMonths);
       }
@@ -442,6 +461,8 @@ export class BusinessesService {
         title: decision === 'APPROVE' ? `¡${b.name} fue aprobado!` : `${b.name} no fue aprobado`,
         body: decision === 'APPROVE' && b.plan.priceCop === 0
           ? 'Tu negocio ya aparece en el directorio con el plan Gratis. Cuando quieras más visibilidad, cámbiate a Destacado o Premium.'
+          : trialEnd
+          ? `Ya apareces en el directorio con ${b.plan.name}: tienes ${trialDays} días gratis, hasta el ${trialEnd.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Antes de que terminen te llega la cuota; si no la pagas, sigues publicado con el plan Gratis. Con tu primer pago recibes además 1 mes de regalo.`
           : decision === 'APPROVE'
           ? `Paga tu primera cuota (${b.plan.name}, ${b.billingMonths} ${b.billingMonths === 1 ? 'mes' : 'meses'}) y recibe 1 mes de regalo de bienvenida. Tu negocio aparece en el directorio apenas se confirme el pago.`
           : notes,
@@ -688,8 +709,41 @@ export class BusinessesService {
    * 2) Marca como vencidas las cuotas no pagadas a tiempo y desactiva a sus negocios.
    * Idempotente y seguro con varias instancias (actualizaciones condicionales + índice único).
    */
+  /**
+   * Pruebas gratis que terminaron sin pago (paidThrough no pasó del fin de la prueba): el negocio
+   * sigue publicado con el plan Gratis. La cuota emitida durante la prueba queda abierta: si la paga
+   * después, vuelve al plan de la cuota como cualquier mejora.
+   */
+  async endUnpaidTrials(now = new Date()) {
+    const gratis = await this.prisma.subscriptionPlan.findFirst({ where: { priceCop: 0, isActive: true }, orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } });
+    if (!gratis) return 0;
+    const vencidas = await this.prisma.business.findMany({
+      where: { status: 'ACTIVE', plan: { priceCop: { gt: 0 } }, trialEndsAt: { lte: now }, paidThrough: { lte: now } },
+      select: { id: true, name: true, ownerId: true, trialEndsAt: true, paidThrough: true, plan: { select: { name: true } } },
+      take: 500,
+    });
+    let n = 0;
+    for (const b of vencidas) {
+      // Solo si nunca pagó después de empezar la prueba (un pago extiende paidThrough más allá del fin).
+      if (!b.trialEndsAt || !b.paidThrough || b.paidThrough.getTime() > b.trialEndsAt.getTime()) continue;
+      await this.prisma.$transaction(async (tx) => {
+        const r = await tx.business.updateMany({ where: { id: b.id, status: 'ACTIVE', paidThrough: b.paidThrough }, data: { planId: gratis.id, paidThrough: null } });
+        if (r.count === 0) return;
+        n++;
+        await this.notifications.notify({
+          userId: b.ownerId, type: 'BUSINESS_TRIAL_ENDED', link: '/cuenta/negocios',
+          title: `Terminó la prueba de ${b.plan.name} de ${b.name}`,
+          body: `Tu negocio sigue publicado con el plan ${gratis.name}. Si pagas la cuota pendiente vuelves a ${b.plan.name} de inmediato.`,
+        }, tx);
+        await this.audit.log({ action: 'BUSINESS_TRIAL_ENDED', entityType: 'Business', entityId: b.id }, tx);
+      });
+    }
+    return n;
+  }
+
   async runBilling(now = new Date()): Promise<{ issued: number; overdue: number; suspended: number }> {
     const { BUSINESS_RENEWAL_NOTICE_DAYS: notice } = env();
+    await this.endUnpaidTrials(now);
     let issued = 0;
     const renewal = await this.prisma.business.findMany({
       where: { status: 'ACTIVE', plan: { priceCop: { gt: 0 } }, paidThrough: { lte: new Date(now.getTime() + notice * 86_400_000) } },
@@ -706,7 +760,9 @@ export class BusinessesService {
           await this.notifications.notify({
             userId: b.ownerId, type: 'BUSINESS_INVOICE_ISSUED', link: '/cuenta/negocios',
             title: `Nueva cuota de ${b.name}`,
-            body: `Tu cuota ${inv.code} vence el ${inv.dueAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Págala a tiempo para seguir publicado.`,
+            body: b.trialEndsAt && b.paidThrough && b.paidThrough.getTime() === b.trialEndsAt.getTime()
+              ? `Tu prueba gratis de ${b.plan.name} termina el ${b.trialEndsAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Paga la cuota ${inv.code} para seguir con ${b.plan.name} y recibe 1 mes de regalo; si no, sigues publicado con el plan Gratis.`
+              : `Tu cuota ${inv.code} vence el ${inv.dueAt.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}. Págala a tiempo para seguir publicado.`,
           }, tx);
         });
         issued++;

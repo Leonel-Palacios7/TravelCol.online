@@ -19,6 +19,7 @@ para estar publicado.
 - La cuota del mes siguiente se emite `BUSINESS_RENEWAL_NOTICE_DAYS` (7) días antes del vencimiento.
 - Una cuota sin pagar pasa a `OVERDUE` tras `BUSINESS_GRACE_DAYS` (5) días y el negocio se desactiva.
 - Al pagar (Wompi o pago manual registrado por ADMIN) el negocio se reactiva de inmediato.
+- **Prueba gratis** (`BUSINESS_TRIAL_DAYS`, 10 por defecto; 0 la desactiva): la primera vez que un negocio usa Destacado o Premium (al aprobarlo o al subir desde Gratis) se publica de inmediato con ese plan, sin cuota. La cuota llega antes de que termine la prueba; si no la paga, el negocio sigue publicado con el plan Gratis (no se desactiva). Si la paga después, vuelve al plan de la cuota con el mes de regalo del primer pago. Solo una prueba por negocio (`trial_ends_at`).
 
 ## Pago
 

@@ -46,6 +46,8 @@ const envSchema = z
     BUSINESS_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(5),
     /** Días de anticipación con los que se emite la cuota del mes siguiente. */
     BUSINESS_RENEWAL_NOTICE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+    /** Prueba gratis de Destacado/Premium (una vez por negocio). 0 la desactiva. */
+    BUSINESS_TRIAL_DAYS: z.coerce.number().int().min(0).max(60).default(10),
     STORAGE_DIR: z.string().default('./storage'),
     /** local: disco (STORAGE_DIR); s3: Amazon S3, Cloudflare R2, MinIO o cualquier servicio compatible. */
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
