@@ -232,6 +232,7 @@ model User {
   tripPlans             TripPlan[]
 
   agencyOrders AgencyOrder[] @relation("AgencyRequester")
+  promoExtras  PromoExtra[]  @relation("PromoExtraRequester")
 
   @@index([role, status])
   @@map("users")
@@ -382,6 +383,7 @@ model Destination {
   applications ProviderApplication[]
   businesses   Business[]
   events       Event[]
+  promoExtras  PromoExtra[]
 
   @@map("destinations")
 }
@@ -442,6 +444,7 @@ model TourismService {
   favorites    Favorite[]
 
   ticketEvents Event[] @relation("EventTickets")
+
   @@index([status, destinationId, categoryId])
   @@index([status, priceCop])
   @@index([providerId, status])
@@ -1022,6 +1025,7 @@ model Business {
   payoutAccount    PayoutAccount?
 
   agencyOrders AgencyOrder[]
+  promoExtras  PromoExtra[]
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
@@ -1575,10 +1579,11 @@ model Event {
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  destination Destination @relation(fields: [destinationId], references: [id])
-  submittedBy User        @relation("EventSubmittedBy", fields: [submittedById], references: [id])
-  reviewedBy  User?       @relation("EventReviewedBy", fields: [reviewedById], references: [id])
+  destination   Destination     @relation(fields: [destinationId], references: [id])
+  submittedBy   User            @relation("EventSubmittedBy", fields: [submittedById], references: [id])
+  reviewedBy    User?           @relation("EventReviewedBy", fields: [reviewedById], references: [id])
   ticketService TourismService? @relation("EventTickets", fields: [ticketServiceId], references: [id], onDelete: SetNull)
+  promoExtras   PromoExtra[]
 
   @@index([status, startsAt])
   @@index([destinationId, status, startsAt])
@@ -1694,4 +1699,49 @@ model AgencyOrder {
   @@index([status, createdAt])
   @@index([requestedById])
   @@map("agency_orders")
+}
+
+enum PromoExtraType {
+  IMPULSO_TEMPORADA
+  EVENTO_DESTACADO
+}
+
+enum PromoExtraStatus {
+  PENDING_PAYMENT
+  PAID
+  CANCELLED
+}
+
+/// Extras a la carta: impulso de temporada (vitrina por semanas) o evento destacado. Pago registrado por el admin.
+model PromoExtra {
+  id               String           @id @default(uuid()) @db.Uuid
+  code             String           @unique @db.VarChar(20)
+  type             PromoExtraType
+  businessId       String?          @map("business_id") @db.Uuid
+  eventId          String?          @map("event_id") @db.Uuid
+  destinationId    String           @map("destination_id") @db.Uuid
+  requestedById    String           @map("requested_by_id") @db.Uuid
+  /// Vigencia: impulso = semanas compradas; evento = hasta que el evento termina.
+  startsAt         DateTime         @map("starts_at") @db.Timestamptz(3)
+  endsAt           DateTime         @map("ends_at") @db.Timestamptz(3)
+  weeks            Int              @default(1)
+  priceCop         Int              @map("price_cop")
+  status           PromoExtraStatus @default(PENDING_PAYMENT)
+  paidAt           DateTime?        @map("paid_at") @db.Timestamptz(3)
+  paymentMethod    String?          @map("payment_method") @db.VarChar(40)
+  paymentReference String?          @map("payment_reference") @db.VarChar(120)
+  cancelledAt      DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason     String?          @map("cancel_reason") @db.VarChar(500)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business    Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  destination Destination @relation(fields: [destinationId], references: [id])
+  requestedBy User        @relation("PromoExtraRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@index([type, status, startsAt, endsAt])
+  @@index([requestedById, createdAt])
+  @@index([status, createdAt])
+  @@map("promo_extras")
 }

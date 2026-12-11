@@ -177,6 +177,8 @@ export interface EventPublic {
   priceText: string | null; organizerName: string; organizerWhatsapp: string; organizerEmail: string | null; externalUrl: string | null;
   isDemo: boolean; destination: { slug: string; name: string };
   tickets?: { slug: string; title: string; priceCop: number } | null;
+  /** Evento destacado pagado y vigente. */
+  featured?: boolean;
 }
 
 /** Agencia digital: servicio del catálogo y pedido de un negocio. */
@@ -191,5 +193,16 @@ export interface AgencyOrderRow {
   cancelledAt: string | null; cancelReason: string | null; createdAt: string; updatedAt: string;
   service: { slug: string; name: string; nameEn: string | null; icon: string };
   business: { id: string; slug: string; name: string };
+  requestedBy?: { fullName: string; email: string; phone: string | null };
+}
+
+/** Extras a la carta: impulso de temporada o evento destacado. */
+export interface PromoExtraRow {
+  id: string; code: string; type: import('@travelcol/contracts').ExtraType; status: import('@travelcol/contracts').ExtraStatus;
+  startsAt: string; endsAt: string; weeks: number; priceCop: number; paidAt: string | null;
+  paymentMethod: string | null; paymentReference: string | null; cancelledAt: string | null; cancelReason: string | null; createdAt: string;
+  business: { id: string; slug: string; name: string } | null;
+  event: { id: string; slug: string; title: string } | null;
+  destination: { slug: string; name: string };
   requestedBy?: { fullName: string; email: string; phone: string | null };
 }

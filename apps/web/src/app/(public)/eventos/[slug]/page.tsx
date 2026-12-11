@@ -3,7 +3,7 @@ import { getIdioma } from '@/lib/i18n/server';
 import { getTr } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarPlus, Clock, ExternalLink, Mail, MapPin, MessageCircle, Navigation, Ticket, User } from 'lucide-react';
+import { CalendarPlus, Clock, ExternalLink, Mail, MapPin, MessageCircle, Navigation, Star, Ticket, User } from 'lucide-react';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_LABELS_EN, whatsappLink } from '@travelcol/contracts';
 import { AgregarAViaje } from '@/components/viajes/AgregarAViaje';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -72,6 +72,7 @@ export default async function EventoPage({ params }: Params) {
               <div>
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="rounded-full bg-anil-100 px-2.5 py-0.5 font-semibold text-anil-700">{tr(EVENT_CATEGORY_LABELS[e.category], EVENT_CATEGORY_LABELS_EN[e.category])}</span>
+                  {e.featured && <span className="inline-flex items-center gap-1 rounded-full bg-naranja-500 px-2.5 py-0.5 font-bold text-tinta" data-testid="evento-destacado"><Star className="h-3.5 w-3.5" aria-hidden />{tr('Destacado', 'Featured')}</span>}
                   {e.isDemo && <span className="rounded-full bg-anil-600 px-2.5 py-0.5 font-bold text-white">DEMO</span>}
                 </p>
                 <h1 className="mt-2 text-3xl font-bold text-selva-900 sm:text-4xl">{e.title}</h1>

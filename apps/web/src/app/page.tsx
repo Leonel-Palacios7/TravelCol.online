@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { HomeSearch } from '@/components/negocios/HomeSearch';
 import { BusinessCard } from '@/components/negocios/BusinessCard';
+import { VitrinaTemporada } from '@/components/extras/VitrinaTemporada';
 import { BusinessIcon } from '@/components/negocios/BusinessIcon';
 import { ServiceCard } from '@/components/catalog/ServiceCard';
 import { CategoryIcon } from '@/components/catalog/CategoryIcon';
@@ -247,6 +248,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             )}
 
+            <VitrinaTemporada className="mt-16" />
             {businesses.length > 0 && (
               <>
                 <h3 className="reveal mt-16 text-2xl font-bold text-selva-900">{t.destacados}</h3>
