@@ -1,21 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import QRCode from 'qrcode';
 import { AlertTriangle } from 'lucide-react';
 import { getTr } from '@/lib/i18n/server';
 import { apiGet } from '@/lib/api-server';
 import { requireSession } from '@/lib/session';
 import { SITE } from '@/lib/seo';
+import { qrSvg } from '@/lib/qr';
 import type { MyBusiness } from '@/lib/types';
 import { PanelTitle } from '@/components/panel/PanelShell';
 import { BotonImprimir } from '@/components/negocios/BotonImprimir';
+import { HojaQr } from '@/components/negocios/HojaQr';
 
 export const metadata = { title: 'QR de tu negocio', robots: { index: false } };
-
-/** QR en SVG (vectorial: se imprime nítido a cualquier tamaño). Verde selva sobre blanco, con buen contraste. */
-async function qrSvg(url: string) {
-  return QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'Q', margin: 1, color: { dark: '#17403c', light: '#ffffff' } });
-}
 
 export default async function QrNegocioPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ formato?: string }> }) {
   const tr = await getTr();
@@ -57,28 +53,10 @@ export default async function QrNegocioPage({ params, searchParams }: { params: 
         </div>
       </div>
 
-      <div className="hoja-qr" data-testid="hoja-qr" data-formato={adhesivos ? 'adhesivos' : 'cartel'}>
-        {adhesivos ? (
-          <div className="grid grid-cols-3 gap-4 print:gap-2" data-testid="qr-adhesivos">
-            {Array.from({ length: 12 }, (_, i) => (
-              <div key={i} className="flex flex-col items-center rounded-2xl bg-white p-3 text-center ring-1 ring-selva-900/15 [break-inside:avoid]">
-                <div className="w-full max-w-[9rem] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-                <p className="mt-1 text-[11px] leading-tight font-bold text-selva-900">{tr('Encuéntranos en', 'Find us on')} Travel<span className="text-naranja-600">Col</span></p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center ring-1 ring-selva-900/15 sm:p-10" data-testid="qr-cartel">
-            <p className="text-lg font-bold text-selva-900">Travel<span className="text-naranja-600">Col</span><span className="text-sm font-medium text-pizarra">.online</span></p>
-            <h2 className="mt-4 text-3xl font-bold text-selva-900 [overflow-wrap:anywhere]">{tr('Encuéntranos en TravelCol', 'Find us on TravelCol')}</h2>
-            <p className="mt-2 text-xl font-semibold text-naranja-700 [overflow-wrap:anywhere]">{b.name}</p>
-            <div className="mx-auto mt-6 w-full max-w-[18rem] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-            <p className="mt-5 text-base font-medium text-selva-900">{tr('Escanea con la cámara de tu celular', 'Scan with your phone camera')}</p>
-            <p className="text-sm text-pizarra">{tr('Horario, ubicación, fotos y WhatsApp', 'Hours, location, photos and WhatsApp')}</p>
-            <p className="mt-4 text-xs break-all text-pizarra">{SITE.replace(/^https?:\/\//, '')}/negocios/{b.slug}</p>
-          </div>
-        )}
-      </div>
+      <HojaQr svg={svg} formato={adhesivos ? 'adhesivos' : 'cartel'} titulo={tr('Encuéntranos en TravelCol', 'Find us on TravelCol')} subtitulo={b.name}
+        instruccion={tr('Escanea con la cámara de tu celular', 'Scan with your phone camera')} detalle={tr('Horario, ubicación, fotos y WhatsApp', 'Hours, location, photos and WhatsApp')}
+        enlace={`${SITE.replace(/^https?:\/\//, '')}/negocios/${b.slug}`}
+        adhesivo={<>{tr('Encuéntranos en', 'Find us on')} Travel<span className="text-naranja-600">Col</span></>} />
     </>
   );
 }

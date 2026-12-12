@@ -12,6 +12,8 @@ import { GestorLogo } from '@/components/negocios/GestorLogo';
 import { CuentaDePagos } from '@/components/pagos/CuentaDePagos';
 import { VerificarDominio } from '@/components/negocios/VerificarDominio';
 import { EstadisticasNegocio } from '@/components/negocios/EstadisticasNegocio';
+import { InvitarNegocios } from '@/components/negocios/InvitarNegocios';
+import { SITE } from '@/lib/seo';
 
 export default async function EditarNegocioPage({ params }: { params: Promise<{ id: string }> }) {
   const tr = await getTr();
@@ -37,6 +39,12 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
       <div className="mb-6">
         <EstadisticasNegocio businessId={business.id} enabled={!!planActual?.statsEnabled} />
       </div>
+      {business.referralCode && business.referrals && (
+        <div className="mb-6">
+          <InvitarNegocios nombre={business.name} codigo={business.referralCode} sitio={SITE} invitados={business.referrals.invited} premiados={business.referrals.rewarded}
+            max={business.referrals.max} meses={business.referrals.months} creditoPendiente={business.referralCreditMonths ?? 0} />
+        </div>
+      )}
       <div className="mb-6">
         <Link href={`/cuenta/negocios/${business.id}/qr`} className="btn-ghost" data-testid="ir-qr">{tr("QR para imprimir y pegar en tu local", "QR code to print and stick in your shop")}</Link>
       </div>

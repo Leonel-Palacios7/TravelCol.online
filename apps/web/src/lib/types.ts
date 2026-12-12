@@ -91,6 +91,7 @@ export interface MyBusiness {
   categoryId: string; destinationId: string; planId: string;
   rntNumber?: string | null; rntVerifiedAt?: string | null; billingMonths?: number;
   isOnline?: boolean; isHybrid?: boolean; domain?: string | null; domainVerifiedAt?: string | null; onlineCoverage?: 'MUNICIPIO' | 'DEPARTAMENTO' | 'NACIONAL' | null;
+  referralCode?: string | null; referralCreditMonths?: number; referrals?: { invited: number; rewarded: number; max: number; months: number };
   paidThrough: string | null; trialEndsAt?: string | null; reviewNotes: string | null; createdAt: string;
   verifiedAt?: string | null; responseRate?: number | null; responseMinutes?: number | null;
   category: { name: string; slug: string; supportsLodging?: boolean }; destination: { name: string }; plan: { id: string; name: string; priceCop: number };
