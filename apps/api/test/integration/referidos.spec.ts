@@ -14,7 +14,7 @@ beforeAll(async () => {
   const { destination } = await baseCatalog(ctx.prisma);
   const cat = await ctx.prisma.businessCategory.upsert({ where: { slug: 'tiendas-de-barrio' }, create: { slug: 'tiendas-de-barrio', name: 'Tiendas', description: 'Prueba', icon: 'store' }, update: {} });
   const plan = await ctx.prisma.subscriptionPlan.upsert({ where: { slug: 'basico' }, create: { slug: 'basico', name: 'Básico', description: 'Prueba', priceCop: 39_900 }, update: {} });
-  const gratis = await ctx.prisma.subscriptionPlan.create({ data: { slug: `gratis-${uniq()}`, name: 'Gratis', description: 'Prueba', priceCop: 0 } });
+  const gratis = await ctx.prisma.subscriptionPlan.upsert({ where: { slug: 'gratis' }, create: { slug: 'gratis', name: 'Gratis', description: 'Prueba', priceCop: 0, maxPhotos: 3, statsEnabled: false, linksEnabled: false, sortOrder: 1 }, update: {} });
   refs = { categoryId: cat.id, destinationId: destination.id, planId: plan.id, gratisId: gratis.id };
 });
 afterAll(async () => ctx.close());
