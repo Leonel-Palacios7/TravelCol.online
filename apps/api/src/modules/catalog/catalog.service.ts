@@ -8,19 +8,27 @@ import { bogotaDayRange } from '../../common/time';
 import { cardInclude, detailInclude, publicServiceWhere, RatingInfo, mediaUrl, toCard, toDetail } from './catalog.mapper';
 import { modulosActivos } from '../../common/modulos';
 
+const ORDEN_MUNICIPIOS = ['sasaima', 'villeta', 'la-vega'];
+function ordenMunicipio(slug: string) {
+  const i = ORDEN_MUNICIPIOS.indexOf(slug);
+  return i === -1 ? ORDEN_MUNICIPIOS.length : i;
+}
+
 @Injectable()
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  destinations() {
-    return this.prisma.destination.findMany({
+  /** Municipios en el orden que pidió Leonel (11-dic): Sasaima, Villeta y La Vega; los demás después, por nombre. */
+  async destinations() {
+    const rows = await this.prisma.destination.findMany({
       where: { isActive: true },
-      orderBy: [{ isPilot: 'desc' }, { name: 'asc' }],
+      orderBy: [{ name: 'asc' }],
       select: {
         id: true, slug: true, name: true, department: true, summary: true, isPilot: true,
         _count: { select: { services: { where: publicServiceWhere }, businesses: { where: { status: 'ACTIVE' } } } },
       },
     });
+    return rows.sort((a, b) => ordenMunicipio(a.slug) - ordenMunicipio(b.slug));
   }
 
   async destination(slug: string) {

@@ -109,7 +109,7 @@ export default async function DirectorioLocal({ params }: Params) {
           <h2 className="text-lg font-semibold text-selva-900">{tr(`Otros negocios en ${d.name}`, `Other businesses in ${d.name}`)}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {categorias.filter((x) => x.slug !== c.slug).map((x) => (
-              <li key={x.slug}><Link href={`/directorio/${d.slug}/${x.slug}`} className="chip"><BusinessIcon icon={x.icon} className="h-4 w-4 text-naranja-600" />{nombreCategoria(x, idioma)}</Link></li>
+              <li key={x.slug}><Link href={`/directorio/${d.slug}/${x.slug}`} className="chip whitespace-normal"><BusinessIcon icon={x.icon} className="h-4 w-4 text-naranja-600" />{nombreCategoria(x, idioma)}</Link></li>
             ))}
           </ul>
         </nav>
@@ -117,7 +117,7 @@ export default async function DirectorioLocal({ params }: Params) {
           <h2 className="text-lg font-semibold text-selva-900">{tr(`${cn} en otros municipios`, `${cn} in other towns`)}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {destinos.filter((x) => x.slug !== d.slug).map((x) => (
-              <li key={x.slug}><Link href={`/directorio/${x.slug}/${c.slug}`} className="chip"><MapPin className="h-4 w-4 text-naranja-600" aria-hidden />{tr(`${cn} en ${x.name}`, `${cn} in ${x.name}`)}</Link></li>
+              <li key={x.slug}><Link href={`/directorio/${x.slug}/${c.slug}`} className="chip whitespace-normal"><MapPin className="h-4 w-4 text-naranja-600" aria-hidden />{tr(`${cn} en ${x.name}`, `${cn} in ${x.name}`)}</Link></li>
             ))}
           </ul>
         </nav>

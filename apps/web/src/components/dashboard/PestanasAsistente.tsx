@@ -9,7 +9,7 @@ export function PestanasAsistente({ pestanas }: { pestanas: Array<{ clave: strin
   const base = useId();
   return (
     <div className="mt-4">
-      <div role="tablist" aria-label="Asistente" className="flex gap-1 rounded-full bg-crema p-1 ring-1 ring-selva-900/5">
+      <div role="tablist" aria-label="Asistente" className="flex flex-wrap gap-1 rounded-3xl bg-crema p-1 ring-1 ring-selva-900/5">
         {pestanas.map((p, i) => (
           <button
             key={p.clave}
@@ -26,7 +26,7 @@ export function PestanasAsistente({ pestanas }: { pestanas: Array<{ clave: strin
               setActiva(n);
               document.getElementById(`${base}-t${n}`)?.focus();
             }}
-            className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold transition',
+            className={cn('flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold whitespace-nowrap transition',
               activa === i ? 'bg-white text-selva-900 shadow-sm' : 'text-pizarra hover:text-selva-900')}
           >
             {p.etiqueta}

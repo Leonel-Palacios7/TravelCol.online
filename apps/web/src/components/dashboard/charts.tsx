@@ -158,7 +158,7 @@ export function TrendBars({
       </div>
       <div className="mt-2 ml-12 flex gap-[6px] sm:gap-2">
         {points.map((p, i) => (
-          <span key={p.key} className={cn('flex-1 text-center text-[10px] text-pizarra', (active ?? peak) === i && 'font-bold text-selva-900', range === 'weekly' && i % 2 === 1 && 'max-sm:invisible')}>
+          <span key={p.key} className={cn('min-w-0 flex-1 text-center text-[10px] text-pizarra', (active ?? peak) === i && 'font-bold text-selva-900', range === 'weekly' && i % 2 === 1 && 'max-sm:invisible')}>
             {p.label}
           </span>
         ))}

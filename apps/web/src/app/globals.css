@@ -75,6 +75,26 @@
   body {
     @apply bg-crema font-sans text-tinta antialiased;
   }
+  /* Con letra grande en el celular, un fieldset o un campo de fecha no deben ensanchar la página. */
+  fieldset {
+    min-width: 0;
+  }
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* En celular, una palabra o un correo largo se parte antes que ensanchar la pantalla.
+     Las tablas conservan sus palabras: ya tienen desplazamiento propio. */
+  @media (max-width: 639px) {
+    body {
+      overflow-wrap: anywhere;
+    }
+    table {
+      overflow-wrap: normal;
+    }
+  }
   ::selection {
     @apply bg-naranja-200 text-tinta;
   }
@@ -114,7 +134,7 @@
   }
 
 @utility chip {
-    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-sm font-medium whitespace-nowrap text-selva-900 transition-all duration-300 ease-[var(--ease-viaje)] hover:-translate-y-0.5 hover:border-naranja-400 hover:bg-naranja-50;
+    @apply inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-selva-900/10 bg-white px-3.5 py-2 text-sm font-medium whitespace-nowrap text-selva-900 transition-all duration-300 ease-[var(--ease-viaje)] hover:-translate-y-0.5 hover:border-naranja-400 hover:bg-naranja-50;
   }
 
 @utility chip-activo {
@@ -284,6 +304,7 @@
 .splash {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   z-index: 100;
   display: grid;
   place-items: center;

@@ -48,7 +48,7 @@ export function Splash() {
   if (fuera) return null;
   return (
     <div className="splash" data-done={listo} aria-hidden="true">
-      <div className="flex flex-col items-center gap-5 text-selva-900">
+      <div className="flex max-w-[90vw] flex-col items-center gap-5 px-4 text-selva-900">
         <svg viewBox="0 0 40 40" className="h-24 w-24">
           <circle className="splash-sol" cx="26" cy="13" r="7" fill="#f28c38" />
           <path className="splash-montana" d="M2 33 L14 16 L21 25 L26 19 L38 33" fill="none" stroke="#17403c" strokeWidth="2" strokeLinejoin="round" />

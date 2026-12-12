@@ -163,7 +163,7 @@ export default async function NegocioPage({ params }: { params: Promise<{ slug: 
               <ResumenCalificacion rating={b.rating} />
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <FavoritoNegocio businessId={b.id} nombre={b.name} conTexto municipio={{ slug: b.destination.slug, name: b.destination.name }} slug={b.slug} />
             <CompartirNegocio nombre={b.name} />
             <AgregarAViaje kind="BUSINESS" slug={b.slug} municipio={b.destination.slug} nombreMunicipio={b.destination.name} />

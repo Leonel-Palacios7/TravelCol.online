@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { useT } from '@/lib/i18n/cliente';
+import { SelectorIdioma } from './SelectorIdioma';
+import { ThemeToggle } from './ThemeToggle';
 
 export function MobileMenu({
   nav,
@@ -31,14 +33,18 @@ export function MobileMenu({
         <span className="sr-only">{open ? t.cerrarMenu : t.abrirMenu}</span>
       </button>
       {open && (
-        <div id="menu-movil" className="entrada absolute inset-x-3 top-18 z-40 rounded-2xl bg-white p-4 shadow-suave ring-1 ring-naranja-100">
+        <div id="menu-movil" className="entrada absolute inset-x-3 top-full z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl bg-white p-4 shadow-suave ring-1 ring-naranja-100">
           <nav aria-label={t.menuMovil} className="flex flex-col">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-medium text-selva-900 hover:bg-naranja-50 hover:text-naranja-700">
                 {n.label}
               </Link>
             ))}
-            <div className="mt-3 flex gap-2 border-t border-selva-900/10 pt-3">
+            <div className="mt-3 flex items-center gap-1 border-t border-selva-900/10 pt-3 sm:hidden">
+              <SelectorIdioma />
+              <ThemeToggle conTexto />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-selva-900/10 pt-3">
               {loggedIn && panel ? (
                 <Link href={panel.href} onClick={() => setOpen(false)} className="btn-primary flex-1">
                   {panel.label}

@@ -22,7 +22,7 @@ export default async function ProveedorReservas({ searchParams }: { searchParams
   return (
     <>
       <PanelTitle title={tr("Reservas", "Bookings")}>{tr("Solo verás datos de contacto de reservas confirmadas de tus propias experiencias.", "You’ll only see contact details for confirmed bookings of your own experiences.")}</PanelTitle>
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {SCOPES.map((s) => (
           <Link key={s.value} href={`/proveedor/reservas?scope=${s.value}`} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${s.value === scope ? 'bg-naranja-500 text-tinta' : 'bg-white text-selva-900 shadow-tarjeta'}`}>{s.label}</Link>
         ))}
