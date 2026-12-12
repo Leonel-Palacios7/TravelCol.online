@@ -343,6 +343,8 @@ export const businessCreateSchema = z
   .object({
     ...businessFields,
     acceptTerms: z.literal(true, { message: 'Debes aceptar las condiciones de la suscripción mensual' }),
+    /** Código de otro negocio que te invitó a TravelCol (opcional). */
+    referralCode: z.preprocess((v) => (typeof v === 'string' ? v.trim().toUpperCase() || undefined : v), z.string().regex(/^[A-Z0-9]{6,10}$/, 'El código de referido no es válido').optional()),
   })
   .strict()
   .superRefine((v, ctx) => {

@@ -988,6 +988,13 @@ model Business {
   suspendedAt               DateTime?          @map("suspended_at") @db.Timestamptz(3)
   /// Prueba gratis de un plan pago (una sola vez por negocio): fin de la prueba. No se borra al terminar.
   trialEndsAt               DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  /// Código para invitar a otros negocios (solo lo ve el dueño). Quien se registre con él y pague un plan le da meses de regalo.
+  referralCode              String?            @unique @map("referral_code") @db.VarChar(12)
+  /// Negocio que lo invitó. Se premia una sola vez, cuando este negocio paga su primera cuota de un plan pago.
+  referredById              String?            @map("referred_by_id") @db.Uuid
+  referralRewardedAt        DateTime?          @map("referral_rewarded_at") @db.Timestamptz(3)
+  /// Meses de regalo por referidos que aún no se aplicaron (el negocio estaba en plan Gratis o vencido): se suman a su próximo pago.
+  referralCreditMonths      Int                @default(0) @map("referral_credit_months")
   reviewNotes               String?            @map("review_notes") @db.VarChar(500)
   reviewedById              String?            @map("reviewed_by_id") @db.Uuid
   reviewedAt                DateTime?          @map("reviewed_at") @db.Timestamptz(3)
@@ -1009,6 +1016,8 @@ model Business {
   updatedAt                 DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   owner            User                      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  referredBy       Business?                 @relation("BusinessReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals        Business[]                @relation("BusinessReferrals")
   category         BusinessCategory          @relation(fields: [categoryId], references: [id])
   destination      Destination               @relation(fields: [destinationId], references: [id])
   plan             SubscriptionPlan          @relation(fields: [planId], references: [id])
@@ -1030,6 +1039,7 @@ model Business {
 
   @@index([status, categoryId, destinationId])
   @@index([ownerId])
+  @@index([referredById])
   @@index([status, paidThrough])
   @@index([isOnline, status])
   @@map("businesses")

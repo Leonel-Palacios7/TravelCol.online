@@ -151,6 +151,11 @@ export default async function PuebloSeguroPage({ params }: Params) {
             <p className="mt-1 text-pizarra">{tr('Escríbenos y te respondemos con un número de radicado.', 'Write to us and we will reply with a case number.')}</p>
             <Link href="/contacto" className="mt-2 inline-block font-semibold text-anil-700 hover:underline">{tr('Ir a contacto →', 'Go to contact →')}</Link>
           </section>
+          <section className="rounded-2xl bg-white p-5 text-sm ring-1 ring-selva-900/10" data-testid="enlace-qr-seguro">
+            <p className="font-semibold text-selva-900">{tr('¿Tienes un taxi, un negocio o un puesto?', 'Do you have a taxi, a business or a stall?')}</p>
+            <p className="mt-1 text-pizarra">{tr('Imprime el QR de esta página y pégalo donde pasan los viajeros: así tienen los números de emergencia a la mano.', 'Print this page’s QR code and stick it where travelers pass: they get the emergency numbers at hand.')}</p>
+            <Link href={`/destinos/${d.slug}/seguro/imprimir`} className="mt-2 inline-block font-semibold text-anil-700 hover:underline">{tr('Imprimir el QR →', 'Print the QR code →')}</Link>
+          </section>
           <section className="text-xs text-pizarra">
             <p className="font-semibold">{tr('Fuentes de las líneas', 'Sources for the numbers')}</p>
             <ul className="mt-1 space-y-1">

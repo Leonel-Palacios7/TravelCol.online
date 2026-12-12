@@ -212,6 +212,12 @@ Tiendas que venden por internet desde la región, sin local abierto al público.
 - **Público:** `/negocios-en-linea` (búsqueda, municipio de origen, "Solo dominio verificado", categorías). Los enlaces a la tienda llevan `rel="noopener sponsored"` y la ficha usa JSON-LD `OnlineStore`.
 - **Pruebas:** `DOMAIN_VERIFY_FAKE=found|missing` simula la consulta DNS (prohibido en producción). Los dominios de demostración usan `.example`.
 
+## Referidos y QR
+
+- Cada negocio tiene un código de referido (8 caracteres) que ve solo su dueño en la pantalla de edición, con enlace para copiar y compartir por WhatsApp (`/cuenta/negocios/nuevo?ref=CODIGO`).
+- Cuando el negocio invitado paga una cuota con valor, quien invitó gana 1 mes (`REFERRAL_BONUS_MONTHS`): una sola vez por invitado y hasta 12 premios por negocio. Si quien invita tiene plan pago al día, el mes se suma de inmediato; si está en Gratis o vencido, queda como crédito y se aplica en su próximo pago. Nadie puede usar su propio código.
+- QR imprimible del negocio: `/cuenta/negocios/[id]/qr`. QR de «Pueblo Seguro» para taxis, mostradores y terminal: `/destinos/[slug]/seguro/imprimir`. Mientras `NEXT_PUBLIC_SITE_URL` sea localhost los QR no sirven para imprimir (la página lo avisa).
+
 ## Contacto y PQR
 
 - Cada solicitud recibe un **radicado** y la fecha límite de respuesta en **días hábiles colombianos** (festivos de la Ley Emiliani y Semana Santa incluidos): 15 días para peticiones, quejas, reclamos y sugerencias; 10 para consultas de datos personales (Ley 1581 de 2012).

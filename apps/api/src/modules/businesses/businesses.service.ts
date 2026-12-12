@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type {
   adminBusinessListSchema, adminInvoiceListSchema, businessCreateSchema, businessSearchSchema, businessUpdateSchema, invoicePaySchema,
 } from '@travelcol/contracts';
-import { dominioDe, isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, annualBonusMonths, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
+import { dominioDe, isOpenAt, toCents, weeklyHoursSchema, WELCOME_BONUS_MONTHS, REFERRAL_BONUS_MONTHS, REFERRAL_MAX_REWARDS, annualBonusMonths, type CheckoutDto, type monthAdjustSchema } from '@travelcol/contracts';
 import { mediaUrl } from '../catalog/catalog.mapper';
 import { saleEmail } from '../notifications/email-templates';
 import { env } from '../../config/env';
@@ -237,11 +237,28 @@ export class BusinessesService {
       },
       omit: { reviewedById: true },
     });
+    // Negocios creados fuera del flujo normal (p. ej. datos de ejemplo) reciben su código al verlos.
+    for (const r of rows) {
+      if (!r.referralCode) r.referralCode = (await this.prisma.business.update({ where: { id: r.id }, data: { referralCode: await this.newReferralCode(this.prisma as unknown as Tx) }, select: { referralCode: true } })).referralCode;
+    }
+    const invitados = await this.prisma.business.groupBy({ by: ['referredById'], where: { referredById: { in: rows.map((r) => r.id) } }, _count: { _all: true } });
+    const premiados = await this.prisma.business.groupBy({ by: ['referredById'], where: { referredById: { in: rows.map((r) => r.id) }, referralRewardedAt: { not: null } }, _count: { _all: true } });
+    const cuenta = (g: typeof invitados, id: string) => g.find((x) => x.referredById === id)?._count._all ?? 0;
     return rows.map(({ latitude, longitude, ratingAvg, ...b }) => ({
       ...b,
       location: latitude != null && longitude != null ? { lat: Number(latitude), lng: Number(longitude) } : null,
       rating: { avg: Number(ratingAvg), count: b.ratingCount },
+      referrals: { invited: cuenta(invitados, b.id), rewarded: cuenta(premiados, b.id), max: REFERRAL_MAX_REWARDS, months: REFERRAL_BONUS_MONTHS },
     }));
+  }
+
+  /** Código corto para invitar negocios (sin letras que se confunden). Reintenta si por azar ya existe. */
+  private async newReferralCode(tx: Tx): Promise<string> {
+    for (let i = 0; i < 5; i++) {
+      const code = humanCode(8);
+      if (!(await tx.business.findUnique({ where: { referralCode: code }, select: { id: true } }))) return code;
+    }
+    throw new ConflictException('No pudimos generar el código de referido; inténtalo de nuevo');
   }
 
   async create(user: AuthUser, input: z.output<typeof businessCreateSchema>, ip?: string) {
@@ -250,15 +267,23 @@ export class BusinessesService {
     if (count >= MAX_BUSINESSES_PER_OWNER) throw new ConflictException(`Puedes registrar hasta ${MAX_BUSINESSES_PER_OWNER} negocios por cuenta`);
     const cat = await this.assertRefs(input.categoryId, input.destinationId, input.planId);
     if (cat?.supportsLodging && !input.rntNumber) throw new BadRequestException(RNT_REQUIRED);
-    const { acceptTerms: _accepted, ...fields } = input;
+    const { acceptTerms: _accepted, referralCode, ...fields } = input;
+    // Código de otro negocio que lo invitó: debe existir y no ser del mismo dueño.
+    let referredById: string | null = null;
+    if (referralCode) {
+      const ref = await this.prisma.business.findUnique({ where: { referralCode }, select: { id: true, ownerId: true } });
+      if (!ref) throw new BadRequestException('El código de referido no existe. Revísalo o déjalo en blanco.');
+      if (ref.ownerId === user.id) throw new BadRequestException('No puedes usar el código de tu propio negocio.');
+      referredById = ref.id;
+    }
     const online = onlineData(fields);
     if (online.isHybrid) await this.assertHybridPlan(input.planId);
     if (online.domain) await this.assertDomainFree(online.domain);
     const soloEnLinea = online.isOnline && !online.isHybrid;
     const data = toBusinessData({ ...fields, address: fields.address ?? 'Atención en línea', ...(soloEnLinea ? { location: null } : {}) });
     const business = await this.prisma.$transaction(async (tx) => {
-      const b = await tx.business.create({ data: { ...data, ...online, ownerId: user.id, slug: uniqueSlug(fields.name), status: 'PENDING_REVIEW' } });
-      await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId } }, tx);
+      const b = await tx.business.create({ data: { ...data, ...online, ownerId: user.id, slug: uniqueSlug(fields.name), status: 'PENDING_REVIEW', referralCode: await this.newReferralCode(tx), referredById } });
+      await this.audit.log({ actorId: user.id, action: 'BUSINESS_CREATED', entityType: 'Business', entityId: b.id, ip, metadata: { name: b.name, planId: b.planId, ...(referredById ? { referredById } : {}) } }, tx);
       await this.notifications.notifyAdmins({ type: 'BUSINESS_PENDING_REVIEW', title: 'Nuevo negocio por revisar', body: `${b.name} solicitó publicarse en el directorio.`, link: '/admin/negocios' }, tx);
       return b;
     });
@@ -556,7 +581,9 @@ export class BusinessesService {
     const welcomeMonths = paidBefore === 0 ? WELCOME_BONUS_MONTHS : 0;
     // Plan anual: cada pago de 12 meses o más suma un mes más.
     const annualMonths = annualBonusMonths(inv.months);
-    const bonusMonths = welcomeMonths + annualMonths;
+    // Meses ganados por referidos que estaban esperando (plan Gratis o vencido): se aplican con este pago.
+    const referralMonths = inv.business.referralCreditMonths;
+    const bonusMonths = welcomeMonths + annualMonths + referralMonths;
     const res = await tx.businessInvoice.updateMany({
       where: { id, status: { in: OPEN_INVOICE } },
       data: { status: 'PAID', paidAt: now, paymentMethod: p.method, paymentReference: p.reference ?? null, notes: p.notes ?? undefined, recordedById: p.actorId, bonusMonths },
@@ -568,8 +595,9 @@ export class BusinessesService {
     const next = statusAfterPayment(b.status, coverage, now, otherOverdue > 0);
     await tx.business.update({
       where: { id: b.id },
-      data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt, planId: inv.planId },
+      data: { paidThrough: coverage, status: next, suspendedAt: next === 'ACTIVE' ? null : b.suspendedAt, planId: inv.planId, ...(referralMonths ? { referralCreditMonths: 0 } : {}) },
     });
+    if (inv.amountCop > 0) await this.rewardReferrer(tx, b.id, b.referredById, b.referralRewardedAt, b.name, now);
     await this.notifications.notify({
       userId: b.ownerId, type: 'BUSINESS_INVOICE_PAID', link: '/cuenta/negocios',
       title: `Pago recibido: cuota ${inv.code}`,
@@ -579,7 +607,7 @@ export class BusinessesService {
     }, tx);
     await this.audit.log({
       actorId: p.actorId, action: 'BUSINESS_INVOICE_PAID', entityType: 'BusinessInvoice', entityId: id, ip: p.ip,
-      metadata: { businessId: b.id, amountCop: inv.amountCop, months: inv.months, bonusMonths, welcomeMonths, annualMonths, method: p.method, reference: p.reference ?? null, status: next },
+      metadata: { businessId: b.id, amountCop: inv.amountCop, months: inv.months, bonusMonths, welcomeMonths, annualMonths, referralMonths, method: p.method, reference: p.reference ?? null, status: next },
     }, tx);
     const mail = saleEmail({
       kind: 'PLAN', code: inv.code, customerName: b.owner.fullName, paidAt: now.toISOString(),
@@ -589,6 +617,39 @@ export class BusinessesService {
     });
     await this.notifications.queueEmail(b.owner.email, mail.template, mail.subject, mail.payload, tx);
     return { ok: true, status: next, paidThrough: coverage, bonusMonths };
+  }
+
+  /**
+   * Premia al negocio que invitó a este: cuando el invitado paga por primera vez una cuota con valor,
+   * el que lo invitó gana REFERRAL_BONUS_MONTHS. Una sola vez por invitado y hasta REFERRAL_MAX_REWARDS por negocio.
+   * Si el que invita tiene un plan pago al día, los meses se suman de una vez; si está en Gratis o vencido,
+   * quedan como crédito y se aplican con su próximo pago (así nunca se activa algo que no pagó).
+   */
+  private async rewardReferrer(tx: Tx, referredId: string, referrerId: string | null, rewardedAt: Date | null, referredName: string, now: Date) {
+    if (!referrerId || rewardedAt) return;
+    const claimed = await tx.business.updateMany({ where: { id: referredId, referralRewardedAt: null }, data: { referralRewardedAt: now } });
+    if (claimed.count === 0) return;
+    const referrer = await tx.business.findUnique({ where: { id: referrerId }, include: { plan: { select: { priceCop: true } } } });
+    if (!referrer) return;
+    const rewarded = await tx.business.count({ where: { referredById: referrerId, referralRewardedAt: { not: null } } });
+    if (rewarded > REFERRAL_MAX_REWARDS) return;
+    const vigente = referrer.plan.priceCop > 0 && referrer.status === 'ACTIVE' && !!referrer.paidThrough && referrer.paidThrough.getTime() > now.getTime();
+    const mes = REFERRAL_BONUS_MONTHS === 1 ? 'mes' : 'meses';
+    if (vigente) {
+      const after = addMonths(referrer.paidThrough!, REFERRAL_BONUS_MONTHS);
+      await tx.business.update({ where: { id: referrerId }, data: { paidThrough: after } });
+      await tx.businessMonthAdjustment.create({ data: { businessId: referrerId, months: REFERRAL_BONUS_MONTHS, reason: `Referido: ${referredName} pagó su plan`.slice(0, 300), actorId: referrer.ownerId, paidThroughBefore: referrer.paidThrough, paidThroughAfter: after } });
+    } else {
+      await tx.business.update({ where: { id: referrerId }, data: { referralCreditMonths: { increment: REFERRAL_BONUS_MONTHS } } });
+    }
+    await this.notifications.notify({
+      userId: referrer.ownerId, type: 'BUSINESS_REFERRAL_REWARD', link: '/cuenta/negocios',
+      title: `Ganaste ${REFERRAL_BONUS_MONTHS} ${mes} por invitar a ${referredName}`,
+      body: vigente
+        ? `${referredName} pagó su plan y sumamos ${REFERRAL_BONUS_MONTHS} ${mes} a ${referrer.name}.`
+        : `${referredName} pagó su plan. Tu ${mes} de regalo se aplica con tu próximo pago de un plan pago de ${referrer.name}.`,
+    }, tx);
+    await this.audit.log({ actorId: null, action: 'BUSINESS_REFERRAL_REWARD', entityType: 'Business', entityId: referrerId, metadata: { referredId, months: REFERRAL_BONUS_MONTHS, applied: vigente } }, tx);
   }
 
   // ------------------------------------------------------------------ Pago con enlace Wompi

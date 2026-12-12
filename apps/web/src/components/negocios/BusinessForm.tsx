@@ -25,11 +25,13 @@ interface Props {
   initialMonths?: number;
   /** Registro desde la sección de negocios en línea: el formulario arranca en "Vendo por internet". */
   initialOnline?: boolean;
+  /** Código de un negocio que lo invitó (viene del enlace ?ref=). */
+  initialReferral?: string;
 }
 
 const opcional = (v: string) => (v === '' ? undefined : v);
 
-export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1, initialOnline = false }: Props) {
+export function BusinessForm({ categories, destinations, plans, business, initialPlanSlug, initialMonths = 1, initialOnline = false, initialReferral }: Props) {
   const tr = useTr();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
           rntNumber: business.rntNumber ?? '', billingMonths: business.billingMonths ?? 1,
           isOnline: business.isOnline ?? false, isHybrid: business.isHybrid ?? false, onlineCoverage: business.onlineCoverage ?? undefined,
         }
-      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths, isOnline: initialOnline, onlineCoverage: initialOnline ? 'NACIONAL' : undefined },
+      : { categoryId: categories[0]?.id, destinationId: destinations[0]?.id, planId: initialPlan?.id, billingMonths: initialMonths, isOnline: initialOnline, onlineCoverage: initialOnline ? 'NACIONAL' : undefined, referralCode: initialReferral },
   });
   const e = formState.errors;
   const destinoId = useWatch({ control, name: 'destinationId' });
@@ -230,6 +232,10 @@ export function BusinessForm({ categories, destinations, plans, business, initia
       </fieldset>}
       {!editing && (
         <>
+          <Field id="referralCode" label={tr("Código de referido (opcional)", "Referral code (optional)")} error={e.referralCode?.message}
+            hint={tr("Si otro negocio de TravelCol te invitó, escribe su código: cuando pagues tu plan, él gana un mes de regalo.", "If another TravelCol business invited you, enter its code: when you pay for a plan, they earn a free month.")}>
+            <input {...register('referralCode')} className="input uppercase" maxLength={10} autoComplete="off" placeholder="ABCD2345" />
+          </Field>
           <label className="flex items-start gap-3 text-sm sm:col-span-2">
             <input type="checkbox" className="mt-1 h-4 w-4 accent-naranja-600" {...register('acceptTerms')} />
             <span>

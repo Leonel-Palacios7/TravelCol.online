@@ -43,6 +43,10 @@ export const BILLING_TERMS = [1, 6, 12, 24, 36, 48] as const;
 export const MAX_BILLING_MONTHS = 48;
 /** Meses de regalo en el primer pago de un negocio nuevo. */
 export const WELCOME_BONUS_MONTHS = 1;
+/** Referidos: el negocio que trae a otro que paga un plan gana este número de meses (por cada referido). */
+export const REFERRAL_BONUS_MONTHS = 1;
+/** Tope de premios por negocio, para que el beneficio no se convierta en un negocio aparte. */
+export const REFERRAL_MAX_REWARDS = 12;
 /** Plan anual: cada pago de 12 meses o más suma meses de regalo (se acumula con el de bienvenida). */
 export const ANNUAL_BONUS_MIN_MONTHS = 12;
 export const ANNUAL_BONUS_MONTHS = 1;
