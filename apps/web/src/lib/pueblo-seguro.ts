@@ -63,7 +63,9 @@ export interface ContactoLocal {
   telefonos: Array<{ numero: string; marcar: string; nota?: Par }>;
   direccion?: string;
   /** Página oficial donde se tomó el número (se revisó el 11-dic-2026). */
-  fuente: string;
+  fuente?: string;
+  /** Número confirmado por el dueño de TravelCol (sin página oficial que enlazar). */
+  confirmadoPorEquipo?: boolean;
 }
 
 export const TIPOS_CONTACTO_LOCAL: Array<{ tipo: TipoContactoLocal; nombre: Par; nacional?: { numero: string; marcar: string } }> = [
@@ -87,9 +89,11 @@ export const CONTACTOS_LOCALES: Record<string, ContactoLocal[]> = {
     { tipo: 'hospital', nombre: par('E.S.E. Hospital Salazar de Villeta', 'Salazar Hospital, Villeta'), telefonos: [{ numero: '(601) 895 1127', marcar: '+576018951127', nota: par('Conmutador', 'Switchboard') }], direccion: 'Calle 1 No. 7-56', fuente: 'https://www.hospitalsalazardevilleta.gov.co/index.php/transparencia2/directorio-telefonico' },
   ],
   sasaima: [
+    { tipo: 'hospital', nombre: par('Hospital Hilario Lugo de Sasaima', 'Hilario Lugo Hospital, Sasaima'), telefonos: [{ numero: '(601) 846 8300', marcar: '+576018468300', nota: par('Conmutador', 'Switchboard') }], confirmadoPorEquipo: true },
     { tipo: 'policia', nombre: par('Estación de Policía Sasaima', 'Sasaima Police Station'), telefonos: [{ numero: '310 251 6091', marcar: '+573102516091' }], direccion: 'Calle 4 con Carrera 7', fuente: 'https://www.policia.gov.co/directorio/estacion-policia-sasaima' },
   ],
   'la-vega': [
+    { tipo: 'alcaldia', nombre: par('Alcaldía de La Vega', 'La Vega Town Hall'), telefonos: [{ numero: '310 816 5848', marcar: '+573108165848', nota: par('Conmutador', 'Switchboard') }], confirmadoPorEquipo: true },
     { tipo: 'policia', nombre: par('Estación de Policía La Vega', 'La Vega Police Station'), telefonos: [{ numero: '310 549 5527', marcar: '+573105495527' }], direccion: 'Carrera 4 No. 19-19, esquina', fuente: 'https://www.policia.gov.co/directorio/estacion-policia-vega' },
     { tipo: 'hospital', nombre: par('E.S.E. Hospital de La Vega', 'La Vega Hospital'), telefonos: [{ numero: '316 331 8097', marcar: '+573163318097', nota: par('Urgencias 24 horas', '24-hour ER') }, { numero: '318 282 5852', marcar: '+573182825852', nota: par('Referencia', 'Referrals') }], direccion: 'Transversal 3 No. 10-50', fuente: 'https://eselavega-cundinamarca.gov.co/contacto/' },
   ],
