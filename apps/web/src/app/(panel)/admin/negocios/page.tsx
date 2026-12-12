@@ -56,7 +56,7 @@ export default async function AdminNegociosPage({ searchParams }: { searchParams
             <article key={b.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-selva-900">{b.name}{b.isDemo && <DemoBadge />}</p>
                   {b.isOnline && b.domain && (
                     <p className="text-sm text-anil-700" data-testid="admin-en-linea">
                       {tr("En línea ·", "Online ·")} <a href={`https://${b.domain}`} target="_blank" rel="noopener noreferrer" className="underline">{b.domain}</a> · {b.domainVerifiedAt ? tr('dominio verificado', 'domain verified') : tr('dominio sin verificar', 'domain not verified')}

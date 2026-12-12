@@ -24,7 +24,7 @@ export default async function PqrPage({ searchParams }: { searchParams: Promise<
           {rows.map((t) => (
             <article key={t.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-mono text-xs text-pizarra">{t.radicado} · {LBL.pqrType[t.type as PqrType] ?? t.type}</p>
                   <p className="font-semibold text-selva-900">{t.subject}</p>
                   <p className="text-sm text-pizarra">{t.fullName} · {t.email} · {formatDateTime(t.createdAt, tr.idioma)}</p>

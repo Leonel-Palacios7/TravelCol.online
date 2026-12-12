@@ -36,9 +36,9 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         {t.nav.saltar}
       </a>
-      <div className="container-tc flex h-18 items-center justify-between gap-4 py-3">
+      <div className="container-tc flex min-h-16 items-center justify-between gap-3 py-2 sm:min-h-18 sm:gap-5 sm:py-3 xl:gap-4 2xl:gap-6">
         <Logo light={overlay} />
-        <nav aria-label={t.nav.principal} className="hidden items-center gap-0.5 xl:flex">
+        <nav aria-label={t.nav.principal} className="hidden flex-1 items-center justify-center gap-0.5 xl:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -71,9 +71,12 @@ export async function Header({ overlay = false }: { overlay?: boolean }) {
             </>
           )}
         </div>
-        <div className="flex items-center gap-0.5 xl:hidden">
-          <SelectorIdioma light={overlay} />
-          <ThemeToggle light={overlay} />
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 xl:hidden">
+          {/* En pantallas muy angostas el idioma y el tema van dentro del menú, para no apretar el logo. */}
+          <div className="hidden items-center gap-0.5 sm:flex">
+            <SelectorIdioma light={overlay} />
+            <ThemeToggle light={overlay} />
+          </div>
           <MobileMenu nav={NAV} panel={panel} loggedIn={!!user} light={overlay} />
         </div>
       </div>

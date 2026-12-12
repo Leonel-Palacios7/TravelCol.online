@@ -179,8 +179,8 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
 
       <section className="container-tc py-10">
         <Link href="/negocios-en-linea" className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-anil-100/70 px-5 py-3 text-sm ring-1 ring-anil-500/20 transition hover:bg-anil-100" data-testid="banner-en-linea">
-          <span className="flex items-center gap-2 text-tinta"><Globe className="h-4 w-4 text-anil-700" aria-hidden />{tr('¿Compras desde lejos? Mira los ', 'Shopping from afar? See the region’s ')}<strong>{tr('negocios en línea', 'online businesses')}</strong>{tr(' de la región, con envíos a todo el país.', ', with shipping nationwide.')}</span>
-          <span className="font-semibold text-anil-700">{tr('Ver →', 'View →')}</span>
+          <span className="min-w-0 text-tinta"><Globe className="mr-2 inline h-4 w-4 align-[-3px] text-anil-700" aria-hidden />{tr('¿Compras desde lejos? Mira los ', 'Shopping from afar? See the region’s ')}<strong>{tr('negocios en línea', 'online businesses')}</strong>{tr(' de la región, con envíos a todo el país.', ', with shipping nationwide.')}</span>
+          <span className="shrink-0 font-semibold text-anil-700">{tr('Ver →', 'View →')}</span>
         </Link>
         <VistosRecientes className="mb-8" />
         <nav aria-label={tr("Categorías de comercio", "Business categories")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1.5 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">

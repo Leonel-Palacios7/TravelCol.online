@@ -35,7 +35,11 @@ describe('Interruptores de módulos', () => {
     setEnv({ MODULO_EXPERIENCIAS: 'false' });
     expect((await anon.get('/services')).status).toBe(404);
     expect((await anon.get('/services/featured')).status).toBe(404);
-    expect((await anon.get('/destinations')).status).toBe(200);
+    const dest = await anon.get('/destinations');
+    expect(dest.status).toBe(200);
+    // Orden fijo: Sasaima, Villeta y La Vega primero.
+    const slugs = (dest.body as { slug: string }[]).map((d) => d.slug).filter((s) => ['sasaima', 'villeta', 'la-vega'].includes(s));
+    expect(slugs).toEqual(['sasaima', 'villeta', 'la-vega'].filter((s) => slugs.includes(s)));
     expect((await anon.get('/businesses')).status).toBe(200);
     const u = await createUser(ctx.prisma);
     const c = await login(ctx.app, u.email);

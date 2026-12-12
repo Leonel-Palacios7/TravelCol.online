@@ -109,7 +109,7 @@ export function EventForm({ prellenado, servicios = [] }: { prellenado?: { organ
         <Field id={id('title')} label={tr("Nombre del evento", "Event name")} error={errores.title}>
           <input {...attrs('title')} className="input" maxLength={120} required placeholder={tr("Ej.: Noche de velas en el parque", "E.g.: Candle night in the park")} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Field id={id('category')} label={tr('Tipo', 'Type')} error={errores.category}>
             <select {...attrs('category')} className="input" defaultValue="FIESTA">
               {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{idioma === 'en' ? EVENT_CATEGORY_LABELS_EN[c] : EVENT_CATEGORY_LABELS[c]}</option>)}
@@ -129,7 +129,7 @@ export function EventForm({ prellenado, servicios = [] }: { prellenado?: { organ
 
       <fieldset className="space-y-4">
         <legend className="mb-2 text-lg font-semibold text-selva-900">{tr("Cuándo y dónde", "When and where")}</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Field id={id('startsAt')} label={tr('Empieza', 'Starts')} error={errores.startsAt} hint={tr("Hora de Colombia.", "Colombia time.")}>
             <input {...attrs('startsAt')} type="datetime-local" className="input" />
           </Field>
@@ -137,7 +137,7 @@ export function EventForm({ prellenado, servicios = [] }: { prellenado?: { organ
             <input {...attrs('endsAt')} type="datetime-local" className="input" />
           </Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Field id={id('venue')} label={tr('Lugar', 'Venue')} error={errores.venue}>
             <input {...attrs('venue')} className="input" maxLength={140} placeholder={tr("Ej.: Parque principal", "E.g.: Main square")} />
           </Field>
@@ -164,7 +164,7 @@ export function EventForm({ prellenado, servicios = [] }: { prellenado?: { organ
         <Field id={id('organizerName')} label={tr("Nombre del organizador", "Organizer name")} error={errores.organizerName}>
           <input {...attrs('organizerName')} className="input" maxLength={120} defaultValue={prellenado?.organizerName} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Field id={id('organizerWhatsapp')} label="WhatsApp" error={errores.organizerWhatsapp} hint={tr("Celular colombiano de 10 dígitos.", "10-digit Colombian mobile number.")}>
             <input {...attrs('organizerWhatsapp')} type="tel" inputMode="tel" autoComplete="tel" className="input" defaultValue={prellenado?.organizerWhatsapp} />
           </Field>

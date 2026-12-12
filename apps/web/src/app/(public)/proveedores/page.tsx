@@ -27,7 +27,7 @@ export default async function ProvidersLanding() {
         {ITEMS.map((i) => (
           <div key={i.t[0]} className="card flex gap-4 p-6">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-miel-100"><i.icon className="h-6 w-6 text-selva-800" aria-hidden /></span>
-            <div><h2 className="font-semibold text-selva-900">{tr(i.t)}</h2><p className="mt-1 text-sm text-pizarra">{tr(i.d)}</p></div>
+            <div className="min-w-0"><h2 className="font-semibold text-selva-900">{tr(i.t)}</h2><p className="mt-1 text-sm text-pizarra">{tr(i.d)}</p></div>
           </div>
         ))}
       </section>

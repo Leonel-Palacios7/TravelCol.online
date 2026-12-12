@@ -23,10 +23,10 @@ export async function DashHeader({ name, role, period, actions, children, figure
     <header className="mb-6 rounded-xl2 bg-gradient-to-br from-white via-crema to-naranja-50 p-5 shadow-tarjeta ring-1 ring-selva-900/5 sm:p-7" data-testid="dash-header">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-naranja-700 uppercase">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.14em] text-naranja-700 uppercase">
             {role}<span className="h-1 w-1 rounded-full bg-naranja-400" aria-hidden /><span className="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-pizarra"><CalendarDays className="h-3.5 w-3.5" aria-hidden />{period} · {today}</span>
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-selva-900 sm:text-4xl">{hola}, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-selva-900 sm:text-3xl lg:text-4xl">{hola}, {name.replace(/\(.*?\)/g, '').trim().split(' ')[0]}</h1>
           {children && <div className="mt-1.5 max-w-2xl text-sm text-pizarra">{children}</div>}
         </div>
         <div className="flex flex-wrap items-end gap-6">
@@ -298,9 +298,9 @@ export function SplitBar({ parts, format = 'cop' }: { parts: Array<{ label: stri
       </div>
       <ul className="mt-3 space-y-1.5 text-sm">
         {parts.map((p) => (
-          <li key={p.label} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-pizarra"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} aria-hidden />{p.label}</span>
-            <span className="shrink-0 font-semibold whitespace-nowrap text-selva-900 tabular-nums">{format === 'cop' ? compactCOP(p.value) : p.value} <span className="text-xs font-normal text-pizarra">({Math.round((p.value / total) * 100)} %)</span></span>
+          <li key={p.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-pizarra"><span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: p.color }} aria-hidden />{p.label}</span>
+            <span className="ml-auto shrink-0 font-semibold whitespace-nowrap text-selva-900 tabular-nums">{format === 'cop' ? compactCOP(p.value) : p.value} <span className="text-xs font-normal text-pizarra">({Math.round((p.value / total) * 100)} %)</span></span>
           </li>
         ))}
       </ul>

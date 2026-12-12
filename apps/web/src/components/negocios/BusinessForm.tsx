@@ -104,7 +104,7 @@ export function BusinessForm({ categories, destinations, plans, business, initia
               }}
               className={`flex items-start gap-3 rounded-2xl p-4 text-left ring-1 transition ${modo === o.valor ? 'bg-naranja-50 ring-2 ring-naranja-500' : 'bg-white ring-selva-900/10 hover:ring-naranja-300'}`}>
               <o.Icono className="mt-0.5 h-5 w-5 shrink-0 text-naranja-700" aria-hidden />
-              <span><span className="block font-semibold text-selva-900">{o.titulo}</span><span className="text-sm text-pizarra">{o.texto}</span></span>
+              <span className="min-w-0 [overflow-wrap:anywhere]"><span className="block font-semibold text-selva-900">{o.titulo}</span><span className="text-sm text-pizarra">{o.texto}</span></span>
             </button>
           ))}
         </div>
