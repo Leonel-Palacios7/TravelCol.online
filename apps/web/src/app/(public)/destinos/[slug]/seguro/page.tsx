@@ -115,7 +115,7 @@ export default async function PuebloSeguroPage({ params }: Params) {
                       ))}
                     </ul>
                     {c.direccion && <p className="mt-2 flex items-start gap-1.5 text-sm text-pizarra"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{c.direccion}</p>}
-                    <a href={c.fuente} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-pizarra hover:underline">{tr('Fuente oficial', 'Official source')}<ExternalLink className="h-3 w-3" aria-hidden /></a>
+                    {c.fuente && <a href={c.fuente} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-pizarra hover:underline">{tr('Fuente oficial', 'Official source')}<ExternalLink className="h-3 w-3" aria-hidden /></a>}
                   </li>
                 ));
               })}

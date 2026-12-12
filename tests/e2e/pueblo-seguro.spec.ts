@@ -23,3 +23,10 @@ test('Pueblo Seguro de Villeta muestra líneas, lugares de ayuda y comparte ubic
   await page.getByRole('button', { name: 'Ordenar por cercanía a mí' }).click();
   await expect(page.getByTestId('compartir-ubicacion')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*5\.008300%2C-74\.473700/);
 });
+
+test('teléfonos confirmados: alcaldía de La Vega y hospital de Sasaima', async ({ page }) => {
+  await page.goto('/destinos/la-vega/seguro');
+  await expect(page.getByText('310 816 5848').first()).toBeVisible();
+  await page.goto('/destinos/sasaima/seguro');
+  await expect(page.getByText('(601) 846 8300').first()).toBeVisible();
+});
