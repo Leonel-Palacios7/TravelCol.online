@@ -55,6 +55,8 @@ describe('Correos desviados en desarrollo (MAIL_REDIRECT_TO)', () => {
     resetEnvCache();
     const svc = ctx.app.get(NotificationsService);
     const spy = jest.spyOn((svc as unknown as { logger: { log: (m: string) => void } }).logger, 'log');
+    // Otras pruebas dejan correos pendientes: se despejan para que el lote de 50 incluya el de esta prueba.
+    await ctx.prisma.emailOutbox.deleteMany({ where: { status: 'PENDING' } });
     await ctx.prisma.emailOutbox.create({ data: { toEmail: 'cliente@ejemplo.test', template: 'generic', subject: 'Hola', payload: { body: 'x' } } });
     await svc.dispatchPending(50);
     expect(spy.mock.calls.map((x) => String(x[0])).join('\n')).toContain('"[Para: cliente@ejemplo.test] Hola" para pruebas@travelcol.test');
