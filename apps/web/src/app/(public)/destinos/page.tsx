@@ -21,11 +21,20 @@ export const metadata: Metadata = {
   openGraph: { url: '/destinos', title: 'Destinos turísticos cerca de Bogotá' },
 };
 
+const ORDEN_MUNICIPIOS = ['sasaima', 'villeta', 'la-vega'];
+function posicion(slug: string) {
+  const i = ORDEN_MUNICIPIOS.indexOf(slug);
+  return i === -1 ? ORDEN_MUNICIPIOS.length : i;
+}
+
 export default async function DestinosPage() {
   const tl = (await getT()).listados;
   const tr = await getTr();
   const idioma = await getIdioma();
-  const destinos = (await apiGetOrNull<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 })) ?? [];
+  // Orden pedido por Leonel (11-dic): Sasaima, Villeta y La Vega; los demás después, por nombre.
+  const destinos = ((await apiGetOrNull<DestinationRow[]>('/destinations', { auth: false, revalidate: 300 })) ?? []).sort(
+    (a, b) => posicion(a.slug) - posicion(b.slug) || a.name.localeCompare(b.name, 'es'),
+  );
   return (
     <>
       <JsonLd
