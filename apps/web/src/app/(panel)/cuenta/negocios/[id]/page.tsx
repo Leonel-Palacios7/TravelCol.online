@@ -38,6 +38,9 @@ export default async function EditarNegocioPage({ params }: { params: Promise<{ 
         <EstadisticasNegocio businessId={business.id} enabled={!!planActual?.statsEnabled} />
       </div>
       <div className="mb-6">
+        <Link href={`/cuenta/negocios/${business.id}/qr`} className="btn-ghost" data-testid="ir-qr">{tr("QR para imprimir y pegar en tu local", "QR code to print and stick in your shop")}</Link>
+      </div>
+      <div className="mb-6">
         <GestorLogo businessId={business.id} nombre={business.name} />
       </div>
       <div className="mb-6">

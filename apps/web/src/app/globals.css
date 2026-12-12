@@ -1221,3 +1221,27 @@ html.cambiando-tema *::after { transition: background-color 0.35s ease, color 0.
     transform: none;
   }
 }
+
+/* Impresión de la hoja del QR del negocio: solo se imprime .hoja-qr, sin menús ni botones. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .hoja-qr,
+  .hoja-qr * {
+    visibility: visible;
+  }
+  .hoja-qr {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 1cm;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 0.8cm;
+  }
+}
