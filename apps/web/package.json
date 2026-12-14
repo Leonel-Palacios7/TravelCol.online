@@ -14,7 +14,7 @@
   "dependencies": {
     "@fontsource/caveat": "5.3.0",
     "@fontsource/poppins": "5.3.0",
-    "@hookform/resolvers": "5.9.2",
+    "@hookform/resolvers": "7.0.13",
     "@travelcol/contracts": "workspace:*",
     "clsx": "2.1.1",
     "leaflet": "^1.9.4",
