@@ -19,12 +19,12 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@types/pg": "^8.23.1",
     "otpauth": "9.6.0",
     "pg": "^8.23.1",
-    "prettier": "3.10.1",
-    "turbo": "2.11.13",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
     "typescript": "6.0.3"
   }
 }
